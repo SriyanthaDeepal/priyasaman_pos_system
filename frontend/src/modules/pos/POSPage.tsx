@@ -895,7 +895,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
                           </div>
                         </td>
 
-                        <td>{formatMoney(product.price)}</td>
+                        <td><span className="pos-accounting-amount"><span>{si ? "රු." : "Rs."}</span><span>{product.price.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></span></td>
 
                         <td>
                           <div className="pos-quantity-cell">
@@ -962,7 +962,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
                         </td>
 
                         <td className="pos-line-total">
-                          {formatMoney(lineTotal)}
+                          <span className="pos-accounting-amount"><span>{si ? "රු." : "Rs."}</span><span>{lineTotal.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></span>
                         </td>
 
                         <td>
