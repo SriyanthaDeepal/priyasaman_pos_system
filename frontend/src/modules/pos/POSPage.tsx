@@ -840,7 +840,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
             <div>
               <ShoppingCartOutlined />
               <h2>
-                {t("Current Bill")} span>({cart.length} Items)</span>
+                {t("Current Bill")} <span>({cart.length} {t("Items")})</span>
               </h2>
             </div>
 
