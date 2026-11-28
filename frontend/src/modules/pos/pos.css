@@ -1478,22 +1478,21 @@
 
 /* Accounting alignment: currency left, decimal amount right. */
 .pos-accounting-amount {
-  display: inline-grid;
+  display: grid;
   grid-template-columns: max-content 1fr;
   align-items: baseline;
-  width: max-content;
-  min-width: calc(8ch + 2.5em);
-  max-width: 100%;
-  column-gap: 0.35em;
+  column-gap: 4px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.pos-cart-table td:nth-child(5) .pos-accounting-amount {
-  min-width: calc(10ch + 2.5em);
+.pos-accounting-amount > span:first-child {
+  text-align: left;
 }
+
 .pos-cart-table td:nth-child(3),
 .pos-cart-table td:nth-child(5) {
   width: 1%;
+  padding-inline: 5px;
 }
 .pos-accounting-amount > span:last-child {
   text-align: right;
