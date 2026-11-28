@@ -133,6 +133,7 @@ const translations: Record<string,string> = {
   "Item": "භාණ්ඩය",
   "Qty": "ප්‍රමාණය",
   "Price": "මිල",
+  "Unit Price": "ඒකක මිල",
   "Total": "එකතුව",
   "Subtotal": "උප එකතුව",
   "Discount": "වට්ටම",
@@ -856,8 +857,8 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
                 <tr>
                   <th>#</th>
                   <th>{t("Item")}</th>
+                  <th>{t("Unit Price")}</th>
                   <th>{t("Qty")}</th>
-                  <th>{t("Price")}</th>
                   <th>{t("Total")}</th>
                   <th aria-label={t("Actions")} />
                 </tr>
@@ -893,6 +894,8 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
                             </div>
                           </div>
                         </td>
+
+                        <td>{formatMoney(product.price)}</td>
 
                         <td>
                           <div className="pos-quantity-cell">
@@ -957,8 +960,6 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
                             )}
                           </div>
                         </td>
-
-                        <td>{formatMoney(product.price)}</td>
 
                         <td className="pos-line-total">
                           {formatMoney(lineTotal)}
