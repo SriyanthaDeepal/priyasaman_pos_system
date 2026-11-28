@@ -31,6 +31,7 @@ import {
 } from "@zxing/library";
 
 export interface BarcodeScannerProps {
+  language?: "EN" | "SI";
   onScan: (barcode: string) => void | Promise<void>;
   label?: string;
   submitLabel?: string;
@@ -54,6 +55,7 @@ const SUPPORTED_FORMATS = [
 
 function BarcodeScanner({
   onScan,
+  language = "EN",
   label = "Scan Barcode",
   submitLabel = "Add",
   placeholder = "Scan or enter barcode...",
@@ -64,6 +66,8 @@ function BarcodeScanner({
   duplicateDelayMs = 1000,
   compact = false,
 }: BarcodeScannerProps) {
+  const translations:Record<string,string>={"Camera":"කැමරාව","Camera Barcode Scanner":"කැමරාවෙන් බාර්කෝඩ් ස්කෑන් කිරීම","Close camera":"කැමරාව වසන්න","Position the barcode inside the camera view.":"බාර්කෝඩ් එක කැමරාවට පෙන්වන්න.","Please enter or scan a barcode.":"බාර්කෝඩ් එක ඇතුළත් කරන්න හෝ ස්කෑන් කරන්න.","Unable to process barcode.":"බාර්කෝඩ් එක කියවිය නොහැක.","Unable to start camera scanner.":"කැමරාව ක්‍රියාත්මක කළ නොහැක.","Supports USB/Bluetooth scanners and manual entry. Press Enter to search.":"USB/Bluetooth ස්කෑනර් භාවිතා කරන්න හෝ අංකය ඇතුළත් කර Enter ඔබන්න.","Scan using USB/Bluetooth or enter the barcode manually.":"USB/Bluetooth ස්කෑනරයක් භාවිතා කරන්න හෝ බාර්කෝඩ් එක ඇතුළත් කරන්න."};
+  const t=(v:string)=>language==="SI"?translations[v]??v:v;
   const [value, setValue] = useState("");
   const [error, setError] = useState("");
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -113,12 +117,12 @@ function BarcodeScanner({
     }
 
     if (!barcode) {
-      setError("Please enter or scan a barcode.");
+      setError(t("Please enter or scan a barcode."));
       return false;
     }
 
     if (barcode.length > maxLength) {
-      setError(`Barcode cannot exceed ${maxLength} characters.`);
+      setError(language==="SI"?`බාර්කෝඩ් එක අක්ෂර ${maxLength} ඉක්මවිය නොහැක.`:`Barcode cannot exceed ${maxLength} characters.`);
       return false;
     }
 
@@ -152,7 +156,7 @@ function BarcodeScanner({
       setError(
         err instanceof Error
           ? err.message
-          : "Unable to process barcode."
+          : t("Unable to process barcode.")
       );
 
       return false;
@@ -260,7 +264,7 @@ function BarcodeScanner({
       setError(
         err instanceof Error
           ? err.message
-          : "Unable to start camera scanner."
+          : t("Unable to start camera scanner.")
       );
     }
   };
@@ -385,7 +389,7 @@ function BarcodeScanner({
                 }),
               }}
             >
-              Camera
+              {t("Camera")}
             </Button>
           )}
         </Box>
@@ -398,7 +402,7 @@ function BarcodeScanner({
             mt: compact ? 1.5 : 1,
           }}
         >
-          {compact ? "Supports USB/Bluetooth scanners and manual entry. Press Enter to search." : "Scan using USB/Bluetooth or enter the barcode manually."}
+          {compact ? t("Supports USB/Bluetooth scanners and manual entry. Press Enter to search.") : t("Scan using USB/Bluetooth or enter the barcode manually.")}
         </Typography>
       </Paper>
 
@@ -428,12 +432,12 @@ function BarcodeScanner({
             }}
           >
             <Typography sx={{ fontWeight: 600 }}>
-              Camera Barcode Scanner
+              {t("Camera Barcode Scanner")}
             </Typography>
 
             <IconButton
               onClick={stopCamera}
-              aria-label="Close camera"
+              aria-label={t("Close camera")}
             >
               <CloseOutlined />
             </IconButton>
@@ -496,7 +500,7 @@ function BarcodeScanner({
             color="text.secondary"
             sx={{ display: "block", mt: 1 }}
           >
-            Position the barcode inside the camera view.
+            {t("Position the barcode inside the camera view.")}
           </Typography>
         </Paper>
       )}
