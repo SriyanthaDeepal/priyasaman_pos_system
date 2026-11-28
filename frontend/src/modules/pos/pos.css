@@ -1475,3 +1475,16 @@
 .pos-cart-table .pos-empty-cart {
   text-align: center;
 }
+
+/* Accounting alignment: currency left, decimal amount right. */
+.pos-accounting-amount {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.45em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.pos-accounting-amount > span:last-child {
+  text-align: right;
+}
