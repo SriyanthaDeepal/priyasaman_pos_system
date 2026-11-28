@@ -1454,3 +1454,24 @@
     min-height: 34px;
   }
 }
+
+/* Keep billing amounts aligned with their headings in both languages. */
+.pos-cart-table th:nth-child(3),
+.pos-cart-table td:nth-child(3),
+.pos-cart-table th:nth-child(5),
+.pos-cart-table td:nth-child(5) {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.pos-cart-table th:nth-child(4),
+.pos-cart-table td:nth-child(4) {
+  text-align: center;
+}
+.pos-cart-table .pos-line-total {
+  text-align: right;
+  white-space: nowrap;
+}
+.pos-cart-table .pos-empty-cart {
+  text-align: center;
+}
