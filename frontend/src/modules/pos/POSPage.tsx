@@ -198,7 +198,7 @@ const translations: Record<string,string> = {
   "Clear Bill": "බිල හිස් කරන්න",
   "Customer Name": "පාරිභෝගිකයාගේ නම",
   "⌨ Sinhala Touch Keyboard": "⌨ සිංහල යතුරු පුවරුව",
-  "Save Customer": "පාරිභෝගිකයා සුරකින්න",
+  "Save Customer": "පාරිභෝගිකයා ඇතුළත් කරන්න",
   "Current bill cleared.": "බිල හිස් කළා.",
   "Enter a coupon code first.": "පළමුව කූපන් අංකය ඇතුළත් කරන්න.",
   "Demo coupon SAVE100 applied.": "පරීක්ෂණ කූපනය SAVE100 යොදා ඇත.",
