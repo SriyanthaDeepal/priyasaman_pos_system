@@ -617,11 +617,11 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
           <div>
             <h1>
               {t("Billing")} 
-            /h1>
+            </h1>
 
             <p>
               {t("Scan barcode or select products to add to the bill")}
-            /p>
+            </p>
           </div>
         </div>
 
@@ -632,7 +632,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
           >
             <Pause />
             {t("Hold (F4)")}
-          /button>
+          </button>
 
           <button
             className="pos-action pos-action-green"
@@ -640,7 +640,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
           >
             <RestartAlt />
             {t("Recall (F5)")}
-          /button>
+          </button>
 
           <button
             className="pos-action"
@@ -648,7 +648,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
           >
             <LocalOfferOutlined />
             {t("Discount (F6)")}
-          /button>
+          </button>
 
           <button
             className="pos-action pos-action-red"
@@ -656,7 +656,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
           >
             <DeleteOutlined />
             {t("Clear (F7)")}
-          /button>
+          </button>
 
           <button
             className="pos-action pos-action-customer"
@@ -671,7 +671,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
           >
             <PersonAddAlt1 />
             {t("Customer (F8)")}
-          /button>
+          </button>
         </div>
       </div>
 
@@ -737,14 +737,14 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
                 >
                   <QrCodeScanner />
                   {t("Scan (F2)")}
-                /button>
+                </button>
               </div>
 
               <div className="pos-product-grid">
                 {visible.length === 0 ? (
                   <div className="pos-empty-products">
                     {t("No products found.")}
-                  /div>
+                  </div>
                 ) : (
                   visible.map((product) => (
                     <button
@@ -871,7 +871,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
                       className="pos-empty-cart"
                     >
                       {t("No items added yet.")}
-                    /td>
+                    </td>
                   </tr>
                 ) : (
                   cart.map((item, index) => {
@@ -1031,7 +1031,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
           >
             <CreditCard />
             {t("Proceed to Payment (F9)")}
-          /button>
+          </button>
         </section>
         {touchTarget === "search" && (
           <div className="pos-keyboard-overlay">
@@ -1077,7 +1077,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
             <Box sx={{ display: "grid", gap: 2 }}>
               <Typography variant="body2">
                 {t("Enter or scan a product barcode.")}
-              /Typography>
+              </Typography>
 
               <TextField
                 autoFocus
@@ -1099,7 +1099,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
                 onClick={scanBarcode}
               >
                 {t("Add Product")}
-              /Button>
+              </Button>
             </Box>
           )}
 
@@ -1107,14 +1107,14 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
             <Box sx={{ display: "grid", gap: 2 }}>
               <Typography>
                 {t("Save the current bill and start a new sale?")}
-              /Typography>
+              </Typography>
 
               <Button
                 variant="contained"
                 onClick={holdSale}
               >
                 {t("Hold Sale")}
-              /Button>
+              </Button>
             </Box>
           )}
 
@@ -1123,7 +1123,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
               {heldSales.length === 0 ? (
                 <Alert severity="info">
                   {t("No held sales available.")}
-                /Alert>
+                </Alert>
               ) : (
                 heldSales.map((sale) => (
                   <Button
@@ -1153,11 +1153,11 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
               >
                 <MenuItem value="amount">
                   {t("Fixed Amount (Rs.)")}
-                /MenuItem>
+                </MenuItem>
 
                 <MenuItem value="percent">
                   {t("Percentage (%)")}
-                /MenuItem>
+                </MenuItem>
               </TextField>
 
               <TextField
@@ -1175,7 +1175,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
                 onClick={applyDiscount}
               >
                 {t("Apply Discount")}
-              /Button>
+              </Button>
             </Box>
           )}
 
@@ -1183,7 +1183,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
             <Box sx={{ display: "grid", gap: 2 }}>
               <Alert severity="warning">
                 {t("This will remove all products from the current bill.")}
-              /Alert>
+              </Alert>
 
               <Button
                 variant="contained"
@@ -1191,7 +1191,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
                 onClick={clearSale}
               >
                 {t("Clear Bill")}
-              /Button>
+              </Button>
             </Box>
           )}
 
@@ -1228,7 +1228,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
                 }}
               >
                 {t("Save Customer")}
-              /Button>
+              </Button>
             </Box>
           )}
 
@@ -1238,7 +1238,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
         <DialogActions>
           <Button onClick={() => setModal(null)}>
             {t("Cancel")}
-          /Button>
+          </Button>
         </DialogActions>
       </Dialog>
     </div>
