@@ -170,7 +170,7 @@ export default function MainLayout({
         return typeof children === "function" ? children(navigateQuickAction, language) : children;
 
       case "pos":
-        return <POSPage />;
+        return <POSPage language={language} />;
 
       case "inventory":
       case "stock-overview":
