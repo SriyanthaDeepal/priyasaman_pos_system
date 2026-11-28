@@ -82,7 +82,7 @@ interface SidebarProps {
 
 const navigationItems = [
   { id: "dashboard", label: "Dashboard", icon: DashboardIcon },
-  { id: "pos", label: "POS / Billing", icon: PointOfSaleIcon },
+  { id: "pos", label: "Billing", icon: PointOfSaleIcon },
   { id: "sales", label: "Sales", icon: BarChartIcon },
   { id: "inventory", label: "Inventory", icon: Inventory2Icon },
   { id: "products", label: "Products", icon: LocalOfferOutlinedIcon },
@@ -428,7 +428,7 @@ function Sidebar({
 
 const translations: Record<string, string> = {
   "Dashboard": "මුල් පිටුව",
-  "POS / Billing": "බිල්පත්",
+  "Billing": "බිල්පත්",
   "Sales": "විකුණුම්",
   "Inventory": "තොග කළමනාකරණය",
   "Products": "නිෂ්පාදන",
