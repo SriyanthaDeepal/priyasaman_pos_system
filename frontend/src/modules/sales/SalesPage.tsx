@@ -23,7 +23,105 @@ const demoSales: Sale[] = [
 const money=(n:number)=>"Rs. "+n.toLocaleString("en-LK",{minimumFractionDigits:2,maximumFractionDigits:2});
 const subtotal=(sale:Sale)=>sale.items.reduce((sum,item)=>sum+item.qty*item.price,0);
 const total=(sale:Sale)=>Math.round(subtotal(sale)*1.15*100)/100;
-export default function SalesPage({onNewSale,onReturnRefund,initialScanOpen=false,returnedInvoices=[]}:{onNewSale:()=>void;initialScanOpen?:boolean;returnedInvoices?:string[];onReturnRefund:(sale: { invoice:string;customer:string;cashier:string;method:string;time:string;items:{name:string;qty:number;price:number}[];status:string })=>void}){
+const translations:Record<string,string>={
+  "Sales Management": "විකුණුම් කළමනාකරණය",
+  "View, search and manage sales transactions.": "විකුණුම් ගනුදෙනු බලන්න, සොයන්න සහ කළමනාකරණය කරන්න.",
+  "New Sale (F2)": "නව බිල්පතක් (F2)",
+  "Sales Transactions": "විකුණුම් ගනුදෙනු",
+  "Sale Details": "විකුණුම් විස්තර",
+  "Today's Sales": "අද දින විකුණුම්",
+  "Total Transactions": "මුළු ගනුදෙනු ගණන",
+  "Average Bill Value": "බිලක සාමාන්‍ය වටිනාකම",
+  "Returns / Refunds": "ආපසු භාර ගැනීම් / මුදල් ආපසු ගෙවීම්",
+  "Demo sales total": "පරීක්ෂණ විකුණුම් එකතුව",
+  "Sample transactions": "ආදර්ශ ගනුදෙනු",
+  "Completed sales": "අවසන් කළ විකුණුම්",
+  "Demo returns": "පරීක්ෂණ ආපසු භාර ගැනීම්",
+  "All Sales": "සියලු විකුණුම්",
+  "Completed": "අවසන් කළ",
+  "Held": "නවතා ඇති",
+  "Returned": "ආපසු භාරගත්",
+  "Voided": "අවලංගු කළ",
+  "Status": "තත්වය",
+  "Search by invoice no, customer or cashier...": "බිල් අංකය, පාරිභෝගිකයා හෝ මුදල් අයකැමි අනුව සොයන්න...",
+  "Cashier": "මුදල් අයකැමි",
+  "All Cashiers": "සියලු මුදල් අයකැමියන්",
+  "Scan Invoice": "බිල ස්කෑන් කරන්න",
+  "All Payments": "සියලු ගෙවීම්",
+  "All Payment Methods": "සියලු ගෙවීම් ක්‍රම",
+  "Cash": "මුදල්",
+  "Card": "කාඩ්",
+  "QR Payment": "QR ගෙවීම",
+  "Online Transfer": "ඔන්ලයින් මුදල් මාරුව",
+  "Credit": "ණයට ලබා දීම",
+  "Mixed Payment": "ක්‍රම කිහිපයකින් ගෙවීම",
+  "Gift Voucher": "තෑගි වවුචරය",
+  "Invoice No.": "බිල් අංකය",
+  "Date & Time": "දිනය හා වේලාව",
+  "Customer": "පාරිභෝගිකයා",
+  "Items": "භාණ්ඩ ගණන",
+  "Total Amount": "මුළු මුදල",
+  "Payment": "ගෙවීම",
+  "Walk-in Customer": "සාමාන්‍ය පාරිභෝගිකයා",
+  "No matching sales found.": "ගැළපෙන විකුණුම් හමු නොවීය.",
+  "Rows per page:": "පිටුවකට ගනුදෙනු ගණන:",
+  "Item": "භාණ්ඩය",
+  "Qty": "ප්‍රමාණය",
+  "Price": "ඒකක මිල",
+  "Total": "එකතුව",
+  "Subtotal": "උප එකතුව",
+  "Discount": "වට්ටම",
+  "Tax (demo 15%)": "බදු (පරීක්ෂණ 15%)",
+  "Amount Received": "ලැබුණු මුදල",
+  "Change Given": "ලබා දුන් ඉතිරි මුදල",
+  "Select a transaction.": "ගනුදෙනුවක් තෝරන්න.",
+  "Print (F2)": "මුද්‍රණය කරන්න (F2)",
+  "Email": "ඊමේල් කරන්න",
+  "Return / Refund": "ආපසු භාර ගැනීම",
+  "Duplicate Sale": "බිල පිටපත් කරන්න",
+  "Void Sale": "බිල අවලංගු කරන්න",
+  "Today": "අද",
+  "This Week": "මේ සතිය",
+  "This Month": "මේ මාසය",
+  "Custom Date": "වෙනත් දිනයක්",
+  "Custom": "වෙනත් දින පරාසයක්",
+  "Date & Time Filter": "දිනය හා වේලාව තෝරන්න",
+  "Specific date or date range": "දිනයක් හෝ දින පරාසයක් තෝරන්න",
+  "From date": "ආරම්භක දිනය",
+  "To date": "අවසාන දිනය",
+  "Specific time range (optional)": "වේලා පරාසය (අවශ්‍ය නම්)",
+  "From": "සිට",
+  "To": "දක්වා",
+  "Reset": "මුල් තත්වයට",
+  "Apply": "තහවුරු කරන්න",
+  "End date/time must not be earlier than start date/time.": "අවසාන දිනය හෝ වේලාව ආරම්භයට පෙර විය නොහැක.",
+  "Scan an invoice barcode or enter the invoice number manually.": "බිලේ බාර්කෝඩ් එක ස්කෑන් කරන්න හෝ බිල් අංකය ඇතුළත් කරන්න.",
+  "Invoice number": "බිල් අංකය",
+  "Scan or enter invoice number": "බිල් අංකය ස්කෑන් කරන්න හෝ ඇතුළත් කරන්න",
+  "Find Invoice": "බිල සොයන්න",
+  "Admin User": "පරිපාලක",
+  "Cashier 01": "මුදල් අයකැමි 01",
+  "Cashier 02": "මුදල් අයකැමි 02",
+  "Basmati Rice 5 kg": "බාස්මතී සහල් කිලෝ 5",
+  "Sunflower Oil 1 L": "සූරියකාන්ත තෙල් ලීටර් 1",
+  "Toothpaste 120 g": "දත් බෙහෙත් ග්‍රෑම් 120",
+  "Tea 200 g": "තේ කොළ ග්‍රෑම් 200",
+  "Grocery items": "සිල්ලර භාණ්ඩ",
+  "Household items": "ගෘහ භාණ්ඩ",
+  "Vegetables and fruit": "එළවළු සහ පලතුරු",
+  "Dismiss": "පණිවිඩය වසන්න",
+  "Filter sales by date and time": "දිනය හා වේලාව අනුව විකුණුම් තෝරන්න",
+  "Close invoice scanner": "බිල් ස්කෑනරය වසන්න",
+  "Print": "මුද්‍රණය",
+  "PDF export": "PDF ලබා ගැනීම",
+  "Email receipt": "බිල ඊමේල් කිරීම",
+  "Duplicate sale": "බිල පිටපත් කිරීම"
+};
+export default function SalesPage({onNewSale,onReturnRefund,initialScanOpen=false,returnedInvoices=[],language="EN"}:{language?:"EN"|"SI";onNewSale:()=>void;initialScanOpen?:boolean;returnedInvoices?:string[];onReturnRefund:(sale: { invoice:string;customer:string;cashier:string;method:string;time:string;items:{name:string;qty:number;price:number}[];status:string })=>void}){
+  const si=language==="SI";
+  const t=(v:string)=>si?(translations[v]??v):v;
+  const formatMoney=(n:number)=>si?money(n).replace("Rs.","රු."):money(n);
+  const formatTime=(v:string)=>si?v.replace("AM","පෙ.ව.").replace("PM","ප.ව."):v;
   const [search,setSearch]=useState("");
   const [cashier,setCashier]=useState("All Cashiers");
   const [method,setMethod]=useState("All Payment Methods");
@@ -62,7 +160,7 @@ export default function SalesPage({onNewSale,onReturnRefund,initialScanOpen=fals
   const findScannedInvoice=(barcode:string)=>{
     const invoice=barcode.trim().toUpperCase();
     const match=sales.find(s=>s.invoice.toUpperCase()===invoice);
-    if(!match) throw new Error("Invoice not found in the available demonstration sales. Check the barcode or invoice number.");
+    if(!match) throw new Error(si?"බිල හමු නොවීය. බාර්කෝඩ් එක හෝ බිල් අංකය පරීක්ෂා කරන්න.":"Invoice not found in the available demonstration sales. Check the barcode or invoice number.");
     setSearch("");
     setCashier("All Cashiers");
     setMethod("All Payment Methods");
@@ -73,39 +171,39 @@ export default function SalesPage({onNewSale,onReturnRefund,initialScanOpen=fals
     setPage(Math.floor(sales.indexOf(match)/perPage)+1);
     setSelected(match.invoice);
     setScanOpen(false);
-    setNotice(match.invoice+" selected. Review Sale Details before starting a return or refund.");
+    setNotice(si?match.invoice+" බිල තෝරා ඇත. ආපසු භාර ගැනීමට පෙර බිල් විස්තර පරීක්ෂා කරන්න.":match.invoice+" selected. Review Sale Details before starting a return or refund.");
   };
-  const notify=(action:string)=>setNotice(action+" is not connected to the backend yet. This page currently uses demonstration data.");
-  const changeStatus=(next:SaleStatus)=>{if(!active)return;setSales(prev=>prev.map(s=>s.invoice===active.invoice?{...s,status:next}:s));setNotice(active.invoice+" marked "+next.toLowerCase()+" in this demo only. No backend records were changed.");};
+  const notify=(action:string)=>setNotice(si?t(action)+": මෙම පහසුකම තවම ක්‍රියාත්මක කර නැත. දැනට පරීක්ෂණ දත්ත භාවිතා වේ.":action+" is not connected to the backend yet. This page currently uses demonstration data.");
+  const changeStatus=(next:SaleStatus)=>{if(!active)return;setSales(prev=>prev.map(s=>s.invoice===active.invoice?{...s,status:next}:s));setNotice(si?active.invoice+" — "+t(next)+". සැබෑ ගනුදෙනු දත්ත වෙනස් වී නැත.":active.invoice+" marked "+next.toLowerCase()+" in this demo only. No backend records were changed.");};
   return <div className="sales-page">
-    <div className="sales-heading"><div><h1><BarChart/> Sales Management</h1><p>View, search and manage sales transactions.</p></div><div className="sales-heading-actions"><div className="sales-date-picker" ref={datePickerRef}><button type="button" className="sales-date-trigger" aria-expanded={dateMenuOpen} aria-haspopup="dialog" onClick={()=>dateMenuOpen?closeDatePicker():openDatePicker()}><CalendarMonth/><span>{date==="today"?"Today":date==="week"?"This Week":date==="month"?"This Month":"Custom Date"}{timeFrom||timeTo?" · Time filter":""}</span><KeyboardArrowDown/></button>{dateMenuOpen&&<div className="sales-date-menu" role="dialog" aria-label="Filter sales by date and time"><div className="sales-date-menu-title">Date & Time Filter</div><div className="sales-date-presets">{[["today","Today"],["week","This Week"],["month","This Month"],["custom","Custom"]].map(([value,label])=><button type="button" key={value} className={draftDate===value?"selected":""} onClick={()=>setDraftDate(value)}>{label}</button>)}</div><div className="sales-time-title"><CalendarMonth/> Specific date or date range</div><div className="sales-time-fields"><label>From date<input type="date" value={draftDateFrom} onChange={e=>{setDraftDateFrom(e.target.value);setDraftDate("custom");}}/></label><label>To date<input type="date" min={draftDateFrom||undefined} value={draftDateTo} onChange={e=>{setDraftDateTo(e.target.value);setDraftDate("custom");}}/></label></div><div className="sales-time-title"><AccessTime/> Specific time range (optional)</div><div className="sales-time-fields"><BoundedTimePicker label="From" value={draftTimeFrom} onChange={v=>{setDraftTimeFrom(v);}}/><BoundedTimePicker label="To" value={draftTimeTo} onChange={v=>{setDraftTimeTo(v);}}/></div>{(draftDate==="custom" && draftDateFrom && draftDateTo && draftDateTo<draftDateFrom)||(draftTimeFrom && draftTimeTo && draftTimeTo<draftTimeFrom && (!draftDateFrom || !draftDateTo || draftDateFrom===draftDateTo))?<p className="sales-date-error" role="alert">End date/time must not be earlier than start date/time.</p>:null}<div className="sales-date-menu-actions"><button type="button" onClick={()=>{setDraftTimeFrom("");setDraftTimeTo("");setDraftDateFrom("2026-11-03");setDraftDateTo("2026-11-03");setDraftDate("today")}}>Reset</button><button type="button" disabled={invalidDraftDate} onClick={applyDatePicker}>Apply</button></div></div>}</div><button className="sales-new" onClick={onNewSale}><PointOfSale/> New Sale (F2)</button></div></div>
+    <div className="sales-heading"><div><h1><BarChart/> {t("Sales Management")}</h1><p>{t("View, search and manage sales transactions.")}</p></div><div className="sales-heading-actions"><div className="sales-date-picker" ref={datePickerRef}><button type="button" className="sales-date-trigger" aria-expanded={dateMenuOpen} aria-haspopup="dialog" onClick={()=>dateMenuOpen?closeDatePicker():openDatePicker()}><CalendarMonth/><span>{t(date==="today"?"Today":date==="week"?"This Week":date==="month"?"This Month":"Custom Date")}{timeFrom||timeTo?(si?" · වේලාව අනුව":" · Time filter"):""}</span><KeyboardArrowDown/></button>{dateMenuOpen&&<div className="sales-date-menu" role="dialog" aria-label={t("Filter sales by date and time")}><div className="sales-date-menu-title">{t("Date & Time Filter")}</div><div className="sales-date-presets">{[["today","Today"],["week","This Week"],["month","This Month"],["custom","Custom"]].map(([value,label])=><button type="button" key={value} className={draftDate===value?"selected":""} onClick={()=>setDraftDate(value)}>{t(label)}</button>)}</div><div className="sales-time-title"><CalendarMonth/> {t("Specific date or date range")}</div><div className="sales-time-fields"><label>{t("From date")}<input type="date" value={draftDateFrom} onChange={e=>{setDraftDateFrom(e.target.value);setDraftDate("custom");}}/></label><label>{t("To date")}<input type="date" min={draftDateFrom||undefined} value={draftDateTo} onChange={e=>{setDraftDateTo(e.target.value);setDraftDate("custom");}}/></label></div><div className="sales-time-title"><AccessTime/> {t("Specific time range (optional)")}</div><div className="sales-time-fields"><BoundedTimePicker language={language} label={t("From")} value={draftTimeFrom} onChange={v=>{setDraftTimeFrom(v);}}/><BoundedTimePicker language={language} label={t("To")} value={draftTimeTo} onChange={v=>{setDraftTimeTo(v);}}/></div>{(draftDate==="custom" && draftDateFrom && draftDateTo && draftDateTo<draftDateFrom)||(draftTimeFrom && draftTimeTo && draftTimeTo<draftTimeFrom && (!draftDateFrom || !draftDateTo || draftDateFrom===draftDateTo))?<p className="sales-date-error" role="alert">{t("End date/time must not be earlier than start date/time.")}</p>:null}<div className="sales-date-menu-actions"><button type="button" onClick={()=>{setDraftTimeFrom("");setDraftTimeTo("");setDraftDateFrom("2026-11-03");setDraftDateTo("2026-11-03");setDraftDate("today")}}>{t("Reset")}</button><button type="button" disabled={invalidDraftDate} onClick={applyDatePicker}>{t("Apply")}</button></div></div>}</div><button className="sales-new" onClick={onNewSale}><PointOfSale/> {t("New Sale (F2)")}</button></div></div>
     <div className="sales-workspace"><div className="sales-left">
       <div className="sales-stats">
-        <div className="sales-stat green"><PointOfSale/><div><span>Today's Sales</span><strong>{money(salesTotal)}</strong><small>Demo sales total</small></div></div>
-        <div className="sales-stat blue"><ReceiptLong/><div><span>Total Transactions</span><strong>{sales.length}</strong><small>Sample transactions</small></div></div>
-        <div className="sales-stat purple"><Description/><div><span>Average Bill Value</span><strong>{money(completed.length?salesTotal/completed.length:0)}</strong><small>Completed sales</small></div></div>
-        <div className="sales-stat orange"><Replay/><div><span>Returns / Refunds</span><strong>{sales.filter(s=>s.status==="Returned").length}</strong><small>Demo returns</small></div></div>
+        <div className="sales-stat green"><PointOfSale/><div><span>{t("Today's Sales")}</span><strong>{formatMoney(salesTotal)}</strong><small>{t("Demo sales total")}</small></div></div>
+        <div className="sales-stat blue"><ReceiptLong/><div><span>{t("Total Transactions")}</span><strong>{sales.length}</strong><small>{t("Sample transactions")}</small></div></div>
+        <div className="sales-stat purple"><Description/><div><span>{t("Average Bill Value")}</span><strong>{formatMoney(completed.length?salesTotal/completed.length:0)}</strong><small>{t("Completed sales")}</small></div></div>
+        <div className="sales-stat orange"><Replay/><div><span>{t("Returns / Refunds")}</span><strong>{sales.filter(s=>s.status==="Returned").length}</strong><small>{t("Demo returns")}</small></div></div>
       </div>
-      <section className="sales-panel sales-transactions"><h2><ReceiptLong/> Sales Transactions ({filtered.length})</h2>
-        <div className="sales-filters"><label className="sales-search"><Search/><input value={search} onChange={e=>{setSearch(e.target.value);setPage(1)}} placeholder="Search by invoice no, customer or cashier..." /></label><select aria-label="Cashier" value={cashier} onChange={e=>{setCashier(e.target.value);setPage(1)}}>{["All Cashiers","Admin User","Cashier 01","Cashier 02"].map(v=><option key={v}>{v}</option>)}</select><button type="button" className="sales-scan-invoice" onClick={()=>setScanOpen(true)}><QrCodeScanner/> Scan Invoice</button></div>
+      <section className="sales-panel sales-transactions"><h2><ReceiptLong/> {t("Sales Transactions")} ({filtered.length})</h2>
+        <div className="sales-filters"><label className="sales-search"><Search/><input value={search} onChange={e=>{setSearch(e.target.value);setPage(1)}} placeholder={t("Search by invoice no, customer or cashier...")} /></label><select aria-label={t("Cashier")} value={cashier} onChange={e=>{setCashier(e.target.value);setPage(1)}}>{["All Cashiers","Admin User","Cashier 01","Cashier 02"].map(v=><option key={v} value={v}>{t(v)}</option>)}</select><button type="button" className="sales-scan-invoice" onClick={()=>setScanOpen(true)}><QrCodeScanner/> {t("Scan Invoice")}</button></div>
         <div className="sales-filter-actions">
-          <div className="sales-tabs">{["All Sales","Completed","Held","Returned","Voided"].map(v=><button key={v} className={status===v?"active":""} onClick={()=>{setStatus(v);setPage(1)}}>{v}</button>)}</div>
-          <button type="button" className={"sales-payment-trigger"+(method!=="All Payment Methods"?" selected":"")} aria-haspopup="menu" aria-expanded={Boolean(paymentAnchor)} aria-controls={paymentAnchor?"sales-payment-menu":undefined} onClick={e=>setPaymentAnchor(e.currentTarget)}><FilterList/>{method==="All Payment Methods"?"All Payments":method}<KeyboardArrowDown/></button>
+          <div className="sales-tabs">{["All Sales","Completed","Held","Returned","Voided"].map(v=><button key={v} className={status===v?"active":""} onClick={()=>{setStatus(v);setPage(1)}}>{t(v)}</button>)}</div>
+          <button type="button" className={"sales-payment-trigger"+(method!=="All Payment Methods"?" selected":"")} aria-haspopup="menu" aria-expanded={Boolean(paymentAnchor)} aria-controls={paymentAnchor?"sales-payment-menu":undefined} onClick={e=>setPaymentAnchor(e.currentTarget)}><FilterList/>{t(method==="All Payment Methods"?"All Payments":method)}<KeyboardArrowDown/></button>
           <Menu id="sales-payment-menu" anchorEl={paymentAnchor} open={Boolean(paymentAnchor)} onClose={()=>setPaymentAnchor(null)} anchorOrigin={{vertical:"bottom",horizontal:"right"}} transformOrigin={{vertical:"top",horizontal:"right"}} slotProps={{paper:{sx:{mt:.5,borderRadius:2,minWidth:215,maxHeight:"min(420px,70vh)",boxShadow:"0 8px 24px rgba(15,35,50,.16)"}},list:{dense:true}}}>
-            {([["All Payment Methods",<FilterList/>],["Cash",<Payments/>],["Card",<CreditCard/>],["QR Payment",<QrCode2/>],["Online Transfer",<AccountBalance/>],["Credit",<AccountBalanceWallet/>],["Mixed Payment",<SwapHoriz/>],["Gift Voucher",<CardGiftcard/>]] as const).map(([name,icon])=><MenuItem key={name} selected={method===name} onClick={()=>{setMethod(name);setPage(1);setPaymentAnchor(null)}} sx={{gap:1.2,fontSize:13,fontWeight:method===name?750:500,py:1,"&.Mui-selected":{backgroundColor:"#e0f8e7",color:"#086b2a"},"&.Mui-focusVisible":{outline:"none"}}}>{icon}<span style={{flex:1}}>{name==="All Payment Methods"?"All Payments":name}</span>{method===name&&<CheckCircle sx={{fontSize:16,color:"#13853a"}}/>}</MenuItem>)}
+            {([["All Payment Methods",<FilterList/>],["Cash",<Payments/>],["Card",<CreditCard/>],["QR Payment",<QrCode2/>],["Online Transfer",<AccountBalance/>],["Credit",<AccountBalanceWallet/>],["Mixed Payment",<SwapHoriz/>],["Gift Voucher",<CardGiftcard/>]] as const).map(([name,icon])=><MenuItem key={name} selected={method===name} onClick={()=>{setMethod(name);setPage(1);setPaymentAnchor(null)}} sx={{gap:1.2,fontSize:13,fontWeight:method===name?750:500,py:1,"&.Mui-selected":{backgroundColor:"#e0f8e7",color:"#086b2a"},"&.Mui-focusVisible":{outline:"none"}}}>{icon}<span style={{flex:1}}>{t(name==="All Payment Methods"?"All Payments":name)}</span>{method===name&&<CheckCircle sx={{fontSize:16,color:"#13853a"}}/>}</MenuItem>)}
           </Menu>
         </div>
-        <div className="sales-table-wrap"><table className="sales-table"><thead><tr><th>Invoice No.</th><th>Date & Time</th><th>Customer</th><th>Items</th><th>Total Amount</th><th>Payment</th><th>Status</th></tr></thead><tbody>{rows.map(s=><tr key={s.invoice} className={selected===s.invoice?"selected":""} onClick={()=>setSelected(s.invoice)}><td><button className="sales-invoice" onClick={()=>setSelected(s.invoice)}>{s.invoice}</button></td><td>Nov 03, {s.time}</td><td><PersonOutlined/> {s.customer}</td><td>{s.items.reduce((sum,item)=>sum+item.qty,0)}</td><td><strong>{money(total(s))}</strong></td><td><span className={"sales-pill method-"+s.method.toLowerCase().replace(/ /g,"-")}>{s.method==="Cash"?<Payments/>:s.method==="Card"?<CreditCard/>:s.method==="QR Payment"?<QrCode2/>:s.method==="Online Transfer"?<AccountBalance/>:s.method==="Credit"?<AccountBalanceWallet/>:s.method==="Mixed Payment"?<SwapHoriz/>:<CardGiftcard/>}{s.method}</span></td><td><span className={"sales-status status-"+s.status.toLowerCase()}>{s.status==="Completed"?<CheckCircle/>:s.status==="Returned"?<Replay/>:null}{s.status}</span></td></tr>)}</tbody></table>{rows.length===0&&<p className="sales-empty">No matching sales found.</p>}</div>
-        <div className="sales-pagination"><span>Showing {rows.length?((Math.min(page,pages)-1)*perPage+1):0}–{Math.min(Math.min(page,pages)*perPage,filtered.length)} of {filtered.length} sales</span><div><button disabled={page<=1} onClick={()=>setPage(v=>v-1)}>‹</button><strong>{Math.min(page,pages)} / {pages}</strong><button disabled={page>=pages} onClick={()=>setPage(v=>v+1)}>›</button></div><label>Rows per page: <select value={perPage} onChange={e=>{setPerPage(Number(e.target.value));setPage(1)}}><option>8</option><option>10</option><option>20</option></select></label></div>
+        <div className="sales-table-wrap"><table className="sales-table"><thead><tr><th>{t("Invoice No.")}</th><th>{t("Date & Time")}</th><th>{t("Customer")}</th><th>{t("Items")}</th><th>{t("Total Amount")}</th><th>{t("Payment")}</th><th>{t("Status")}</th></tr></thead><tbody>{rows.map(s=><tr key={s.invoice} className={selected===s.invoice?"selected":""} onClick={()=>setSelected(s.invoice)}><td><button className="sales-invoice" onClick={()=>setSelected(s.invoice)}>{s.invoice}</button></td><td>{si?"නොවැම්බර් 03,":"Nov 03,"} {formatTime(s.time)}</td><td><PersonOutlined/> {t(s.customer)}</td><td>{s.items.reduce((sum,item)=>sum+item.qty,0)}</td><td><strong>{formatMoney(total(s))}</strong></td><td><span className={"sales-pill method-"+s.method.toLowerCase().replace(/ /g,"-")}>{s.method==="Cash"?<Payments/>:s.method==="Card"?<CreditCard/>:s.method==="QR Payment"?<QrCode2/>:s.method==="Online Transfer"?<AccountBalance/>:s.method==="Credit"?<AccountBalanceWallet/>:s.method==="Mixed Payment"?<SwapHoriz/>:<CardGiftcard/>}{t(s.method)}</span></td><td><span className={"sales-status status-"+s.status.toLowerCase()}>{s.status==="Completed"?<CheckCircle/>:s.status==="Returned"?<Replay/>:null}{t(s.status)}</span></td></tr>)}</tbody></table>{rows.length===0&&<p className="sales-empty">{t("No matching sales found.")}</p>}</div>
+        <div className="sales-pagination"><span>{si?"පෙන්වයි":"Showing"} {rows.length?((Math.min(page,pages)-1)*perPage+1):0}–{Math.min(Math.min(page,pages)*perPage,filtered.length)} {si?" / ":" of "}{filtered.length} {si?"විකුණුම්":"sales"}</span><div><button disabled={page<=1} onClick={()=>setPage(v=>v-1)}>‹</button><strong>{Math.min(page,pages)} / {pages}</strong><button disabled={page>=pages} onClick={()=>setPage(v=>v+1)}>›</button></div><label>{t("Rows per page:")} <select value={perPage} onChange={e=>{setPerPage(Number(e.target.value));setPage(1)}}><option>8</option><option>10</option><option>20</option></select></label></div>
       </section>
     </div>
-    <aside className="sales-right"><section className="sales-panel sales-details"><div className="sales-details-title"><h2><Description/> Sale Details</h2>{active&&<span className={"sales-status status-"+active.status.toLowerCase()}>{active.status}</span>}</div>{active?<><div className="sales-meta"><span>Invoice No.</span><strong>{active.invoice}</strong><span>Date & Time</span><strong>Nov 03, 2026 {active.time}</strong><span>Cashier</span><strong>{active.cashier}</strong><span>Customer</span><strong>{active.customer}</strong><span>Payment</span><strong>{active.method}</strong></div><div className="sales-detail-table"><table><thead><tr><th>#</th><th>Item</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead><tbody>{active.items.map((item,i)=><tr key={i}><td>{i+1}</td><td>{item.name}</td><td>{item.qty}</td><td>{money(item.price)}</td><td>{money(item.qty*item.price)}</td></tr>)}</tbody></table></div><div className="sales-totals"><div><span>Subtotal</span><strong>{money(subtotal(active))}</strong></div><div><span>Discount</span><strong>{money(0)}</strong></div><div><span>Tax (demo 15%)</span><strong>{money(total(active)-subtotal(active))}</strong></div><div className="sales-grand"><strong>Total Amount</strong><strong>{money(total(active))}</strong></div><div><span>Amount Received</span><strong>{money(active.received)}</strong></div><div><span>Change Given</span><strong>{money(active.method==="Cash"?Math.max(0,active.received-total(active)):0)}</strong></div></div></>:<p>Select a transaction.</p>}</section>
-      <div className="sales-actions"><button onClick={()=>notify("Print")}><LocalPrintshop/> Print (F2)</button><button onClick={()=>notify("PDF export")}><Description/> PDF</button><button onClick={()=>notify("Email receipt")}><Email/> Email</button><button onClick={()=>{if(active)onReturnRefund(active)}} disabled={!active||active.status!=="Completed"}><Replay/> Return / Refund</button><button onClick={()=>notify("Duplicate sale")}><Description/> Duplicate Sale</button><button className="danger" onClick={()=>changeStatus("Voided")} disabled={!active||active.status!=="Completed"}><Close/> Void Sale</button></div>
+    <aside className="sales-right"><section className="sales-panel sales-details"><div className="sales-details-title"><h2><Description/> {t("Sale Details")}</h2>{active&&<span className={"sales-status status-"+active.status.toLowerCase()}>{t(active.status)}</span>}</div>{active?<><div className="sales-meta"><span>{t("Invoice No.")}</span><strong>{active.invoice}</strong><span>{t("Date & Time")}</span><strong>{si?"2026 නොවැම්බර් 03,":"Nov 03, 2026"} {formatTime(active.time)}</strong><span>{t("Cashier")}</span><strong>{t(active.cashier)}</strong><span>{t("Customer")}</span><strong>{t(active.customer)}</strong><span>{t("Payment")}</span><strong>{t(active.method)}</strong></div><div className="sales-detail-table"><table><thead><tr><th>#</th><th>{t("Item")}</th><th>{t("Qty")}</th><th>{t("Price")}</th><th>{t("Total")}</th></tr></thead><tbody>{active.items.map((item,i)=><tr key={i}><td>{i+1}</td><td>{t(item.name)}</td><td>{item.qty}</td><td>{formatMoney(item.price)}</td><td>{formatMoney(item.qty*item.price)}</td></tr>)}</tbody></table></div><div className="sales-totals"><div><span>{t("Subtotal")}</span><strong>{formatMoney(subtotal(active))}</strong></div><div><span>{t("Discount")}</span><strong>{formatMoney(0)}</strong></div><div><span>{t("Tax (demo 15%)")}</span><strong>{formatMoney(total(active)-subtotal(active))}</strong></div><div className="sales-grand"><strong>{t("Total Amount")}</strong><strong>{formatMoney(total(active))}</strong></div><div><span>{t("Amount Received")}</span><strong>{formatMoney(active.received)}</strong></div><div><span>{t("Change Given")}</span><strong>{formatMoney(active.method==="Cash"?Math.max(0,active.received-total(active)):0)}</strong></div></div></>:<p>{t("Select a transaction.")}</p>}</section>
+      <div className="sales-actions"><button onClick={()=>notify("Print")}><LocalPrintshop/> {t("Print (F2)")}</button><button onClick={()=>notify("PDF export")}><Description/> PDF</button><button onClick={()=>notify("Email receipt")}><Email/> {t("Email")}</button><button onClick={()=>{if(active)onReturnRefund(active)}} disabled={!active||active.status!=="Completed"}><Replay/> {t("Return / Refund")}</button><button onClick={()=>notify("Duplicate sale")}><Description/> {t("Duplicate Sale")}</button><button className="danger" onClick={()=>changeStatus("Voided")} disabled={!active||active.status!=="Completed"}><Close/> {t("Void Sale")}</button></div>
     </aside></div>
     <Dialog open={scanOpen} onClose={()=>setScanOpen(false)} fullWidth maxWidth="sm" aria-labelledby="sales-scan-dialog-title" slotProps={{paper:{sx:{borderRadius:2.5}}}}>
-      <DialogTitle id="sales-scan-dialog-title" sx={{display:"flex",alignItems:"center",justifyContent:"space-between",fontWeight:750,gap:1.5,pb:2}}><span style={{display:"flex",alignItems:"center",gap:10}}><QrCodeScanner color="primary"/>Scan Invoice</span><IconButton aria-label="Close invoice scanner" onClick={()=>setScanOpen(false)}><Close/></IconButton></DialogTitle>
-      <DialogContent dividers sx={{pt:2.5,pb:3}}><p style={{margin:"0 0 18px",color:"#64748b",fontSize:14}}>Scan an invoice barcode or enter the invoice number manually.</p><BarcodeScanner compact label="Invoice number" placeholder="Scan or enter invoice number" submitLabel="Find Invoice" onScan={findScannedInvoice} maxLength={100}/></DialogContent>
+      <DialogTitle id="sales-scan-dialog-title" sx={{display:"flex",alignItems:"center",justifyContent:"space-between",fontWeight:750,gap:1.5,pb:2}}><span style={{display:"flex",alignItems:"center",gap:10}}><QrCodeScanner color="primary"/>{t("Scan Invoice")}</span><IconButton aria-label={t("Close invoice scanner")} onClick={()=>setScanOpen(false)}><Close/></IconButton></DialogTitle>
+      <DialogContent dividers sx={{pt:2.5,pb:3}}><p style={{margin:"0 0 18px",color:"#64748b",fontSize:14}}>{t("Scan an invoice barcode or enter the invoice number manually.")}</p><BarcodeScanner language={language} compact label={t("Invoice number")} placeholder={t("Scan or enter invoice number")} submitLabel={t("Find Invoice")} onScan={findScannedInvoice} maxLength={100}/></DialogContent>
     </Dialog>
-    {notice&&<div className="sales-notice" role="status"><span>{notice}</span><button onClick={()=>setNotice("")} aria-label="Dismiss"><Close/></button></div>}
+    {notice&&<div className="sales-notice" role="status"><span>{notice}</span><button onClick={()=>setNotice("")} aria-label={t("Dismiss")}><Close/></button></div>}
   </div>;
 }
