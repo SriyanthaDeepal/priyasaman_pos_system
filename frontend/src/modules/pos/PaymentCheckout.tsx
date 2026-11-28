@@ -57,7 +57,7 @@ const translations: Record<string,string> = {
   "Cash": "මුදල්",
   "Card": "කාඩ්",
   "Mobile Payment": "ජංගම ගෙවීම්",
-  "Credit / Customer": "ණයට ගෙවීම",
+  "Credit / Customer": "ණයට ලබා දීම",
   "Mixed Payment": "ක්‍රම කිහිපයකින් ගෙවීම",
   "Gift Voucher": "තෑගි වවුචරය",
   "Manual card terminal confirmation": "කාඩ් යන්ත්‍රයෙන් ගෙවීම තහවුරු කරන්න",
@@ -115,6 +115,7 @@ const translations: Record<string,string> = {
   "Confirm that the external card terminal approved the payment.": "කාඩ් යන්ත්‍රයෙන් ගෙවීම අනුමත වී ඇති බව තහවුරු කරන්න.",
   "Enter a valid cash amount that covers the total.": "මුළු මුදලට ප්‍රමාණවත් මුදලක් ඇතුළත් කරන්න."
 };
+
 export default function PaymentCheckout({ language = "EN", items, invoice, subtotal, discount, tax, total, onBack, onComplete }: Props) {
   const si = language === "SI";
   const t = (value:string) => si ? translations[value] ?? value : value;
