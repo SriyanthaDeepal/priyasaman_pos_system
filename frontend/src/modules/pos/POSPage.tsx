@@ -687,7 +687,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
         <section className="pos-products-panel">
           <div className="pos-products-body">
             <aside className="pos-category-sidebar">
-              <h3>{t("Categories")}/h3>
+              <h3>{t("Categories")}</h3>
 
               <div className="pos-category-list">
                 {categories.map((category) => (
@@ -855,10 +855,10 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
               <thead>
                 <tr>
                   <th>#</th>
-                  <th>{t("Item")}/th>
-                  <th>{t("Qty")}/th>
-                  <th>{t("Price")}/th>
-                  <th>{t("Total")}/th>
+                  <th>{t("Item")}</th>
+                  <th>{t("Qty")}</th>
+                  <th>{t("Price")}</th>
+                  <th>{t("Total")}</th>
                   <th aria-label={t("Actions")} />
                 </tr>
               </thead>
@@ -996,17 +996,17 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
               />
             </label>
 
-            <button onClick={applyCoupon}>{t("Apply")}/button>
+            <button onClick={applyCoupon}>{t("Apply")}</button>
           </div>
 
           <div className="pos-totals">
             <div>
-              <span>{t("Subtotal")}/span>
+              <span>{t("Subtotal")}</span>
               <strong>{formatMoney(subtotal)}</strong>
             </div>
 
             <div>
-              <span>{t("Discount")}/span>
+              <span>{t("Discount")}</span>
               <strong>− {formatMoney(discount)}</strong>
             </div>
 
@@ -1017,7 +1017,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
           </div>
 
           <div className="pos-grand-total">
-            <strong>{t("Total Amount")}/strong>
+            <strong>{t("Total Amount")}</strong>
             <strong>{formatMoney(grandTotal)}</strong>
           </div>
 
@@ -1207,7 +1207,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
                 }
               />
 
-              <Button variant="outlined" onClick={() => setTouchTarget(current => current === "customer" ? null : "customer")}>{t("⌨ Sinhala Touch Keyboard")}/Button>
+              <Button variant="outlined" onClick={() => setTouchTarget(current => current === "customer" ? null : "customer")}>{t("⌨ Sinhala Touch Keyboard")}</Button>
               {touchTarget === "customer" && (
                 <SinhalaTouchKeyboard
                   value={customerInput}
