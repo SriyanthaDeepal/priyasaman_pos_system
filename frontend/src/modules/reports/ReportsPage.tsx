@@ -1,3 +1,4 @@
+import { matchesSinglish } from "../pos/singlishSearch";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ShoppingCartOutlined, PaidOutlined, PercentOutlined, TrendingUpOutlined, FactCheckOutlined, WarningAmberOutlined, HighlightOffOutlined, InventoryOutlined, CalendarMonthOutlined, KeyboardArrowDownOutlined } from "@mui/icons-material";
 import "./ReportsPage.css";
@@ -10,7 +11,7 @@ const money=(v:number)=>"Rs. "+v.toLocaleString("en-LK",{minimumFractionDigits:2
 const sales=[52,112,101,145,128,173,185,250,188,205,190];
 const products=[["Basmati Rice 5 kg",320],["Sunflower Oil 1 L",186],["Tea 200 g",174],["Toothpaste 120 g",152],["Sugar 1 kg",148]] as const;
 const audit=[{date:"Nov 03, 2026 09:42 AM",user:"Admin User",module:"Sales",action:"Discount approved",reference:"INV-002614",risk:"Medium"},{date:"Nov 03, 2026 09:21 AM",user:"Cashier 01",module:"Inventory",action:"Stock adjustment",reference:"STK-00018",risk:"High"},{date:"Nov 03, 2026 08:15 AM",user:"Admin User",module:"Purchases",action:"Supplier payment recorded",reference:"PO-000129",risk:"Low"},{date:"Nov 02, 2026 05:12 PM",user:"Cashier 02",module:"Sales",action:"Sale voided",reference:"INV-002608",risk:"High"}];
-export default function ReportsPage({onNotice}:{onNotice:(message:string)=>void}) {
+export default function ReportsPage({onNotice,language="EN"}:{language?:"EN"|"SI";onNotice:(message:string)=>void}) {
  const [tab,setTab]=useState<Tab>("Sales Report");
  const [period,setPeriod]=useState<Period>("month");
  const [dateMenuOpen,setDateMenuOpen]=useState(false);
@@ -31,7 +32,7 @@ export default function ReportsPage({onNotice}:{onNotice:(message:string)=>void}
  useEffect(()=>{if(!dateMenuOpen)return;const outside=(event:PointerEvent)=>{if(!datePickerRef.current?.contains(event.target as Node))closeDatePicker()};const escape=(event:KeyboardEvent)=>{if(event.key==="Escape")closeDatePicker()};document.addEventListener("pointerdown",outside);document.addEventListener("keydown",escape);return()=>{document.removeEventListener("pointerdown",outside);document.removeEventListener("keydown",escape)}},[dateMenuOpen]);
  const dateLabel={today:"Today",week:"This Week",month:"This Month",last:"Last Month",all:"All Time",custom:customFrom&&customTo?`${customFrom} – ${customTo}`:"Custom Range"}[period];
 
- const filteredAudit=useMemo(()=>audit.filter(a=>(auditModule==="All Modules"||a.module===auditModule)&&(auditRisk==="All Risks"||a.risk===auditRisk)&&Object.values(a).join(" ").toLowerCase().includes(query.toLowerCase())),[auditModule,auditRisk,query]);
+ const filteredAudit=useMemo(()=>audit.filter(a=>(auditModule==="All Modules"||a.module===auditModule)&&(auditRisk==="All Risks"||a.risk===auditRisk)&&(Object.values(a).join(" ").toLowerCase().includes(query.toLowerCase())||(language==="SI"&&matchesSinglish(query,Object.values(a).join(" "))))),[auditModule,auditRisk,query,language]);
  const exportCsv=()=>{if(tab==="Financial Statements"){onNotice("Financial statements require reconciled ledger data before they can be exported.");return;}const rows=tab==="Audit Reports"?[["Date & Time","User","Module","Action","Reference","Risk"],...filteredAudit.map(a=>[a.date,a.user,a.module,a.action,a.reference,a.risk])]:[["Report","Period","Metric","Value"],[tab,dateLabel,"Total Sales","1245600"],[tab,dateLabel,"Gross Profit","268400"]];const csv=rows.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const link=document.createElement("a");link.href=url;link.download=tab.toLowerCase().replaceAll(" ","-")+".csv";link.click();URL.revokeObjectURL(url);onNotice("Demo report exported.");};
  const linePoints=sales.map((v,i)=>`${40+i*48},${245-v*.72}`).join(" ");
  return <div className="rpt-page">
