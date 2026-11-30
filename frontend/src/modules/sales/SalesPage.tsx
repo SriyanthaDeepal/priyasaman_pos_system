@@ -1,3 +1,4 @@
+import { matchesSinglish } from "../pos/singlishSearch";
 import { Dialog, DialogContent, DialogTitle, IconButton, Menu, MenuItem } from "@mui/material";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BarChart, CalendarMonth, AccessTime, KeyboardArrowDown, CheckCircle, Close, Description, Email, LocalPrintshop, PersonOutlined, PointOfSale, ReceiptLong, Replay, Search, Payments, CreditCard, AccountBalance, QrCode2, AccountBalanceWallet, SwapHoriz, CardGiftcard, FilterList, QrCodeScanner } from "@mui/icons-material";
@@ -151,7 +152,7 @@ export default function SalesPage({onNewSale,onReturnRefund,initialScanOpen=fals
   const [scanOpen,setScanOpen]=useState(initialScanOpen);
   const [sales,setSales]=useState(()=>demoSales.map(s=>returnedInvoices.includes(s.invoice)?{...s,status:"Returned" as SaleStatus}:s));
   const toMinutes=(value:string)=>{ const [clock,period]=value.split(" "); const [hour,minute]=clock.split(":").map(Number); return (hour%12+(period==="PM"?12:0))*60+minute; };
-  const filtered=useMemo(()=>sales.filter(s=>(date!=="custom"||((!dateFrom||"2026-11-03">=dateFrom)&&(!dateTo||"2026-11-03"<=dateTo)))&&(!timeFrom||toMinutes(s.time)>=Number(timeFrom.slice(0,2))*60+Number(timeFrom.slice(3)))&&(!timeTo||toMinutes(s.time)<=Number(timeTo.slice(0,2))*60+Number(timeTo.slice(3)))&&(s.invoice+" "+s.customer+" "+s.cashier).toLowerCase().includes(search.toLowerCase())&&(cashier==="All Cashiers"||s.cashier===cashier)&&(method==="All Payment Methods"||s.method===method)&&(status==="All Sales"||s.status===status)),[sales,search,cashier,method,status,date,dateFrom,dateTo,timeFrom,timeTo]);
+  const filtered=useMemo(()=>sales.filter(s=>(date!=="custom"||((!dateFrom||"2026-11-03">=dateFrom)&&(!dateTo||"2026-11-03"<=dateTo)))&&(!timeFrom||toMinutes(s.time)>=Number(timeFrom.slice(0,2))*60+Number(timeFrom.slice(3)))&&(!timeTo||toMinutes(s.time)<=Number(timeTo.slice(0,2))*60+Number(timeTo.slice(3)))&&((s.invoice+" "+s.customer+" "+s.cashier).toLowerCase().includes(search.toLowerCase())||(language==="SI"&&matchesSinglish(search,s.customer+" "+s.cashier)))&&(cashier==="All Cashiers"||s.cashier===cashier)&&(method==="All Payment Methods"||s.method===method)&&(status==="All Sales"||s.status===status)),[sales,search,cashier,method,status,date,dateFrom,dateTo,timeFrom,timeTo,language]);
   const pages=Math.max(1,Math.ceil(filtered.length/perPage));
   const rows=filtered.slice((Math.min(page,pages)-1)*perPage,Math.min(page,pages)*perPage);
   const active=sales.find(s=>s.invoice===selected)??null;
