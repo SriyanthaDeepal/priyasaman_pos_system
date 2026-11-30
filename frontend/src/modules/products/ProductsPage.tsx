@@ -4,12 +4,14 @@ import { Add, ArrowBack, CameraAltOutlined, DeleteOutlined, EditOutlined, ImageO
 import { Dialog, DialogContent, DialogTitle, IconButton, Switch } from "@mui/material";
 import BarcodeDisplay from "../../components/common/BarcodeDisplay/BarcodeDisplay";
 import BarcodeScanner from "../../components/common/BarcodeScanner/BarcodeScanner";
+import SinglishSuggestions from "../../components/common/SinglishSuggestions";
+import { matchesSinglish } from "../pos/singlishSearch";
 import SinhalaTouchKeyboard from "../pos/SinhalaTouchKeyboard";
 import BulkProductsPage from "./BulkProductsPage";
 import type { InventoryProduct } from "../inventory/InventoryPage";
 import "./ProductsPage.css";
 
-type Props = { openNewOnMount?: boolean; products: InventoryProduct[]; setProducts: Dispatch<SetStateAction<InventoryProduct[]>>; onNotice: (message: string) => void };
+type Props = { language?: "EN" | "SI"; openNewOnMount?: boolean; products: InventoryProduct[]; setProducts: Dispatch<SetStateAction<InventoryProduct[]>>; onNotice: (message: string) => void };
 const money = (n:number) => "Rs. "+n.toLocaleString("en-LK",{minimumFractionDigits:2,maximumFractionDigits:2});
 const blank:InventoryProduct = {id:"",name:"",category:"Groceries",barcode:"",unit:"Pack",stock:0,buy:0,sell:0,reorder:10,emoji:"📦",brand:"",description:"",maxStock:0,active:true,images:[]};
 const isValidEan13=(value:string):boolean=>{if(!/^\d{13}$/.test(value))return false;let sum=0;for(let i=0;i<12;i++)sum+=Number(value[i])*(i%2===0?1:3);return (10-sum%10)%10===Number(value[12]);};
@@ -20,7 +22,7 @@ const nextSku=(products:InventoryProduct[],reserved:string[]=[])=>"PRD-"+String(
 const offerId=()=>Math.random().toString(36).slice(2,10);
 
 
-export default function ProductsPage({products,setProducts,onNotice,openNewOnMount=false}:Props) {
+export default function ProductsPage({products,setProducts,onNotice,openNewOnMount=false,language="EN"}:Props) {
   const [bulkOpen,setBulkOpen]=useState(false);
   const [search,setSearch]=useState("");
   const [category,setCategory]=useState("All Products");
@@ -45,7 +47,8 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
       return {...p,supplierOffers:existing?current.map(o=>({...o,preferred:o.supplier===name})):[...current.map(o=>({...o,preferred:false})),{id:offerId(),supplier:name,cost:p.buy,preferred:true,supplierSku:""}]};
     });
   };
-  const filtered=useMemo(()=>products.filter(p=>(category==="All Products"||p.category===category)&&[p.name,p.id,p.barcode,p.category,p.brand].join(" ").toLowerCase().includes(search.trim().toLowerCase())),[products,search,category]);
+  const known=useMemo(()=>products.flatMap(p=>[p.name,p.brand||"",p.description||"",p.variantName||""]),[products]);
+  const filtered=useMemo(()=>products.filter(p=>(category==="All Products"||p.category===category)&&([p.name,p.id,p.barcode,p.category,p.brand].join(" ").toLowerCase().includes(search.trim().toLowerCase())||(language==="SI"&&matchesSinglish(search,p.name)))),[products,search,category,language]);
   const openEditor=(p?:InventoryProduct)=>{
     const family=p?.familyId||p?.id;
     const siblings=p?products.filter(x=>(x.familyId||x.id)===family):[];
@@ -106,7 +109,7 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
     popup.document.close();popup.focus();popup.print();
   };
   useEffect(()=>{if(!editing)return;const listener=(e:KeyboardEvent)=>{if(e.key==="F10"){e.preventDefault();save();}};window.addEventListener("keydown",listener);return()=>window.removeEventListener("keydown",listener);});
-  if(bulkOpen)return <BulkProductsPage products={products} setProducts={setProducts} onNotice={onNotice} onBack={()=>setBulkOpen(false)}/>;
+  if(bulkOpen)return <BulkProductsPage language={language} products={products} setProducts={setProducts} onNotice={onNotice} onBack={()=>setBulkOpen(false)}/>;
   return <div className={`products-page ${editing ? "products-page--editing" : "products-page--listing"}`}>
     <header className="products-heading"><div className="products-heading-title"><Inventory2Outlined sx={{color:"#f58a00",fontSize:36}}/><div><h1>{editing?"Add / Edit Product":"Products"}</h1><p>{editing?"Product details, variants, suppliers and barcode management.":"Find, review, add and edit products in your inventory."}</p></div></div><div className="products-header-actions">{editing?<><label className="products-header-active"><Switch checked={editing.active===true} onChange={e=>update("active",e.target.checked)} color="success" size="small" slotProps={{input:{"aria-label":"Product active status"}}}/> {editing.active===true?"Active":"Inactive"}</label><button className="products-secondary" onClick={()=>setEditing(null)}><ArrowBack/> Back to Products</button><button className="products-secondary" onClick={()=>setEditing(null)}>Cancel</button><button className="products-primary" onClick={save}><SaveOutlined/> Save Product (F10)</button></>:<><button className="products-secondary" onClick={()=>{setSearchKeyboardOpen(false);setBulkOpen(true)}}><LayersOutlined/> Bulk Add Products</button><button className="products-primary" onClick={()=>openEditor()}><Add/> Add Product</button></>}</div></header>
     {!editing?<section className="products-panel products-list-panel">
@@ -115,11 +118,11 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
     </section>:<><div className="products-editor">
       <div className="products-editor-left">
       <section className="products-panel products-info"><h2><InfoOutlined/> Product Information</h2>
-        <label>Product Name *<input value={editing.name} onChange={e=>update("name",e.target.value)} placeholder="Product name"/></label>
+        <label>Product Name *<input value={editing.name} onChange={e=>update("name",e.target.value)} placeholder="Product name"/><SinglishSuggestions enabled={language==="SI"} known={known} value={editing.name||""} onChange={v=>update("name",v)}/></label>
         <label>Category *<select value={editing.category} onChange={e=>update("category",e.target.value)}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
-        <label>Brand<input value={editing.brand||""} onChange={e=>update("brand",e.target.value)} placeholder="Brand name (optional)"/></label>
+        <label>Brand<input value={editing.brand||""} onChange={e=>update("brand",e.target.value)} placeholder="Brand name (optional)"/><SinglishSuggestions enabled={language==="SI"} known={known} value={editing.brand||""} onChange={v=>update("brand",v)}/></label>
         <label>Supplier<select value={selectedSupplier} onChange={e=>selectSupplier(e.target.value)}><option value="">No supplier selected</option>{selectedSupplier&&!supplierNames.includes(selectedSupplier)&&<option value={selectedSupplier}>{selectedSupplier}</option>}{supplierNames.map(name=><option key={name} value={name}>{name}</option>)}</select></label>
-        <label>Description (Optional)<textarea rows={3} maxLength={250} value={editing.description||""} onChange={e=>update("description",e.target.value)} placeholder="Describe this product..."/></label><span className="products-char-count">{(editing.description||"").length} / 250</span>
+        <label>Description (Optional)<textarea rows={3} maxLength={250} value={editing.description||""} onChange={e=>update("description",e.target.value)} placeholder="Describe this product..."/><SinglishSuggestions enabled={language==="SI"} known={known} maxLength={250} value={editing.description||""} onChange={v=>update("description",v)}/></label><span className="products-char-count">{(editing.description||"").length} / 250</span>
         
       </section>
 
@@ -131,7 +134,7 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
     <div className="products-editor-middle">
       <section className="products-panel"><h2><LayersOutlined/> Variants</h2>
         <label>Selected Variant<select value={editing.id} onChange={e=>switchVariant(e.target.value)}>{[...variants,editing].map(v=><option value={v.id} key={v.id}>{v.variantName||"Default"} · {v.id}</option>)}</select></label>
-        <label>Variant Name / Size<input value={editing.variantName||""} onChange={e=>update("variantName",e.target.value)} placeholder="e.g. 500 ml, 1 L, Large"/></label>
+        <label>Variant Name / Size<input value={editing.variantName||""} onChange={e=>update("variantName",e.target.value)} placeholder="e.g. 500 ml, 1 L, Large"/><SinglishSuggestions enabled={language==="SI"} known={known} value={editing.variantName||""} onChange={v=>update("variantName",v)}/></label>
         <div className="products-field-pair"><label>Unit *<select value={editing.unit} onChange={e=>update("unit",e.target.value)}>{units.map(c=><option key={c}>{c}</option>)}</select></label><label>SKU (Auto)<input value={editing.id} readOnly title="Automatically assigned product code"/></label></div>
         <button type="button" className="products-outline-action" onClick={addVariant}><Add/> Add Variant</button>
       </section>
