@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogTitle, IconButton } from "@mui/material";
 import BarcodeScanner from "../../components/common/BarcodeScanner/BarcodeScanner";
 import SinhalaTouchKeyboard from "../pos/SinhalaTouchKeyboard";
 import { products } from "../pos/productCatalog";
+import { matchesSinglish } from "../pos/singlishSearch";
 import type { Product } from "../pos/productCatalog";
 import "./ReturnExchangePage.css";
 
@@ -150,8 +151,30 @@ export default function ReturnExchangePage({ sale, onBack, onComplete, language 
     document.addEventListener("pointerdown", dismissOnOutsidePointer);
     return () => document.removeEventListener("pointerdown", dismissOnOutsidePointer);
   }, []);
-  const returnMatches = useMemo(() => { const q = returnSearch.trim().toLocaleLowerCase(); return q ? sale.items.map((item,index) => ({item,index})).filter(({item}) => item.name.toLocaleLowerCase().includes(q) || item.barcode?.toLowerCase().includes(q) || products.some(p => p.name === item.name && (p.sku.toLowerCase().includes(q) || p.barcode.includes(q) || p.sinhalaName?.toLocaleLowerCase().includes(q)))).slice(0,8) : []; },[returnSearch,sale.items]);
-  const replacementMatches = useMemo(() => { const q = replacementSearch.trim().toLocaleLowerCase(); return q ? products.filter(p => p.name.toLocaleLowerCase().includes(q) || p.sinhalaName?.toLocaleLowerCase().includes(q) || p.sku.toLowerCase().includes(q) || p.barcode.includes(q)).slice(0,8) : []; },[replacementSearch]);
+  const returnMatches = useMemo(() => {
+    const q = returnSearch.trim().toLocaleLowerCase();
+    if (!q) return [];
+    return sale.items.map((item,index) => ({item,index})).filter(({item}) =>
+      item.name.toLocaleLowerCase().includes(q) ||
+      item.barcode?.toLowerCase().includes(q) ||
+      (si && matchesSinglish(q, item.name)) ||
+      products.some(p => p.name === item.name && (
+        p.sku.toLowerCase().includes(q) || p.barcode.includes(q) ||
+        p.sinhalaName?.toLocaleLowerCase().includes(q) ||
+        (si && !!p.sinhalaName && matchesSinglish(q, p.sinhalaName))
+      ))
+    ).slice(0,8);
+  }, [returnSearch, sale.items, si]);
+  const replacementMatches = useMemo(() => {
+    const q = replacementSearch.trim().toLocaleLowerCase();
+    if (!q) return [];
+    return products.filter(p =>
+      p.name.toLocaleLowerCase().includes(q) ||
+      p.sinhalaName?.toLocaleLowerCase().includes(q) ||
+      p.sku.toLowerCase().includes(q) || p.barcode.includes(q) ||
+      (si && !!p.sinhalaName && matchesSinglish(q, p.sinhalaName))
+    ).slice(0,8);
+  }, [replacementSearch, si]);
   const originalSubtotal = sale.items.reduce((sum, item) => sum + item.price * item.qty, 0);
   const returnCredit = useMemo(() => returns.reduce((sum, row) => sum + sale.items[row.index].price * row.qty, 0), [returns, sale.items]);
   const replacementTotal = useMemo(() => replacements.reduce((sum, row) => sum + row.price * row.qty, 0), [replacements]);
