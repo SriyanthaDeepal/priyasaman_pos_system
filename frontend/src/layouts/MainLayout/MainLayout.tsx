@@ -176,25 +176,25 @@ export default function MainLayout({
       case "stock-overview":
       case "stock-adjustments":
       case "stock-transfer":
-        return <InventoryPage key={activePage} view={(activePage==="stock-adjustments"?"adjustment":activePage==="stock-transfer"?"transfer":"overview") as InventoryView} onNavigate={view=>handleNavigate(view==="overview"?"stock-overview":view==="adjustment"?"stock-adjustments":"stock-transfer")} products={inventoryProducts} setProducts={setInventoryProducts} onNotice={setFeedback} />;
+        return <InventoryPage language={language} key={activePage} view={(activePage==="stock-adjustments"?"adjustment":activePage==="stock-transfer"?"transfer":"overview") as InventoryView} onNavigate={view=>handleNavigate(view==="overview"?"stock-overview":view==="adjustment"?"stock-adjustments":"stock-transfer")} products={inventoryProducts} setProducts={setInventoryProducts} onNotice={setFeedback} />;
 
       case "products":
         return <ProductsPage language={language} key={quickAction === "add-product" ? "quick-add-product" : "products"} openNewOnMount={quickAction === "add-product"} products={inventoryProducts} setProducts={setInventoryProducts} onNotice={setFeedback} />;
 
       case "suppliers":
-        return <SuppliersPage onNotice={setFeedback} />;
+        return <SuppliersPage language={language} onNotice={setFeedback} />;
 
       case "customers":
-        return <CustomersPage key={quickAction === "add-customer" ? "quick-add-customer" : "customers"} openNewOnMount={quickAction === "add-customer"} onNotice={setFeedback} />;
+        return <CustomersPage language={language} key={quickAction === "add-customer" ? "quick-add-customer" : "customers"} openNewOnMount={quickAction === "add-customer"} onNotice={setFeedback} />;
 
       case "settings":
-        return <SettingsPage theme={theme} onSave={saveTheme} onPreview={setPreviewTheme} branding={branding} onBrandingPreview={setPreviewBranding} onBrandingSave={saveBranding} />;
+        return <SettingsPage language={language} theme={theme} onSave={saveTheme} onPreview={setPreviewTheme} branding={branding} onBrandingPreview={setPreviewBranding} onBrandingSave={saveBranding} />;
 
       case "reports":
-        return <ReportsPage onNotice={setFeedback} />;
+        return <ReportsPage language={language} onNotice={setFeedback} />;
 
       case "purchases":
-        return <PurchasesPage key={quickAction === "new-purchase" ? "quick-new-purchase" : "purchases"} openNewOnMount={quickAction === "new-purchase"} products={inventoryProducts} onNotice={setFeedback} />;
+        return <PurchasesPage language={language} key={quickAction === "new-purchase" ? "quick-new-purchase" : "purchases"} openNewOnMount={quickAction === "new-purchase"} products={inventoryProducts} onNotice={setFeedback} />;
 
       case "sales":
         return returnInvoice ? <ReturnExchangePage language={language} sale={returnInvoice} onBack={() => setReturnInvoice(null)} onComplete={() => { setReturnedInvoices(previous => previous.includes(returnInvoice.invoice) ? previous : [...previous, returnInvoice.invoice]); setReturnInvoice(null); setFeedback(language === "SI" ? "ගනුදෙනුව සාර්ථකව අවසන් කළා." : "Return / exchange completed successfully."); }} /> : <SalesPage language={language} key={invoiceScanRequested ? "invoice-scan" : "sales"} initialScanOpen={invoiceScanRequested} returnedInvoices={returnedInvoices} onNewSale={() => handleNavigate("pos")} onReturnRefund={sale => { setInvoiceScanRequested(false); setReturnInvoice(sale); }} />;
