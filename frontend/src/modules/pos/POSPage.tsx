@@ -1,3 +1,4 @@
+import SinglishSuggestions from "../../components/common/SinglishSuggestions";
 
 import {
   useCallback,
@@ -1210,6 +1211,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
                 }
               />
 
+              <SinglishSuggestions enabled={si} value={customerInput} onChange={setCustomerInput}/>
               <Button variant="outlined" onClick={() => setTouchTarget(current => current === "customer" ? null : "customer")}>{t("⌨ Sinhala Touch Keyboard")}</Button>
               {touchTarget === "customer" && (
                 <SinhalaTouchKeyboard
