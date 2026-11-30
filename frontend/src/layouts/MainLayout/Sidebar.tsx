@@ -438,7 +438,7 @@ const translations: Record<string, string> = {
   "Reports": "වාර්තා",
   "Settings": "සැකසුම්",
   "Stock Overview": "තොග සාරාංශය",
-  "Stock Adjustments": "තොග ගැලපීම්",
+  "Stock Adjustments": "තොග යාවත්කාලීන කිරීම",
   "Stock Transfer": "තොග මාරු කිරීම",
   "Stock History": "තොග ඉතිහාසය",
   "Point of Sale System": "විකුණුම් පද්ධතිය"
