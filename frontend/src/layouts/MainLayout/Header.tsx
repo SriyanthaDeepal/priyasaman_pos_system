@@ -15,6 +15,8 @@ import {
   Tooltip,
 } from "@mui/material";
 
+import SinglishTypingGuide from "../../components/common/SinglishTypingGuide";
+import MenuBookOutlinedIcon from "@mui/icons-material/MenuBookOutlined";
 import MenuIcon from "@mui/icons-material/Menu";
 import LanguageIcon from "@mui/icons-material/Language";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
@@ -119,6 +121,7 @@ function Header({ onMenuClick, connections, language, onLanguageChange, syncStat
     { key: "barcodeScanner", label: "Barcode Scanner", icon: <QrCodeScannerOutlinedIcon sx={{ fontSize: 19 }} />, state: connections?.barcodeScanner ?? "unknown" },
     { key: "cashDrawer", label: "Cash Drawer", icon: <PointOfSaleOutlinedIcon sx={{ fontSize: 19 }} />, state: connections?.cashDrawer ?? "unknown" },
   ] as const;
+  const [guideOpen, setGuideOpen] = useState(false);
   const [currentTime, setCurrentTime] = useState(
     () => new Date()
   );
@@ -194,6 +197,7 @@ function Header({ onMenuClick, connections, language, onLanguageChange, syncStat
   const handleLanguageChange = (
     selectedLanguage: Language
   ) => {
+    setGuideOpen(false);
     onLanguageChange(selectedLanguage);
     handleLanguageMenuClose();
   };
@@ -349,6 +353,15 @@ function Header({ onMenuClick, connections, language, onLanguageChange, syncStat
               </MenuItem>
             </Menu>
           </Box>
+
+          {language === "SI" && (
+            <Tooltip arrow title="සිංහල ටයිප් කිරීමේ මාර්ගෝපදේශය">
+              <IconButton size="small" aria-label="සිංහල ටයිප් කිරීමේ මාර්ගෝපදේශය" aria-haspopup="dialog" onClick={() => setGuideOpen(true)} sx={{color:"inherit",flexShrink:0,mx:{xs:-.5,sm:-1,md:-1.5}}}>
+                <MenuBookOutlinedIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          )}
+          <SinglishTypingGuide open={language === "SI" && guideOpen} onClose={() => setGuideOpen(false)} />
 
           {/* Live Clock */}
 
