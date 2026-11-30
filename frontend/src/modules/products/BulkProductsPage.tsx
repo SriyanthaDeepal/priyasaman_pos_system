@@ -6,11 +6,13 @@ import * as XLSX from "xlsx";
 import BarcodeScanner from "../../components/common/BarcodeScanner/BarcodeScanner";
 import ConfirmDialog from "../../components/common/ConfirmDialog/ConfirmDialog";
 import BarcodeDisplay from "../../components/common/BarcodeDisplay/BarcodeDisplay";
+import SinglishSuggestions from "../../components/common/SinglishSuggestions";
+import { matchesSinglish } from "../pos/singlishSearch";
 import SinhalaTouchKeyboard from "../pos/SinhalaTouchKeyboard";
 import type { InventoryProduct } from "../inventory/InventoryPage";
 import "./BulkProductsPage.css";
 
-type Props={products:InventoryProduct[];setProducts:Dispatch<SetStateAction<InventoryProduct[]>>;onBack:()=>void;onNotice:(message:string)=>void};
+type Props={language?:"EN"|"SI";products:InventoryProduct[];setProducts:Dispatch<SetStateAction<InventoryProduct[]>>;onBack:()=>void;onNotice:(message:string)=>void};
 const isValidEan13=(value:string):boolean=>{if(!/^\d{13}$/.test(value))return false;let sum=0;for(let i=0;i<12;i++)sum+=Number(value[i])*(i%2===0?1:3);return (10-sum%10)%10===Number(value[12]);};
 const makeInternalEan13=(used:Set<string>):string=>{for(let attempt=0;attempt<1000;attempt++){const bytes=new Uint32Array(1);crypto.getRandomValues(bytes);const first12="20"+String(bytes[0]).padStart(10,"0").slice(-10);let sum=0;for(let i=0;i<12;i++)sum+=Number(first12[i])*(i%2===0?1:3);const code=first12+String((10-sum%10)%10);if(!used.has(code))return code;}throw new Error("Unable to generate a unique barcode.");};
 
@@ -68,7 +70,7 @@ const validate=(p:InventoryProduct,others:InventoryProduct[])=>{
  if(Number.isFinite(p.maxStock??0)&&(p.maxStock??0)<0)issues.push("Maximum stock cannot be negative");
  return issues.join("; ");
 };
-export default function BulkProductsPage({products,setProducts,onBack,onNotice}:Props){
+export default function BulkProductsPage({products,setProducts,onBack,onNotice,language="EN"}:Props){
  const [drafts,setDrafts]=useState<InventoryProduct[]>([]);
  const [wizard,setWizard]=useState<InventoryProduct|null>(null);
  const [editingIndex,setEditingIndex]=useState<number|null>(null);
@@ -152,7 +154,8 @@ export default function BulkProductsPage({products,setProducts,onBack,onNotice}:
  const valid=errors.every(x=>!x);
  const saveAll=()=>{if(!drafts.length){onNotice("Add at least one product first.");return;}setReview(true);if(!valid){onNotice("Correct the highlighted rows before saving.");return;}setProducts(old=>[...old,...drafts]);onNotice(drafts.length+" products saved to inventory.");setDrafts([]);setSelected([]);setReview(false);onBack();};
  const fieldError=(p:InventoryProduct,key:string)=>mandatoryIssues(p)[key];
- const visible=drafts.map((p,i)=>({p,i})).filter(({p})=>[p.name,p.id,p.barcode,p.category].join(" ").toLowerCase().includes(query.toLowerCase()));
+ const known=useMemo(()=>[...products,...drafts].flatMap(p=>[p.name,p.brand||"",p.description||"",p.variantName||""]),[products,drafts]);
+ const visible=drafts.map((p,i)=>({p,i})).filter(({p})=>[p.name,p.id,p.barcode,p.category].join(" ").toLowerCase().includes(query.toLowerCase())||(language==="SI"&&matchesSinglish(query,p.name)));
  return <div className="bulk-page">
   <header className="bulk-header"><div><small>Products / Bulk Add Products</small><h1>Bulk Add Products</h1><p>Guided entry for accurate multi-product registration.</p></div><div className="bulk-actions"><button onClick={onBack}><ArrowBack/> Back to Products</button><button className="bulk-primary" onClick={()=>open()}><Add/> Add Product Row</button></div></header>
   <div className="bulk-progress"><span className={!review?"active":""}>1 · Enter Products</span><span className={review?"active":""}>2 · Review &amp; Validate</span><span>3 · Save</span></div>
@@ -171,7 +174,8 @@ export default function BulkProductsPage({products,setProducts,onBack,onNotice}:
    step===13?<div><button onClick={()=>fileRef.current?.click()}>Upload Images ({wizard.images?.length||0}/5)</button><input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={upload}/><div className="bulk-images">{wizard.images?.map((src,i)=><div key={i}><img src={src} alt={"Product "+(i+1)}/><button onClick={()=>setField("images",(wizard.images||[]).filter((_,j)=>i!==j))}>Remove</button></div>)}</div></div>:
    step===14?<label className="bulk-checkbox"><input id="bulk-current" type="checkbox" checked={wizard.active!==false} onChange={e=>setField("active",e.target.checked)}/> Active / available for sale</label>:
    <div className="bulk-input-row"><input id="bulk-current" ref={inputRef} autoFocus={step===0} type={[7,8,9,10,11].includes(step)?"number":"text"} min="0" step={[7,8].includes(step)?"0.01":"1"} maxLength={step===0?150:undefined} placeholder={step===0?"Enter product name":step===5?"e.g. 500 ml, 1 kg":step===12?"Scan or enter barcode":""} value={step===0?wizard.name:step===2?wizard.brand||"":step===5?wizard.variantName||"":step===7?wizard.buy:step===8?wizard.sell:step===9?wizard.stock:step===10?wizard.reorder:step===11?wizard.maxStock??0:wizard.barcode} onChange={e=>{const v=e.target.value;if(step===0)setField("name",v);else if(step===2)setField("brand",v);else if(step===5)setField("variantName",v);else if(step===7)setField("buy",v===""?NaN:Number(v));else if(step===8)setField("sell",v===""?NaN:Number(v));else if(step===9)setField("stock",v===""?NaN:Number(v));else if(step===10)setField("reorder",v===""?NaN:Number(v));else if(step===11)setField("maxStock",v===""?0:Number(v));else setField("barcode",v)}}/>{[0,2,5,12].includes(step)&&<button aria-label="Toggle Sinhala keyboard" onClick={()=>setKeyboard(x=>!x)}><KeyboardOutlined/></button>}{step===12&&<button type="button" onClick={()=>setScanner(true)}><QrCodeScanner/> Scan</button>}</div>}
-   {step===7||step===8?<p className="bulk-hint">Prices are in Sri Lankan rupees. Use 0 when appropriate.</p>:null}
+   {[0,2,4,5].includes(step)&&<SinglishSuggestions key={step} enabled={language==="SI"} known={known} maxLength={step===0?150:step===4?250:undefined} value={step===0?wizard.name:step===2?wizard.brand||"":step===4?wizard.description||"":wizard.variantName||""} onChange={v=>setField(step===0?"name":step===2?"brand":step===4?"description":"variantName",v)}/>}
+    {step===7||step===8?<p className="bulk-hint">Prices are in Sri Lankan rupees. Use 0 when appropriate.</p>:null}
    {step===12?<div className="bulk-barcode-generate"><button type="button" className="bulk-primary bulk-generate-button" onClick={generateBarcode}><QrCodeScanner/> Generate Barcode</button><p className="bulk-hint">{wizard.barcode.trim()?"Barcode: "+wizard.barcode+" — You can edit it above or generate another.":"No existing barcode? Click Generate Barcode to create a unique 13-digit internal EAN-13 code. Nothing is generated automatically."}</p>{wizard.barcode.trim()&&<div className="bulk-barcode-preview"><BarcodeDisplay value={wizard.barcode.trim()} format={isValidEan13(wizard.barcode.trim())?"EAN13":"CODE128"} height={60} width={1.5} fontSize={13} showDownload={false}/></div>}</div>:null}
    {keyboard&&[0,2,5,12].includes(step)&&<div className="bulk-keyboard"><SinhalaTouchKeyboard value={step===0?wizard.name:step===2?wizard.brand||"":step===5?wizard.variantName||"":wizard.barcode} onChange={v=>{if(step===0)setField("name",v);else if(step===2)setField("brand",v);else if(step===5)setField("variantName",v);else setField("barcode",v)}} onClose={()=>setKeyboard(false)} inputRef={inputRef}/></div>}
    </div>}
