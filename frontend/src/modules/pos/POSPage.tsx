@@ -37,6 +37,7 @@ import {
 
 import "./pos.css";
 import { products } from "./productCatalog";
+import { matchesSinglish } from "./singlishSearch";
 import type { Product } from "./productCatalog";
 import SinhalaTouchKeyboard from "./SinhalaTouchKeyboard";
 import PaymentCheckout from "./PaymentCheckout";
@@ -274,11 +275,12 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
         product.name.toLowerCase().includes(query) ||
         product.sinhalaName?.toLowerCase().includes(query) ||
         product.barcode.includes(query) ||
-        product.sku.toLowerCase().includes(query);
+        product.sku.toLowerCase().includes(query) ||
+        (si && !!product.sinhalaName && matchesSinglish(query, product.sinhalaName));
 
       return matchesCategory && matchesSearch;
     });
-  }, [activeCategory, search]);
+  }, [activeCategory, search, si]);
 
   const pageCount = Math.max(
     1,
