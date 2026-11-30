@@ -23,7 +23,7 @@ export default function SinglishTypingGuide({open,onClose}:{open:boolean;onClose
   return <Dialog open={open} onClose={onClose} fullWidth maxWidth="lg" aria-labelledby="singlish-guide-title" slotProps={{paper:{sx:{borderRadius:2,maxHeight:"calc(100dvh - 32px)",m:2,width:"calc(100% - 32px)"}}}}>
     <DialogTitle id="singlish-guide-title" sx={{display:"flex",alignItems:"center",gap:1.2,py:1.2,bgcolor:"action.hover"}}>
       <MenuBookOutlinedIcon fontSize="small"/>
-      <Box sx={{flex:1,minWidth:0}}><Typography component="span" sx={{fontWeight:750,fontSize:18}}>සිංහල ටයිප් කිරීමේ මාර්ගෝපදේශය</Typography><Typography variant="caption" display="block" color="text.secondary">Singlish Typing Guide</Typography></Box>
+      <Box sx={{flex:1,minWidth:0}}><Typography component="span" sx={{fontWeight:750,fontSize:18}}>සිංහල ටයිප් කිරීමේ මාර්ගෝපදේශය</Typography><Typography variant="caption" sx={{display:"block"}} color="text.secondary">Singlish Typing Guide</Typography></Box>
       <IconButton size="small" aria-label="Close typing guide" onClick={onClose}><CloseIcon/></IconButton>
     </DialogTitle>
     <DialogContent dividers sx={{p:{xs:1.5,md:2},scrollbarWidth:"none","&::-webkit-scrollbar":{display:"none"}}}>
@@ -34,12 +34,12 @@ export default function SinglishTypingGuide({open,onClose}:{open:boolean;onClose
           <Box><SectionTitle>02. ව්‍යංජන අක්ෂර · Consonants</SectionTitle><ReferenceGrid entries={consonants} columns={6}/></Box>
         </Box>
         <Box sx={{display:"grid",gap:1.5}}>
-          <Box><SectionTitle>03. පිල්ලම් යෙදීම · Combining letters</SectionTitle><Typography variant="caption" display="block" sx={{mb:.8}}>Use the same vowel patterns with any consonant.</Typography><ReferenceGrid entries={family} columns={7}/><Typography variant="body2" sx={{mt:.8,textAlign:"center",fontWeight:650}}>s + ae = සැ　 ·　 k + ae = කැ　 ·　 m + ae = මැ</Typography></Box>
+          <Box><SectionTitle>03. පිල්ලම් යෙදීම · Combining letters</SectionTitle><Typography variant="caption" sx={{display:"block",mb:.8}}>Use the same vowel patterns with any consonant.</Typography><ReferenceGrid entries={family} columns={7}/><Typography variant="body2" sx={{mt:.8,textAlign:"center",fontWeight:650}}>s + ae = සැ　 ·　 k + ae = කැ　 ·　 m + ae = මැ</Typography></Box>
           <Box><SectionTitle>04. විශේෂ අක්ෂර · Special combinations</SectionTitle><ReferenceGrid entries={special} columns={5}/></Box>
         </Box>
         <Box sx={{gridColumn:"1 / -1"}}><SectionTitle>05. උදාහරණ · Common examples</SectionTitle><ReferenceGrid entries={examples} columns={9}/></Box>
       </Box>
-      <Typography variant="caption" color="text.secondary" display="block" sx={{mt:1.5}}>Use double vowels for long sounds. Some inputs have multiple possible spellings (e.g. se → සැ / සෙ). Select the correct suggestion. Examples are a reference, not guaranteed first-ranked results.</Typography>
+      <Typography variant="caption" color="text.secondary" sx={{display:"block",mt:1.5}}>Use double vowels for long sounds. Some inputs have multiple possible spellings (e.g. se → සැ / සෙ). Select the correct suggestion. Examples are a reference, not guaranteed first-ranked results.</Typography>
     </DialogContent>
     <DialogActions sx={{px:2,py:1}}><Typography variant="caption" color="text.secondary" sx={{mr:"auto"}}>Singlish · V4.5</Typography><Button onClick={onClose} variant="contained" size="small">වසන්න · Close</Button></DialogActions>
   </Dialog>;
