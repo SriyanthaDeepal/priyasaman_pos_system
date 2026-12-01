@@ -701,3 +701,15 @@
 .pur-date-actions button{padding:0 13px}
 .pur-date-actions button:last-child{background:#e1f8e9;border-color:#8bd3a5;color:#08732b}
 .pur-date-picker button:focus-visible{outline:2px solid #72bd92;outline-offset:2px}
+
+/* Keep localized headings and actions aligned; wrap only at narrow content widths. */
+.pur-heading{flex-wrap:nowrap;align-items:center;}
+.pur-heading>div:first-child{flex:1 1 0;min-width:0;}
+.pur-title>svg{flex-shrink:0;}
+.pur-title>div{min-width:0;}
+.pur-title p{white-space:normal;overflow-wrap:break-word;}
+.pur-heading-actions{flex:0 0 auto;flex-wrap:nowrap;justify-content:flex-end;max-width:100%;}
+.pur-heading-actions button{white-space:nowrap;}
+.pur-page{container-type:inline-size;}
+@container (max-width:1050px){.pur-heading{flex-wrap:wrap;}.pur-heading>div:first-child{flex:1 1 100%;}.pur-heading-actions{flex:1 1 100%;flex-wrap:wrap;}}
+@media print{.pur-page{container-type:normal;}}
