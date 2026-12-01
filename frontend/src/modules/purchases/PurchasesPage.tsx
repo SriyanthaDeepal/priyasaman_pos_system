@@ -31,7 +31,7 @@ const paymentStatus = (p: Purchase): Payment => outstanding(p)<0.005?"Paid":clea
 const newDraft = () => ({ supplier: "", expected: "", lines: [] as PurchaseLine[], discount: 0, tax: 0 });
 const purchaseLabels: Record<string,string> = {
   "Purchases Management": "මිලදී ගැනීම් කළමනාකරණය",
-  "Create, manage and track purchase orders from suppliers.": "සැපයුම්කරුවන්ට ඇණවුම් යොමු කරන්න, ඒවා කළමනාකරණය කරන්න සහ භාණ්ඩ ලැබීම නිරීක්ෂණය කරන්න.",
+  "Create, manage and track purchase orders from suppliers.": "සැපයුම්කරුවන්ගේ ඇණවුම් සහ භාණ්ඩ ලැබීම් කළමනාකරණය කරන්න.",
   "Pending Cheques": "මුදල් නොවූ චෙක්පත්",
   "Supplier Payments": "සැපයුම්කරුවන්ට ගෙවීම්",
   "New Purchase (F2)": "නව මිලදී ගැනීමක් (F2)",
