@@ -48,7 +48,7 @@ const settingsLabels: Record<string,string> = {
   "Receipt design and printer setup": "බිල්පත් ආකෘතිය සහ මුද්‍රක සැකසුම්",
   "Language & Region": "භාෂාව සහ කලාපය",
   "System language, date, time, currency": "භාෂාව, දිනය, වේලාව සහ මුදල් ඒකකය",
-  "Sync & Backup": "දත්ත සමමුහුර්ත කිරීම සහ උපස්ථ",
+  "Sync & Backup": "දත්ත යාවත්කාලීන කිරීම සහ සුරැකීම",
   "Online sync, backup, and restore": "මාර්ගගත දත්ත හුවමාරුව, උපස්ථ සහ ප්‍රතිස්ථාපනය",
   "Security": "ආරක්ෂාව",
   "Login, password, and access control": "පිවිසුම්, මුරපද සහ ප්‍රවේශ අවසර",
