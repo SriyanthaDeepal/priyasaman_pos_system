@@ -21,16 +21,16 @@ export default function PosDropdown({value,onChange,children,id,className,disabl
   });
   const current = String(value ?? "");
   return <Box ref={root} className={["pos-dropdown",className].filter(Boolean).join(" ")}
-    sx={{display:"inline-flex",verticalAlign:"middle",minWidth:0,maxWidth:"100%",width:"auto"}}>
+    sx={{display:"inline-flex",verticalAlign:"middle",minWidth:0,maxWidth:"100%",width:"auto",boxSizing:"border-box",padding:"0 !important",border:"0 !important",background:"transparent !important",boxShadow:"none !important",height:"auto !important",minHeight:40}}>
     <Select<string> value={current} disabled={disabled} displayEmpty id={id}
       inputProps={{"aria-label":props["aria-label"]}}
       onOpen={()=>{const el=root.current; if(el) setColor(getComputedStyle(el).getPropertyValue("--pos-primary").trim() || "#065f46");}}
       onChange={e=>onChange({target:{value:e.target.value}})}
       renderValue={v=>options.find(o=>o.value===v)?.label ?? v}
-      sx={{width:"100%",minWidth:0,height:"100%",font:"inherit",borderRadius:"10px",backgroundColor:"#fff",
-        "& .MuiSelect-select":{padding:"0 32px 0 10px",minHeight:"0 !important",display:"flex",alignItems:"center",height:"100%",boxSizing:"border-box",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"},
-        "& .MuiOutlinedInput-notchedOutline":{borderColor:"#d1dce5"},
-        "&:hover .MuiOutlinedInput-notchedOutline, &.Mui-focused .MuiOutlinedInput-notchedOutline":{borderColor:"var(--pos-primary, #065f46)"},
+      sx={{width:"100%",minWidth:0,height:"auto",minHeight:40,font:"inherit",border:"0 !important",boxShadow:"none !important",borderRadius:"10px",backgroundColor:"#fff",
+        "& .MuiSelect-select":{padding:"8px 32px 8px 10px !important",minHeight:"40px !important",display:"flex",alignItems:"center",height:"auto !important",lineHeight:"1.5",border:"0 !important",borderRadius:"inherit",boxShadow:"none !important",boxSizing:"border-box",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"},
+        "& .MuiOutlinedInput-notchedOutline":{borderColor:"#d1dce5",borderWidth:1},
+        "&:hover .MuiOutlinedInput-notchedOutline, &.Mui-focused .MuiOutlinedInput-notchedOutline":{borderColor:"var(--pos-primary, #065f46)",borderWidth:1},
         "& .MuiSelect-icon":{color:"var(--pos-primary, #065f46)"}}}
       MenuProps={{slotProps:{paper:{sx:{borderRadius:"12px",mt:0.5,maxHeight:320,border:"1px solid #dbe5df",boxShadow:"0 8px 24px #14223820",scrollbarWidth:"none","&::-webkit-scrollbar":{display:"none"},"& .MuiMenu-list":{p:0.5},"& .MuiMenuItem-root":{minHeight:42,borderRadius:"8px",gap:2,fontSize:14,whiteSpace:"normal"},"& .MuiMenuItem-root.Mui-selected":{backgroundColor:`color-mix(in srgb, ${color} 13%, white)`,color,fontWeight:600},"& .MuiMenuItem-root:hover, & .MuiMenuItem-root.Mui-selected:hover, & .MuiMenuItem-root.Mui-focusVisible":{backgroundColor:`color-mix(in srgb, ${color} 9%, white)`}}}}}}
     >
