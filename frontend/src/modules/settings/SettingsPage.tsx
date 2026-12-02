@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import PosDropdown from "../../components/common/PosDropdown";
 import SinglishSuggestions from "../../components/common/SinglishSuggestions";
 import { useState } from "react";
@@ -156,6 +157,7 @@ export default function SettingsPage({ language="EN", theme, onSave, onPreview, 
   const [savedBusiness, setSavedBusiness] = useState(() => { try { const raw = window.localStorage.getItem("priyasaman-pos-business-profile"); return raw ? { ...defaultBusinessProfile, ...JSON.parse(raw) as Partial<typeof defaultBusinessProfile> } : defaultBusinessProfile; } catch { return defaultBusinessProfile; } });
   const [savedHours, setSavedHours] = useState<boolean[]>(() => { try { const raw = window.localStorage.getItem("priyasaman-pos-operating-days"); const v: unknown = raw ? JSON.parse(raw) : null; return Array.isArray(v) && v.length === 7 && v.every(x => typeof x === "boolean") ? v : [true,true,true,true,true,true,false]; } catch { return [true,true,true,true,true,true,false]; } });
   const dirty = JSON.stringify(draft) !== JSON.stringify(theme) || JSON.stringify(brandDraft) !== JSON.stringify(branding) || JSON.stringify(businessDraft) !== JSON.stringify(savedBusiness) || JSON.stringify(hoursDraft) !== JSON.stringify(savedHours);
+  useEffect(()=>{if(!dirty)return;const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue="";};window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn);},[dirty]);
   const discardAll = () => { setDraft(theme); setAutoButton(theme.button === null); setAutoHeader(theme.header === null); onPreview(null); setBrandDraft(branding); onBrandingPreview(null); setBusinessDraft(savedBusiness); setHoursDraft([...savedHours]); setSavedNotice(false); };
   const saveAll = () => {
     if (!validTheme || !validBrand || !dirty) return;

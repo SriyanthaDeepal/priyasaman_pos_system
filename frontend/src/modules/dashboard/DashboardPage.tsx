@@ -34,6 +34,7 @@ const translations: Record<string,string> = {
   "Here's what's happening at Priyasaman POS today.": "ඔබේ වෙළඳසැලේ අද දවසේ තොරතුරු මෙන්න.",
   "Today": "අද",
   "Yesterday": "ඊයේ",
+  "This Week": "මේ සතිය",
   "Last 7 Days": "පසුගිය දින 7",
   "This Month": "මේ මාසය",
   "Custom Range": "වෙනත් දින පරාසයක්",
@@ -90,7 +91,7 @@ function useTranslation() { const language = useContext(LanguageContext); return
 function useFormatting() { const si = useContext(LanguageContext) === "SI"; return { money: (v:number) => si ? money(v).replace("Rs.", "රු.") : money(v), compactMoney: (v:number) => si ? compactMoney(v).replace("Rs.", "රු.").replace(/K$/, " දහස").replace(/M$/, " මිලියන") : compactMoney(v), hour: (v:string) => si ? v.replace(/(\d+) AM/, "පෙ.ව. $1").replace(/(\d+) PM/, "ප.ව. $1") : v, si }; }
 
 type Metric = "sales" | "transactions" | "profit";
-type Period = "today" | "yesterday" | "week" | "month" | "custom";
+type Period = "today" | "week" | "month" | "custom";
 type Tone = "green" | "orange" | "blue" | "purple";
 
 interface DashboardPageProps {
@@ -154,17 +155,15 @@ const chartData: Record<Metric, number[]> = {
 
 const periodOptions: Record<Period, string> = {
   today: "Today",
-  yesterday: "Yesterday",
-  week: "Last 7 Days",
+  week: "This Week",
   month: "This Month",
   custom: "Custom Range",
 };
 
 const periodFactors: Record<Period, number> = {
   today: 1,
-  yesterday: 0.89,
-  week: 6.4,
-  month: 26.2,
+  week: (new Date().getDay()+6)%7+1,
+  month: new Date().getDate(),
   custom: 1,
 };
 
@@ -674,7 +673,7 @@ function DashboardContent({
                 <div className="pd-date-popover-heading">{t("Date Filter")}</div>
                 <div className="pd-date-presets">
                   {(Object.entries(periodOptions) as [Period, string][]).map(([value, label]) => (
-                    <button type="button" key={value} className={draftPeriod === value ? "selected" : ""} onClick={() => setDraftPeriod(value)}>{t(label)}</button>
+                    <button type="button" key={value} className={draftPeriod === value ? "selected" : ""} onClick={() => {setDraftPeriod(value);if(value!=="custom"){setPeriod(value);closeCustomPicker();}}}>{t(label)}</button>
                   ))}
                 </div>
                 {draftPeriod === "custom" && (
