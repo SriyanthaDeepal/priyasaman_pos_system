@@ -265,7 +265,11 @@ export default function PurchasesPage({ products, onNotice, openNewOnMount = fal
   const amount = orders.reduce((sum, p) => sum + (p.status === "Cancelled" ? 0 : total(p)), 0);
   const pending = orders.filter(p => p.status !== "Cancelled").reduce((sum, p) => sum + outstanding(p), 0);
   const itemCount = orders.filter(p => p.status !== "Cancelled").reduce((sum, p) => sum + p.lines.reduce((n, l) => n + l.qty, 0), 0);
-  useEffect(() => { const handler = (e: KeyboardEvent) => { if (e.key === "F2") { e.preventDefault(); setEditorOpen(true); } if (e.key === "Escape") setEditorOpen(false); }; window.addEventListener("keydown", handler); return () => window.removeEventListener("keydown", handler); }, []);
+  useEffect(() => { const handler = (e: KeyboardEvent) => {
+    if(e.defaultPrevented || e.isComposing || scannerOpen || receiving || paymentView || chequeView || dateMenuOpen || document.querySelector('[role="listbox"]')) return;
+    if(e.key==="F2"){e.preventDefault();if(editorOpen)searchRef.current?.focus();else setEditorOpen(true);}
+    if(e.key==="Escape" && editorOpen){if(keyboardOpen)setKeyboardOpen(false);else setEditorOpen(false);}
+  }; window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler);},[scannerOpen,receiving,paymentView,chequeView,dateMenuOpen,editorOpen,keyboardOpen]);
   const create = () => {
     if (!draft.supplier.trim() || !draft.expected || !draft.lines.length || draft.lines.some(l => !Number.isInteger(l.qty) || l.qty <= 0)) { onNotice(t("Enter a supplier, expected date, and valid product quantities.")); return; }
     const nextNumber = Math.max(128, ...orders.map(o => Number(o.id.replace("PO-", "")) || 0)) + 1;
