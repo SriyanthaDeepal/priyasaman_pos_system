@@ -39,7 +39,9 @@ export default function SinglishSuggestions({value,onChange,enabled,known=[],max
    const focus=()=>setFocused(true);
    const blur=()=>setFocused(false);
    const outside=(e:PointerEvent)=>{const target=e.target as Node;if(!anchor.contains(target)&&!panel.current?.contains(target))setDismissed(value)};
-   const key=(e:KeyboardEvent)=>{
+   const key:EventListener=(event)=>{
+     if(!(event instanceof KeyboardEvent))return;
+     const e=event;
      if(!open||e.isComposing)return;
      if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();e.stopPropagation();setActive(i=>(i+(e.key==="ArrowDown"?1:words.length-1))%words.length);}
      else if(e.key==="Enter"){e.preventDefault();e.stopPropagation();choose(active);}
