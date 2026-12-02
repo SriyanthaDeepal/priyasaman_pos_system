@@ -312,47 +312,39 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
           (product) => product.category === category
         ).length;
 
-  const addProduct = useCallback((product: Product) => {
-    setCart((previous) => {
-      const existing = previous.find(
-        (item) => item.product.id === product.id
-      );
+  const stockWarning = (product: Product) => si
+    ? `ප්‍රමාණවත් තොගයක් නැත. පවතින තොගය: ${formatQuantity(product.stock)} ${t(product.unit)}`
+    : `Insufficient stock. Available: ${formatQuantity(product.stock)} ${product.unit}.`;
 
-      const increment =
-        product.unit === "pcs" ? 1 : 0.25;
-
-      if (existing) {
-        const nextQuantity = roundMoney(
-          existing.quantity + increment
-        );
-
-        if (nextQuantity > product.stock) {
-          return previous;
-        }
-
-        return previous.map((item) =>
-          item.product.id === product.id
-            ? { ...item, quantity: nextQuantity }
-            : item
-        );
-      }
-
-      if (product.stock < increment) {
-        return previous;
-      }
-
-      return [
-        ...previous,
-        { product, quantity: increment },
-      ];
+  const addProduct = (product: Product): boolean => {
+    const existing = cart.find(item => item.product.id === product.id);
+    const increment = product.unit === "pcs" ? 1 : 0.25;
+    const nextQuantity = Math.round(((existing?.quantity ?? 0) + increment) * 1000) / 1000;
+    if (nextQuantity > product.stock) {
+      setNotice(stockWarning(product));
+      return false;
+    }
+    setCart(previous => {
+      const current = previous.find(item => item.product.id === product.id);
+      const quantity = Math.round(((current?.quantity ?? 0) + increment) * 1000) / 1000;
+      if (quantity > product.stock) return previous;
+      return current
+        ? previous.map(item => item.product.id === product.id ? {...item, quantity} : item)
+        : [...previous, {product, quantity}];
     });
-  }, []);
+    return true;
+  };
 
   const updateQuantity = (
     productId: number,
     value: number
   ) => {
     if (!Number.isFinite(value)) return;
+    const item = cart.find(entry => entry.product.id === productId);
+    if (item && value > item.product.stock) {
+      setNotice(stockWarning(item.product));
+      return;
+    }
 
     setCart((previous) =>
       previous
@@ -534,7 +526,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
       return;
     }
 
-    addProduct(product);
+    if (!addProduct(product)) return;
     setBarcodeInput("");
     setModal(null);
     setNotice(si ? `${product.sinhalaName || product.name} බිලට එක් කළා.` : `${product.name} added to bill.`);
