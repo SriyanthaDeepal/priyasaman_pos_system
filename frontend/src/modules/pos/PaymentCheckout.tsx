@@ -1,3 +1,4 @@
+import PosDropdown from "../../components/common/PosDropdown";
 import { useEffect, useState } from "react";
 import { ArrowBack, CheckCircle, CreditCard, LocalAtm, Payments, PhoneAndroid, Print, PictureAsPdf, Email, Sms, ReceiptLong, Redeem, AccountBalanceWallet, Close, ShoppingCart, SwapHoriz, RestartAlt, QrCode2, AccountBalance } from "@mui/icons-material";
 import { Alert, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, TextField } from "@mui/material";
@@ -206,9 +207,9 @@ export default function PaymentCheckout({ language = "EN", items, invoice, subto
             <div className="checkout-card-due"><span>{t("Amount to charge on terminal")}</span><strong>{formatMoney(total)}</strong></div>
             
             <label htmlFor="checkout-card-network">{t("Card Type")}</label>
-            <select id="checkout-card-network" value={cardNetwork} onChange={e => setCardNetwork(e.target.value)}>
+            <PosDropdown id="checkout-card-network" value={cardNetwork} onChange={e => setCardNetwork(e.target.value)}>
               <option>Visa</option><option>Mastercard</option><option value="Other card">{t("Other card")}</option>
-            </select>
+            </PosDropdown>
             <label htmlFor="checkout-card-ref">{t("Terminal Transaction Reference (Optional)")}</label>
             <TextField id="checkout-card-ref" fullWidth size="small" value={cardReference} placeholder={t("Enter reference if available")} onChange={e => { setCardReference(e.target.value); setCardConfirmed(false); setWarning(""); }} slotProps={{ htmlInput: { maxLength: 80 } }} />
             <FormControlLabel className="checkout-card-confirm" control={<Checkbox checked={cardConfirmed} onChange={e => { setCardConfirmed(e.target.checked); setWarning(""); }} />} label={t("I confirm the terminal shows an approved payment for this amount.")} />
