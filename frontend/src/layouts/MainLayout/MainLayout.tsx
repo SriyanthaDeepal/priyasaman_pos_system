@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import SettingsPage, { defaultPOSTheme } from "../../modules/settings/SettingsPage";
 import type { POSTheme } from "../../modules/settings/SettingsPage";
 import "./theme.css";
@@ -9,7 +9,7 @@ import InventoryPage, { initialInventory } from "../../modules/inventory/Invento
 import type { InventoryProduct, InventoryView } from "../../modules/inventory/InventoryPage";
 import type { ReactNode } from "react";
 
-import { Box } from "@mui/material";
+import { Box, Dialog, DialogTitle, DialogContent, DialogActions, Button } from "@mui/material";
 
 import Sidebar from "./Sidebar";
 import type { SidebarPage } from "./Sidebar";
@@ -109,7 +109,11 @@ export default function MainLayout({
      NAVIGATION HANDLER
      ========================================== */
 
-  const handleNavigate = (page: SidebarPage) => {
+  const billingRef = useRef<{hasBill:()=>boolean;hold:()=>void;discard:()=>void}|null>(null);
+  const [posVisited,setPosVisited]=useState(false);
+  const [pendingPage,setPendingPage]=useState<SidebarPage|null>(null);
+  const navigateNow = (page: SidebarPage) => {
+    if(page==="pos")setPosVisited(true);
     setQuickAction(null);
     // Inventory opens Stock Overview by default, including its selected submenu state.
     setPreviewTheme(null);
@@ -119,6 +123,12 @@ export default function MainLayout({
     setInvoiceScanRequested(false);
     setMobileSidebarOpen(false);
   };
+
+  const handleNavigate = (page: SidebarPage) => {
+    if(activePage==="pos"&&page!=="pos"&&billingRef.current?.hasBill()){setPendingPage(page);return;}
+    navigateNow(page);
+  };
+  const leaveBilling=(hold:boolean)=>{if(!pendingPage)return;if(hold)billingRef.current?.hold();else billingRef.current?.discard();navigateNow(pendingPage);setPendingPage(null);};
 
   const navigateQuickAction = (path: string) => {
     switch (path) {
@@ -170,7 +180,7 @@ export default function MainLayout({
         return typeof children === "function" ? children(navigateQuickAction, language) : children;
 
       case "pos":
-        return <POSPage language={language} />;
+        return null;
 
       case "inventory":
       case "stock-overview":
@@ -227,6 +237,15 @@ export default function MainLayout({
       }}
     >
       <FeedbackSnackbar open={Boolean(feedback)} message={feedback} onClose={() => setFeedback("")} />
+      <Dialog open={pendingPage!==null} onClose={()=>setPendingPage(null)} fullWidth maxWidth="xs">
+        <DialogTitle>{language==="SI"?"අවසන් නොකළ බිල්පතක්":"Unfinished bill"}</DialogTitle>
+        <DialogContent>{language==="SI"?"මෙම බිල්පත රඳවා තබන්න, ඉවත් කරන්න හෝ බිල්පත වෙත ආපසු යන්න.":"There is an active bill. Hold it for later, discard it, or return to billing."}</DialogContent>
+        <DialogActions sx={{flexWrap:"wrap"}}>
+          <Button onClick={()=>setPendingPage(null)}>{language==="SI"?"ආපසු යන්න":"Stay"}</Button>
+          <Button color="error" onClick={()=>leaveBilling(false)}>{language==="SI"?"ඉවත් කරන්න":"Discard bill"}</Button>
+          <Button variant="contained" color="success" onClick={()=>leaveBilling(true)}>{language==="SI"?"රඳවා තබන්න":"Hold bill"}</Button>
+        </DialogActions>
+      </Dialog>
       {/* SIDEBAR */}
       <Sidebar
         language={language}
@@ -288,6 +307,7 @@ export default function MainLayout({
             "&::-webkit-scrollbar": activePage === "settings" || activePage === "dashboard" ? { display: "none" } : undefined,
           }}
         >
+          {posVisited && <POSPage language={language} active={activePage==="pos"} billingRef={billingRef} />}
           {renderPage()}
         </Box>
       </Box>

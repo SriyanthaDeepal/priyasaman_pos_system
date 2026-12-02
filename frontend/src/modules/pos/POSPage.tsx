@@ -220,7 +220,7 @@ const translations: Record<string,string> = {
   "Card terminal approval recorded in this demo. No backend sale or payment record was created.": "පරීක්ෂණ කාඩ් ගෙවීම තහවුරු කළා. සැබෑ ගනුදෙනුවක් සටහන් වී නැත.",
   "Demo cash checkout completed. No real payment, receipt, or backend sale was recorded.": "පරීක්ෂණ මුදල් ගෙවීම අවසන්. සැබෑ ගෙවීමක් හෝ බිලක් සටහන් වී නැත."
 };
-export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" }) {
+export default function POSPage({ language = "EN", active = true, billingRef }: { language?: "EN" | "SI"; active?: boolean; billingRef?: {current:{hasBill:()=>boolean;hold:()=>void;discard:()=>void}|null} }) {
   const si = language === "SI";
   const t = (value: string) => si ? translations[value] ?? value : value;
   const formatMoney = (value:number) => si ? money(value).replace("Rs.", "රු.") : money(value);
@@ -551,6 +551,12 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
   }, []);
 
   useEffect(() => {
+    if(!billingRef)return;
+    billingRef.current={hasBill:()=>cart.length>0,hold:()=>{holdSale();setCheckoutOpen(false);setTouchTarget(null);},discard:()=>{resetBill();setModal(null);setCheckoutOpen(false);setTouchTarget(null);}};
+    return ()=>{billingRef.current=null;};
+  });
+  useEffect(() => {
+    if(!active)return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (
         event.altKey ||
@@ -587,7 +593,9 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
         handleKeyDown
       );
     };
-  }, [focusSearch]);
+  }, [focusSearch, active, cart.length]);
+
+  if (!active) return null;
 
   if (checkoutOpen) {
     return (
