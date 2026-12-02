@@ -239,7 +239,12 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
   ]);
 
   const [modal, setModal] = useState<ModalType>(null);
-  const [notice, setNotice] = useState("");
+  const [notice, setNoticeState] = useState("");
+  const [noticeSeverity, setNoticeSeverity] = useState<"success" | "warning">("success");
+  const setNotice = (message: string, severity: "success" | "warning" = "success") => {
+    setNoticeSeverity(severity);
+    setNoticeState(message);
+  };
 
   const [coupon, setCoupon] = useState("");
   const [couponDiscount, setCouponDiscount] = useState(0);
@@ -321,7 +326,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
     const increment = product.unit === "pcs" ? 1 : 0.25;
     const nextQuantity = Math.round(((existing?.quantity ?? 0) + increment) * 1000) / 1000;
     if (nextQuantity > product.stock) {
-      setNotice(stockWarning(product));
+      setNotice(stockWarning(product), "warning");
       return false;
     }
     setCart(previous => {
@@ -342,7 +347,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
     if (!Number.isFinite(value)) return;
     const item = cart.find(entry => entry.product.id === productId);
     if (item && value > item.product.stock) {
-      setNotice(stockWarning(item.product));
+      setNotice(stockWarning(item.product), "warning");
       return;
     }
 
@@ -421,7 +426,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
 
   const applyCoupon = () => {
     if (!coupon.trim()) {
-      setNotice("Enter a coupon code first.");
+      setNotice("Enter a coupon code first.", "warning");
       return;
     }
 
@@ -430,7 +435,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
       setNotice("Demo coupon SAVE100 applied.");
     } else {
       setCouponDiscount(0);
-      setNotice("Coupon not recognized.");
+      setNotice("Coupon not recognized.", "warning");
     }
   };
 
@@ -442,12 +447,12 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
       !Number.isFinite(value) ||
       value < 0
     ) {
-      setNotice("Enter a valid discount.");
+      setNotice("Enter a valid discount.", "warning");
       return;
     }
 
     if (discountMode === "percent" && value > 100) {
-      setNotice("Percentage cannot exceed 100%.");
+      setNotice("Percentage cannot exceed 100%.", "warning");
       return;
     }
 
@@ -466,7 +471,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
 
   const holdSale = () => {
     if (cart.length === 0) {
-      setNotice("There are no items to hold.");
+      setNotice("There are no items to hold.", "warning");
       setModal(null);
       return;
     }
@@ -493,7 +498,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
   const recallSale = (sale: HeldSale) => {
     if (cart.length > 0) {
       setNotice(
-        "Clear or hold the current bill before recalling another sale."
+        "Clear or hold the current bill before recalling another sale.", "warning"
       );
       return;
     }
@@ -522,7 +527,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
     );
 
     if (!product) {
-      setNotice("Product not found.");
+      setNotice("Product not found.", "warning");
       return;
     }
 
@@ -678,7 +683,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
       <AppSnackbar
         open={Boolean(notice)}
         message={t(notice)}
-        severity="success"
+        severity={noticeSeverity}
         onClose={() => setNotice("")}
       />
 
@@ -924,7 +929,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
                                     const value = Number(raw);
                                     event.currentTarget.value = String(quantity);
                                     if (!/^\d+$/.test(raw) || !Number.isSafeInteger(value) || value < 1) {
-                                      setNotice(si ? "වලංගු ධන පූර්ණ සංඛ්‍යාවක් ඇතුළත් කරන්න." : "Enter a valid whole quantity greater than zero.");
+                                      setNotice(si ? "වලංගු ධන පූර්ණ සංඛ්‍යාවක් ඇතුළත් කරන්න." : "Enter a valid whole quantity greater than zero.", "warning");
                                       return;
                                     }
                                     updateQuantity(product.id, value);
