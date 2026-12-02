@@ -912,7 +912,34 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
                                   −
                                 </button>
 
-                                <span>{quantity}</span>
+                                <input
+                                  key={`${product.id}-${quantity}`}
+                                  aria-label={si ? `${product.sinhalaName || product.name} ප්‍රමාණය` : `${product.name} quantity`}
+                                  type="text"
+                                  inputMode="numeric"
+                                  defaultValue={quantity}
+                                  onFocus={event => event.currentTarget.select()}
+                                  onBlur={event => {
+                                    const raw = event.currentTarget.value.trim();
+                                    const value = Number(raw);
+                                    event.currentTarget.value = String(quantity);
+                                    if (!/^\d+$/.test(raw) || !Number.isSafeInteger(value) || value < 1) {
+                                      setNotice(si ? "වලංගු ධන පූර්ණ සංඛ්‍යාවක් ඇතුළත් කරන්න." : "Enter a valid whole quantity greater than zero.");
+                                      return;
+                                    }
+                                    updateQuantity(product.id, value);
+                                  }}
+                                  onKeyDown={event => {
+                                    if (event.key === "Enter") {
+                                      event.preventDefault();
+                                      event.currentTarget.blur();
+                                    } else if (event.key === "Escape") {
+                                      event.currentTarget.value = String(quantity);
+                                      event.currentTarget.blur();
+                                    }
+                                  }}
+                                  style={{width:"3.2ch",minWidth:0,flex:"1 1 0",padding:0,border:0,background:"transparent",textAlign:"center",font:"inherit",fontWeight:700,color:"inherit"}}
+                                />
 
                                 <button
                                   aria-label={`Increase ${product.name}`}
