@@ -684,6 +684,7 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
         open={Boolean(notice)}
         message={t(notice)}
         severity={noticeSeverity}
+        autoHideDuration={2000}
         onClose={() => setNotice("")}
       />
 
