@@ -62,6 +62,8 @@ type HeldSale = {
   id: string;
   items: CartItem[];
   discount: number;
+  couponDiscount: number;
+  coupon: string;
   customer: string;
 };
 
@@ -484,6 +486,8 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
         id,
         items: cloneCart(cart),
         discount: manualDiscount,
+        couponDiscount,
+        coupon,
         customer,
       },
       ...previous,
@@ -505,8 +509,8 @@ export default function POSPage({ language = "EN" }: { language?: "EN" | "SI" })
     setCart(cloneCart(sale.items));
     setManualDiscount(sale.discount);
     setCustomer(sale.customer);
-    setCouponDiscount(0);
-    setCoupon("");
+    setCouponDiscount(sale.couponDiscount);
+    setCoupon(sale.coupon);
 
     setHeldSales((previous) =>
       previous.filter((item) => item.id !== sale.id)
