@@ -67,3 +67,8 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 !.env.test.example
 
 !.env.migration.example
+
+# Local security and recovery artifacts
+/audit-report.json
+*.dump
+*.backup

@@ -50,3 +50,20 @@ jobs:
       - run: npm run test
       - run: npm run test:e2e
       - run: npm run test:integration
+      - run: npm run lint
+      - run: npm run test:cov
+      - run: npm audit --omit=dev
+      - run: npm audit
+      - name: Check environment credential protection
+        run: |
+          git check-ignore .env .env.test .env.migration
+          test -z "$(git ls-files -- .env .env.test .env.migration)"
+      - name: Verify durable financial commit in disposable database
+        run: |
+          node --input-type=module -e "import pg from 'pg'; const c=new pg.Client({connectionString:process.env.DATABASE_URL}); await c.connect(); await c.query('CREATE DATABASE priyasaman_financial_test'); await c.end();"
+          export DATABASE_URL=postgresql://postgres:ci_test_only@localhost:5432/priyasaman_financial_test
+          export MIGRATION_DATABASE_URL="$DATABASE_URL"
+          export FINANCIAL_TEST_DATABASE_URL="$DATABASE_URL"
+          npm run db:migrate
+          npm run db:seed
+          node prisma/financial-commit-check.mjs
