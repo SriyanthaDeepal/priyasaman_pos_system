@@ -1,0 +1,3 @@
+# Phase 01 verification gate
+
+Run TypeScript, lint, build, unit, e2e, integration, dependency audit, migration status and recovery drill. Verify environment files are ignored and untracked. Record CI status and local results. Do not mark complete solely from committed code. Additional concurrency tests cover supplier/expense allocations and purchase returns; Prisma stock helper and authorization checks exercise actual database operations. Actual adapter serialization retry and durable successful financial commit tests remain open; posted immutable records require a disposable database for committed fixtures. Authentication, RLS, production role provisioning, complete financial posting and business service enforcement remain open. No main merge without approval.

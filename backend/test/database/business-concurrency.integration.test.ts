@@ -81,3 +81,38 @@ it('serializes competing sales returns',()=>scenario(async(a,b,f)=>{
     expect(result.error).toMatchObject({code:'P0001',message:'Return quantity exceeded'});
   } finally { await a.query('DELETE FROM returns.return_items WHERE id=$1',[id]); }
 }));
+
+it('serializes competing supplier allocations',()=>scenario(async(a,b,f)=>{
+  const target=await f.insert('purchase.supplier_invoices',{business_id:f.b,document_id:await f.doc('INVOICE'),supplier_id:f.supplier,invoice_number:uuid(),due_date:'2026-12-31',total:10000,tax:0});
+  const line=await f.payment(10000,'OUT'), id=uuid();
+  const allocate=(c:Client,key:string)=>c.query('INSERT INTO purchase.supplier_allocations(id,business_id,invoice_id,payment_line_id,amount) VALUES($1,$2,$3,$4,6000)',[key,f.b,target,line]);
+  try {
+    const result=await race(a,b,()=>allocate(a,id),()=>allocate(b,uuid()));
+    expect(result.error).toMatchObject({code:'P0001',message:'Payment allocation exceeded'});
+    expect(Number((await a.query('SELECT sum(amount) AS total FROM purchase.supplier_allocations WHERE payment_line_id=$1',[line])).rows[0].total)).toBe(6000);
+  } finally { await a.query('DELETE FROM purchase.supplier_allocations WHERE id=$1',[id]); }
+}));
+
+it('serializes competing expense allocations',()=>scenario(async(a,b,f)=>{
+  const target=await f.insert('expense.expenses',{business_id:f.b,document_id:await f.doc('EXPENSE'),category_id:await f.insert('expense.expense_categorys',{business_id:f.b,ledger_account_id:await f.ledger('6000'),name:uuid()}),description:'QA',total:10000,tax:0});
+  const line=await f.payment(10000,'OUT'), id=uuid();
+  const allocate=(c:Client,key:string)=>c.query('INSERT INTO expense.expense_allocations(id,business_id,expense_id,payment_line_id,amount) VALUES($1,$2,$3,$4,6000)',[key,f.b,target,line]);
+  try {
+    const result=await race(a,b,()=>allocate(a,id),()=>allocate(b,uuid()));
+    expect(result.error).toMatchObject({code:'P0001',message:'Payment allocation exceeded'});
+    expect(Number((await a.query('SELECT sum(amount) AS total FROM expense.expense_allocations WHERE payment_line_id=$1',[line])).rows[0].total)).toBe(6000);
+  } finally { await a.query('DELETE FROM expense.expense_allocations WHERE id=$1',[id]); }
+}));
+
+it('serializes competing purchase returns',()=>scenario(async(a,b,f)=>{
+  const receipt=await f.insert('purchase.goods_receipts',{business_id:f.b,document_id:await f.doc('RECEIPT'),supplier_id:f.supplier,warehouse_id:f.wh});
+  const item=await f.insert('purchase.receipt_items',{business_id:f.b,receipt_id:receipt,variant_id:f.variant,quantity:100,rejected_quantity:0,unit_cost:50});
+  const header=()=>f.doc('RETURN').then(document_id=>f.insert('purchase.purchase_returns',{business_id:f.b,document_id,supplier_id:f.supplier,warehouse_id:f.wh}));
+  const h1=await header(),h2=await header(),id=uuid();
+  const ret=(c:Client,key:string,headerId:string)=>c.query('INSERT INTO purchase.purchase_return_items(id,business_id,return_id,receipt_item_id,quantity,amount) VALUES($1,$2,$3,$4,60,0)',[key,f.b,headerId,item]);
+  try {
+    const result=await race(a,b,()=>ret(a,id,h1),()=>ret(b,uuid(),h2));
+    expect(result.error).toMatchObject({code:'P0001',message:'Return quantity exceeded'});
+    expect(Number((await a.query('SELECT sum(quantity) AS total FROM purchase.purchase_return_items WHERE receipt_item_id=$1',[item])).rows[0].total)).toBe(60);
+  } finally { await a.query('DELETE FROM purchase.purchase_return_items WHERE id=$1',[id]); }
+}));
