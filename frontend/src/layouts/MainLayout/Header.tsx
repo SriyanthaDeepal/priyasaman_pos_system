@@ -15,6 +15,8 @@ import {
   Tooltip,
 } from "@mui/material";
 
+import SinglishTypingGuide from "../../components/common/SinglishTypingGuide";
+import MenuBookOutlinedIcon from "@mui/icons-material/MenuBookOutlined";
 import MenuIcon from "@mui/icons-material/Menu";
 import LanguageIcon from "@mui/icons-material/Language";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
@@ -40,7 +42,13 @@ export type PeripheralConnections = {
   cashDrawer?: ConnectionState;
 };
 
+type SyncStatus = "synced" | "syncing" | "failed";
+const syncStates = { synced: { label: "Synced", color: "#2e7d32", background: "#dcf8e5" }, syncing: { label: "Syncing", color: "#a65d00", background: "#fff3dc" }, failed: { label: "Sync Failed", color: "#c62828", background: "#fde8e8" } } as const;
+
 interface HeaderProps {
+  syncStatus?: SyncStatus;
+  language: "EN" | "SI";
+  onLanguageChange: (value: "EN" | "SI") => void;
   onMenuClick?: () => void;
   connections?: PeripheralConnections;
 }
@@ -104,18 +112,21 @@ const connectionColors: Record<ConnectionState, string> = {
   unknown: "#6b7280",
 };
 
-function Header({ onMenuClick, connections }: HeaderProps) {
+function Header({ onMenuClick, connections, language, onLanguageChange, syncStatus = "synced" }: HeaderProps) {
+  const t = (value: string) => language === "SI" ? (translations[value] ?? value) : value;
+  const sync = syncStates[syncStatus];
   const connectionItems = [
     { key: "localDatabase", label: "Local Database", icon: <StorageOutlinedIcon sx={{ fontSize: 19 }} />, state: connections?.localDatabase ?? "unknown" },
     { key: "receiptPrinter", label: "Receipt Printer", icon: <PrintOutlinedIcon sx={{ fontSize: 19 }} />, state: connections?.receiptPrinter ?? "unknown" },
     { key: "barcodeScanner", label: "Barcode Scanner", icon: <QrCodeScannerOutlinedIcon sx={{ fontSize: 19 }} />, state: connections?.barcodeScanner ?? "unknown" },
     { key: "cashDrawer", label: "Cash Drawer", icon: <PointOfSaleOutlinedIcon sx={{ fontSize: 19 }} />, state: connections?.cashDrawer ?? "unknown" },
   ] as const;
+  const [guideOpen, setGuideOpen] = useState(false);
   const [currentTime, setCurrentTime] = useState(
     () => new Date()
   );
 
-  const [language, setLanguage] = useState<Language>("EN");
+
 
   const [userMenuAnchor, setUserMenuAnchor] =
     useState<HTMLElement | null>(null);
@@ -141,16 +152,9 @@ function Header({ onMenuClick, connections }: HeaderProps) {
     return () => window.clearInterval(timer);
   }, []);
 
-  const formattedDate = currentTime.toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
+  const formattedDate = language === "SI" ? `${currentTime.getFullYear()} ${["ජනවාරි","පෙබරවාරි","මාර්තු","අප්‍රේල්","මැයි","ජූනි","ජූලි","අගෝස්තු","සැප්තැම්බර්","ඔක්තෝබර්","නොවැම්බර්","දෙසැම්බර්"][currentTime.getMonth()]} ${currentTime.getDate()}, ${["ඉරිදා","සඳුදා","අඟහරුවාදා","බදාදා","බ්‍රහස්පතින්දා","සිකුරාදා","සෙනසුරාදා"][currentTime.getDay()]}` : currentTime.toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
 
-  const formattedTime = currentTime.toLocaleTimeString(
-    "en-GB",
-    {
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    }
-  );
+  const formattedTime = language === "SI" ? `${String(currentTime.getHours() % 12 || 12).padStart(2,"0")}:${String(currentTime.getMinutes()).padStart(2,"0")}:${String(currentTime.getSeconds()).padStart(2,"0")} ${currentTime.getHours() < 12 ? "පෙ.ව." : "ප.ව."}` : currentTime.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
   /* ==========================================
      NOTIFICATION STATUS
@@ -193,7 +197,8 @@ function Header({ onMenuClick, connections }: HeaderProps) {
   const handleLanguageChange = (
     selectedLanguage: Language
   ) => {
-    setLanguage(selectedLanguage);
+    setGuideOpen(false);
+    onLanguageChange(selectedLanguage);
     handleLanguageMenuClose();
   };
 
@@ -322,7 +327,7 @@ function Header({ onMenuClick, connections }: HeaderProps) {
               <LanguageIcon fontSize="small" />
 
               <Typography variant="body2">
-                {language}
+                {language === "SI" ? "සිංහල" : "English"}
               </Typography>
 
               <KeyboardArrowDownIcon fontSize="small" />
@@ -348,6 +353,15 @@ function Header({ onMenuClick, connections }: HeaderProps) {
               </MenuItem>
             </Menu>
           </Box>
+
+          {language === "SI" && (
+            <Tooltip arrow title="සිංහල ටයිප් කිරීමේ මාර්ගෝපදේශය">
+              <IconButton size="small" aria-label="සිංහල ටයිප් කිරීමේ මාර්ගෝපදේශය" aria-haspopup="dialog" onClick={() => setGuideOpen(true)} sx={{color:"inherit",flexShrink:0,mx:{xs:-.5,sm:-1,md:-1.5}}}>
+                <MenuBookOutlinedIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          )}
+          <SinglishTypingGuide open={language === "SI" && guideOpen} onClose={() => setGuideOpen(false)} />
 
           {/* Live Clock */}
 
@@ -409,10 +423,10 @@ function Header({ onMenuClick, connections }: HeaderProps) {
             }}
           >
             {connectionItems.map((item) => (
-              <Tooltip key={item.key} arrow title={`${item.label}: ${connectionLabels[item.state]}`}>
+              <Tooltip key={item.key} arrow title={`${t(item.label)}: ${t(connectionLabels[item.state])}`}>
                 <Box
                   role="img"
-                  aria-label={`${item.label}: ${connectionLabels[item.state]}`}
+                  aria-label={`${t(item.label)}: ${t(connectionLabels[item.state])}`}
                   sx={{
                     position: "relative",
                     display: "flex",
@@ -426,7 +440,7 @@ function Header({ onMenuClick, connections }: HeaderProps) {
                   }}
                 >
                   {item.icon}
-                  <Typography component="span" sx={{display: {xs:"none", xl:"inline"}, fontSize:12, fontWeight:600, ml:.5, whiteSpace:"nowrap"}}>{item.label === "Local Database" ? "DB" : item.label === "Receipt Printer" ? "Printer" : item.label === "Barcode Scanner" ? "Scanner" : "Drawer"}</Typography>
+                  <Typography component="span" sx={{display: {xs:"none", xl:"inline"}, fontSize:12, fontWeight:600, ml:.5, whiteSpace:"nowrap"}}>{t(item.label === "Local Database" ? "DB" : item.label === "Receipt Printer" ? "Printer" : item.label === "Barcode Scanner" ? "Scanner" : "Drawer")}</Typography>
                   <Box sx={{
                     position: "absolute",
                     right: {xs:1,xl:"auto"},
@@ -455,14 +469,14 @@ function Header({ onMenuClick, connections }: HeaderProps) {
               px: { xs: 0.25, md: 0.5 },
               py: 0.5,
               borderRadius: 3,
-              backgroundColor: "#dcf8e5",
+              backgroundColor: sync.background,
               whiteSpace: "nowrap",
             }}
           >
             <SyncOutlinedIcon
               sx={{
                 fontSize: 16,
-                color: "#2e7d32",
+                color: sync.color,
               }}
             />
 
@@ -470,11 +484,11 @@ function Header({ onMenuClick, connections }: HeaderProps) {
               variant="body2"
               sx={{
                 display: { xs: "none", md: "block" },
-                color: "#2e7d32",
+                color: sync.color,
                 fontWeight: 700,
               }}
             >
-              Synced
+              {t(sync.label)}
             </Typography>
           </Box>
 
@@ -563,7 +577,7 @@ function Header({ onMenuClick, connections }: HeaderProps) {
                     fontWeight: 600,
                   }}
                 >
-                  Notifications
+                  {t("Notifications")}
                 </Typography>
 
                 <Typography
@@ -583,7 +597,7 @@ function Header({ onMenuClick, connections }: HeaderProps) {
                     },
                   }}
                 >
-                  Mark all as read
+                  {t("Mark all as read")}
                 </Typography>
               </Box>
 
@@ -600,7 +614,7 @@ function Header({ onMenuClick, connections }: HeaderProps) {
                     variant="body2"
                     color="text.secondary"
                   >
-                    No notifications
+                    {t("No notifications")}
                   </Typography>
                 </Box>
               ) : (
@@ -682,7 +696,7 @@ function Header({ onMenuClick, connections }: HeaderProps) {
                             : 600,
                         }}
                       >
-                        {notification.title}
+                        {t(notification.title)}
                       </Typography>
 
                       <Typography
@@ -692,14 +706,14 @@ function Header({ onMenuClick, connections }: HeaderProps) {
                           mt: 0.3,
                         }}
                       >
-                        {notification.message}
+                        {t(notification.message)}
                       </Typography>
 
                       <Typography
                         variant="caption"
                         color="text.secondary"
                       >
-                        {notification.time}
+                        {t(notification.time)}
                       </Typography>
                     </Box>
 
@@ -781,14 +795,14 @@ function Header({ onMenuClick, connections }: HeaderProps) {
                   whiteSpace: "nowrap",
                 }}
               >
-                Admin User
+                {t("Admin User")}
               </Typography>
 
               <Typography
                 variant="caption"
                 color="text.secondary"
               >
-                Administrator
+                {t("Administrator")}
               </Typography>
             </Box>
 
@@ -852,7 +866,7 @@ function Header({ onMenuClick, connections }: HeaderProps) {
                 },
               }}
             >
-              Profile
+              {t("Profile")}
             </MenuItem>
 
             <MenuItem
@@ -868,7 +882,7 @@ function Header({ onMenuClick, connections }: HeaderProps) {
                 },
               }}
             >
-              Logout
+              {t("Logout")}
             </MenuItem>
           </Menu>
         </Box>
@@ -876,5 +890,39 @@ function Header({ onMenuClick, connections }: HeaderProps) {
     </AppBar>
   );
 }
+
+const translations: Record<string, string> = {
+  "Synced": "දත්ත යාවත්කාලීනයි",
+  "Syncing": "දත්ත යාවත්කාලීන වෙමින්",
+  "Sync Failed": "දත්ත යාවත්කාලීන වී නැත",
+  "Notifications": "දැනුම්දීම්",
+  "Mark all as read": "සියල්ල කියවූ ලෙස සලකුණු කරන්න",
+  "No notifications": "දැනුම්දීම් නැත",
+  "Admin User": "පරිපාලක",
+  "Administrator": "පරිපාලක",
+  "Profile": "පැතිකඩ",
+  "Logout": "ඉවත් වන්න",
+  "Local Database": "දේශීය දත්ත ගබඩාව",
+  "Receipt Printer": "බිල්පත් මුද්‍රකය",
+  "Barcode Scanner": "බාර්කෝඩ් කියවනය",
+  "Cash Drawer": "මුදල් ලාච්චුව",
+  "Connected": "සම්බන්ධයි",
+  "Disconnected": "සම්බන්ධ නැත",
+  "Checking": "පරීක්ෂා කරමින්",
+  "Not checked": "පරීක්ෂා කර නැත",
+  "DB": "දත්ත",
+  "Printer": "මුද්‍රකය",
+  "Scanner": "කියවනය",
+  "Drawer": "ලාච්චුව",
+  "Low Stock": "අඩු තොග",
+  "Backup Completed": "උපස්ථය සම්පූර්ණයි",
+  "Pending Sync": "සමමුහුර්ත කිරීමට ඇත",
+  "Premium Ceylon Tea has only 5 units remaining.": "Premium Ceylon Tea ඒකක 5ක් පමණක් ඉතිරිව ඇත.",
+  "POS data was successfully synchronized.": "විකුණුම් දත්ත සාර්ථකව සමමුහුර්ත කරන ලදී.",
+  "2 transactions are waiting to be synchronized.": "ගනුදෙනු 2ක් සමමුහුර්ත කිරීමට ඇත.",
+  "5 min ago": "මිනිත්තු 5කට පෙර",
+  "15 min ago": "මිනිත්තු 15කට පෙර",
+  "20 min ago": "මිනිත්තු 20කට පෙර"
+};
 
 export default Header;

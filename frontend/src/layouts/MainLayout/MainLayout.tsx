@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import SettingsPage, { defaultPOSTheme } from "../../modules/settings/SettingsPage";
 import type { POSTheme } from "../../modules/settings/SettingsPage";
 import "./theme.css";
@@ -9,7 +9,7 @@ import InventoryPage, { initialInventory } from "../../modules/inventory/Invento
 import type { InventoryProduct, InventoryView } from "../../modules/inventory/InventoryPage";
 import type { ReactNode } from "react";
 
-import { Box } from "@mui/material";
+import { Box, Dialog, DialogTitle, DialogContent, DialogActions, Button } from "@mui/material";
 
 import Sidebar from "./Sidebar";
 import type { SidebarPage } from "./Sidebar";
@@ -22,13 +22,14 @@ import ProductsPage from "../../modules/products/ProductsPage";
 import PurchasesPage from "../../modules/purchases/PurchasesPage";
 import SuppliersPage from "../../modules/suppliers/SuppliersPage";
 import CustomersPage from "../../modules/customers/CustomersPage";
+import CashExpensesPage from "../../modules/cash/CashExpensesPage";
 import ReportsPage from "../../modules/reports/ReportsPage";
 import SalesPage from "../../modules/sales/SalesPage";
 import ReturnExchangePage from "../../modules/sales/ReturnExchangePage";
 import type { ExchangeSale } from "../../modules/sales/ReturnExchangePage";
 
 interface MainLayoutProps {
-  children: ReactNode | ((navigate: (path: string) => void) => ReactNode);
+  children: ReactNode | ((navigate: (path: string) => void, language: "EN" | "SI") => ReactNode);
 }
 
 export default function MainLayout({
@@ -38,6 +39,8 @@ export default function MainLayout({
      ACTIVE PAGE
      ========================================== */
 
+  const [language, setLanguage] = useState<"EN" | "SI">(() => { try { return localStorage.getItem("pos-language") === "SI" ? "SI" : "EN"; } catch { return "EN"; } });
+  const changeLanguage = (value: "EN" | "SI") => { setLanguage(value); try { localStorage.setItem("pos-language", value); } catch { /* storage unavailable */ } };
   const [theme, setTheme] = useState<POSTheme>(() => {
     try {
       // Restore the original POS palette once after the theme migration.
@@ -107,7 +110,11 @@ export default function MainLayout({
      NAVIGATION HANDLER
      ========================================== */
 
-  const handleNavigate = (page: SidebarPage) => {
+  const billingRef = useRef<{hasBill:()=>boolean;hold:()=>void;discard:()=>void}|null>(null);
+  const [posVisited,setPosVisited]=useState(false);
+  const [pendingPage,setPendingPage]=useState<SidebarPage|null>(null);
+  const navigateNow = (page: SidebarPage) => {
+    if(page==="pos")setPosVisited(true);
     setQuickAction(null);
     // Inventory opens Stock Overview by default, including its selected submenu state.
     setPreviewTheme(null);
@@ -117,6 +124,12 @@ export default function MainLayout({
     setInvoiceScanRequested(false);
     setMobileSidebarOpen(false);
   };
+
+  const handleNavigate = (page: SidebarPage) => {
+    if(activePage==="pos"&&page!=="pos"&&billingRef.current?.hasBill()){setPendingPage(page);return;}
+    navigateNow(page);
+  };
+  const leaveBilling=(hold:boolean)=>{if(!pendingPage)return;if(hold)billingRef.current?.hold();else billingRef.current?.discard();navigateNow(pendingPage);setPendingPage(null);};
 
   const navigateQuickAction = (path: string) => {
     switch (path) {
@@ -165,45 +178,49 @@ export default function MainLayout({
   const renderPage = () => {
     switch (activePage) {
       case "dashboard":
-        return typeof children === "function" ? children(navigateQuickAction) : children;
+        return typeof children === "function" ? children(navigateQuickAction, language) : children;
 
       case "pos":
-        return <POSPage />;
+        return null;
 
       case "inventory":
       case "stock-overview":
       case "stock-adjustments":
       case "stock-transfer":
-        return <InventoryPage key={activePage} view={(activePage==="stock-adjustments"?"adjustment":activePage==="stock-transfer"?"transfer":"overview") as InventoryView} onNavigate={view=>handleNavigate(view==="overview"?"stock-overview":view==="adjustment"?"stock-adjustments":"stock-transfer")} products={inventoryProducts} setProducts={setInventoryProducts} onNotice={setFeedback} />;
+        return <InventoryPage language={language} key={activePage} view={(activePage==="stock-adjustments"?"adjustment":activePage==="stock-transfer"?"transfer":"overview") as InventoryView} onNavigate={view=>handleNavigate(view==="overview"?"stock-overview":view==="adjustment"?"stock-adjustments":"stock-transfer")} products={inventoryProducts} setProducts={setInventoryProducts} onNotice={setFeedback} />;
 
       case "products":
-        return <ProductsPage key={quickAction === "add-product" ? "quick-add-product" : "products"} openNewOnMount={quickAction === "add-product"} products={inventoryProducts} setProducts={setInventoryProducts} onNotice={setFeedback} />;
+        return <ProductsPage language={language} key={quickAction === "add-product" ? "quick-add-product" : "products"} openNewOnMount={quickAction === "add-product"} products={inventoryProducts} setProducts={setInventoryProducts} onNotice={setFeedback} />;
 
       case "suppliers":
-        return <SuppliersPage onNotice={setFeedback} />;
+        return <SuppliersPage language={language} onNotice={setFeedback} />;
 
       case "customers":
-        return <CustomersPage key={quickAction === "add-customer" ? "quick-add-customer" : "customers"} openNewOnMount={quickAction === "add-customer"} onNotice={setFeedback} />;
+        return <CustomersPage language={language} key={quickAction === "add-customer" ? "quick-add-customer" : "customers"} openNewOnMount={quickAction === "add-customer"} onNotice={setFeedback} />;
 
       case "settings":
-        return <SettingsPage theme={theme} onSave={saveTheme} onPreview={setPreviewTheme} branding={branding} onBrandingPreview={setPreviewBranding} onBrandingSave={saveBranding} />;
+        return <SettingsPage language={language} theme={theme} onSave={saveTheme} onPreview={setPreviewTheme} branding={branding} onBrandingPreview={setPreviewBranding} onBrandingSave={saveBranding} />;
+
+      case "cash-expenses":
+        return <CashExpensesPage language={language} />;
 
       case "reports":
-        return <ReportsPage onNotice={setFeedback} />;
+        return <ReportsPage language={language} onNotice={setFeedback} />;
 
       case "purchases":
-        return <PurchasesPage key={quickAction === "new-purchase" ? "quick-new-purchase" : "purchases"} openNewOnMount={quickAction === "new-purchase"} products={inventoryProducts} onNotice={setFeedback} />;
+        return <PurchasesPage language={language} key={quickAction === "new-purchase" ? "quick-new-purchase" : "purchases"} openNewOnMount={quickAction === "new-purchase"} products={inventoryProducts} onNotice={setFeedback} />;
 
       case "sales":
-        return returnInvoice ? <ReturnExchangePage sale={returnInvoice} onBack={() => setReturnInvoice(null)} onComplete={() => { setReturnedInvoices(previous => previous.includes(returnInvoice.invoice) ? previous : [...previous, returnInvoice.invoice]); setReturnInvoice(null); setFeedback("Return / exchange completed successfully."); }} /> : <SalesPage key={invoiceScanRequested ? "invoice-scan" : "sales"} initialScanOpen={invoiceScanRequested} returnedInvoices={returnedInvoices} onNewSale={() => handleNavigate("pos")} onReturnRefund={sale => { setInvoiceScanRequested(false); setReturnInvoice(sale); }} />;
+        return returnInvoice ? <ReturnExchangePage language={language} sale={returnInvoice} onBack={() => setReturnInvoice(null)} onComplete={() => { setReturnedInvoices(previous => previous.includes(returnInvoice.invoice) ? previous : [...previous, returnInvoice.invoice]); setReturnInvoice(null); setFeedback(language === "SI" ? "ගනුදෙනුව සාර්ථකව අවසන් කළා." : "Return / exchange completed successfully."); }} /> : <SalesPage language={language} key={invoiceScanRequested ? "invoice-scan" : "sales"} initialScanOpen={invoiceScanRequested} returnedInvoices={returnedInvoices} onNewSale={() => handleNavigate("pos")} onReturnRefund={sale => { setInvoiceScanRequested(false); setReturnInvoice(sale); }} />;
 
       default:
-        return typeof children === "function" ? children(navigateQuickAction) : children;
+        return typeof children === "function" ? children(navigateQuickAction, language) : children;
     }
   };
 
   return (
     <Box
+      lang={language === "SI" ? "si" : "en"}
       className={`pos-themed-root${appliedTheme.primary === defaultPOSTheme.primary && appliedTheme.accent === defaultPOSTheme.accent && appliedTheme.button === null && appliedTheme.header === null ? " pos-theme-original" : ""}`}
       style={{
         ["--pos-primary" as string]: appliedTheme.primary,
@@ -224,8 +241,18 @@ export default function MainLayout({
       }}
     >
       <FeedbackSnackbar open={Boolean(feedback)} message={feedback} onClose={() => setFeedback("")} />
+      <Dialog open={pendingPage!==null} onClose={()=>setPendingPage(null)} fullWidth maxWidth="xs">
+        <DialogTitle>{language==="SI"?"අවසන් නොකළ බිල්පතක්":"Unfinished bill"}</DialogTitle>
+        <DialogContent>{language==="SI"?"මෙම බිල්පත රඳවා තබන්න, ඉවත් කරන්න හෝ බිල්පත වෙත ආපසු යන්න.":"There is an active bill. Hold it for later, discard it, or return to billing."}</DialogContent>
+        <DialogActions sx={{flexWrap:"wrap"}}>
+          <Button onClick={()=>setPendingPage(null)}>{language==="SI"?"ආපසු යන්න":"Stay"}</Button>
+          <Button color="error" onClick={()=>leaveBilling(false)}>{language==="SI"?"ඉවත් කරන්න":"Discard bill"}</Button>
+          <Button variant="contained" color="success" onClick={()=>leaveBilling(true)}>{language==="SI"?"රඳවා තබන්න":"Hold bill"}</Button>
+        </DialogActions>
+      </Dialog>
       {/* SIDEBAR */}
       <Sidebar
+        language={language}
         branding={appliedBranding}
         activePage={activePage}
         onNavigate={handleNavigate}
@@ -255,6 +282,8 @@ export default function MainLayout({
           }}
         >
           <Header
+            language={language}
+            onLanguageChange={changeLanguage}
             onMenuClick={() =>
               setMobileSidebarOpen(true)
             }
@@ -282,6 +311,7 @@ export default function MainLayout({
             "&::-webkit-scrollbar": activePage === "settings" || activePage === "dashboard" ? { display: "none" } : undefined,
           }}
         >
+          {posVisited && <POSPage language={language} active={activePage==="pos"} billingRef={billingRef} />}
           {renderPage()}
         </Box>
       </Box>

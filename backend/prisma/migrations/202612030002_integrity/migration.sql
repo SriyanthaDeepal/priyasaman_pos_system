@@ -1,0 +1,60 @@
+CREATE UNIQUE INDEX cash_session_one_open ON "finance"."cash_sessions" (register_id) WHERE status = 'OPEN';
+ALTER TABLE "inventory"."stock_balances" ADD CONSTRAINT stock_nonnegative CHECK (quantity >= 0 AND reserved >= 0 AND reserved <= quantity AND average_cost >= 0);
+ALTER TABLE "accounting"."journal_lines" ADD CONSTRAINT journal_one_side CHECK ((debit > 0 AND credit = 0) OR (credit > 0 AND debit = 0));
+ALTER TABLE "finance"."fund_transfers" ADD CONSTRAINT transfer_valid CHECK (source_id <> destination_id AND amount > 0);
+ALTER TABLE "purchase"."supplier_allocations" ADD CONSTRAINT positive_amount CHECK (amount > 0);
+ALTER TABLE "customer"."customer_allocations" ADD CONSTRAINT positive_amount CHECK (amount > 0);
+ALTER TABLE "expense"."expense_allocations" ADD CONSTRAINT positive_amount CHECK (amount > 0);
+ALTER TABLE "finance"."payment_lines" ADD CONSTRAINT positive_amount CHECK (amount > 0);
+CREATE FUNCTION accounting.guard_journal_line() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE parent_id uuid; parent_status text;
+BEGIN
+ IF TG_OP = 'UPDATE' AND NEW.entry_id <> OLD.entry_id THEN RAISE EXCEPTION 'Cannot move journal lines'; END IF;
+ IF TG_OP = 'DELETE' THEN parent_id := OLD.entry_id; ELSE parent_id := NEW.entry_id; END IF;
+ SELECT status INTO parent_status FROM "accounting"."journal_entrys" WHERE id=parent_id FOR UPDATE;
+ IF parent_status='POSTED' THEN RAISE EXCEPTION 'Posted journal is immutable'; END IF;
+ IF TG_OP='DELETE' THEN RETURN OLD; END IF; RETURN NEW;
+END $$;
+CREATE TRIGGER guard_journal_line BEFORE INSERT OR UPDATE OR DELETE ON "accounting"."journal_lines" FOR EACH ROW EXECUTE FUNCTION accounting.guard_journal_line();
+CREATE FUNCTION accounting.guard_journal() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE d numeric; c numeric; n bigint;
+BEGIN
+ IF TG_OP <> 'INSERT' THEN IF OLD.status='POSTED' THEN RAISE EXCEPTION 'Posted journal is immutable'; END IF; END IF;
+ IF TG_OP='DELETE' THEN RETURN OLD; END IF;
+ IF NEW.status='POSTED' THEN
+ SELECT COALESCE(sum(debit),0), COALESCE(sum(credit),0), count(*) INTO d,c,n FROM "accounting"."journal_lines" WHERE entry_id=NEW.id;
+ IF n<2 OR d<>c OR d<=0 THEN RAISE EXCEPTION 'Unbalanced journal'; END IF;
+ IF NOT EXISTS (SELECT 1 FROM "accounting"."accounting_periods" WHERE id=NEW.period_id AND status='OPEN' AND NEW.entry_date BETWEEN start_date AND end_date FOR SHARE) THEN RAISE EXCEPTION 'Accounting period is not open'; END IF;
+ END IF; RETURN NEW;
+END $$;
+CREATE TRIGGER guard_journal BEFORE INSERT OR UPDATE OR DELETE ON "accounting"."journal_entrys" FOR EACH ROW EXECUTE FUNCTION accounting.guard_journal();
+CREATE UNIQUE INDEX IF NOT EXISTS "branchs_tenant_id_key" ON "core"."branchs" (business_id,id);
+ALTER TABLE "core"."warehouses" ADD CONSTRAINT "tenant_branch_id" FOREIGN KEY (business_id,"branch_id") REFERENCES "core"."branchs" (business_id,id);
+CREATE UNIQUE INDEX IF NOT EXISTS "branchs_tenant_id_key" ON "core"."branchs" (business_id,id);
+ALTER TABLE "core"."terminals" ADD CONSTRAINT "tenant_branch_id" FOREIGN KEY (business_id,"branch_id") REFERENCES "core"."branchs" (business_id,id);
+CREATE UNIQUE INDEX IF NOT EXISTS "branchs_tenant_id_key" ON "core"."branchs" (business_id,id);
+ALTER TABLE "core"."business_documents" ADD CONSTRAINT "tenant_branch_id" FOREIGN KEY (business_id,"branch_id") REFERENCES "core"."branchs" (business_id,id);
+CREATE UNIQUE INDEX IF NOT EXISTS "terminals_tenant_id_key" ON "core"."terminals" (business_id,id);
+ALTER TABLE "core"."business_documents" ADD CONSTRAINT "tenant_terminal_id" FOREIGN KEY (business_id,"terminal_id") REFERENCES "core"."terminals" (business_id,id);
+CREATE UNIQUE INDEX IF NOT EXISTS "branchs_tenant_id_key" ON "core"."branchs" (business_id,id);
+ALTER TABLE "core"."document_sequences" ADD CONSTRAINT "tenant_branch_id" FOREIGN KEY (business_id,"branch_id") REFERENCES "core"."branchs" (business_id,id);
+CREATE UNIQUE INDEX IF NOT EXISTS "categorys_tenant_id_key" ON "catalog"."categorys" (business_id,id);
+ALTER TABLE "catalog"."products" ADD CONSTRAINT "tenant_category_id" FOREIGN KEY (business_id,"category_id") REFERENCES "catalog"."categorys" (business_id,id);
+CREATE UNIQUE INDEX IF NOT EXISTS "products_tenant_id_key" ON "catalog"."products" (business_id,id);
+ALTER TABLE "catalog"."variants" ADD CONSTRAINT "tenant_product_id" FOREIGN KEY (business_id,"product_id") REFERENCES "catalog"."products" (business_id,id);
+CREATE UNIQUE INDEX IF NOT EXISTS "units_tenant_id_key" ON "catalog"."units" (business_id,id);
+ALTER TABLE "catalog"."variants" ADD CONSTRAINT "tenant_base_unit_id" FOREIGN KEY (business_id,"base_unit_id") REFERENCES "catalog"."units" (business_id,id);
+CREATE UNIQUE INDEX IF NOT EXISTS "terminals_tenant_id_key" ON "core"."terminals" (business_id,id);
+ALTER TABLE "sales"."held_bills" ADD CONSTRAINT "tenant_terminal_id" FOREIGN KEY (business_id,"terminal_id") REFERENCES "core"."terminals" (business_id,id);
+CREATE UNIQUE INDEX IF NOT EXISTS "customers_tenant_id_key" ON "customer"."customers" (business_id,id);
+ALTER TABLE "sales"."held_bills" ADD CONSTRAINT "tenant_customer_id" FOREIGN KEY (business_id,"customer_id") REFERENCES "customer"."customers" (business_id,id);
+CREATE UNIQUE INDEX IF NOT EXISTS "branchs_tenant_id_key" ON "core"."branchs" (business_id,id);
+ALTER TABLE "finance"."financial_accounts" ADD CONSTRAINT "tenant_branch_id" FOREIGN KEY (business_id,"branch_id") REFERENCES "core"."branchs" (business_id,id);
+CREATE UNIQUE INDEX IF NOT EXISTS "ledger_accounts_tenant_id_key" ON "accounting"."ledger_accounts" (business_id,id);
+ALTER TABLE "finance"."financial_accounts" ADD CONSTRAINT "tenant_ledger_account_id" FOREIGN KEY (business_id,"ledger_account_id") REFERENCES "accounting"."ledger_accounts" (business_id,id);
+CREATE UNIQUE INDEX IF NOT EXISTS "ledger_accounts_tenant_id_key" ON "accounting"."ledger_accounts" (business_id,id);
+ALTER TABLE "expense"."expense_categorys" ADD CONSTRAINT "tenant_ledger_account_id" FOREIGN KEY (business_id,"ledger_account_id") REFERENCES "accounting"."ledger_accounts" (business_id,id);
+CREATE UNIQUE INDEX IF NOT EXISTS "business_documents_tenant_id_key" ON "core"."business_documents" (business_id,id);
+ALTER TABLE "system"."audit_logs" ADD CONSTRAINT "tenant_document_id" FOREIGN KEY (business_id,"document_id") REFERENCES "core"."business_documents" (business_id,id);
+CREATE UNIQUE INDEX IF NOT EXISTS "business_documents_tenant_id_key" ON "core"."business_documents" (business_id,id);
+ALTER TABLE "system"."sync_outboxs" ADD CONSTRAINT "tenant_document_id" FOREIGN KEY (business_id,"document_id") REFERENCES "core"."business_documents" (business_id,id);

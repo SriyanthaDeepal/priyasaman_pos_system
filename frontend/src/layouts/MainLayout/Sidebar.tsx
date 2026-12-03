@@ -20,6 +20,7 @@ import LocalOfferOutlinedIcon from "@mui/icons-material/LocalOfferOutlined";
 import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
 import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
 import PeopleIcon from "@mui/icons-material/People";
+import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 import AssessmentIcon from "@mui/icons-material/Assessment";
 import SettingsIcon from "@mui/icons-material/Settings";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
@@ -64,10 +65,12 @@ export type SidebarPage =
   | "purchases"
   | "suppliers"
   | "customers"
+  | "cash-expenses"
   | "reports"
   | "settings";
 
 interface SidebarProps {
+  language: "EN" | "SI";
   branding: POSBranding;
   activePage: SidebarPage;
   onNavigate: (page: SidebarPage) => void;
@@ -81,13 +84,14 @@ interface SidebarProps {
 
 const navigationItems = [
   { id: "dashboard", label: "Dashboard", icon: DashboardIcon },
-  { id: "pos", label: "POS / Billing", icon: PointOfSaleIcon },
+  { id: "pos", label: "Billing", icon: PointOfSaleIcon },
   { id: "sales", label: "Sales", icon: BarChartIcon },
   { id: "inventory", label: "Inventory", icon: Inventory2Icon },
   { id: "products", label: "Products", icon: LocalOfferOutlinedIcon },
   { id: "purchases", label: "Purchases", icon: LocalShippingOutlinedIcon },
   { id: "suppliers", label: "Suppliers", icon: GroupsOutlinedIcon },
   { id: "customers", label: "Customers", icon: PeopleIcon },
+  { id: "cash-expenses", label: "Cash & Expenses", icon: AccountBalanceWalletIcon },
   { id: "reports", label: "Reports", icon: AssessmentIcon },
 ] as const;
 
@@ -131,12 +135,14 @@ const inventoryPages: readonly SidebarPage[] = [
    ====================================================== */
 
 function Sidebar({
+  language,
   branding,
   activePage,
   onNavigate,
   mobileOpen = false,
   onMobileClose,
 }: SidebarProps) {
+  const t = (value: string) => language === "SI" ? (translations[value] ?? value) : value;
   /*
    * Only Inventory expansion is stored locally.
    * The selected page comes from MainLayout.
@@ -229,7 +235,7 @@ function Sidebar({
               </Typography>
 
               <Typography className="ps-sidebar-brand-subtitle">
-                Point of Sale System
+                {t("Point of Sale System")}
               </Typography>
             </Box>
           </Box>
@@ -306,7 +312,7 @@ function Sidebar({
                       </ListItemIcon>
 
                       <ListItemText
-                        primary={item.label}
+                        primary={t(item.label)}
                         slotProps={{
                           primary: {
                             className: "ps-sidebar-item-label",
@@ -366,7 +372,7 @@ function Sidebar({
                               />
 
                               <ListItemText
-                                primary={subItem.label}
+                                primary={t(subItem.label)}
                                 slotProps={{
                                   primary: {
                                     className:
@@ -409,7 +415,7 @@ function Sidebar({
             </ListItemIcon>
 
             <ListItemText
-              primary="Settings"
+              primary={t("Settings")}
               slotProps={{
                 primary: {
                   className: "ps-sidebar-item-label",
@@ -422,5 +428,24 @@ function Sidebar({
     </>
   );
 }
+
+const translations: Record<string, string> = {
+  "Dashboard": "මුල් පිටුව",
+  "Billing": "බිල්පත්",
+  "Sales": "විකුණුම්",
+  "Inventory": "තොග කළමනාකරණය",
+  "Products": "නිෂ්පාදන",
+  "Purchases": "මිලදී ගැනීම්",
+  "Suppliers": "සැපයුම්කරුවන්",
+  "Customers": "පාරිභෝගිකයින්",
+  "Cash & Expenses": "මුදල් හා වියදම්",
+  "Reports": "වාර්තා",
+  "Settings": "සැකසුම්",
+  "Stock Overview": "තොග සාරාංශය",
+  "Stock Adjustments": "තොග යාවත්කාලීන කිරීම",
+  "Stock Transfer": "තොග මාරු කිරීම",
+  "Stock History": "තොග ඉතිහාසය",
+  "Point of Sale System": "විකුණුම් පද්ධතිය"
+};
 
 export default Sidebar;

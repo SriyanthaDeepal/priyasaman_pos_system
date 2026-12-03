@@ -1,3 +1,4 @@
+import SinglishSuggestions from "../../components/common/SinglishSuggestions";
 
 import {
   useCallback,
@@ -37,6 +38,7 @@ import {
 
 import "./pos.css";
 import { products } from "./productCatalog";
+import { matchesSinglish } from "./singlishSearch";
 import type { Product } from "./productCatalog";
 import SinhalaTouchKeyboard from "./SinhalaTouchKeyboard";
 import PaymentCheckout from "./PaymentCheckout";
@@ -60,6 +62,8 @@ type HeldSale = {
   id: string;
   items: CartItem[];
   discount: number;
+  couponDiscount: number;
+  coupon: string;
   customer: string;
 };
 
@@ -128,7 +132,98 @@ const modalTitle: Record<
   customer: "Select Customer",
 };
 
-export default function POSPage() {
+
+const translations: Record<string,string> = {
+  "Item": "භාණ්ඩය",
+  "Qty": "ප්‍රමාණය",
+  "Price": "මිල",
+  "Unit Price": "ඒකක මිල",
+  "Total": "එකතුව",
+  "Subtotal": "උප එකතුව",
+  "Discount": "වට්ටම",
+  "Total Amount": "මුළු මුදල",
+  "Cancel": "අවලංගු කරන්න",
+  "Close": "වසන්න",
+  "Apply": "තහවුරු කරන්න",
+  "Walk-in Customer": "සාමාන්‍ය පාරිභෝගිකයා",
+  "Items": "භාණ්ඩ",
+  "items": "භාණ්ඩ",
+  "pcs": "ක්",
+  "kg": "කිලෝ",
+  "g": "ග්‍රෑම්",
+  "L": "ලීටර්",
+  "l": "ලීටර්",
+  "Billing": "බිල්පත්",
+  "Scan barcode or select products to add to the bill": "බිලට භාණ්ඩ එක් කිරීමට බාර්කෝඩ් එක ස්කෑන් කරන්න හෝ භාණ්ඩ තෝරන්න",
+  "Hold (F4)": "බිල මදකට නවත්වන්න (F4)",
+  "Recall (F5)": "බිල නැවත ගන්න (F5)",
+  "Discount (F6)": "වට්ටම් (F6)",
+  "Clear (F7)": "බිල හිස් කරන්න (F7)",
+  "Customer (F8)": "පාරිභෝගිකයා (F8)",
+  "Categories": "භාණ්ඩ වර්ග",
+  "All Products": "සියලු භාණ්ඩ",
+  "Groceries": "සිල්ලර භාණ්ඩ",
+  "Vegetables": "එළවළු",
+  "Fruits": "පලතුරු",
+  "Beverages": "බීම වර්ග",
+  "Household": "ගෘහ භාණ්ඩ",
+  "Personal Care": "පුද්ගලික සනීපාරක්ෂක භාණ්ඩ",
+  "Snacks": "කෙටි ආහාර",
+  "Others": "වෙනත්",
+  "Search products by name, barcode or SKU...": "නම, බාර්කෝඩ් හෝ SKU අනුව භාණ්ඩ සොයන්න...",
+  "Toggle Sinhala touch keyboard": "සිංහල යතුරු පුවරුව",
+  "Scan (F2)": "ස්කෑන් කරන්න (F2)",
+  "No products found.": "භාණ්ඩ හමු නොවීය.",
+  "Previous page": "පෙර පිටුව",
+  "Next page": "ඊළඟ පිටුව",
+  "Current Bill": "දැනට ඇති බිල",
+  "Bill No:": "බිල් අංකය:",
+  "Actions": "ක්‍රියා",
+  "No items added yet.": "තවම භාණ්ඩ එක් කර නැත.",
+  "Enter coupon code...": "කූපන් අංකය ඇතුළත් කරන්න...",
+  "Proceed to Payment (F9)": "ගෙවීමට යන්න (F9)",
+  "Scan Barcode": "බාර්කෝඩ් ස්කෑන් කරන්න",
+  "Hold Current Sale": "දැනට ඇති බිල මදකට නවත්වන්න",
+  "Recall Held Sale": "නවතා ඇති බිල නැවත ගන්න",
+  "Bill Discount": "බිලේ වට්ටම",
+  "Clear Current Bill": "දැනට ඇති බිල හිස් කරන්න",
+  "Select Customer": "පාරිභෝගිකයා තෝරන්න",
+  "Enter or scan a product barcode.": "භාණ්ඩයේ බාර්කෝඩ් එක ඇතුළත් කරන්න හෝ ස්කෑන් කරන්න.",
+  "Barcode or SKU": "බාර්කෝඩ් හෝ SKU",
+  "Add Product": "භාණ්ඩයක් එක් කරන්න",
+  "Save the current bill and start a new sale?": "දැනට ඇති බිල මදකට නවතා අලුත් බිලක් ආරම්භ කරන්නද?",
+  "Hold Sale": "බිල නවත්වන්න",
+  "No held sales available.": "නවතා ඇති බිල්පත් නැත.",
+  "Discount Type": "වට්ටම් වර්ගය",
+  "Fixed Amount (Rs.)": "නිශ්චිත මුදල (රු.)",
+  "Percentage (%)": "ප්‍රතිශතය (%)",
+  "Discount Value": "වට්ටමේ අගය",
+  "Apply Discount": "වට්ටම ලබා දෙන්න",
+  "This will remove all products from the current bill.": "මෙම බිලේ සියලු භාණ්ඩ ඉවත් වේ.",
+  "Clear Bill": "බිල හිස් කරන්න",
+  "Customer Name": "පාරිභෝගිකයාගේ නම",
+  "⌨ Sinhala Touch Keyboard": "⌨ සිංහල යතුරු පුවරුව",
+  "Save Customer": "පාරිභෝගිකයා ඇතුළත් කරන්න",
+  "Current bill cleared.": "බිල හිස් කළා.",
+  "Enter a coupon code first.": "පළමුව කූපන් අංකය ඇතුළත් කරන්න.",
+  "Demo coupon SAVE100 applied.": "පරීක්ෂණ කූපනය SAVE100 යොදා ඇත.",
+  "Coupon not recognized.": "කූපන් අංකය වලංගු නැත.",
+  "Enter a valid discount.": "නිවැරදි වට්ටමක් ඇතුළත් කරන්න.",
+  "Percentage cannot exceed 100%.": "ප්‍රතිශතය 100% ඉක්මවිය නොහැක.",
+  "Bill discount updated.": "බිලේ වට්ටම වෙනස් කළා.",
+  "There are no items to hold.": "බිලේ භාණ්ඩ නැත.",
+  "Sale placed on hold.": "බිල මදකට නවතා ඇත.",
+  "Clear or hold the current bill before recalling another sale.": "වෙනත් බිලක් ගැනීමට පෙර දැනට ඇති බිල හිස් කරන්න හෝ මදකට නවත්වන්න.",
+  "Held sale recalled.": "නවතා තිබූ බිල නැවත ලබා ගත්තා.",
+  "Product not found.": "භාණ්ඩය හමු නොවීය.",
+  "Mobile payment manually confirmed in this demo. No bank verification or backend sale was recorded.": "පරීක්ෂණ ජංගම ගෙවීම තහවුරු කළා. බැංකුවෙන් තහවුරු කර නැත. සැබෑ ගනුදෙනුවක් සටහන් වී නැත.",
+  "Card terminal approval recorded in this demo. No backend sale or payment record was created.": "පරීක්ෂණ කාඩ් ගෙවීම තහවුරු කළා. සැබෑ ගනුදෙනුවක් සටහන් වී නැත.",
+  "Demo cash checkout completed. No real payment, receipt, or backend sale was recorded.": "පරීක්ෂණ මුදල් ගෙවීම අවසන්. සැබෑ ගෙවීමක් හෝ බිලක් සටහන් වී නැත."
+};
+export default function POSPage({ language = "EN", active = true, billingRef }: { language?: "EN" | "SI"; active?: boolean; billingRef?: {current:{hasBill:()=>boolean;hold:()=>void;discard:()=>void}|null} }) {
+  const si = language === "SI";
+  const t = (value: string) => si ? translations[value] ?? value : value;
+  const formatMoney = (value:number) => si ? money(value).replace("Rs.", "රු.") : money(value);
   const [activeCategory, setActiveCategory] =
     useState<CategoryFilter>("All Products");
 
@@ -144,7 +239,12 @@ export default function POSPage() {
   ]);
 
   const [modal, setModal] = useState<ModalType>(null);
-  const [notice, setNotice] = useState("");
+  const [notice, setNoticeState] = useState("");
+  const [noticeSeverity, setNoticeSeverity] = useState<"success" | "warning">("success");
+  const setNotice = (message: string, severity: "success" | "warning" = "success") => {
+    setNoticeSeverity(severity);
+    setNoticeState(message);
+  };
 
   const [coupon, setCoupon] = useState("");
   const [couponDiscount, setCouponDiscount] = useState(0);
@@ -183,11 +283,12 @@ export default function POSPage() {
         product.name.toLowerCase().includes(query) ||
         product.sinhalaName?.toLowerCase().includes(query) ||
         product.barcode.includes(query) ||
-        product.sku.toLowerCase().includes(query);
+        product.sku.toLowerCase().includes(query) ||
+        (si && !!product.sinhalaName && matchesSinglish(query, product.sinhalaName));
 
       return matchesCategory && matchesSearch;
     });
-  }, [activeCategory, search]);
+  }, [activeCategory, search, si]);
 
   const pageCount = Math.max(
     1,
@@ -216,47 +317,39 @@ export default function POSPage() {
           (product) => product.category === category
         ).length;
 
-  const addProduct = useCallback((product: Product) => {
-    setCart((previous) => {
-      const existing = previous.find(
-        (item) => item.product.id === product.id
-      );
+  const stockWarning = (product: Product) => si
+    ? `ප්‍රමාණවත් තොගයක් නැත. පවතින තොගය: ${formatQuantity(product.stock)} ${t(product.unit)}`
+    : `Insufficient stock. Available: ${formatQuantity(product.stock)} ${product.unit}.`;
 
-      const increment =
-        product.unit === "pcs" ? 1 : 0.25;
-
-      if (existing) {
-        const nextQuantity = roundMoney(
-          existing.quantity + increment
-        );
-
-        if (nextQuantity > product.stock) {
-          return previous;
-        }
-
-        return previous.map((item) =>
-          item.product.id === product.id
-            ? { ...item, quantity: nextQuantity }
-            : item
-        );
-      }
-
-      if (product.stock < increment) {
-        return previous;
-      }
-
-      return [
-        ...previous,
-        { product, quantity: increment },
-      ];
+  const addProduct = (product: Product): boolean => {
+    const existing = cart.find(item => item.product.id === product.id);
+    const increment = product.unit === "pcs" ? 1 : 0.25;
+    const nextQuantity = Math.round(((existing?.quantity ?? 0) + increment) * 1000) / 1000;
+    if (nextQuantity > product.stock) {
+      setNotice(stockWarning(product), "warning");
+      return false;
+    }
+    setCart(previous => {
+      const current = previous.find(item => item.product.id === product.id);
+      const quantity = Math.round(((current?.quantity ?? 0) + increment) * 1000) / 1000;
+      if (quantity > product.stock) return previous;
+      return current
+        ? previous.map(item => item.product.id === product.id ? {...item, quantity} : item)
+        : [...previous, {product, quantity}];
     });
-  }, []);
+    return true;
+  };
 
   const updateQuantity = (
     productId: number,
     value: number
   ) => {
     if (!Number.isFinite(value)) return;
+    const item = cart.find(entry => entry.product.id === productId);
+    if (item && value > item.product.stock) {
+      setNotice(stockWarning(item.product), "warning");
+      return;
+    }
 
     setCart((previous) =>
       previous
@@ -333,7 +426,7 @@ export default function POSPage() {
 
   const applyCoupon = () => {
     if (!coupon.trim()) {
-      setNotice("Enter a coupon code first.");
+      setNotice("Enter a coupon code first.", "warning");
       return;
     }
 
@@ -342,7 +435,7 @@ export default function POSPage() {
       setNotice("Demo coupon SAVE100 applied.");
     } else {
       setCouponDiscount(0);
-      setNotice("Coupon not recognized.");
+      setNotice("Coupon not recognized.", "warning");
     }
   };
 
@@ -354,12 +447,12 @@ export default function POSPage() {
       !Number.isFinite(value) ||
       value < 0
     ) {
-      setNotice("Enter a valid discount.");
+      setNotice("Enter a valid discount.", "warning");
       return;
     }
 
     if (discountMode === "percent" && value > 100) {
-      setNotice("Percentage cannot exceed 100%.");
+      setNotice("Percentage cannot exceed 100%.", "warning");
       return;
     }
 
@@ -378,7 +471,7 @@ export default function POSPage() {
 
   const holdSale = () => {
     if (cart.length === 0) {
-      setNotice("There are no items to hold.");
+      setNotice("There are no items to hold.", "warning");
       setModal(null);
       return;
     }
@@ -390,6 +483,8 @@ export default function POSPage() {
         id,
         items: cloneCart(cart),
         discount: manualDiscount,
+        couponDiscount,
+        coupon,
         customer,
       },
       ...previous,
@@ -403,7 +498,7 @@ export default function POSPage() {
   const recallSale = (sale: HeldSale) => {
     if (cart.length > 0) {
       setNotice(
-        "Clear or hold the current bill before recalling another sale."
+        "Clear or hold the current bill before recalling another sale.", "warning"
       );
       return;
     }
@@ -411,8 +506,8 @@ export default function POSPage() {
     setCart(cloneCart(sale.items));
     setManualDiscount(sale.discount);
     setCustomer(sale.customer);
-    setCouponDiscount(0);
-    setCoupon("");
+    setCouponDiscount(sale.couponDiscount);
+    setCoupon(sale.coupon);
 
     setHeldSales((previous) =>
       previous.filter((item) => item.id !== sale.id)
@@ -432,14 +527,14 @@ export default function POSPage() {
     );
 
     if (!product) {
-      setNotice("Product not found.");
+      setNotice("Product not found.", "warning");
       return;
     }
 
-    addProduct(product);
+    if (!addProduct(product)) return;
     setBarcodeInput("");
     setModal(null);
-    setNotice(`${product.name} added to bill.`);
+    setNotice(si ? `${product.sinhalaName || product.name} බිලට එක් කළා.` : `${product.name} added to bill.`);
   };
 
   const completePayment = (_received: number, _notes: string, _printReceipt: boolean, method: "cash" | "card" | "mobile") => {
@@ -456,6 +551,12 @@ export default function POSPage() {
   }, []);
 
   useEffect(() => {
+    if(!billingRef)return;
+    billingRef.current={hasBill:()=>cart.length>0,hold:()=>{holdSale();setCheckoutOpen(false);setTouchTarget(null);},discard:()=>{resetBill();setModal(null);setCheckoutOpen(false);setTouchTarget(null);}};
+    return ()=>{billingRef.current=null;};
+  });
+  useEffect(() => {
+    if(!active)return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (
         event.altKey ||
@@ -492,14 +593,17 @@ export default function POSPage() {
         handleKeyDown
       );
     };
-  }, [focusSearch]);
+  }, [focusSearch, active, cart.length]);
+
+  if (!active) return null;
 
   if (checkoutOpen) {
     return (
       <PaymentCheckout
+        language={language}
         items={cart.map(({ product, quantity }) => ({
           id: product.id,
-          name: product.name,
+          name: si ? product.sinhalaName || product.name : product.name,
           emoji: product.emoji,
           quantity,
           price: product.price,
@@ -525,12 +629,11 @@ export default function POSPage() {
 
           <div>
             <h1>
-              POS / Billing <span>(Create Sale)</span>
+              {t("Billing")} 
             </h1>
 
             <p>
-              Scan barcode or select products to add to
-              the bill
+              {t("Scan barcode or select products to add to the bill")}
             </p>
           </div>
         </div>
@@ -541,7 +644,7 @@ export default function POSPage() {
             onClick={() => setModal("hold")}
           >
             <Pause />
-            Hold (F4)
+            {t("Hold (F4)")}
           </button>
 
           <button
@@ -549,7 +652,7 @@ export default function POSPage() {
             onClick={() => setModal("recall")}
           >
             <RestartAlt />
-            Recall (F5)
+            {t("Recall (F5)")}
           </button>
 
           <button
@@ -557,7 +660,7 @@ export default function POSPage() {
             onClick={() => setModal("discount")}
           >
             <LocalOfferOutlined />
-            Discount (F6)
+            {t("Discount (F6)")}
           </button>
 
           <button
@@ -565,7 +668,7 @@ export default function POSPage() {
             onClick={() => setModal("clear")}
           >
             <DeleteOutlined />
-            Clear (F7)
+            {t("Clear (F7)")}
           </button>
 
           <button
@@ -580,15 +683,16 @@ export default function POSPage() {
             }}
           >
             <PersonAddAlt1 />
-            Customer (F8)
+            {t("Customer (F8)")}
           </button>
         </div>
       </div>
 
       <AppSnackbar
         open={Boolean(notice)}
-        message={notice}
-        severity="success"
+        message={t(notice)}
+        severity={noticeSeverity}
+        autoHideDuration={2000}
         onClose={() => setNotice("")}
       />
 
@@ -597,7 +701,7 @@ export default function POSPage() {
         <section className="pos-products-panel">
           <div className="pos-products-body">
             <aside className="pos-category-sidebar">
-              <h3>Categories</h3>
+              <h3>{t("Categories")}</h3>
 
               <div className="pos-category-list">
                 {categories.map((category) => (
@@ -617,7 +721,7 @@ export default function POSPage() {
                     </span>
 
                     <span>
-                      {category} ({categoryCount(category)})
+                      {t(category)} ({categoryCount(category)})
                     </span>
                   </button>
                 ))}
@@ -635,25 +739,25 @@ export default function POSPage() {
                     onChange={(event) =>
                       changeSearch(event.target.value)
                     }
-                    placeholder="Search products by name, barcode or SKU..."
+                    placeholder={t("Search products by name, barcode or SKU...")}
                   />
                 </label>
 
-                <button type="button" className="pos-scan-button" onClick={() => { setTouchTarget(current => current === "search" ? null : "search"); }} aria-label="Toggle Sinhala touch keyboard">⌨ සිංහල</button>
+                <button type="button" className="pos-scan-button" onClick={() => { setTouchTarget(current => current === "search" ? null : "search"); }} aria-label={t("Toggle Sinhala touch keyboard")}>⌨ සිංහල</button>
 
                 <button
                   className="pos-scan-button"
                   onClick={() => setModal("scan")}
                 >
                   <QrCodeScanner />
-                  Scan (F2)
+                  {t("Scan (F2)")}
                 </button>
               </div>
 
               <div className="pos-product-grid">
                 {visible.length === 0 ? (
                   <div className="pos-empty-products">
-                    No products found.
+                    {t("No products found.")}
                   </div>
                 ) : (
                   visible.map((product) => (
@@ -681,9 +785,9 @@ export default function POSPage() {
                       </div>
 
                       <div className="pos-product-price">
-                        {money(product.price)}
+                        {formatMoney(product.price)}
                         {product.unit !== "pcs" && (
-                          <small>/{product.unit}</small>
+                          <small>/{t(product.unit)}</small>
                         )}
                       </div>
 
@@ -692,8 +796,7 @@ export default function POSPage() {
                           product.stock <= 20 ? "low" : ""
                         }`}
                       >
-                        Stock: {formatQuantity(product.stock)}{" "}
-                        {product.unit}
+                        {si ? `තව ${formatQuantity(product.stock)} ${product.unit === "pcs" ? "ක්" : t(product.unit)} තියෙනවා` : `Stock: ${formatQuantity(product.stock)} ${product.unit}`}
                       </div>
                     </button>
                   ))
@@ -702,7 +805,7 @@ export default function POSPage() {
 
               <div className="pos-pagination">
                 <button
-                  aria-label="Previous page"
+                  aria-label={t("Previous page")}
                   disabled={currentPage === 0}
                   onClick={() =>
                     setCurrentPage((page) =>
@@ -730,7 +833,7 @@ export default function POSPage() {
                 )}
 
                 <button
-                  aria-label="Next page"
+                  aria-label={t("Next page")}
                   disabled={currentPage >= pageCount - 1}
                   onClick={() =>
                     setCurrentPage((page) =>
@@ -751,12 +854,12 @@ export default function POSPage() {
             <div>
               <ShoppingCartOutlined />
               <h2>
-                Current Bill <span>({cart.length} Items)</span>
+                {t("Current Bill")} <span>({cart.length} {t("Items")})</span>
               </h2>
             </div>
 
             <span className="pos-invoice">
-              Bill No: INV-
+              {t("Bill No:")} INV-
               {String(invoiceNumber).padStart(6, "0")}
             </span>
           </div>
@@ -766,11 +869,11 @@ export default function POSPage() {
               <thead>
                 <tr>
                   <th>#</th>
-                  <th>Item</th>
-                  <th>Qty</th>
-                  <th>Price</th>
-                  <th>Total</th>
-                  <th aria-label="Actions" />
+                  <th>{t("Item")}</th>
+                  <th>{t("Unit Price")}</th>
+                  <th>{t("Qty")}</th>
+                  <th>{t("Total")}</th>
+                  <th aria-label={t("Actions")} />
                 </tr>
               </thead>
 
@@ -781,7 +884,7 @@ export default function POSPage() {
                       colSpan={6}
                       className="pos-empty-cart"
                     >
-                      No items added yet.
+                      {t("No items added yet.")}
                     </td>
                   </tr>
                 ) : (
@@ -799,11 +902,13 @@ export default function POSPage() {
                             <span>{product.emoji}</span>
 
                             <div>
-                              <strong>{product.name}</strong>
-                              <small>Per {product.unit}</small>
+                              <strong>{si ? product.sinhalaName || product.name : product.name}</strong>
+                              <small>{si ? `${t(product.unit)} එකකට` : `Per ${product.unit}`}</small>
                             </div>
                           </div>
                         </td>
+
+                        <td><span className="pos-accounting-amount"><span>{si ? "රු." : "Rs."}</span><span>{product.price.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></span></td>
 
                         <td>
                           <div className="pos-quantity-cell">
@@ -821,7 +926,34 @@ export default function POSPage() {
                                   −
                                 </button>
 
-                                <span>{quantity}</span>
+                                <input
+                                  key={`${product.id}-${quantity}`}
+                                  aria-label={si ? `${product.sinhalaName || product.name} ප්‍රමාණය` : `${product.name} quantity`}
+                                  type="text"
+                                  inputMode="numeric"
+                                  defaultValue={quantity}
+                                  onFocus={event => event.currentTarget.select()}
+                                  onBlur={event => {
+                                    const raw = event.currentTarget.value.trim();
+                                    const value = Number(raw);
+                                    event.currentTarget.value = String(quantity);
+                                    if (!/^\d+$/.test(raw) || !Number.isSafeInteger(value) || value < 1) {
+                                      setNotice(si ? "වලංගු ධන පූර්ණ සංඛ්‍යාවක් ඇතුළත් කරන්න." : "Enter a valid whole quantity greater than zero.", "warning");
+                                      return;
+                                    }
+                                    updateQuantity(product.id, value);
+                                  }}
+                                  onKeyDown={event => {
+                                    if (event.key === "Enter") {
+                                      event.preventDefault();
+                                      event.currentTarget.blur();
+                                    } else if (event.key === "Escape") {
+                                      event.currentTarget.value = String(quantity);
+                                      event.currentTarget.blur();
+                                    }
+                                  }}
+                                  style={{width:"3.2ch",minWidth:0,flex:"1 1 0",padding:0,border:0,background:"transparent",textAlign:"center",font:"inherit",fontWeight:700,color:"inherit"}}
+                                />
 
                                 <button
                                   aria-label={`Increase ${product.name}`}
@@ -863,16 +995,14 @@ export default function POSPage() {
                                   }}
                                 />
 
-                                <span>{product.unit}</span>
+                                <span>{t(product.unit)}</span>
                               </div>
                             )}
                           </div>
                         </td>
 
-                        <td>{money(product.price)}</td>
-
                         <td className="pos-line-total">
-                          {money(lineTotal)}
+                          <span className="pos-accounting-amount"><span>{si ? "රු." : "Rs."}</span><span>{lineTotal.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></span>
                         </td>
 
                         <td>
@@ -903,33 +1033,33 @@ export default function POSPage() {
                 onChange={(event) =>
                   setCoupon(event.target.value)
                 }
-                placeholder="Enter coupon code..."
+                placeholder={t("Enter coupon code...")}
               />
             </label>
 
-            <button onClick={applyCoupon}>Apply</button>
+            <button onClick={applyCoupon}>{t("Apply")}</button>
           </div>
 
           <div className="pos-totals">
             <div>
-              <span>Subtotal</span>
-              <strong>{money(subtotal)}</strong>
+              <span>{t("Subtotal")}</span>
+              <strong>{formatMoney(subtotal)}</strong>
             </div>
 
             <div>
-              <span>Discount</span>
-              <strong>− {money(discount)}</strong>
+              <span>{t("Discount")}</span>
+              <strong>− {formatMoney(discount)}</strong>
             </div>
 
             <div>
-              <span>Tax (VAT {TAX_RATE * 100}%)</span>
-              <strong>{money(tax)}</strong>
+              <span>{si ? "බදු" : "Tax"} (VAT {TAX_RATE * 100}%)</span>
+              <strong>{formatMoney(tax)}</strong>
             </div>
           </div>
 
           <div className="pos-grand-total">
-            <strong>Total Amount</strong>
-            <strong>{money(grandTotal)}</strong>
+            <strong>{t("Total Amount")}</strong>
+            <strong>{formatMoney(grandTotal)}</strong>
           </div>
 
           <button
@@ -941,7 +1071,7 @@ export default function POSPage() {
             }}
           >
             <CreditCard />
-            Proceed to Payment (F9)
+            {t("Proceed to Payment (F9)")}
           </button>
         </section>
         {touchTarget === "search" && (
@@ -976,7 +1106,7 @@ export default function POSPage() {
             alignItems: "center",
           }}
         >
-          {modal ? modalTitle[modal] : ""}
+          {modal ? t(modalTitle[modal]) : ""}
 
           <IconButton onClick={() => setModal(null)}>
             <Close />
@@ -987,13 +1117,13 @@ export default function POSPage() {
           {modal === "scan" && (
             <Box sx={{ display: "grid", gap: 2 }}>
               <Typography variant="body2">
-                Enter or scan a product barcode.
+                {t("Enter or scan a product barcode.")}
               </Typography>
 
               <TextField
                 autoFocus
                 fullWidth
-                label="Barcode or SKU"
+                label={t("Barcode or SKU")}
                 value={barcodeInput}
                 onChange={(event) =>
                   setBarcodeInput(event.target.value)
@@ -1009,7 +1139,7 @@ export default function POSPage() {
                 variant="contained"
                 onClick={scanBarcode}
               >
-                Add Product
+                {t("Add Product")}
               </Button>
             </Box>
           )}
@@ -1017,14 +1147,14 @@ export default function POSPage() {
           {modal === "hold" && (
             <Box sx={{ display: "grid", gap: 2 }}>
               <Typography>
-                Save the current bill and start a new sale?
+                {t("Save the current bill and start a new sale?")}
               </Typography>
 
               <Button
                 variant="contained"
                 onClick={holdSale}
               >
-                Hold Sale
+                {t("Hold Sale")}
               </Button>
             </Box>
           )}
@@ -1033,7 +1163,7 @@ export default function POSPage() {
             <Box sx={{ display: "grid", gap: 1 }}>
               {heldSales.length === 0 ? (
                 <Alert severity="info">
-                  No held sales available.
+                  {t("No held sales available.")}
                 </Alert>
               ) : (
                 heldSales.map((sale) => (
@@ -1042,7 +1172,7 @@ export default function POSPage() {
                     variant="outlined"
                     onClick={() => recallSale(sale)}
                   >
-                    {sale.id} — {sale.items.length} items
+                    {sale.id} — {sale.items.length} {t("items")}
                   </Button>
                 ))
               )}
@@ -1054,7 +1184,7 @@ export default function POSPage() {
               <TextField
                 select
                 fullWidth
-                label="Discount Type"
+                label={t("Discount Type")}
                 value={discountMode}
                 onChange={(event) =>
                   setDiscountMode(
@@ -1063,18 +1193,18 @@ export default function POSPage() {
                 }
               >
                 <MenuItem value="amount">
-                  Fixed Amount (Rs.)
+                  {t("Fixed Amount (Rs.)")}
                 </MenuItem>
 
                 <MenuItem value="percent">
-                  Percentage (%)
+                  {t("Percentage (%)")}
                 </MenuItem>
               </TextField>
 
               <TextField
                 fullWidth
                 type="number"
-                label="Discount Value"
+                label={t("Discount Value")}
                 value={discountInput}
                 onChange={(event) =>
                   setDiscountInput(event.target.value)
@@ -1085,7 +1215,7 @@ export default function POSPage() {
                 variant="contained"
                 onClick={applyDiscount}
               >
-                Apply Discount
+                {t("Apply Discount")}
               </Button>
             </Box>
           )}
@@ -1093,8 +1223,7 @@ export default function POSPage() {
           {modal === "clear" && (
             <Box sx={{ display: "grid", gap: 2 }}>
               <Alert severity="warning">
-                This will remove all products from the
-                current bill.
+                {t("This will remove all products from the current bill.")}
               </Alert>
 
               <Button
@@ -1102,7 +1231,7 @@ export default function POSPage() {
                 color="error"
                 onClick={clearSale}
               >
-                Clear Bill
+                {t("Clear Bill")}
               </Button>
             </Box>
           )}
@@ -1111,7 +1240,7 @@ export default function POSPage() {
             <Box sx={{ display: "grid", gap: 2 }}>
               <TextField
                 fullWidth
-                label="Customer Name"
+                label={t("Customer Name")}
                 inputRef={customerRef}
                 value={customerInput}
                 onChange={(event) =>
@@ -1119,7 +1248,8 @@ export default function POSPage() {
                 }
               />
 
-              <Button variant="outlined" onClick={() => setTouchTarget(current => current === "customer" ? null : "customer")}>⌨ Sinhala Touch Keyboard</Button>
+              <SinglishSuggestions enabled={si} value={customerInput} onChange={setCustomerInput}/>
+              <Button variant="outlined" onClick={() => setTouchTarget(current => current === "customer" ? null : "customer")}>{t("⌨ Sinhala Touch Keyboard")}</Button>
               {touchTarget === "customer" && (
                 <SinhalaTouchKeyboard
                   value={customerInput}
@@ -1139,7 +1269,7 @@ export default function POSPage() {
                   setModal(null);
                 }}
               >
-                Save Customer
+                {t("Save Customer")}
               </Button>
             </Box>
           )}
@@ -1149,7 +1279,7 @@ export default function POSPage() {
 
         <DialogActions>
           <Button onClick={() => setModal(null)}>
-            Cancel
+            {t("Cancel")}
           </Button>
         </DialogActions>
       </Dialog>

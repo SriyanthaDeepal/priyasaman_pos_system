@@ -159,7 +159,9 @@ function DateRangePicker({
     setSelectedPreset(preset);
 
     if (preset !== "custom") {
-      onChange(getPresetRange(preset));
+      const range = getPresetRange(preset);
+      onChange(range);
+      if (!isDisabled && (!minDate || range.startDate >= minDate) && (!maxDate || range.endDate <= maxDate)) onApply(range);
     }
   };
 
