@@ -1378,7 +1378,7 @@ model CashSession {
   registerId String @db.Uuid @map("register_id")
   register CashRegister @relation("CashSession_registerId", fields: [registerId], references: [id], onDelete: Restrict)
   openedBy String @db.Uuid @map("opened_by")
-  openedBy User @relation("CashSession_openedBy", fields: [openedBy], references: [id], onDelete: Restrict)
+  openedByUser User @relation("CashSession_openedBy", fields: [openedBy], references: [id], onDelete: Restrict)
   openedAt DateTime @db.Timestamptz(6) @map("opened_at")
   openingAmount Decimal @db.Decimal(19, 4) @map("opening_amount")
   closedAt DateTime? @db.Timestamptz(6) @map("closed_at")
