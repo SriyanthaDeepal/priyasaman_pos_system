@@ -1,0 +1,27 @@
+import { describe, expect, it, vi } from 'vitest';
+import { retryTransaction } from './transaction-retry.js';
+
+describe('transaction retry', () => {
+  const conflict = Object.assign(new Error('conflict'), { code: 'P2034' });
+  it('returns successful result without retry', async () => {
+    const work = vi.fn().mockResolvedValue(42);
+    expect(await retryTransaction(work)).toBe(42);
+    expect(work).toHaveBeenCalledTimes(1);
+  });
+  it('retries a confirmed transaction conflict', async () => {
+    const work = vi.fn().mockRejectedValueOnce(conflict).mockResolvedValue(42);
+    expect(await retryTransaction(work)).toBe(42);
+    expect(work).toHaveBeenCalledTimes(2);
+  });
+  it('stops after three attempts', async () => {
+    const work = vi.fn().mockRejectedValue(conflict);
+    await expect(retryTransaction(work)).rejects.toBe(conflict);
+    expect(work).toHaveBeenCalledTimes(3);
+  });
+  it.each(['P2002', 'P2003', 'P2028', 'ECONNRESET', 'P1001'])('does not retry %s', async code => {
+    const error = Object.assign(new Error('failure'), { code });
+    const work = vi.fn().mockRejectedValue(error);
+    await expect(retryTransaction(work)).rejects.toBe(error);
+    expect(work).toHaveBeenCalledTimes(1);
+  });
+});
