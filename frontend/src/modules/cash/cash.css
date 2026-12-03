@@ -46,3 +46,25 @@
 @container(max-width:520px){.cash-page .cash-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.cash-dashboard-left .cash-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.cash-fund-line,.cash-flow-line{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @container(max-height:550px){.cash-page .cash-dashboard-grid{flex:1 0 auto}.cash-page .cash-dashboard-grid .cash-panel{min-height:240px}.cash-flow-chart{min-height:90px}}
 .cash-dialog .MuiDialog-paper{width:calc(100% - 32px);max-height:calc(100dvh - 32px);margin:16px}.cash-dialog .MuiDialogContent-root{min-height:0;overflow:auto}.cash-dialog .MuiDialogActions-root{flex-wrap:wrap;flex-shrink:0}.cash-history-dialog .cash-history{gap:clamp(4px,1vh,12px)}.cash-history-dialog .cash-filters{flex-wrap:wrap}.cash-history-dialog .cash-filters .cash-search{flex:2 1 220px}.cash-history-dialog .cash-filters>.pos-dropdown{flex:1 1 155px}.cash-history-dialog .cash-table{min-height:90px}.cash-history-dialog .cash-history{overflow:auto;scrollbar-width:none}.cash-history-dialog .cash-sales-date-menu{max-height:min(480px,65dvh)}
+
+/* Fit the dashboard to the actual workspace, not its intrinsic content height. */
+.cash-page{gap:clamp(8px,1.3cqh,14px);padding:clamp(9px,1.5cqh,16px)}
+.cash-page .cash-dashboard-grid{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr)}
+.cash-page .cash-dashboard-grid .cash-panel{min-height:0;padding:clamp(9px,1.5cqh,16px);gap:clamp(6px,1.2cqh,12px)}
+.cash-dashboard-left{gap:clamp(8px,1.3cqh,14px)}
+.cash-dashboard-left .cash-kpi{min-height:clamp(58px,10cqh,96px);padding:clamp(8px,1.2cqh,14px)}
+.cash-page .cash-quick{min-height:clamp(36px,5.8cqh,52px)}
+.cash-page .cash-button{min-height:clamp(34px,5cqh,44px)}
+.cash-funds-panel{flex:1 1 0!important;overflow:hidden}
+.cash-funds-list,.cash-flow-breakdown{flex:1 1 0;min-height:0;overflow:auto}
+.cash-fund-item{padding:clamp(4px,.9cqh,10px) 0}
+.cash-fund-line{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.cash-dashboard-flow .cash-row{margin-bottom:0}
+.cash-dashboard-flow-totals>div{padding:clamp(7px,1.2cqh,12px)}
+.cash-flow-chart{flex:0 1 clamp(65px,17cqh,180px);min-height:55px;height:auto}
+.cash-flow-line{padding:4px 0}
+.cash-flow-net{padding:clamp(8px,1.2cqh,14px)}
+.cash-fund-total,.cash-flow-net,.cash-dashboard-flow-totals{flex-shrink:0}
+@container(min-width:851px) and (min-height:520px){.cash-page .cash-dashboard-grid{flex:1 1 0;min-height:0}}
+@container(max-width:850px){.cash-page .cash-dashboard-grid{flex:1 0 auto;grid-template-rows:auto auto}.cash-page .cash-dashboard-grid .cash-panel{min-height:260px}.cash-funds-list,.cash-flow-breakdown{flex:1 1 auto}.cash-flow-chart{flex-basis:120px}}
+@container(max-height:519px){.cash-page .cash-dashboard-grid{flex:1 0 auto;min-height:340px}.cash-page .cash-dashboard-grid .cash-panel{min-height:240px}}
