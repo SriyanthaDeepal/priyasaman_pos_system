@@ -22,6 +22,7 @@ import ProductsPage from "../../modules/products/ProductsPage";
 import PurchasesPage from "../../modules/purchases/PurchasesPage";
 import SuppliersPage from "../../modules/suppliers/SuppliersPage";
 import CustomersPage from "../../modules/customers/CustomersPage";
+import CashExpensesPage from "../../modules/cash/CashExpensesPage";
 import ReportsPage from "../../modules/reports/ReportsPage";
 import SalesPage from "../../modules/sales/SalesPage";
 import ReturnExchangePage from "../../modules/sales/ReturnExchangePage";
@@ -199,6 +200,9 @@ export default function MainLayout({
 
       case "settings":
         return <SettingsPage language={language} theme={theme} onSave={saveTheme} onPreview={setPreviewTheme} branding={branding} onBrandingPreview={setPreviewBranding} onBrandingSave={saveBranding} />;
+
+      case "cash-expenses":
+        return <CashExpensesPage language={language} />;
 
       case "reports":
         return <ReportsPage language={language} onNotice={setFeedback} />;

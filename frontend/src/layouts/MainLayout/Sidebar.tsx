@@ -20,6 +20,7 @@ import LocalOfferOutlinedIcon from "@mui/icons-material/LocalOfferOutlined";
 import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
 import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
 import PeopleIcon from "@mui/icons-material/People";
+import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 import AssessmentIcon from "@mui/icons-material/Assessment";
 import SettingsIcon from "@mui/icons-material/Settings";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
@@ -64,6 +65,7 @@ export type SidebarPage =
   | "purchases"
   | "suppliers"
   | "customers"
+  | "cash-expenses"
   | "reports"
   | "settings";
 
@@ -89,6 +91,7 @@ const navigationItems = [
   { id: "purchases", label: "Purchases", icon: LocalShippingOutlinedIcon },
   { id: "suppliers", label: "Suppliers", icon: GroupsOutlinedIcon },
   { id: "customers", label: "Customers", icon: PeopleIcon },
+  { id: "cash-expenses", label: "Cash & Expenses", icon: AccountBalanceWalletIcon },
   { id: "reports", label: "Reports", icon: AssessmentIcon },
 ] as const;
 
@@ -435,6 +438,7 @@ const translations: Record<string, string> = {
   "Purchases": "මිලදී ගැනීම්",
   "Suppliers": "සැපයුම්කරුවන්",
   "Customers": "පාරිභෝගිකයින්",
+  "Cash & Expenses": "මුදල් හා වියදම්",
   "Reports": "වාර්තා",
   "Settings": "සැකසුම්",
   "Stock Overview": "තොග සාරාංශය",
