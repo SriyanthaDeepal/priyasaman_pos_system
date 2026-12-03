@@ -9,6 +9,66 @@ datasource db {
 }
 
 model Business {
+  tenant_ImportRow ImportRow[] @relation("Tenant_ImportRow")
+  tenant_Device Device[] @relation("Tenant_Device")
+  tenant_TaxRate TaxRate[] @relation("Tenant_TaxRate")
+  tenant_JournalLine JournalLine[] @relation("Tenant_JournalLine")
+  tenant_JournalEntry JournalEntry[] @relation("Tenant_JournalEntry")
+  tenant_OwnerDrawingPayment OwnerDrawingPayment[] @relation("Tenant_OwnerDrawingPayment")
+  tenant_OwnerDrawingItem OwnerDrawingItem[] @relation("Tenant_OwnerDrawingItem")
+  tenant_OwnerDrawing OwnerDrawing[] @relation("Tenant_OwnerDrawing")
+  tenant_FamilyMember FamilyMember[] @relation("Tenant_FamilyMember")
+  tenant_ExpenseAllocation ExpenseAllocation[] @relation("Tenant_ExpenseAllocation")
+  tenant_Expense Expense[] @relation("Tenant_Expense")
+  tenant_FundTransfer FundTransfer[] @relation("Tenant_FundTransfer")
+  tenant_BankAccount BankAccount[] @relation("Tenant_BankAccount")
+  tenant_FinancialEntry FinancialEntry[] @relation("Tenant_FinancialEntry")
+  tenant_CashReconciliation CashReconciliation[] @relation("Tenant_CashReconciliation")
+  tenant_CashDenomination CashDenomination[] @relation("Tenant_CashDenomination")
+  tenant_CashCount CashCount[] @relation("Tenant_CashCount")
+  tenant_CashSession CashSession[] @relation("Tenant_CashSession")
+  tenant_CashRegister CashRegister[] @relation("Tenant_CashRegister")
+  tenant_Cheque Cheque[] @relation("Tenant_Cheque")
+  tenant_PaymentLine PaymentLine[] @relation("Tenant_PaymentLine")
+  tenant_Payment Payment[] @relation("Tenant_Payment")
+  tenant_Exchange Exchange[] @relation("Tenant_Exchange")
+  tenant_Refund Refund[] @relation("Tenant_Refund")
+  tenant_ReturnItem ReturnItem[] @relation("Tenant_ReturnItem")
+  tenant_SalesReturn SalesReturn[] @relation("Tenant_SalesReturn")
+  tenant_CouponRedemption CouponRedemption[] @relation("Tenant_CouponRedemption")
+  tenant_Coupon Coupon[] @relation("Tenant_Coupon")
+  tenant_SalePayment SalePayment[] @relation("Tenant_SalePayment")
+  tenant_HeldBillItem HeldBillItem[] @relation("Tenant_HeldBillItem")
+  tenant_SaleItem SaleItem[] @relation("Tenant_SaleItem")
+  tenant_Sale Sale[] @relation("Tenant_Sale")
+  tenant_CustomerAllocation CustomerAllocation[] @relation("Tenant_CustomerAllocation")
+  tenant_PurchaseReturnItem PurchaseReturnItem[] @relation("Tenant_PurchaseReturnItem")
+  tenant_PurchaseReturn PurchaseReturn[] @relation("Tenant_PurchaseReturn")
+  tenant_SupplierAllocation SupplierAllocation[] @relation("Tenant_SupplierAllocation")
+  tenant_ReceiptMatch ReceiptMatch[] @relation("Tenant_ReceiptMatch")
+  tenant_SupplierInvoiceItem SupplierInvoiceItem[] @relation("Tenant_SupplierInvoiceItem")
+  tenant_SupplierInvoice SupplierInvoice[] @relation("Tenant_SupplierInvoice")
+  tenant_ReceiptItem ReceiptItem[] @relation("Tenant_ReceiptItem")
+  tenant_GoodsReceipt GoodsReceipt[] @relation("Tenant_GoodsReceipt")
+  tenant_PurchaseOrderItem PurchaseOrderItem[] @relation("Tenant_PurchaseOrderItem")
+  tenant_PurchaseOrder PurchaseOrder[] @relation("Tenant_PurchaseOrder")
+  tenant_StockCountItem StockCountItem[] @relation("Tenant_StockCountItem")
+  tenant_StockCount StockCount[] @relation("Tenant_StockCount")
+  tenant_StockTransferItem StockTransferItem[] @relation("Tenant_StockTransferItem")
+  tenant_StockTransfer StockTransfer[] @relation("Tenant_StockTransfer")
+  tenant_StockAdjustmentItem StockAdjustmentItem[] @relation("Tenant_StockAdjustmentItem")
+  tenant_StockAdjustment StockAdjustment[] @relation("Tenant_StockAdjustment")
+  tenant_CostAllocation CostAllocation[] @relation("Tenant_CostAllocation")
+  tenant_CostLayer CostLayer[] @relation("Tenant_CostLayer")
+  tenant_StockMovement StockMovement[] @relation("Tenant_StockMovement")
+  tenant_StockBatch StockBatch[] @relation("Tenant_StockBatch")
+  tenant_StockBalance StockBalance[] @relation("Tenant_StockBalance")
+  tenant_ProductSupplier ProductSupplier[] @relation("Tenant_ProductSupplier")
+  tenant_ProductPrice ProductPrice[] @relation("Tenant_ProductPrice")
+  tenant_ProductTranslation ProductTranslation[] @relation("Tenant_ProductTranslation")
+  tenant_ProductUnit ProductUnit[] @relation("Tenant_ProductUnit")
+  tenant_RoleAssignment RoleAssignment[] @relation("Tenant_RoleAssignment")
+  tenant_RolePermission RolePermission[] @relation("Tenant_RolePermission")
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   code String @unique
@@ -67,6 +127,7 @@ model Branch {
   cashRegister_branchId_list CashRegister[] @relation("CashRegister_branchId")
   @@unique([businessId, code])
   @@index([businessId])
+  @@unique([businessId, id], map: "branchs_tenant_id_key")
   @@map("branchs")
   @@schema("core")
 }
@@ -96,6 +157,7 @@ model Warehouse {
   @@unique([branchId, code])
   @@index([businessId])
   @@index([branchId])
+  @@unique([businessId, id], map: "warehouses_tenant_id_key")
   @@map("warehouses")
   @@schema("core")
 }
@@ -116,6 +178,7 @@ model Terminal {
   @@unique([branchId, code])
   @@index([businessId])
   @@index([branchId])
+  @@unique([businessId, id], map: "terminals_tenant_id_key")
   @@map("terminals")
   @@schema("core")
 }
@@ -157,6 +220,7 @@ model BusinessDocument {
   @@index([businessId])
   @@index([branchId])
   @@index([terminalId])
+  @@unique([businessId, id], map: "business_documents_tenant_id_key")
   @@map("business_documents")
   @@schema("core")
 }
@@ -173,6 +237,7 @@ model DocumentSequence {
   @@unique([branchId, documentType])
   @@index([businessId])
   @@index([branchId])
+  @@unique([businessId, id], map: "document_sequences_tenant_id_key")
   @@map("document_sequences")
   @@schema("core")
 }
@@ -203,6 +268,7 @@ model Membership {
   @@unique([businessId, userId])
   @@index([businessId])
   @@index([userId])
+  @@unique([businessId, id], map: "memberships_tenant_id_key")
   @@map("memberships")
   @@schema("auth")
 }
@@ -218,6 +284,7 @@ model Role {
   roleAssignment_roleId_list RoleAssignment[] @relation("RoleAssignment_roleId")
   @@unique([businessId, code])
   @@index([businessId])
+  @@unique([businessId, id], map: "roles_tenant_id_key")
   @@map("roles")
   @@schema("auth")
 }
@@ -232,6 +299,8 @@ model Permission {
 }
 
 model RolePermission {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_RolePermission", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   roleId String @db.Uuid @map("role_id")
@@ -241,11 +310,14 @@ model RolePermission {
   @@unique([roleId, permissionId])
   @@index([roleId])
   @@index([permissionId])
+  @@unique([businessId, id], map: "role_permissions_tenant_id_key")
   @@map("role_permissions")
   @@schema("auth")
 }
 
 model RoleAssignment {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_RoleAssignment", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   membershipId String @db.Uuid @map("membership_id")
@@ -257,6 +329,7 @@ model RoleAssignment {
   @@index([membershipId])
   @@index([roleId])
   @@index([branchId])
+  @@unique([businessId, id], map: "role_assignments_tenant_id_key")
   @@map("role_assignments")
   @@schema("auth")
 }
@@ -269,6 +342,7 @@ model Category {
   name String
   product_categoryId_list Product[] @relation("Product_categoryId")
   @@index([businessId])
+  @@unique([businessId, id], map: "categorys_tenant_id_key")
   @@map("categorys")
   @@schema("catalog")
 }
@@ -284,6 +358,7 @@ model Unit {
   variant_baseUnitId_list Variant[] @relation("Variant_baseUnitId")
   productUnit_unitId_list ProductUnit[] @relation("ProductUnit_unitId")
   @@index([businessId])
+  @@unique([businessId, id], map: "units_tenant_id_key")
   @@map("units")
   @@schema("catalog")
 }
@@ -301,6 +376,7 @@ model Product {
   productTranslation_productId_list ProductTranslation[] @relation("ProductTranslation_productId")
   @@index([businessId])
   @@index([categoryId])
+  @@unique([businessId, id], map: "products_tenant_id_key")
   @@map("products")
   @@schema("catalog")
 }
@@ -334,11 +410,14 @@ model Variant {
   @@index([businessId])
   @@index([productId])
   @@index([baseUnitId])
+  @@unique([businessId, id], map: "variants_tenant_id_key")
   @@map("variants")
   @@schema("catalog")
 }
 
 model ProductUnit {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_ProductUnit", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   variantId String @db.Uuid @map("variant_id")
@@ -353,6 +432,7 @@ model ProductUnit {
   heldBillItem_productUnitId_list HeldBillItem[] @relation("HeldBillItem_productUnitId")
   @@index([variantId])
   @@index([unitId])
+  @@unique([businessId, id], map: "product_units_tenant_id_key")
   @@map("product_units")
   @@schema("catalog")
 }
@@ -368,11 +448,14 @@ model Barcode {
   @@unique([businessId, value])
   @@index([businessId])
   @@index([productUnitId])
+  @@unique([businessId, id], map: "barcodes_tenant_id_key")
   @@map("barcodes")
   @@schema("catalog")
 }
 
 model ProductTranslation {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_ProductTranslation", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   productId String @db.Uuid @map("product_id")
@@ -380,6 +463,7 @@ model ProductTranslation {
   language String
   name String
   @@index([productId])
+  @@unique([businessId, id], map: "product_translations_tenant_id_key")
   @@map("product_translations")
   @@schema("catalog")
 }
@@ -392,11 +476,14 @@ model PriceList {
   name String
   productPrice_priceListId_list ProductPrice[] @relation("ProductPrice_priceListId")
   @@index([businessId])
+  @@unique([businessId, id], map: "price_lists_tenant_id_key")
   @@map("price_lists")
   @@schema("catalog")
 }
 
 model ProductPrice {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_ProductPrice", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   productUnitId String @db.Uuid @map("product_unit_id")
@@ -408,11 +495,14 @@ model ProductPrice {
   effectiveTo DateTime? @db.Timestamptz(6) @map("effective_to")
   @@index([productUnitId])
   @@index([priceListId])
+  @@unique([businessId, id], map: "product_prices_tenant_id_key")
   @@map("product_prices")
   @@schema("catalog")
 }
 
 model ProductSupplier {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_ProductSupplier", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   variantId String @db.Uuid @map("variant_id")
@@ -422,11 +512,14 @@ model ProductSupplier {
   quotedCost Decimal @db.Decimal(19, 6) @map("quoted_cost")
   @@index([variantId])
   @@index([supplierId])
+  @@unique([businessId, id], map: "product_suppliers_tenant_id_key")
   @@map("product_suppliers")
   @@schema("catalog")
 }
 
 model StockBalance {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_StockBalance", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   warehouseId String @db.Uuid @map("warehouse_id")
@@ -439,11 +532,14 @@ model StockBalance {
   @@unique([warehouseId, variantId])
   @@index([warehouseId])
   @@index([variantId])
+  @@unique([businessId, id], map: "stock_balances_tenant_id_key")
   @@map("stock_balances")
   @@schema("inventory")
 }
 
 model StockBatch {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_StockBatch", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   variantId String @db.Uuid @map("variant_id")
@@ -453,11 +549,14 @@ model StockBatch {
   stockMovement_batchId_list StockMovement[] @relation("StockMovement_batchId")
   receiptItem_batchId_list ReceiptItem[] @relation("ReceiptItem_batchId")
   @@index([variantId])
+  @@unique([businessId, id], map: "stock_batchs_tenant_id_key")
   @@map("stock_batchs")
   @@schema("inventory")
 }
 
 model StockMovement {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_StockMovement", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   documentId String @db.Uuid @map("document_id")
@@ -477,11 +576,14 @@ model StockMovement {
   @@index([warehouseId])
   @@index([variantId])
   @@index([batchId])
+  @@unique([businessId, id], map: "stock_movements_tenant_id_key")
   @@map("stock_movements")
   @@schema("inventory")
 }
 
 model CostLayer {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_CostLayer", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   receiptItemId String @db.Uuid @map("receipt_item_id")
@@ -497,11 +599,14 @@ model CostLayer {
   @@index([receiptItemId])
   @@index([variantId])
   @@index([warehouseId])
+  @@unique([businessId, id], map: "cost_layers_tenant_id_key")
   @@map("cost_layers")
   @@schema("inventory")
 }
 
 model CostAllocation {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_CostAllocation", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   movementId String @db.Uuid @map("movement_id")
@@ -512,11 +617,14 @@ model CostAllocation {
   amount Decimal @db.Decimal(19, 4)
   @@index([movementId])
   @@index([layerId])
+  @@unique([businessId, id], map: "cost_allocations_tenant_id_key")
   @@map("cost_allocations")
   @@schema("inventory")
 }
 
 model StockAdjustment {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_StockAdjustment", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   documentId String @db.Uuid @map("document_id")
@@ -527,11 +635,14 @@ model StockAdjustment {
   stockAdjustmentItem_adjustmentId_list StockAdjustmentItem[] @relation("StockAdjustmentItem_adjustmentId")
   @@index([documentId])
   @@index([warehouseId])
+  @@unique([businessId, id], map: "stock_adjustments_tenant_id_key")
   @@map("stock_adjustments")
   @@schema("inventory")
 }
 
 model StockAdjustmentItem {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_StockAdjustmentItem", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   adjustmentId String @db.Uuid @map("adjustment_id")
@@ -541,11 +652,14 @@ model StockAdjustmentItem {
   quantity Decimal @db.Decimal(19, 6)
   @@index([adjustmentId])
   @@index([variantId])
+  @@unique([businessId, id], map: "stock_adjustment_items_tenant_id_key")
   @@map("stock_adjustment_items")
   @@schema("inventory")
 }
 
 model StockTransfer {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_StockTransfer", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   documentId String @db.Uuid @map("document_id")
@@ -558,11 +672,14 @@ model StockTransfer {
   @@index([documentId])
   @@index([sourceId])
   @@index([destinationId])
+  @@unique([businessId, id], map: "stock_transfers_tenant_id_key")
   @@map("stock_transfers")
   @@schema("inventory")
 }
 
 model StockTransferItem {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_StockTransferItem", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   transferId String @db.Uuid @map("transfer_id")
@@ -574,11 +691,14 @@ model StockTransferItem {
   received Decimal @db.Decimal(19, 6)
   @@index([transferId])
   @@index([variantId])
+  @@unique([businessId, id], map: "stock_transfer_items_tenant_id_key")
   @@map("stock_transfer_items")
   @@schema("inventory")
 }
 
 model StockCount {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_StockCount", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   documentId String @db.Uuid @map("document_id")
@@ -588,11 +708,14 @@ model StockCount {
   stockCountItem_countId_list StockCountItem[] @relation("StockCountItem_countId")
   @@index([documentId])
   @@index([warehouseId])
+  @@unique([businessId, id], map: "stock_counts_tenant_id_key")
   @@map("stock_counts")
   @@schema("inventory")
 }
 
 model StockCountItem {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_StockCountItem", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   countId String @db.Uuid @map("count_id")
@@ -603,6 +726,7 @@ model StockCountItem {
   counted Decimal @db.Decimal(19, 6)
   @@index([countId])
   @@index([variantId])
+  @@unique([businessId, id], map: "stock_count_items_tenant_id_key")
   @@map("stock_count_items")
   @@schema("inventory")
 }
@@ -627,11 +751,14 @@ model Supplier {
   journalLine_supplierId_list JournalLine[] @relation("JournalLine_supplierId")
   @@unique([businessId, code])
   @@index([businessId])
+  @@unique([businessId, id], map: "suppliers_tenant_id_key")
   @@map("suppliers")
   @@schema("supplier")
 }
 
 model PurchaseOrder {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_PurchaseOrder", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   documentId String @db.Uuid @map("document_id")
@@ -646,11 +773,14 @@ model PurchaseOrder {
   @@index([documentId])
   @@index([supplierId])
   @@index([warehouseId])
+  @@unique([businessId, id], map: "purchase_orders_tenant_id_key")
   @@map("purchase_orders")
   @@schema("purchase")
 }
 
 model PurchaseOrderItem {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_PurchaseOrderItem", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   orderId String @db.Uuid @map("order_id")
@@ -666,11 +796,14 @@ model PurchaseOrderItem {
   @@index([orderId])
   @@index([variantId])
   @@index([productUnitId])
+  @@unique([businessId, id], map: "purchase_order_items_tenant_id_key")
   @@map("purchase_order_items")
   @@schema("purchase")
 }
 
 model GoodsReceipt {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_GoodsReceipt", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   documentId String @db.Uuid @map("document_id")
@@ -686,11 +819,14 @@ model GoodsReceipt {
   @@index([orderId])
   @@index([supplierId])
   @@index([warehouseId])
+  @@unique([businessId, id], map: "goods_receipts_tenant_id_key")
   @@map("goods_receipts")
   @@schema("purchase")
 }
 
 model ReceiptItem {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_ReceiptItem", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   receiptId String @db.Uuid @map("receipt_id")
@@ -711,11 +847,14 @@ model ReceiptItem {
   @@index([orderItemId])
   @@index([variantId])
   @@index([batchId])
+  @@unique([businessId, id], map: "receipt_items_tenant_id_key")
   @@map("receipt_items")
   @@schema("purchase")
 }
 
 model SupplierInvoice {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_SupplierInvoice", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   documentId String @db.Uuid @map("document_id")
@@ -730,11 +869,14 @@ model SupplierInvoice {
   supplierAllocation_invoiceId_list SupplierAllocation[] @relation("SupplierAllocation_invoiceId")
   @@index([documentId])
   @@index([supplierId])
+  @@unique([businessId, id], map: "supplier_invoices_tenant_id_key")
   @@map("supplier_invoices")
   @@schema("purchase")
 }
 
 model SupplierInvoiceItem {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_SupplierInvoiceItem", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   invoiceId String @db.Uuid @map("invoice_id")
@@ -747,11 +889,14 @@ model SupplierInvoiceItem {
   receiptMatch_invoiceItemId_list ReceiptMatch[] @relation("ReceiptMatch_invoiceItemId")
   @@index([invoiceId])
   @@index([variantId])
+  @@unique([businessId, id], map: "supplier_invoice_items_tenant_id_key")
   @@map("supplier_invoice_items")
   @@schema("purchase")
 }
 
 model ReceiptMatch {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_ReceiptMatch", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   invoiceItemId String @db.Uuid @map("invoice_item_id")
@@ -762,11 +907,14 @@ model ReceiptMatch {
   amount Decimal @db.Decimal(19, 4)
   @@index([invoiceItemId])
   @@index([receiptItemId])
+  @@unique([businessId, id], map: "receipt_matchs_tenant_id_key")
   @@map("receipt_matchs")
   @@schema("purchase")
 }
 
 model SupplierAllocation {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_SupplierAllocation", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   paymentLineId String @db.Uuid @map("payment_line_id")
@@ -776,11 +924,14 @@ model SupplierAllocation {
   amount Decimal @db.Decimal(19, 4)
   @@index([paymentLineId])
   @@index([invoiceId])
+  @@unique([businessId, id], map: "supplier_allocations_tenant_id_key")
   @@map("supplier_allocations")
   @@schema("purchase")
 }
 
 model PurchaseReturn {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_PurchaseReturn", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   documentId String @db.Uuid @map("document_id")
@@ -793,11 +944,14 @@ model PurchaseReturn {
   @@index([documentId])
   @@index([supplierId])
   @@index([warehouseId])
+  @@unique([businessId, id], map: "purchase_returns_tenant_id_key")
   @@map("purchase_returns")
   @@schema("purchase")
 }
 
 model PurchaseReturnItem {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_PurchaseReturnItem", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   returnId String @db.Uuid @map("return_id")
@@ -808,6 +962,7 @@ model PurchaseReturnItem {
   amount Decimal @db.Decimal(19, 4)
   @@index([returnId])
   @@index([receiptItemId])
+  @@unique([businessId, id], map: "purchase_return_items_tenant_id_key")
   @@map("purchase_return_items")
   @@schema("purchase")
 }
@@ -830,11 +985,14 @@ model Customer {
   journalLine_customerId_list JournalLine[] @relation("JournalLine_customerId")
   @@unique([businessId, code])
   @@index([businessId])
+  @@unique([businessId, id], map: "customers_tenant_id_key")
   @@map("customers")
   @@schema("customer")
 }
 
 model CustomerAllocation {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_CustomerAllocation", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   paymentLineId String @db.Uuid @map("payment_line_id")
@@ -844,11 +1002,14 @@ model CustomerAllocation {
   amount Decimal @db.Decimal(19, 4)
   @@index([paymentLineId])
   @@index([saleId])
+  @@unique([businessId, id], map: "customer_allocations_tenant_id_key")
   @@map("customer_allocations")
   @@schema("customer")
 }
 
 model Sale {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_Sale", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   documentId String @db.Uuid @map("document_id")
@@ -876,11 +1037,14 @@ model Sale {
   @@index([warehouseId])
   @@index([cashierId])
   @@index([cashSessionId])
+  @@unique([businessId, id], map: "sales_tenant_id_key")
   @@map("sales")
   @@schema("sales")
 }
 
 model SaleItem {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_SaleItem", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   saleId String @db.Uuid @map("sale_id")
@@ -903,6 +1067,7 @@ model SaleItem {
   @@index([saleId])
   @@index([variantId])
   @@index([productUnitId])
+  @@unique([businessId, id], map: "sale_items_tenant_id_key")
   @@map("sale_items")
   @@schema("sales")
 }
@@ -924,11 +1089,14 @@ model HeldBill {
   @@index([terminalId])
   @@index([customerId])
   @@index([cashierId])
+  @@unique([businessId, id], map: "held_bills_tenant_id_key")
   @@map("held_bills")
   @@schema("sales")
 }
 
 model HeldBillItem {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_HeldBillItem", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   heldBillId String @db.Uuid @map("held_bill_id")
@@ -943,11 +1111,14 @@ model HeldBillItem {
   @@index([heldBillId])
   @@index([variantId])
   @@index([productUnitId])
+  @@unique([businessId, id], map: "held_bill_items_tenant_id_key")
   @@map("held_bill_items")
   @@schema("sales")
 }
 
 model SalePayment {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_SalePayment", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   saleId String @db.Uuid @map("sale_id")
@@ -956,6 +1127,7 @@ model SalePayment {
   payment Payment @relation("SalePayment_paymentId", fields: [paymentId], references: [id], onDelete: Restrict)
   @@index([saleId])
   @@index([paymentId])
+  @@unique([businessId, id], map: "sale_payments_tenant_id_key")
   @@map("sale_payments")
   @@schema("sales")
 }
@@ -971,11 +1143,14 @@ model Promotion {
   rules Json
   coupon_promotionId_list Coupon[] @relation("Coupon_promotionId")
   @@index([businessId])
+  @@unique([businessId, id], map: "promotions_tenant_id_key")
   @@map("promotions")
   @@schema("promotion")
 }
 
 model Coupon {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_Coupon", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   promotionId String @db.Uuid @map("promotion_id")
@@ -984,11 +1159,14 @@ model Coupon {
   maxUses Int @map("max_uses")
   couponRedemption_couponId_list CouponRedemption[] @relation("CouponRedemption_couponId")
   @@index([promotionId])
+  @@unique([businessId, id], map: "coupons_tenant_id_key")
   @@map("coupons")
   @@schema("promotion")
 }
 
 model CouponRedemption {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_CouponRedemption", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   couponId String @db.Uuid @map("coupon_id")
@@ -998,11 +1176,14 @@ model CouponRedemption {
   amount Decimal @db.Decimal(19, 4)
   @@index([couponId])
   @@index([saleId])
+  @@unique([businessId, id], map: "coupon_redemptions_tenant_id_key")
   @@map("coupon_redemptions")
   @@schema("promotion")
 }
 
 model SalesReturn {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_SalesReturn", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   documentId String @db.Uuid @map("document_id")
@@ -1019,11 +1200,14 @@ model SalesReturn {
   @@index([documentId])
   @@index([saleId])
   @@index([warehouseId])
+  @@unique([businessId, id], map: "sales_returns_tenant_id_key")
   @@map("sales_returns")
   @@schema("returns")
 }
 
 model ReturnItem {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_ReturnItem", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   returnId String @db.Uuid @map("return_id")
@@ -1036,11 +1220,14 @@ model ReturnItem {
   disposition String
   @@index([returnId])
   @@index([saleItemId])
+  @@unique([businessId, id], map: "return_items_tenant_id_key")
   @@map("return_items")
   @@schema("returns")
 }
 
 model Refund {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_Refund", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   returnId String @db.Uuid @map("return_id")
@@ -1050,11 +1237,14 @@ model Refund {
   amount Decimal @db.Decimal(19, 4)
   @@index([returnId])
   @@index([paymentId])
+  @@unique([businessId, id], map: "refunds_tenant_id_key")
   @@map("refunds")
   @@schema("returns")
 }
 
 model Exchange {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_Exchange", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   returnId String @db.Uuid @map("return_id")
@@ -1063,6 +1253,7 @@ model Exchange {
   replacementSale Sale @relation("Exchange_replacementSaleId", fields: [replacementSaleId], references: [id], onDelete: Restrict)
   @@index([returnId])
   @@index([replacementSaleId])
+  @@unique([businessId, id], map: "exchanges_tenant_id_key")
   @@map("exchanges")
   @@schema("returns")
 }
@@ -1088,11 +1279,14 @@ model FinancialAccount {
   @@index([businessId])
   @@index([branchId])
   @@index([ledgerAccountId])
+  @@unique([businessId, id], map: "financial_accounts_tenant_id_key")
   @@map("financial_accounts")
   @@schema("finance")
 }
 
 model Payment {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_Payment", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   documentId String @db.Uuid @map("document_id")
@@ -1106,11 +1300,14 @@ model Payment {
   paymentLine_paymentId_list PaymentLine[] @relation("PaymentLine_paymentId")
   ownerDrawingPayment_paymentId_list OwnerDrawingPayment[] @relation("OwnerDrawingPayment_paymentId")
   @@index([documentId])
+  @@unique([businessId, id], map: "payments_tenant_id_key")
   @@map("payments")
   @@schema("finance")
 }
 
 model PaymentLine {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_PaymentLine", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   paymentId String @db.Uuid @map("payment_id")
@@ -1129,11 +1326,14 @@ model PaymentLine {
   expenseAllocation_paymentLineId_list ExpenseAllocation[] @relation("ExpenseAllocation_paymentLineId")
   @@index([paymentId])
   @@index([accountId])
+  @@unique([businessId, id], map: "payment_lines_tenant_id_key")
   @@map("payment_lines")
   @@schema("finance")
 }
 
 model Cheque {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_Cheque", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   paymentLineId String @db.Uuid @map("payment_line_id")
@@ -1144,11 +1344,14 @@ model Cheque {
   status String
   clearedAt DateTime? @db.Timestamptz(6) @map("cleared_at")
   @@index([paymentLineId])
+  @@unique([businessId, id], map: "cheques_tenant_id_key")
   @@map("cheques")
   @@schema("finance")
 }
 
 model CashRegister {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_CashRegister", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   branchId String @db.Uuid @map("branch_id")
@@ -1162,11 +1365,14 @@ model CashRegister {
   @@index([branchId])
   @@index([terminalId])
   @@index([accountId])
+  @@unique([businessId, id], map: "cash_registers_tenant_id_key")
   @@map("cash_registers")
   @@schema("finance")
 }
 
 model CashSession {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_CashSession", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   registerId String @db.Uuid @map("register_id")
@@ -1183,11 +1389,14 @@ model CashSession {
   financialEntry_sessionId_list FinancialEntry[] @relation("FinancialEntry_sessionId")
   @@index([registerId])
   @@index([openedBy])
+  @@unique([businessId, id], map: "cash_sessions_tenant_id_key")
   @@map("cash_sessions")
   @@schema("finance")
 }
 
 model CashCount {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_CashCount", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   sessionId String @db.Uuid @map("session_id")
@@ -1198,11 +1407,14 @@ model CashCount {
   cashDenomination_countId_list CashDenomination[] @relation("CashDenomination_countId")
   cashReconciliation_countId_list CashReconciliation[] @relation("CashReconciliation_countId")
   @@index([sessionId])
+  @@unique([businessId, id], map: "cash_counts_tenant_id_key")
   @@map("cash_counts")
   @@schema("finance")
 }
 
 model CashDenomination {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_CashDenomination", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   countId String @db.Uuid @map("count_id")
@@ -1210,11 +1422,14 @@ model CashDenomination {
   value Decimal @db.Decimal(19, 4)
   quantity Int
   @@index([countId])
+  @@unique([businessId, id], map: "cash_denominations_tenant_id_key")
   @@map("cash_denominations")
   @@schema("finance")
 }
 
 model CashReconciliation {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_CashReconciliation", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   sessionId String @db.Uuid @map("session_id")
@@ -1225,11 +1440,14 @@ model CashReconciliation {
   reason String?
   @@index([sessionId])
   @@index([countId])
+  @@unique([businessId, id], map: "cash_reconciliations_tenant_id_key")
   @@map("cash_reconciliations")
   @@schema("finance")
 }
 
 model FinancialEntry {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_FinancialEntry", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   accountId String @db.Uuid @map("account_id")
@@ -1245,11 +1463,14 @@ model FinancialEntry {
   @@index([documentId])
   @@index([journalLineId])
   @@index([sessionId])
+  @@unique([businessId, id], map: "financial_entrys_tenant_id_key")
   @@map("financial_entrys")
   @@schema("finance")
 }
 
 model BankAccount {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_BankAccount", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   accountId String @db.Uuid @map("account_id")
@@ -1259,11 +1480,14 @@ model BankAccount {
   encryptedNumber String @map("encrypted_number")
   lastFour String @map("last_four")
   @@index([accountId])
+  @@unique([businessId, id], map: "bank_accounts_tenant_id_key")
   @@map("bank_accounts")
   @@schema("finance")
 }
 
 model FundTransfer {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_FundTransfer", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   documentId String @db.Uuid @map("document_id")
@@ -1276,6 +1500,7 @@ model FundTransfer {
   @@index([documentId])
   @@index([sourceId])
   @@index([destinationId])
+  @@unique([businessId, id], map: "fund_transfers_tenant_id_key")
   @@map("fund_transfers")
   @@schema("finance")
 }
@@ -1291,11 +1516,14 @@ model ExpenseCategory {
   expense_categoryId_list Expense[] @relation("Expense_categoryId")
   @@index([businessId])
   @@index([ledgerAccountId])
+  @@unique([businessId, id], map: "expense_categorys_tenant_id_key")
   @@map("expense_categorys")
   @@schema("expense")
 }
 
 model Expense {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_Expense", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   documentId String @db.Uuid @map("document_id")
@@ -1312,11 +1540,14 @@ model Expense {
   @@index([documentId])
   @@index([categoryId])
   @@index([supplierId])
+  @@unique([businessId, id], map: "expenses_tenant_id_key")
   @@map("expenses")
   @@schema("expense")
 }
 
 model ExpenseAllocation {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_ExpenseAllocation", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   expenseId String @db.Uuid @map("expense_id")
@@ -1326,6 +1557,7 @@ model ExpenseAllocation {
   amount Decimal @db.Decimal(19, 4)
   @@index([expenseId])
   @@index([paymentLineId])
+  @@unique([businessId, id], map: "expense_allocations_tenant_id_key")
   @@map("expense_allocations")
   @@schema("expense")
 }
@@ -1339,11 +1571,14 @@ model Owner {
   familyMember_ownerId_list FamilyMember[] @relation("FamilyMember_ownerId")
   ownerDrawing_ownerId_list OwnerDrawing[] @relation("OwnerDrawing_ownerId")
   @@index([businessId])
+  @@unique([businessId, id], map: "owners_tenant_id_key")
   @@map("owners")
   @@schema("ownership")
 }
 
 model FamilyMember {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_FamilyMember", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   ownerId String @db.Uuid @map("owner_id")
@@ -1354,11 +1589,14 @@ model FamilyMember {
   ownerDrawing_familyMemberId_list OwnerDrawing[] @relation("OwnerDrawing_familyMemberId")
   @@index([ownerId])
   @@index([customerId])
+  @@unique([businessId, id], map: "family_members_tenant_id_key")
   @@map("family_members")
   @@schema("ownership")
 }
 
 model OwnerDrawing {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_OwnerDrawing", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   documentId String @db.Uuid @map("document_id")
@@ -1376,11 +1614,14 @@ model OwnerDrawing {
   @@index([documentId])
   @@index([ownerId])
   @@index([familyMemberId])
+  @@unique([businessId, id], map: "owner_drawings_tenant_id_key")
   @@map("owner_drawings")
   @@schema("ownership")
 }
 
 model OwnerDrawingItem {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_OwnerDrawingItem", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   drawingId String @db.Uuid @map("drawing_id")
@@ -1394,11 +1635,14 @@ model OwnerDrawingItem {
   @@index([drawingId])
   @@index([variantId])
   @@index([warehouseId])
+  @@unique([businessId, id], map: "owner_drawing_items_tenant_id_key")
   @@map("owner_drawing_items")
   @@schema("ownership")
 }
 
 model OwnerDrawingPayment {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_OwnerDrawingPayment", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   drawingId String @db.Uuid @map("drawing_id")
@@ -1407,6 +1651,7 @@ model OwnerDrawingPayment {
   payment Payment @relation("OwnerDrawingPayment_paymentId", fields: [paymentId], references: [id], onDelete: Restrict)
   @@index([drawingId])
   @@index([paymentId])
+  @@unique([businessId, id], map: "owner_drawing_payments_tenant_id_key")
   @@map("owner_drawing_payments")
   @@schema("ownership")
 }
@@ -1424,6 +1669,7 @@ model LedgerAccount {
   journalLine_accountId_list JournalLine[] @relation("JournalLine_accountId")
   @@unique([businessId, code])
   @@index([businessId])
+  @@unique([businessId, id], map: "ledger_accounts_tenant_id_key")
   @@map("ledger_accounts")
   @@schema("accounting")
 }
@@ -1437,6 +1683,7 @@ model AccountingPolicy {
   reportingBasis String @map("reporting_basis")
   effectiveFrom DateTime @db.Date @map("effective_from")
   @@index([businessId])
+  @@unique([businessId, id], map: "accounting_policys_tenant_id_key")
   @@map("accounting_policys")
   @@schema("accounting")
 }
@@ -1451,11 +1698,14 @@ model AccountingPeriod {
   status String
   journalEntry_periodId_list JournalEntry[] @relation("JournalEntry_periodId")
   @@index([businessId])
+  @@unique([businessId, id], map: "accounting_periods_tenant_id_key")
   @@map("accounting_periods")
   @@schema("accounting")
 }
 
 model JournalEntry {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_JournalEntry", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   documentId String @db.Uuid @map("document_id")
@@ -1468,11 +1718,14 @@ model JournalEntry {
   journalLine_entryId_list JournalLine[] @relation("JournalLine_entryId")
   @@index([documentId])
   @@index([periodId])
+  @@unique([businessId, id], map: "journal_entrys_tenant_id_key")
   @@map("journal_entrys")
   @@schema("accounting")
 }
 
 model JournalLine {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_JournalLine", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   entryId String @db.Uuid @map("entry_id")
@@ -1490,6 +1743,7 @@ model JournalLine {
   @@index([accountId])
   @@index([customerId])
   @@index([supplierId])
+  @@unique([businessId, id], map: "journal_lines_tenant_id_key")
   @@map("journal_lines")
   @@schema("accounting")
 }
@@ -1502,11 +1756,14 @@ model TaxCategory {
   name String
   taxRate_categoryId_list TaxRate[] @relation("TaxRate_categoryId")
   @@index([businessId])
+  @@unique([businessId, id], map: "tax_categorys_tenant_id_key")
   @@map("tax_categorys")
   @@schema("accounting")
 }
 
 model TaxRate {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_TaxRate", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   categoryId String @db.Uuid @map("category_id")
@@ -1515,6 +1772,7 @@ model TaxRate {
   effectiveFrom DateTime @db.Date @map("effective_from")
   effectiveTo DateTime? @db.Date @map("effective_to")
   @@index([categoryId])
+  @@unique([businessId, id], map: "tax_rates_tenant_id_key")
   @@map("tax_rates")
   @@schema("accounting")
 }
@@ -1529,11 +1787,14 @@ model BusinessSetting {
   preferences Json
   @@unique([businessId])
   @@index([businessId])
+  @@unique([businessId, id], map: "business_settings_tenant_id_key")
   @@map("business_settings")
   @@schema("config")
 }
 
 model Device {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_Device", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   terminalId String @db.Uuid @map("terminal_id")
@@ -1541,6 +1802,7 @@ model Device {
   deviceType String @map("device_type")
   configuration Json
   @@index([terminalId])
+  @@unique([businessId, id], map: "devices_tenant_id_key")
   @@map("devices")
   @@schema("config")
 }
@@ -1559,6 +1821,7 @@ model AuditLog {
   @@index([businessId])
   @@index([userId])
   @@index([documentId])
+  @@unique([businessId, id], map: "audit_logs_tenant_id_key")
   @@map("audit_logs")
   @@schema("system")
 }
@@ -1575,6 +1838,7 @@ model SyncOutbox {
   status String
   @@index([businessId])
   @@index([documentId])
+  @@unique([businessId, id], map: "sync_outboxs_tenant_id_key")
   @@map("sync_outboxs")
   @@schema("system")
 }
@@ -1599,6 +1863,7 @@ model SyncConflict {
   details Json
   status String
   @@index([businessId])
+  @@unique([businessId, id], map: "sync_conflicts_tenant_id_key")
   @@map("sync_conflicts")
   @@schema("system")
 }
@@ -1612,11 +1877,14 @@ model ImportJob {
   status String
   importRow_jobId_list ImportRow[] @relation("ImportRow_jobId")
   @@index([businessId])
+  @@unique([businessId, id], map: "import_jobs_tenant_id_key")
   @@map("import_jobs")
   @@schema("system")
 }
 
 model ImportRow {
+  businessId String @db.Uuid @map("business_id")
+  tenant Business @relation("Tenant_ImportRow", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   jobId String @db.Uuid @map("job_id")
@@ -1625,6 +1893,7 @@ model ImportRow {
   data Json
   errors Json?
   @@index([jobId])
+  @@unique([businessId, id], map: "import_rows_tenant_id_key")
   @@map("import_rows")
   @@schema("system")
 }
@@ -1637,6 +1906,7 @@ model ManagedFile {
   storageKey String @map("storage_key")
   checksum String
   @@index([businessId])
+  @@unique([businessId, id], map: "managed_files_tenant_id_key")
   @@map("managed_files")
   @@schema("system")
 }
@@ -1650,6 +1920,7 @@ model BackupRecord {
   checksum String
   status String
   @@index([businessId])
+  @@unique([businessId, id], map: "backup_records_tenant_id_key")
   @@map("backup_records")
   @@schema("system")
 }
