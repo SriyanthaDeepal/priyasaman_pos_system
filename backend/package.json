@@ -7,7 +7,7 @@
   "license": "UNLICENSED",
   "type": "module",
   "scripts": {
-    "build": "nest build",
+    "build": "prisma generate && nest build",
     "deploy": "nest deploy",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
@@ -20,7 +20,10 @@
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
-    "postinstall": "prisma skills sync || exit 0"
+    "postinstall": "prisma generate",
+    "db:validate": "prisma validate",
+    "db:migrate": "prisma migrate deploy",
+    "db:seed": "node prisma/seed.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
@@ -28,14 +31,17 @@
     "@nestjs/core": "^12.0.1",
     "@nestjs/jwt": "^12.0.2",
     "@nestjs/platform-express": "^12.0.1",
-    "@prisma/client": "^7.10.0",
+    "@prisma/client": "7.10.0",
     "bcrypt": "^6.0.0",
     "bwip-js": "^4.11.4",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
-    "prisma": "^8.0.0-rc.17",
+    "prisma": "7.10.0",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.1"
+    "rxjs": "^7.8.1",
+    "@prisma/adapter-pg": "7.10.0",
+    "pg": "^8.16.0",
+    "dotenv": "^17.2.0"
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.0",
