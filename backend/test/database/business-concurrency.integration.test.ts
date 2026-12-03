@@ -28,12 +28,12 @@ async function scenario(work: (a: Client, b: Client, f: Awaited<ReturnType<typeo
 async function race(a: Client,b: Client,first: () => Promise<unknown>,second: () => Promise<unknown>) {
   await a.query('BEGIN');
   await b.query('BEGIN');
+  const other = (await b.query<{ pid: number }>('SELECT pg_backend_pid() AS pid')).rows[0].pid;
   await first();
   const pending = second().then(value=>({value,error:undefined}),error=>({value:undefined,error}));
   try {
     const pid = (await a.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
     // Observe the second session waiting for the first transaction.
-    const other = b.processID;
     let blocked = false;
     for (let i=0;i<100;i++) {
       const r = await a.query('SELECT $1::int = ANY(pg_blocking_pids($2::int)) AS blocked',[pid,other]);
