@@ -2,13 +2,14 @@ import { randomUUID as uuid } from 'node:crypto';
 import type { Client } from 'pg';
 import { getTestBusiness } from './database-test.helper.js';
 
-export async function fixture(c: Client) {
+export async function fixture(c: Client, track?: (table: string, id: string) => void) {
   const { businessId: b, branchId: br } = await getTestBusiness(c);
   const insert = async (table: string, fields: Record<string, unknown>) => {
     const id = uuid();
     const data = { id, ...fields };
     const keys = Object.keys(data);
     await c.query('INSERT INTO '+table+' ('+keys.join(',')+') VALUES ('+keys.map((_,i)=>'$'+(i+1)).join(',')+')', Object.values(data));
+    track?.(table, id);
     return id;
   };
   const doc = (type: string, key = uuid()) => insert('core.business_documents',{business_id:b,branch_id:br,document_type:type,number:uuid(),business_date:new Date().toISOString().slice(0,10),status:'DRAFT',idempotency_key:key});

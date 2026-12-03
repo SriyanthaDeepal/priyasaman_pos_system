@@ -5,6 +5,8 @@ it('enforces positive allocations and payment/document caps',()=>withTestTransac
  const f=await fixture(c), target=await f.sale(), line=await f.payment(10000,'IN'), extra=await f.payment(10000,'IN');
  const allocate=(amount:number,payment_line_id=line)=>f.insert('customer.customer_allocations',{business_id:f.b,sale_id:target,payment_line_id,amount});
  await allocate(4000);
+ await expectDatabaseError(c,()=>c.query('UPDATE sales.sales SET total=3999 WHERE id=$1',[target]),'P0001','Parent cap below existing allocations or returns');
+ await expectDatabaseError(c,()=>c.query('UPDATE finance.payment_lines SET amount=3999 WHERE id=$1',[line]),'P0001','Parent cap below existing allocations or returns');
  await expectDatabaseError(c,()=>allocate(-1),'23514');
  await expectDatabaseError(c,()=>allocate(7000),'P0001','Payment allocation exceeded');
  await allocate(6000);

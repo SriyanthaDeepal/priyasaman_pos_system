@@ -8,6 +8,7 @@ it('enforces cumulative sales return quantities',()=>withTestTransaction(async c
  const a=await header(), b=await header();
  const ret=(quantity:number,return_id=a)=>f.insert('returns.return_items',{business_id:f.b,return_id,sale_item_id:item,quantity,refund:0,cost:0,disposition:'RESTOCK'});
  await ret(40);
+ await expectDatabaseError(c,()=>c.query('UPDATE sales.sale_items SET quantity=39 WHERE id=$1',[item]),'P0001','Parent cap below existing allocations or returns');
  await expectDatabaseError(c,()=>ret(61,b),'P0001','Return quantity exceeded');
  await expectDatabaseError(c,()=>ret(0),'23514');
  await expectDatabaseError(c,()=>ret(-1),'23514');
