@@ -29,6 +29,7 @@ jobs:
         working-directory: backend
     env:
       DATABASE_URL: postgresql://postgres:ci_test_only@localhost:5432/priyasaman_test
+      MIGRATION_DATABASE_URL: postgresql://postgres:ci_test_only@localhost:5432/priyasaman_test
       SEED_BUSINESS_CODE: QA_TEST
       SEED_BUSINESS_NAME: QA Test Business
     steps:

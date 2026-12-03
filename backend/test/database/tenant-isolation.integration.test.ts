@@ -1,4 +1,4 @@
-import { it, expect } from 'vitest';
+import { it } from 'vitest';
 import { randomUUID as uuid } from 'node:crypto';
 import { withTestTransaction, expectDatabaseError } from './database-test.helper.js';
 import { fixture } from './integrity-fixtures.js';

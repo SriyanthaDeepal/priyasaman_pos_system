@@ -122,3 +122,9 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 ## License
 
 Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+
+## Database credentials
+
+Keep runtime credentials in `.env` (DATABASE_URL) and migration credentials in a separate ignored `.env.migration` (MIGRATION_DATABASE_URL). Prisma CLI reads the latter; NestJS continues to read only DATABASE_URL. Do not deploy the migration secret with the runtime application. Copy the respective example files and substitute URL-encoded passwords locally.
+
+Run `npx prisma migrate status` and `npm run db:migrate` with the migrator configuration. The seed script uses DATABASE_URL, so run it only with an explicitly selected database and seed business. Integration tests read .env.test and require priyasaman_test as database name. CI uses an ephemeral PostgreSQL administrator for setup; it does not establish production privilege isolation. Tenant authorization remains a separate requirement.
