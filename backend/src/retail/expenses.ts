@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Get,
   Headers,
   Injectable,
   NotFoundException,
@@ -18,6 +19,8 @@ import {
   type RetailIdentity,
 } from './auth.js';
 import { moveInventory } from './inventory.js';
+import { DatabaseService } from '../database/database.service.js';
+import { requireTenantPermission } from '../database/tenant-authorization.js';
 import { money, postJournal, RetailPosting } from './posting.js';
 
 const amountPattern = /^\d{1,15}(\.\d{1,4})?$/;
@@ -392,7 +395,50 @@ export class RetailExpenses {
 @UseGuards(RetailAuthGuard)
 @UsePipes(retailValidation)
 export class RetailExpensesController {
-  constructor(private readonly expenses: RetailExpenses) {}
+  constructor(
+    private readonly expenses: RetailExpenses,
+    private readonly db: DatabaseService,
+  ) {}
+
+  @Get('expenses/reference')
+  reference(@Identity() identity: RetailIdentity) {
+    const { businessId, branchId } = identity;
+    return this.db.transaction(async (tx) => {
+      await requireTenantPermission(tx, identity, 'expenses.manage');
+      const business = await tx.business.findUniqueOrThrow({
+        where: { id: businessId },
+        select: { currency: true },
+      });
+      const categories = await tx.expenseCategory.findMany({
+        where: { businessId },
+        select: { id: true, name: true },
+        orderBy: { name: 'asc' },
+      });
+      const accounts = await tx.financialAccount.findMany({
+        where: {
+          businessId,
+          currency: business.currency,
+          active: true,
+          OR: [{ branchId }, { branchId: null }],
+          ledgerAccount: { active: true, code: { in: ['1120', '1130'] } },
+        },
+        select: { id: true, name: true },
+        orderBy: { name: 'asc' },
+      });
+      const expenses = await tx.expense.findMany({
+        where: { businessId, document: { branchId, status: 'POSTED' } },
+        select: {
+          id: true,
+          description: true,
+          total: true,
+          document: { select: { number: true, businessDate: true } },
+        },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: 50,
+      });
+      return { categories, accounts, expenses };
+    });
+  }
 
   @Post('expenses')
   expense(

@@ -275,6 +275,118 @@ export class RetailCheckout {
     private readonly db: DatabaseService,
   ) {}
 
+  catalog(identity: RetailIdentity) {
+    const { businessId, branchId } = identity;
+    return this.db.transaction(async (tx) => {
+      await requireTenantPermission(tx, identity, 'sales.create');
+      const settings = await tx.businessSetting.findUnique({
+        where: { businessId },
+      });
+      const priceListId = preference(
+        settings?.preferences,
+        'defaultPriceListId',
+      );
+      const defaultWarehouseId = preference(
+        settings?.preferences,
+        'defaultWarehouseId',
+      );
+      if (typeof priceListId !== 'string')
+        throw new ConflictException('Retail price list is not configured');
+      const warehouses = await tx.warehouse.findMany({
+        where: { businessId, branchId },
+        orderBy: { code: 'asc' },
+      });
+      const warehouse =
+        warehouses.find((row) => row.id === defaultWarehouseId) ??
+        warehouses[0];
+      if (!warehouse)
+        throw new ConflictException(
+          'No warehouse is configured for this branch',
+        );
+      const now = new Date();
+      const units = await tx.productUnit.findMany({
+        where: {
+          businessId,
+          variant: { active: true, product: { active: true } },
+        },
+        orderBy: { id: 'asc' },
+        include: {
+          unit: { select: { code: true } },
+          variant: {
+            include: {
+              product: {
+                include: {
+                  category: true,
+                  productTranslation_productId_list: true,
+                },
+              },
+              stockBalance_variantId_list: {
+                where: { warehouseId: warehouse.id },
+              },
+            },
+          },
+          barcode_productUnitId_list: { orderBy: { value: 'asc' } },
+          productPrice_productUnitId_list: {
+            where: {
+              priceListId,
+              effectiveFrom: { lte: now },
+              OR: [{ effectiveTo: null }, { effectiveTo: { gt: now } }],
+            },
+            take: 2,
+          },
+        },
+      });
+      const business = await tx.business.findUniqueOrThrow({
+        where: { id: businessId },
+        select: { currency: true },
+      });
+      const paymentAccounts = await tx.financialAccount.findMany({
+        where: {
+          businessId,
+          currency: business.currency,
+          active: true,
+          OR: [{ branchId }, { branchId: null }],
+          ledgerAccount: { code: { in: ['1130', '1140'] }, active: true },
+        },
+        select: { id: true, name: true },
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      });
+      return {
+        warehouseId: warehouse.id,
+        warehouses: warehouses.map(({ id, name }) => ({ id, name })),
+        paymentAccounts,
+        items: units.flatMap((unit) => {
+          const prices = unit.productPrice_productUnitId_list;
+          if (prices.length !== 1) return [];
+          const { variant } = unit;
+          const stock = variant.stockBalance_variantId_list[0];
+          return [
+            {
+              id: unit.id,
+              variantId: variant.id,
+              name: variant.displayName ?? variant.product.name,
+              sku: variant.sku,
+              sinhalaName:
+                variant.product.productTranslation_productId_list.find(
+                  (row) => row.language === 'SI',
+                )?.name,
+              category: variant.product.category?.name,
+              unit: unit.unit.code,
+              barcodes: unit.barcode_productUnitId_list.map((row) => row.value),
+              price: prices[0].amount,
+              stock: stock
+                ? stock.quantity
+                    .minus(stock.reserved)
+                    .div(unit.conversion)
+                    .toDecimalPlaces(6, Prisma.Decimal.ROUND_DOWN)
+                : zero,
+            },
+          ];
+        }),
+      };
+    });
+  }
+
   customers(identity: RetailIdentity, query: ListQuery) {
     return this.db.transaction(async (tx) => {
       await requireTenantPermission(tx, identity, 'sales.create');
@@ -691,6 +803,11 @@ export const saleDetails = {
 @UsePipes(retailValidation)
 export class RetailCheckoutController {
   constructor(private readonly checkoutService: RetailCheckout) {}
+
+  @Get('catalog')
+  catalog(@Identity() identity: RetailIdentity) {
+    return this.checkoutService.catalog(identity);
+  }
 
   @Get('customers')
   customers(@Identity() identity: RetailIdentity, @Query() query: ListQuery) {

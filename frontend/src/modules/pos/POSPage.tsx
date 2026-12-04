@@ -37,12 +37,15 @@ import {
 } from "@mui/icons-material";
 
 import "./pos.css";
-import { products } from "./productCatalog";
+import { products as demoProducts } from "./productCatalog";
 import { matchesSinglish } from "./singlishSearch";
-import type { Product } from "./productCatalog";
+import type { Product as DemoProduct } from "./productCatalog";
 import SinhalaTouchKeyboard from "./SinhalaTouchKeyboard";
 import PaymentCheckout from "./PaymentCheckout";
 import AppSnackbar from "../../components/common/AppSnackbar";
+import { newRequestKey, requestMessage, RetailRequestError, retailRequest, type CartRequest, type Catalog, type Quote } from "../../retailApi";
+
+type Product = Omit<DemoProduct, "id" | "unit"> & { id: number | string; unit: string; apiPrice?: string; barcodes?: string[] };
 
 type CartItem = {
   product: Product;
@@ -65,6 +68,13 @@ type HeldSale = {
   couponDiscount: number;
   coupon: string;
   customer: string;
+  customerId?: string;
+};
+
+type LiveCustomer = { id: string; name: string; code: string };
+type LiveHold = {
+  id: string; customerId?: string; discount: string; couponDiscount: string; coupon?: { code: string };
+  heldBillItem_heldBillId_list: { productUnitId: string; quantity: string; price: string }[];
 };
 
 type DiscountMode = "amount" | "percent";
@@ -220,7 +230,7 @@ const translations: Record<string,string> = {
   "Card terminal approval recorded in this demo. No backend sale or payment record was created.": "පරීක්ෂණ කාඩ් ගෙවීම තහවුරු කළා. සැබෑ ගනුදෙනුවක් සටහන් වී නැත.",
   "Demo cash checkout completed. No real payment, receipt, or backend sale was recorded.": "පරීක්ෂණ මුදල් ගෙවීම අවසන්. සැබෑ ගෙවීමක් හෝ බිලක් සටහන් වී නැත."
 };
-export default function POSPage({ language = "EN", active = true, billingRef }: { language?: "EN" | "SI"; active?: boolean; billingRef?: {current:{hasBill:()=>boolean;hold:()=>void;discard:()=>void}|null} }) {
+export default function POSPage({ language = "EN", active = true, billingRef, retail }: { language?: "EN" | "SI"; active?: boolean; billingRef?: {current:{hasBill:()=>boolean;hold:()=>Promise<boolean>;discard:()=>void}|null}; retail?: {token: string; cashSessionId?: string} }) {
   const si = language === "SI";
   const t = (value: string) => si ? translations[value] ?? value : value;
   const formatMoney = (value:number) => si ? money(value).replace("Rs.", "රු.") : money(value);
@@ -231,12 +241,7 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
   const [touchTarget, setTouchTarget] = useState<"search" | "customer" | null>(null);
   const [currentPage, setCurrentPage] = useState(0);
 
-  const [cart, setCart] = useState<CartItem[]>([
-    { product: products[0], quantity: 1 },
-    { product: products[1], quantity: 2 },
-    { product: products[4], quantity: 1 },
-    { product: products[6], quantity: 1 },
-  ]);
+  const [cart, setCart] = useState<CartItem[]>([]);
 
   const [modal, setModal] = useState<ModalType>(null);
   const [notice, setNoticeState] = useState("");
@@ -256,16 +261,78 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
   const [manualDiscount, setManualDiscount] = useState(0);
 
   const [customer, setCustomer] = useState("Walk-in Customer");
+  const [customerId, setCustomerId] = useState<string>();
+  const [customerMatches, setCustomerMatches] = useState<LiveCustomer[]>([]);
   const [customerInput, setCustomerInput] = useState("");
 
   const [barcodeInput, setBarcodeInput] = useState("");
 
   const [heldSales, setHeldSales] = useState<HeldSale[]>([]);
+  const [liveHolds, setLiveHolds] = useState<LiveHold[]>([]);
+  const [heldBillId, setHeldBillId] = useState<string>();
 
   const [invoiceNumber, setInvoiceNumber] =
     useState(9842);
 
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [catalog, setCatalog] = useState<Catalog>();
+  const [catalogError, setCatalogError] = useState('');
+  const [stockVersion, refreshStock] = useState(0);
+  const [liveQuote, setLiveQuote] = useState<{ quote: Quote; payload: CartRequest }>();
+  const [posting, setPosting] = useState(false);
+  const [postingError, setPostingError] = useState('');
+  const postingRef = useRef(false);
+  const requestRef = useRef<{ serialized: string; key: string } | null>(null);
+  const token = retail?.token;
+  useEffect(() => {
+    if (!token || !active) return;
+    let cancelled = false;
+    void retailRequest<Catalog>('/pos/catalog', token).then(result => {
+      if (!cancelled) { setCatalog(result); setCatalogError(''); }
+    }).catch(error => {
+      if (!cancelled) { setCatalog(undefined); setCatalogError(requestMessage(error)); }
+    });
+    return () => { cancelled = true; };
+  }, [token, active, stockVersion]);
+  const products = useMemo<Product[]>(() => !token ? demoProducts : (catalog?.items ?? []).map(item => ({
+    id: item.id, name: item.name, sinhalaName: item.sinhalaName,
+    category: (categories.find(category => category !== 'All Products' && category === item.category) ?? 'Others') as Product['category'],
+    price: Number(item.price), apiPrice: item.price, stock: Number(item.stock), sku: item.sku,
+    unit: ['KG', 'L'].includes(item.unit) ? item.unit.toLowerCase() : 'pcs',
+    barcode: item.barcodes[0] ?? '', barcodes: item.barcodes, emoji: '📦', color: '#fff6e9',
+  })), [token, catalog]);
+  useEffect(() => {
+    if (!token || modal !== 'customer') return;
+    let current = true;
+    const query = new URLSearchParams();
+    if (customerInput.trim()) query.set('search', customerInput.trim());
+    void retailRequest<LiveCustomer[]>(`/pos/customers?${query}`, token).then(rows => {
+      if (current) setCustomerMatches(rows);
+    }).catch(error => {
+      if (current) { setCustomerMatches([]); setNoticeState(requestMessage(error)); setNoticeSeverity('warning'); }
+    });
+    return () => { current = false; };
+  }, [token, modal, customerInput]);
+  useEffect(() => {
+    if (!token || modal !== 'recall') return;
+    let current = true;
+    void retailRequest<LiveHold[]>('/held-bills', token).then(rows => {
+      if (current) setLiveHolds(rows);
+    }).catch(error => {
+      if (current) { setLiveHolds([]); setNoticeState(requestMessage(error)); setNoticeSeverity('warning'); }
+    });
+    return () => { current = false; };
+  }, [token, modal]);
+  const visibleHolds = token ? liveHolds.flatMap(bill => {
+    const items = bill.heldBillItem_heldBillId_list.flatMap(line => {
+      const product = products.find(row => row.id === line.productUnitId);
+      return product ? [{ product: { ...product, price: Number(line.price), apiPrice: line.price }, quantity: Number(line.quantity) }] : [];
+    });
+    return items.length === bill.heldBillItem_heldBillId_list.length ? [{
+      id: bill.id, items, discount: Number(bill.discount), couponDiscount: Number(bill.couponDiscount),
+      coupon: bill.coupon?.code ?? '', customer: bill.customerId ? 'Saved customer' : 'Walk-in Customer', customerId: bill.customerId,
+    }] : [];
+  }) : heldSales;
 
   const searchRef = useRef<HTMLInputElement>(null);
   const customerRef = useRef<HTMLInputElement>(null);
@@ -288,7 +355,7 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
 
       return matchesCategory && matchesSearch;
     });
-  }, [activeCategory, search, si]);
+  }, [activeCategory, search, si, products]);
 
   const pageCount = Math.max(
     1,
@@ -341,7 +408,7 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
   };
 
   const updateQuantity = (
-    productId: number,
+    productId: Product['id'],
     value: number
   ) => {
     if (!Number.isFinite(value)) return;
@@ -376,7 +443,7 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
     );
   };
 
-  const removeProduct = (productId: number) => {
+  const removeProduct = (productId: Product['id']) => {
     setCart((previous) =>
       previous.filter(
         (item) => item.product.id !== productId
@@ -390,6 +457,8 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
     setCouponDiscount(0);
     setCoupon("");
     setCustomer("Walk-in Customer");
+    setCustomerId(undefined);
+    setHeldBillId(undefined);
   };
 
   const clearSale = () => {
@@ -420,7 +489,7 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
     subtotal - discount
   );
 
-  const tax = roundMoney(taxableAmount * TAX_RATE);
+  const tax = token ? 0 : roundMoney(taxableAmount * TAX_RATE);
   const grandTotal = roundMoney(taxableAmount + tax);
 
 
@@ -430,7 +499,9 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
       return;
     }
 
-    if (coupon.trim().toUpperCase() === "SAVE100") {
+    if (token) {
+      setNotice("The coupon will be validated when you request payment.");
+    } else if (coupon.trim().toUpperCase() === "SAVE100") {
       setCouponDiscount(100);
       setNotice("Demo coupon SAVE100 applied.");
     } else {
@@ -469,11 +540,34 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
     setNotice("Bill discount updated.");
   };
 
-  const holdSale = () => {
+  const holdSale = async () => {
     if (cart.length === 0) {
       setNotice("There are no items to hold.", "warning");
       setModal(null);
-      return;
+      return false;
+    }
+
+    if (token) {
+      if (postingRef.current) return false;
+      if (coupon.trim() && !heldBillId) {
+        setNotice('Clear the coupon before holding this bill.', 'warning');
+        return false;
+      }
+      postingRef.current = true;
+      try {
+        await retailRequest(heldBillId ? `/held-bills/${heldBillId}` : '/held-bills', token, {
+          invoiceDiscount: manualDiscount.toFixed(4), customerId,
+          items: cart.map(item => ({ productUnitId: String(item.product.id), quantity: item.quantity.toFixed(6),
+            price: item.product.apiPrice ?? String(item.product.price) })),
+        }, undefined, heldBillId ? 'PATCH' : 'POST');
+        resetBill();
+        setModal(null);
+        setNotice('Sale placed on hold.');
+        return true;
+      } catch (error) {
+        setNotice(requestMessage(error), 'warning');
+        return false;
+      } finally { postingRef.current = false; }
     }
 
     const id = `HOLD-${Date.now()}`;
@@ -493,6 +587,7 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
     resetBill();
     setModal(null);
     setNotice("Sale placed on hold.");
+    return true;
   };
 
   const recallSale = (sale: HeldSale) => {
@@ -506,6 +601,8 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
     setCart(cloneCart(sale.items));
     setManualDiscount(sale.discount);
     setCustomer(sale.customer);
+    setCustomerId(sale.customerId);
+    if (token) setHeldBillId(sale.id);
     setCouponDiscount(sale.couponDiscount);
     setCoupon(sale.coupon);
 
@@ -522,7 +619,7 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
 
     const product = products.find(
       (item) =>
-        item.barcode === code ||
+        item.barcode === code || item.barcodes?.includes(code) ||
         item.sku.toLowerCase() === code.toLowerCase()
     );
 
@@ -537,8 +634,69 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
     setNotice(si ? `${product.sinhalaName || product.name} බිලට එක් කළා.` : `${product.name} added to bill.`);
   };
 
-  const completePayment = (_received: number, _notes: string, _printReceipt: boolean, method: "cash" | "card" | "mobile") => {
+  const prepareCheckout = async () => {
+    if (!cart.length || checkoutOpen || postingRef.current) return;
+    setTouchTarget(null);
+    if (!retail) { setCheckoutOpen(true); return; }
+    if (!catalog || !retail.cashSessionId) {
+      setNotice("Load the catalog and open a cash register before checkout.", "warning");
+      return;
+    }
+    try {
+      postingRef.current = true;
+      setPosting(true);
+      const payload: CartRequest = {
+        warehouseId: catalog.warehouseId, couponCode: coupon.trim() || undefined, customerId,
+        invoiceDiscount: manualDiscount ? manualDiscount.toFixed(4) : undefined,
+        items: cart.map(item => ({
+          productUnitId: String(item.product.id), expectedPrice: item.product.apiPrice ?? String(item.product.price),
+          quantity: item.quantity.toFixed(6),
+        })),
+      };
+      const quote = await retailRequest<Quote>('/pos/quote', retail.token, payload);
+      if (quote.unavailable.length || quote.items.some(item => item.priceChanged)) {
+        refreshStock(value => value + 1);
+        throw new Error('Stock or prices changed. Review your cart before paying.');
+      }
+      setLiveQuote({ quote, payload });
+      setPostingError('');
+      setCheckoutOpen(true);
+    } catch (error) { setNotice(requestMessage(error), "warning"); }
+    finally { postingRef.current = false; setPosting(false); }
+  };
+
+  const completePayment = async (received: number, notes: string, _printReceipt: boolean, method: "cash" | "card" | "mobile", accountId?: string, reference?: string) => {
     if (cart.length === 0) return;
+    if (retail) {
+      if (!liveQuote || !retail.cashSessionId || postingRef.current) return;
+      postingRef.current = true;
+      setPosting(true);
+      setPostingError('');
+      try {
+        const payload = { ...liveQuote.payload, cashSessionId: retail.cashSessionId, heldBillId, notes: notes.trim() || undefined,
+          payments: Number(liveQuote.quote.totals.total) === 0 ? [] : [{
+            method: method.toUpperCase(), amount: liveQuote.quote.totals.total,
+            ...(method === 'cash' ? { tendered: received.toFixed(4) } : { accountId, reference: reference || undefined }),
+          }] };
+        const serialized = JSON.stringify(payload);
+        if (requestRef.current && requestRef.current.serialized !== serialized) {
+          throw new Error('Retry the previous payment with its original amount and notes before submitting a different payment.');
+        }
+        requestRef.current ??= { serialized, key: newRequestKey() };
+        const sale = await retailRequest<{ document: { number: string } }>('/pos/checkout', retail.token, payload, requestRef.current.key);
+        requestRef.current = null;
+        setLiveQuote(undefined);
+        resetBill();
+        setCheckoutOpen(false);
+        refreshStock(value => value + 1);
+        setNotice(`Sale ${sale.document.number} posted.`);
+      } catch (error) {
+        if (error instanceof RetailRequestError && error.status >= 400 && error.status < 500) requestRef.current = null;
+        setPostingError(requestMessage(error));
+      }
+      finally { postingRef.current = false; setPosting(false); }
+      return;
+    }
     // Frontend-only demo. No payment or sale is recorded in the backend.
     setInvoiceNumber((previous) => previous + 1);
     resetBill();
@@ -552,7 +710,7 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
 
   useEffect(() => {
     if(!billingRef)return;
-    billingRef.current={hasBill:()=>cart.length>0,hold:()=>{holdSale();setCheckoutOpen(false);setTouchTarget(null);},discard:()=>{resetBill();setModal(null);setCheckoutOpen(false);setTouchTarget(null);}};
+    billingRef.current={hasBill:()=>cart.length>0,hold:async()=>{const saved = await holdSale(); if(saved){setCheckoutOpen(false);setTouchTarget(null);}return saved;},discard:()=>{resetBill();setModal(null);setCheckoutOpen(false);setTouchTarget(null);}};
     return ()=>{billingRef.current=null;};
   });
   useEffect(() => {
@@ -574,7 +732,7 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
         F6: () => setModal("discount"),
         F7: () => setModal("clear"),
         F8: () => setModal("customer"),
-        F9: () => { if (cart.length > 0) { setTouchTarget(null); setCheckoutOpen(true); } },
+        F9: () => { void prepareCheckout(); },
       };
 
       const action = actions[event.key];
@@ -593,7 +751,7 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
         handleKeyDown
       );
     };
-  }, [focusSearch, active, cart.length]);
+  });
 
   if (!active) return null;
 
@@ -609,13 +767,16 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
           price: product.price,
           unit: product.unit,
         }))}
-        invoice={`INV-${String(invoiceNumber).padStart(6, "0")}`}
-        subtotal={subtotal}
-        discount={discount}
-        tax={tax}
-        total={grandTotal}
+        invoice={retail ? "Pending invoice" : `INV-${String(invoiceNumber).padStart(6, "0")}`}
+        subtotal={liveQuote ? Number(liveQuote.quote.totals.subtotal) : subtotal}
+        discount={liveQuote ? Number(liveQuote.quote.totals.discount) : discount}
+        tax={liveQuote ? Number(liveQuote.quote.totals.tax) : tax}
+        total={liveQuote ? Number(liveQuote.quote.totals.total) : grandTotal}
+        paymentAccounts={retail ? catalog?.paymentAccounts ?? [] : undefined}
+        busy={posting}
+        postingError={postingError}
         customer={customer}
-        onBack={() => setCheckoutOpen(false)}
+        onBack={() => { if (!postingRef.current) setCheckoutOpen(false); }}
         onComplete={completePayment}
       />
     );
@@ -623,6 +784,7 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
 
   return (
     <div className="pos-page">
+      {catalogError && <div role="alert">{catalogError} <Button onClick={() => refreshStock(value => value + 1)}>Retry catalog</Button></div>}
       <div className="pos-topline">
         <div className="pos-title-wrap">
           <ShoppingCartOutlined className="pos-title-icon" />
@@ -859,8 +1021,7 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
             </div>
 
             <span className="pos-invoice">
-              {t("Bill No:")} INV-
-              {String(invoiceNumber).padStart(6, "0")}
+              {retail ? 'Unposted bill' : `${t("Bill No:")} INV-${String(invoiceNumber).padStart(6, "0")}`}
             </span>
           </div>
 
@@ -1052,7 +1213,7 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
             </div>
 
             <div>
-              <span>{si ? "බදු" : "Tax"} (VAT {TAX_RATE * 100}%)</span>
+              <span>{si ? "බදු" : "Tax"} {retail ? "(calculated at checkout)" : `(VAT ${TAX_RATE * 100}%)`}</span>
               <strong>{formatMoney(tax)}</strong>
             </div>
           </div>
@@ -1064,11 +1225,8 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
 
           <button
             className="pos-pay-button"
-            disabled={cart.length === 0}
-            onClick={() => {
-              setTouchTarget(null);
-              setCheckoutOpen(true);
-            }}
+            disabled={cart.length === 0 || posting}
+            onClick={() => void prepareCheckout()}
           >
             <CreditCard />
             {t("Proceed to Payment (F9)")}
@@ -1161,12 +1319,12 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
 
           {modal === "recall" && (
             <Box sx={{ display: "grid", gap: 1 }}>
-              {heldSales.length === 0 ? (
+              {visibleHolds.length === 0 ? (
                 <Alert severity="info">
                   {t("No held sales available.")}
                 </Alert>
               ) : (
-                heldSales.map((sale) => (
+                visibleHolds.map((sale) => (
                   <Button
                     key={sale.id}
                     variant="outlined"
@@ -1259,17 +1417,23 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
                 />
               )}
 
+              {token && customerMatches.map(match => <Button key={match.id} onClick={() => {
+                setCustomer(match.name);
+                setCustomerId(match.id);
+                setModal(null);
+              }}>{match.name} · {match.code}</Button>)}
               <Button
                 variant="contained"
                 onClick={() => {
                   setCustomer(
-                    customerInput.trim() ||
+                    (!token && customerInput.trim()) ||
                       "Walk-in Customer"
                   );
+                  setCustomerId(undefined);
                   setModal(null);
                 }}
               >
-                {t("Save Customer")}
+                {t(token ? "Walk-in Customer" : "Save Customer")}
               </Button>
             </Box>
           )}

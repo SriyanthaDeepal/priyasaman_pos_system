@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { hash } from 'bcrypt';
 import { describe, expect, it } from 'vitest';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { AppModule } from '../../src/app.module.js';
 import { DatabaseService } from '../../src/database/database.service.js';
 import type { Prisma } from '../../src/generated/prisma/client.js';
 import { RetailAuth } from '../../src/retail/auth.js';
@@ -164,6 +167,14 @@ describe('retail posting services', () => {
               await inventory.balances(identity, warehouse.id)
             ).filter((row) => row.variantId === variant.id);
             expect(balance.averageCost.toFixed()).toBe('220');
+            const liveCatalog = await checkout.catalog(identity);
+            expect(liveCatalog.warehouseId).toBe(warehouse.id);
+            const liveItem = liveCatalog.items.find(
+              (item) => item.id === productUnit.id,
+            );
+            expect(liveItem?.name).toBe(product.name);
+            expect(liveItem?.price.toFixed()).toBe('300');
+            expect(liveItem?.stock.toFixed()).toBe('150');
             const held = await new RetailHeldBills(transactionalDb).create(
               identity,
               {
@@ -203,6 +214,56 @@ describe('retail posting services', () => {
               ],
             };
             const result = await checkout.checkout(identity, key, payload);
+            const fixture = await Test.createTestingModule({
+              imports: [AppModule],
+            })
+              .overrideProvider(DatabaseService)
+              .useValue(transactionalDb)
+              .compile();
+            const app = fixture.createNestApplication();
+            try {
+              await app.init();
+              const http = request(app.getHttpServer());
+              await http.get('/api/v1/pos/catalog').expect(401);
+              const authorization = `Bearer ${login.token}`;
+              await http
+                .get('/api/v1/pos/catalog')
+                .set('Authorization', authorization)
+                .expect(200)
+                .expect((response) => {
+                  expect(response.body).toMatchObject({
+                    warehouseId: warehouse.id,
+                    items: expect.arrayContaining([
+                      expect.objectContaining({
+                        id: productUnit.id,
+                        price: '300',
+                        stock: '140',
+                      }),
+                    ]),
+                  });
+                });
+              await http
+                .post('/api/v1/pos/checkout')
+                .set('Authorization', authorization)
+                .set('Idempotency-Key', key)
+                .send(payload)
+                .expect(201)
+                .expect((response) =>
+                  expect(response.body).toMatchObject({ id: result.id }),
+                );
+              await http
+                .get(`/api/v1/sales/${result.id}/receipt`)
+                .set('Authorization', authorization)
+                .expect(200)
+                .expect((response) =>
+                  expect(response.body).toMatchObject({
+                    id: result.id,
+                    total: '3000',
+                  }),
+                );
+            } finally {
+              await app.close();
+            }
             expect((await checkout.checkout(identity, key, payload)).id).toBe(
               result.id,
             );

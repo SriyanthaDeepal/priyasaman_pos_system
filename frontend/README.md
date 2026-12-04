@@ -1,5 +1,13 @@
 # React + TypeScript + Vite
 
+## Live retail API
+
+Run the NestJS backend on port 3000 and start Vite with `npm run dev` from this directory. The Vite development and preview servers forward `/api` to the local backend. For a deployed build, serve the frontend and proxy `/api` to NestJS from the same origin.
+
+Sign in with a provisioned employee account and the registered terminal UUID. Start a cash session from the dashboard, then open POS. Use an isolated database with an open accounting period, a retail price list, and stocked products when testing sales. The cashier can accept cash and manually confirmed card or mobile payments when a payment account has been configured. Find posted invoices and receipt details under Sales.
+
+Screens with a local-data notice still use their local workflow. Avoid using those screens to enter transactions that should reach the ledger.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

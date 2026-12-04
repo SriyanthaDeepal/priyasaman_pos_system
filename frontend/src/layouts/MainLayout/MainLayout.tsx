@@ -9,7 +9,7 @@ import InventoryPage, { initialInventory } from "../../modules/inventory/Invento
 import type { InventoryProduct, InventoryView } from "../../modules/inventory/InventoryPage";
 import type { ReactNode } from "react";
 
-import { Box, Dialog, DialogTitle, DialogContent, DialogActions, Button } from "@mui/material";
+import { Alert, Box, Dialog, DialogTitle, DialogContent, DialogActions, Button } from "@mui/material";
 
 import Sidebar from "./Sidebar";
 import type { SidebarPage } from "./Sidebar";
@@ -27,13 +27,22 @@ import ReportsPage from "../../modules/reports/ReportsPage";
 import SalesPage from "../../modules/sales/SalesPage";
 import ReturnExchangePage from "../../modules/sales/ReturnExchangePage";
 import type { ExchangeSale } from "../../modules/sales/ReturnExchangePage";
+import { RetailSales, RetailSummary } from "../../RetailRecords";
+import RetailContacts from "../../RetailContacts";
+import RetailInventory from "../../RetailInventory";
+import RetailProducts from "../../RetailProducts";
+import RetailPurchases from "../../RetailPurchases";
+import RetailExpenses from "../../RetailExpenses";
+import RetailSettings from "../../RetailSettings";
 
 interface MainLayoutProps {
   children: ReactNode | ((navigate: (path: string) => void, language: "EN" | "SI") => ReactNode);
+  retail?: { token: string; cashSessionId?: string };
 }
 
 export default function MainLayout({
   children,
+  retail,
 }: MainLayoutProps) {
   /* ==========================================
      ACTIVE PAGE
@@ -110,7 +119,7 @@ export default function MainLayout({
      NAVIGATION HANDLER
      ========================================== */
 
-  const billingRef = useRef<{hasBill:()=>boolean;hold:()=>void;discard:()=>void}|null>(null);
+  const billingRef = useRef<{hasBill:()=>boolean;hold:()=>Promise<boolean>;discard:()=>void}|null>(null);
   const [posVisited,setPosVisited]=useState(false);
   const [pendingPage,setPendingPage]=useState<SidebarPage|null>(null);
   const navigateNow = (page: SidebarPage) => {
@@ -129,7 +138,13 @@ export default function MainLayout({
     if(activePage==="pos"&&page!=="pos"&&billingRef.current?.hasBill()){setPendingPage(page);return;}
     navigateNow(page);
   };
-  const leaveBilling=(hold:boolean)=>{if(!pendingPage)return;if(hold)billingRef.current?.hold();else billingRef.current?.discard();navigateNow(pendingPage);setPendingPage(null);};
+  const leaveBilling=async(hold:boolean)=>{
+    if(!pendingPage)return;
+    if(hold && !(await billingRef.current?.hold())) return;
+    if(!hold) billingRef.current?.discard();
+    navigateNow(pendingPage);
+    setPendingPage(null);
+  };
 
   const navigateQuickAction = (path: string) => {
     switch (path) {
@@ -187,30 +202,42 @@ export default function MainLayout({
       case "stock-overview":
       case "stock-adjustments":
       case "stock-transfer":
+        if (retail) return <RetailInventory key={activePage} token={retail.token}
+          mode={activePage === "stock-adjustments" ? "adjustment" : activePage === "stock-transfer" ? "transfer" : "overview"} />;
         return <InventoryPage language={language} key={activePage} view={(activePage==="stock-adjustments"?"adjustment":activePage==="stock-transfer"?"transfer":"overview") as InventoryView} onNavigate={view=>handleNavigate(view==="overview"?"stock-overview":view==="adjustment"?"stock-adjustments":"stock-transfer")} products={inventoryProducts} setProducts={setInventoryProducts} onNotice={setFeedback} />;
 
       case "products":
+        if (retail) return <RetailProducts key={quickAction === "add-product" ? "live-new-product" : "live-products"} token={retail.token} openNew={quickAction === "add-product"} />;
         return <ProductsPage language={language} key={quickAction === "add-product" ? "quick-add-product" : "products"} openNewOnMount={quickAction === "add-product"} products={inventoryProducts} setProducts={setInventoryProducts} onNotice={setFeedback} />;
 
       case "suppliers":
+        if (retail) return <RetailContacts key="live-suppliers" token={retail.token} kind="suppliers" />;
         return <SuppliersPage language={language} onNotice={setFeedback} />;
 
       case "customers":
+        if (retail) return <RetailContacts key={quickAction === "add-customer" ? "live-new-customer" : "live-customers"} token={retail.token} kind="customers" openNew={quickAction === "add-customer"} />;
         return <CustomersPage language={language} key={quickAction === "add-customer" ? "quick-add-customer" : "customers"} openNewOnMount={quickAction === "add-customer"} onNotice={setFeedback} />;
 
       case "settings":
-        return <SettingsPage language={language} theme={theme} onSave={saveTheme} onPreview={setPreviewTheme} branding={branding} onBrandingPreview={setPreviewBranding} onBrandingSave={saveBranding} />;
+        return <>
+          {retail && <RetailSettings token={retail.token} />}
+          <SettingsPage language={language} theme={theme} onSave={saveTheme} onPreview={setPreviewTheme} branding={branding} onBrandingPreview={setPreviewBranding} onBrandingSave={saveBranding} />
+        </>;
 
       case "cash-expenses":
+        if (retail) return <RetailExpenses token={retail.token} />;
         return <CashExpensesPage language={language} />;
 
       case "reports":
+        if (retail) return <RetailSummary token={retail.token} report />;
         return <ReportsPage language={language} onNotice={setFeedback} />;
 
       case "purchases":
+        if (retail) return <RetailPurchases token={retail.token} />;
         return <PurchasesPage language={language} key={quickAction === "new-purchase" ? "quick-new-purchase" : "purchases"} openNewOnMount={quickAction === "new-purchase"} products={inventoryProducts} onNotice={setFeedback} />;
 
       case "sales":
+        if (retail) return <RetailSales token={retail.token} cashSessionId={retail.cashSessionId} onNewSale={() => handleNavigate("pos")} />;
         return returnInvoice ? <ReturnExchangePage language={language} sale={returnInvoice} onBack={() => setReturnInvoice(null)} onComplete={() => { setReturnedInvoices(previous => previous.includes(returnInvoice.invoice) ? previous : [...previous, returnInvoice.invoice]); setReturnInvoice(null); setFeedback(language === "SI" ? "ගනුදෙනුව සාර්ථකව අවසන් කළා." : "Return / exchange completed successfully."); }} /> : <SalesPage language={language} key={invoiceScanRequested ? "invoice-scan" : "sales"} initialScanOpen={invoiceScanRequested} returnedInvoices={returnedInvoices} onNewSale={() => handleNavigate("pos")} onReturnRefund={sale => { setInvoiceScanRequested(false); setReturnInvoice(sale); }} />;
 
       default:
@@ -311,7 +338,9 @@ export default function MainLayout({
             "&::-webkit-scrollbar": activePage === "settings" || activePage === "dashboard" ? { display: "none" } : undefined,
           }}
         >
-          {posVisited && <POSPage language={language} active={activePage==="pos"} billingRef={billingRef} />}
+          {posVisited && <POSPage language={language} active={activePage==="pos"} billingRef={billingRef} retail={retail} />}
+          {retail && !["dashboard", "pos", "sales", "reports", "customers", "suppliers", "products", "purchases", "cash-expenses", "settings", "inventory", "stock-overview", "stock-adjustments", "stock-transfer"].includes(activePage) &&
+            <Alert severity="info">Changes on this screen are local. Live register opening and closing are available on the dashboard.</Alert>}
           {renderPage()}
         </Box>
       </Box>
