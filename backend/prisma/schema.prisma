@@ -9,6 +9,11 @@ datasource db {
 }
 
 model Business {
+  address String?
+  phone String?
+  email String?
+  registrationNumber String? @map("registration_number")
+  taxNumber String? @map("tax_number")
   tenant_ImportRow ImportRow[] @relation("Tenant_ImportRow")
   tenant_Device Device[] @relation("Tenant_Device")
   tenant_TaxRate TaxRate[] @relation("Tenant_TaxRate")
@@ -112,6 +117,8 @@ model Business {
 }
 
 model Branch {
+  address String?
+  phone String?
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   businessId String @db.Uuid @map("business_id")
@@ -993,6 +1000,7 @@ model PurchaseReturnItem {
 }
 
 model Customer {
+  paymentTerms Int @default(0) @map("payment_terms")
   address String?
   active Boolean @default(true)
   loyalty Boolean @default(false)
@@ -1036,6 +1044,7 @@ model CustomerAllocation {
 }
 
 model Sale {
+  notes String?
   businessId String @db.Uuid @map("business_id")
   tenant Business @relation("Tenant_Sale", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
@@ -1101,6 +1110,7 @@ model SaleItem {
 }
 
 model HeldBill {
+  notes String?
   couponId String? @db.Uuid @map("coupon_id")
   coupon Coupon? @relation(fields: [couponId], references: [id], onDelete: Restrict)
   discount Decimal @default(0) @db.Decimal(19, 4)
@@ -1215,6 +1225,7 @@ model CouponRedemption {
 }
 
 model SalesReturn {
+  notes String?
   businessId String @db.Uuid @map("business_id")
   tenant Business @relation("Tenant_SalesReturn", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
@@ -1699,6 +1710,7 @@ model OwnerDrawingPayment {
 }
 
 model LedgerAccount {
+  active Boolean @default(true)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   businessId String @db.Uuid @map("business_id")
