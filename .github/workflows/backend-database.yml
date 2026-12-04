@@ -47,6 +47,12 @@ jobs:
       - run: npm run db:seed
       - name: Verify repeatable initialization
         run: npm run db:seed
+      - name: Verify secure QA provisioning twice
+        run: |
+          export POS_PROVISION_USERNAME=qa_admin POS_PROVISION_FULL_NAME="QA Administrator" POS_PROVISION_COUNTERS=3 POS_PROVISION_CONFIRM=priyasaman_test
+          export POS_PROVISION_PASSWORD="$(node -e 'console.log(require("node:crypto").randomBytes(24).toString("hex"))')"
+          node prisma/provision.mjs
+          node prisma/provision.mjs
       - run: node prisma/verify.mjs
       - run: npx tsc --noEmit
       - run: npm run build

@@ -23,3 +23,6 @@ Added max stock, receipt selling price, held conversion/coupon discount, sale du
 
 ## Acceptance cycle
 Operator reported 21 unit, 1 e2e and 39 integration tests passing at cc304fb. Added repeat seed CI step and three acceptance tests for reference data, max stock and original-sale guard. Run on isolated QA database only. Local upgrade, recovery, secure provisioning and remaining posting/idempotency service rules are not certified by this commit.
+
+## Operator provisioning
+Run node prisma/provision.mjs after migration and seed, using the runtime database connection and explicit SEED_BUSINESS_CODE. Set POS_PROVISION_USERNAME, POS_PROVISION_FULL_NAME, POS_PROVISION_COUNTERS (1–20), and POS_PROVISION_PASSWORD in the process environment using a secure prompt. Do not commit passwords or store them in .env. Clear the password environment variable after execution. The script hashes with bcrypt cost 12, requires explicit confirmation, creates the first administrator only, and provisions separate terminal/register/cash accounts. Existing administrator credentials must match; no password reset or privilege escalation is performed. No opening balances, accounting periods or cashier sessions are invented. CI uses a randomly generated disposable password and provisions three QA counters twice. Local upgrade and backup recovery remain operator acceptance tasks.
