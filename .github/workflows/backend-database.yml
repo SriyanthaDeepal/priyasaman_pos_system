@@ -76,3 +76,4 @@ jobs:
           npm run db:migrate
           npm run db:seed
           node prisma/financial-commit-check.mjs
+          RETAIL_CONCURRENCY_DATABASE_URL="$DATABASE_URL" npm run test:integration -- retail-counter-race

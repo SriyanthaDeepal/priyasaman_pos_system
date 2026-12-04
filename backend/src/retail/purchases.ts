@@ -1,0 +1,411 @@
+import {
+  BadRequestException,
+  Body,
+  ConflictException,
+  Controller,
+  Get,
+  Headers,
+  Injectable,
+  NotFoundException,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  UseGuards,
+  UsePipes,
+} from '@nestjs/common';
+import { Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsDateString,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  Matches,
+  ValidateNested,
+} from 'class-validator';
+import { DatabaseService } from '../database/database.service.js';
+import { requireTenantPermission } from '../database/tenant-authorization.js';
+import { Prisma } from '../generated/prisma/client.js';
+import {
+  Identity,
+  RetailAuthGuard,
+  retailValidation,
+  type RetailIdentity,
+} from './auth.js';
+import { moveInventory } from './inventory.js';
+import { setRetailPrice } from './catalog.js';
+import { money, postJournal, RetailPosting } from './posting.js';
+
+const quantityPattern = /^\d{1,13}(\.\d{1,6})?$/;
+class OrderItem {
+  @IsUUID() productUnitId: string;
+  @Matches(quantityPattern) quantity: string;
+}
+
+class OrderDto {
+  @IsUUID() supplierId: string;
+  @IsUUID() warehouseId: string;
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(50)
+  @ValidateNested({ each: true })
+  @Type(() => OrderItem)
+  items: OrderItem[];
+}
+
+class ReceiptItem {
+  @IsUUID() orderItemId: string;
+  @Matches(quantityPattern) quantity: string;
+  @Matches(quantityPattern) rejectedQuantity: string;
+  @Matches(quantityPattern) unitCost: string;
+  @IsOptional() @IsUUID() priceListId?: string;
+  @IsOptional() @Matches(/^\d{1,15}(\.\d{1,4})?$/) sellingPrice?: string;
+  @IsOptional() @IsString() @Length(1, 80) batchNumber?: string;
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  @IsDateString({ strict: true })
+  expiryDate?: string;
+}
+
+class ReceiptDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(50)
+  @ValidateNested({ each: true })
+  @Type(() => ReceiptItem)
+  items: ReceiptItem[];
+}
+
+@Injectable()
+export class RetailPurchases {
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly posting: RetailPosting,
+  ) {}
+
+  list(identity: RetailIdentity) {
+    const { businessId, branchId } = identity;
+    return this.db.transaction(async (tx) => {
+      await requireTenantPermission(tx, identity, 'purchases.manage');
+      return tx.purchaseOrder.findMany({
+        where: { businessId, document: { branchId, status: 'POSTED' } },
+        include: {
+          document: true,
+          purchaseOrderItem_orderId_list: {
+            include: { receiptItem_orderItemId_list: true },
+          },
+        },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: 50,
+      });
+    });
+  }
+
+  create(identity: RetailIdentity, key: string, input: OrderDto) {
+    const { businessId, branchId } = identity;
+    const { supplierId, warehouseId } = input;
+    return this.posting.post(
+      identity,
+      'purchases.manage',
+      'PURCHASE_ORDER',
+      key,
+      {
+        supplierId,
+        warehouseId,
+        items: input.items.map(({ productUnitId, quantity }) => ({
+          productUnitId,
+          quantity,
+        })),
+      },
+      async (tx, document) => {
+        const warehouse = await tx.warehouse.findFirst({
+          where: { id: warehouseId, businessId, branchId },
+        });
+        const supplier = await tx.supplier.findFirst({
+          where: { id: supplierId, businessId, active: true },
+        });
+        if (!warehouse || !supplier)
+          throw new NotFoundException('Warehouse or supplier unavailable');
+        const order = await tx.purchaseOrder.create({
+          data: {
+            businessId,
+            supplierId,
+            warehouseId,
+            documentId: document.id,
+          },
+        });
+        for (const item of input.items) {
+          const quantity = new Prisma.Decimal(item.quantity);
+          if (quantity.lte(0))
+            throw new BadRequestException(
+              'Requested quantity must be positive',
+            );
+          const unit = await tx.productUnit.findFirst({
+            where: {
+              id: item.productUnitId,
+              businessId,
+              variant: { active: true, product: { active: true } },
+            },
+          });
+          if (!unit) throw new NotFoundException('Product unit unavailable');
+          await tx.purchaseOrderItem.create({
+            data: {
+              businessId,
+              orderId: order.id,
+              variantId: unit.variantId,
+              productUnitId: unit.id,
+              quantity,
+              conversion: unit.conversion,
+            },
+          });
+        }
+      },
+      (tx, document) =>
+        tx.purchaseOrder.findFirstOrThrow({
+          where: { businessId, documentId: document.id },
+          include: { document: true, purchaseOrderItem_orderId_list: true },
+        }),
+    );
+  }
+
+  receive(
+    identity: RetailIdentity,
+    key: string,
+    orderId: string,
+    input: ReceiptDto,
+  ) {
+    const { businessId, branchId } = identity;
+    if (
+      new Set(input.items.map((item) => item.orderItemId)).size !==
+      input.items.length
+    ) {
+      throw new BadRequestException('Duplicate order line');
+    }
+    return this.posting.post(
+      identity,
+      'purchases.manage',
+      'GOODS_RECEIPT',
+      key,
+      {
+        orderId,
+        items: input.items.map(
+          ({
+            orderItemId,
+            quantity,
+            rejectedQuantity,
+            unitCost,
+            sellingPrice,
+            priceListId,
+            batchNumber,
+            expiryDate,
+          }) => ({
+            orderItemId,
+            quantity,
+            rejectedQuantity,
+            unitCost,
+            sellingPrice: sellingPrice ?? null,
+            priceListId: priceListId ?? null,
+            batchNumber: batchNumber ?? null,
+            expiryDate: expiryDate ?? null,
+          }),
+        ),
+      },
+      async (tx, document) => {
+        const order = await tx.purchaseOrder.findFirst({
+          where: {
+            id: orderId,
+            businessId,
+            document: { branchId, status: 'POSTED' },
+          },
+          include: {
+            purchaseOrderItem_orderId_list: {
+              include: { receiptItem_orderItemId_list: true },
+            },
+          },
+        });
+        if (!order) throw new NotFoundException('Purchase order unavailable');
+        const receipt = await tx.goodsReceipt.create({
+          data: {
+            businessId,
+            orderId,
+            documentId: document.id,
+            warehouseId: order.warehouseId,
+            supplierId: order.supplierId,
+          },
+        });
+        let total = money(0);
+        for (const item of [...input.items].sort((a, b) =>
+          a.orderItemId.localeCompare(b.orderItemId),
+        )) {
+          const line = order.purchaseOrderItem_orderId_list.find(
+            (row) => row.id === item.orderItemId,
+          );
+          if (!line)
+            throw new NotFoundException('Purchase order line unavailable');
+          const quantity = new Prisma.Decimal(item.quantity);
+          const rejectedQuantity = new Prisma.Decimal(item.rejectedQuantity);
+          const accepted = quantity.minus(rejectedQuantity);
+          const prior = line.receiptItem_orderItemId_list.reduce(
+            (sum, row) => sum.plus(row.quantity).minus(row.rejectedQuantity),
+            money(0),
+          );
+          if (
+            quantity.lte(0) ||
+            accepted.lt(0) ||
+            quantity.gt(line.quantity.minus(prior))
+          ) {
+            throw new ConflictException(
+              'Receipt exceeds the outstanding order quantity',
+            );
+          }
+          const unitCost = new Prisma.Decimal(item.unitCost);
+          const expiryDate = item.expiryDate ? new Date(item.expiryDate) : null;
+          if (
+            (expiryDate && !item.batchNumber) ||
+            (accepted.gt(0) && expiryDate && expiryDate < document.businessDate)
+          ) {
+            throw new BadRequestException(
+              'Accept stock only in a valid unexpired batch',
+            );
+          }
+          let batchId: string | undefined;
+          if (item.batchNumber && accepted.gt(0)) {
+            const batch = await tx.stockBatch.findFirst({
+              where: {
+                businessId,
+                variantId: line.variantId,
+                batchNumber: item.batchNumber,
+              },
+            });
+            if (
+              batch &&
+              batch.expiryDate?.getTime() !== expiryDate?.getTime()
+            ) {
+              throw new ConflictException(
+                'Batch already exists with another expiry date',
+              );
+            }
+            batchId = (
+              batch ??
+              (await tx.stockBatch.create({
+                data: {
+                  businessId,
+                  variantId: line.variantId,
+                  batchNumber: item.batchNumber,
+                  expiryDate,
+                },
+              }))
+            ).id;
+          }
+          if (item.sellingPrice != null || item.priceListId != null) {
+            if (
+              accepted.lte(0) ||
+              item.sellingPrice == null ||
+              !item.priceListId
+            ) {
+              throw new BadRequestException(
+                'Selling price changes require an accepted item and price list',
+              );
+            }
+            await requireTenantPermission(tx, identity, 'products.manage');
+            await setRetailPrice(
+              tx,
+              businessId,
+              line.productUnitId,
+              item.priceListId,
+              item.sellingPrice,
+            );
+          }
+          await tx.receiptItem.create({
+            data: {
+              businessId,
+              receiptId: receipt.id,
+              orderItemId: line.id,
+              variantId: line.variantId,
+              quantity,
+              rejectedQuantity,
+              conversion: line.conversion,
+              unitCost,
+              sellingPrice: item.sellingPrice,
+              batchId,
+            },
+          });
+          if (accepted.gt(0)) {
+            const baseCost = unitCost
+              .div(line.conversion)
+              .toDecimalPlaces(6, Prisma.Decimal.ROUND_HALF_UP);
+            const movement = await moveInventory(
+              tx,
+              document,
+              order.warehouseId,
+              line.variantId,
+              accepted.times(line.conversion),
+              'GOODS_RECEIPT',
+              baseCost,
+              batchId,
+            );
+            total = total.plus(movement.totalCost);
+          }
+        }
+        if (total.gt(0)) {
+          const accounts = await tx.ledgerAccount.findMany({
+            where: { businessId, code: { in: ['1300', '2110'] } },
+          });
+          const inventory = accounts.find((row) => row.code === '1300');
+          const clearing = accounts.find((row) => row.code === '2110');
+          if (!inventory || !clearing)
+            throw new ConflictException(
+              'Purchasing ledger accounts are missing',
+            );
+          await postJournal(tx, document, 'Goods receipt', [
+            { accountId: inventory.id, debit: total },
+            {
+              accountId: clearing.id,
+              credit: total,
+              supplierId: order.supplierId,
+            },
+          ]);
+        }
+      },
+      (tx, document) =>
+        tx.goodsReceipt.findFirstOrThrow({
+          where: { businessId, documentId: document.id },
+          include: { document: true, receiptItem_receiptId_list: true },
+        }),
+    );
+  }
+}
+
+@Controller('api/v1/purchases/orders')
+@UseGuards(RetailAuthGuard)
+@UsePipes(retailValidation)
+export class RetailPurchasesController {
+  constructor(private readonly purchases: RetailPurchases) {}
+
+  @Get()
+  list(@Identity() identity: RetailIdentity) {
+    return this.purchases.list(identity);
+  }
+
+  @Post()
+  order(
+    @Identity() identity: RetailIdentity,
+    @Headers('idempotency-key') key: string,
+    @Body() body: OrderDto,
+  ) {
+    return this.purchases.create(identity, key, body);
+  }
+
+  @Post(':id/receipts')
+  receive(
+    @Identity() identity: RetailIdentity,
+    @Headers('idempotency-key') key: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ReceiptDto,
+  ) {
+    return this.purchases.receive(identity, key, id, body);
+  }
+}

@@ -22,6 +22,26 @@ describe('AppController (e2e)', () => {
       .expect('Hello World!');
   });
 
+  it('rejects retail writes without authentication', () => {
+    return request(app.getHttpServer())
+      .post('/api/v1/pos/checkout')
+      .set('Idempotency-Key', 'unauthenticated')
+      .send({ items: [], payments: [] })
+      .expect(401);
+  });
+
+  it('rejects an invalid login body before touching the database', () => {
+    return request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({
+        username: 'operator',
+        password: 'test',
+        terminalId: 'invalid',
+        businessId: 'untrusted',
+      })
+      .expect(400);
+  });
+
   afterEach(async () => {
     await app.close();
   });

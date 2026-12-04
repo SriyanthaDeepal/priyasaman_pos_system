@@ -1,0 +1,471 @@
+import {
+  BadRequestException,
+  Body,
+  ConflictException,
+  Controller,
+  Get,
+  Injectable,
+  NotFoundException,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  UseGuards,
+  UsePipes,
+} from '@nestjs/common';
+import {
+  IsBoolean,
+  IsEmail,
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  Matches,
+} from 'class-validator';
+import { hash } from 'bcrypt';
+import { DatabaseService } from '../database/database.service.js';
+import { requireTenantPermission } from '../database/tenant-authorization.js';
+import { Prisma } from '../generated/prisma/client.js';
+import {
+  Identity,
+  RetailAuthGuard,
+  retailValidation,
+  type RetailIdentity,
+} from './auth.js';
+
+class EmployeeDto {
+  @Matches(/^[A-Za-z0-9._-]{3,100}$/) username: string;
+  @IsString() @Length(1, 150) fullName: string;
+  @IsString() @Length(12, 72) password: string;
+  @IsIn(['ADMIN', 'MANAGER', 'CASHIER']) role: string;
+  @IsOptional() @IsUUID() branchId?: string;
+}
+
+class EmployeeState {
+  @IsBoolean() active: boolean;
+}
+
+class EmployeeRoleDto {
+  @IsIn(['ADMIN', 'MANAGER', 'CASHIER']) role: string;
+  @IsOptional() @IsUUID() branchId?: string;
+}
+
+class SettingsDto {
+  @IsOptional() @IsString() @Length(1, 200) displayName?: string;
+  @IsOptional() @IsString() @Length(1, 200) legalName?: string;
+  @IsOptional() @IsEmail() @Length(1, 254) email?: string;
+  @IsOptional() @IsString() @Length(1, 50) phone?: string;
+  @IsOptional() @IsString() @Length(1, 300) address?: string;
+  @IsOptional() @IsString() @Length(1, 100) taxNumber?: string;
+  @IsOptional() @IsString() @Length(1, 100) registrationNumber?: string;
+  @IsOptional() @IsIn(['EN', 'SI']) language?: string;
+  @IsOptional() @Matches(/^[A-Z]{3}$/) currency?: string;
+  @IsOptional() @IsString() @Length(1, 100) timezone?: string;
+  @IsOptional()
+  @IsIn([
+    'cart',
+    'shirt',
+    'bakery',
+    'restaurant',
+    'pharmacy',
+    'electronics',
+    'store',
+  ])
+  brandIcon?: string;
+  @IsOptional() @IsString() @Length(1, 100) businessType?: string;
+  @IsOptional() @IsBoolean() taxEnabled?: boolean;
+}
+
+const jsonObject = (value?: Prisma.JsonValue) =>
+  value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+
+const employeeSelect = {
+  id: true,
+  active: true,
+  user: { select: { id: true, username: true, fullName: true, active: true } },
+  roleAssignment_membershipId_list: {
+    select: { branchId: true, role: { select: { code: true, name: true } } },
+  },
+} satisfies Prisma.MembershipSelect;
+
+@Injectable()
+export class RetailAdministration {
+  constructor(private readonly db: DatabaseService) {}
+
+  employees(identity: RetailIdentity) {
+    const { businessId, userId } = identity;
+    return this.db.transaction(async (tx) => {
+      await requireTenantPermission(
+        tx,
+        { businessId, userId },
+        'employees.manage',
+      );
+      return tx.membership.findMany({
+        where: { businessId },
+        select: employeeSelect,
+        take: 100,
+        orderBy: { id: 'asc' },
+      });
+    });
+  }
+
+  async employee(identity: RetailIdentity, input: EmployeeDto) {
+    const { businessId, userId } = identity;
+    await this.db.transaction((tx) =>
+      requireTenantPermission(tx, { businessId, userId }, 'employees.manage'),
+    );
+    if (Buffer.byteLength(input.password) > 72)
+      throw new BadRequestException('Password must fit the bcrypt byte limit');
+    const passwordHash = await hash(input.password, 12);
+    try {
+      return await this.db.retryableTransaction(async (tx) => {
+        await requireTenantPermission(
+          tx,
+          { businessId, userId },
+          'employees.manage',
+        );
+        const role = await tx.role.findUnique({
+          where: { businessId_code: { businessId, code: input.role } },
+        });
+        if (
+          !role ||
+          (input.branchId &&
+            !(await tx.branch.findFirst({
+              where: { id: input.branchId, businessId },
+            })))
+        ) {
+          throw new NotFoundException('Role or branch unavailable');
+        }
+        const user = await tx.user.create({
+          data: {
+            username: input.username,
+            fullName: input.fullName,
+            passwordHash,
+          },
+        });
+        const membership = await tx.membership.create({
+          data: { businessId, userId: user.id },
+        });
+        await tx.roleAssignment.create({
+          data: {
+            businessId,
+            membershipId: membership.id,
+            roleId: role.id,
+            branchId: input.branchId,
+          },
+        });
+        await tx.auditLog.create({
+          data: {
+            businessId,
+            userId,
+            action: 'employee.create',
+            details: { membershipId: membership.id, role: role.code },
+          },
+        });
+        return tx.membership.findUniqueOrThrow({
+          where: { id: membership.id },
+          select: employeeSelect,
+        });
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException('Username unavailable');
+      }
+      throw error;
+    }
+  }
+
+  setEmployeeState(identity: RetailIdentity, id: string, active: boolean) {
+    const { businessId, userId } = identity;
+    return this.db.retryableTransaction(async (tx) => {
+      await requireTenantPermission(
+        tx,
+        { businessId, userId },
+        'employees.manage',
+      );
+      const membership = await tx.membership.findFirst({
+        where: { id, businessId },
+      });
+      if (!membership) throw new NotFoundException('Employee unavailable');
+      if (membership.userId === userId && !active)
+        throw new ConflictException(
+          'An employee cannot disable their own access',
+        );
+      if (!active)
+        await tx.authSession.updateMany({
+          where: { businessId, membershipId: id, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+      await tx.auditLog.create({
+        data: {
+          businessId,
+          userId,
+          action: 'employee.state',
+          details: { membershipId: id, active },
+        },
+      });
+      return tx.membership.update({
+        where: { businessId_id: { businessId, id } },
+        data: { active },
+        select: employeeSelect,
+      });
+    });
+  }
+
+  setEmployeeRole(
+    identity: RetailIdentity,
+    id: string,
+    input: EmployeeRoleDto,
+  ) {
+    const { businessId, userId } = identity;
+    return this.db.retryableTransaction(async (tx) => {
+      await requireTenantPermission(
+        tx,
+        { businessId, userId },
+        'employees.manage',
+      );
+      const member = await tx.membership.findFirst({
+        where: { id, businessId },
+      });
+      if (!member) throw new NotFoundException('Employee unavailable');
+      if (member.userId === userId)
+        throw new ConflictException(
+          'An employee cannot replace their own roles',
+        );
+      const role = await tx.role.findUnique({
+        where: { businessId_code: { businessId, code: input.role } },
+      });
+      if (
+        !role ||
+        (input.branchId &&
+          !(await tx.branch.findFirst({
+            where: { businessId, id: input.branchId },
+          })))
+      ) {
+        throw new NotFoundException('Role or branch unavailable');
+      }
+      const previous = await tx.roleAssignment.findMany({
+        where: { businessId, membershipId: id },
+        select: { roleId: true, branchId: true },
+      });
+      await tx.roleAssignment.deleteMany({
+        where: { businessId, membershipId: id },
+      });
+      await tx.roleAssignment.create({
+        data: {
+          businessId,
+          membershipId: id,
+          roleId: role.id,
+          branchId: input.branchId,
+        },
+      });
+      await tx.authSession.updateMany({
+        where: { businessId, membershipId: id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      await tx.auditLog.create({
+        data: {
+          businessId,
+          userId,
+          action: 'employee.roles',
+          details: {
+            membershipId: id,
+            roleId: role.id,
+            branchId: input.branchId ?? null,
+            previous,
+          },
+        },
+      });
+      return tx.membership.findUniqueOrThrow({
+        where: { id },
+        select: employeeSelect,
+      });
+    });
+  }
+
+  settings(identity: RetailIdentity) {
+    const { businessId, branchId } = identity;
+    return this.db.transaction(async (tx) => {
+      await requireTenantPermission(tx, identity, 'sales.read');
+      const business = await tx.business.findUniqueOrThrow({
+        where: { id: businessId },
+      });
+      const settings = await tx.businessSetting.findUnique({
+        where: { businessId },
+      });
+      const branch = await tx.branch.findFirstOrThrow({
+        where: { id: branchId, businessId },
+      });
+      return {
+        business,
+        language: settings?.language,
+        branding: settings?.branding,
+        branch,
+      };
+    });
+  }
+
+  updateSettings(identity: RetailIdentity, input: SettingsDto) {
+    const { businessId, userId } = identity;
+    if (input.timezone) {
+      try {
+        new Intl.DateTimeFormat('en', { timeZone: input.timezone });
+      } catch {
+        throw new BadRequestException('Invalid IANA time zone');
+      }
+    }
+    if (
+      input.currency &&
+      !Intl.supportedValuesOf('currency').includes(input.currency)
+    ) {
+      throw new BadRequestException('Unsupported currency');
+    }
+    return this.db.retryableTransaction(async (tx) => {
+      await requireTenantPermission(
+        tx,
+        { businessId, userId },
+        'settings.manage',
+      );
+      const {
+        language,
+        displayName,
+        legalName,
+        email,
+        phone,
+        address,
+        taxNumber,
+        registrationNumber,
+        currency,
+        timezone,
+        brandIcon,
+        businessType,
+        taxEnabled,
+      } = input;
+      if (currency) {
+        const current = await tx.business.findUniqueOrThrow({
+          where: { id: businessId },
+        });
+        if (current.currency !== currency) {
+          if (
+            await tx.businessDocument.count({
+              where: { businessId, status: 'POSTED' },
+            })
+          ) {
+            throw new ConflictException(
+              'Currency cannot change after posting begins',
+            );
+          }
+          await tx.financialAccount.updateMany({
+            where: { businessId },
+            data: { currency },
+          });
+        }
+      }
+      const business = await tx.business.update({
+        where: { id: businessId },
+        data: {
+          displayName: displayName ?? undefined,
+          legalName: legalName ?? undefined,
+          email,
+          phone,
+          address,
+          taxNumber,
+          registrationNumber,
+          currency: currency ?? undefined,
+          timezone: timezone ?? undefined,
+        },
+      });
+      if (
+        language ||
+        brandIcon ||
+        businessType ||
+        displayName ||
+        taxEnabled != null
+      ) {
+        const current = await tx.businessSetting.findUnique({
+          where: { businessId },
+        });
+        const branding = {
+          ...jsonObject(current?.branding),
+          ...(displayName ? { displayName } : {}),
+          ...(brandIcon ? { icon: brandIcon } : {}),
+          ...(businessType ? { businessType } : {}),
+        };
+        const preferences = {
+          ...jsonObject(current?.preferences),
+          ...(taxEnabled == null ? {} : { taxEnabled }),
+        };
+        await tx.businessSetting.upsert({
+          where: { businessId },
+          update: { language: language ?? undefined, branding, preferences },
+          create: {
+            businessId,
+            language: language ?? 'EN',
+            branding,
+            preferences,
+          },
+        });
+      }
+      await tx.auditLog.create({
+        data: { businessId, userId, action: 'settings.update', details: {} },
+      });
+      return business;
+    });
+  }
+}
+
+@Controller('api/v1/employees')
+@UseGuards(RetailAuthGuard)
+@UsePipes(retailValidation)
+export class RetailEmployeesController {
+  constructor(private readonly administration: RetailAdministration) {}
+
+  @Get()
+  list(@Identity() identity: RetailIdentity) {
+    return this.administration.employees(identity);
+  }
+
+  @Post()
+  create(@Identity() identity: RetailIdentity, @Body() input: EmployeeDto) {
+    return this.administration.employee(identity, input);
+  }
+
+  @Patch(':id/state')
+  update(
+    @Identity() identity: RetailIdentity,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() input: EmployeeState,
+  ) {
+    return this.administration.setEmployeeState(identity, id, input.active);
+  }
+
+  @Patch(':id/role')
+  role(
+    @Identity() identity: RetailIdentity,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() input: EmployeeRoleDto,
+  ) {
+    return this.administration.setEmployeeRole(identity, id, input);
+  }
+}
+
+@Controller('api/v1/settings')
+@UseGuards(RetailAuthGuard)
+@UsePipes(retailValidation)
+export class RetailSettingsController {
+  constructor(private readonly administration: RetailAdministration) {}
+
+  @Get()
+  get(@Identity() identity: RetailIdentity) {
+    return this.administration.settings(identity);
+  }
+
+  @Patch()
+  update(@Identity() identity: RetailIdentity, @Body() input: SettingsDto) {
+    return this.administration.updateSettings(identity, input);
+  }
+}

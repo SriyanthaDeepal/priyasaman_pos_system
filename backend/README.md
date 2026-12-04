@@ -25,6 +25,70 @@
 
 [Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
 
+## Retail API
+
+Retail routes use `/api/v1`. Existing health routes keep their current paths. Sign in with the username, password and registered terminal UUID. Send the returned token in `Authorization: Bearer <token>`. Permissions come from the employee's active business membership and role assignments. Sessions expire after 12 hours. Logout revokes the current token. Use a private LAN endpoint with TLS for live credentials.
+
+Posting commands require an `Idempotency-Key` header. Reuse the same key and request when retrying an ambiguous result. A successful retry returns the original document. Changing the payload or counter for a used key returns HTTP 409. Use UUIDs for resource identifiers, decimal strings for amounts and quantities, and `YYYY-MM-DD` for business dates and reporting filters. Server-side checkout validates pricing, discounts, tax and available stock.
+
+| Area | Routes under `/api/v1` |
+| --- | --- |
+| Sign-in and employees | `POST /auth/login`, `GET /auth/me`, `POST /auth/logout`, `GET/POST /employees`, `PATCH /employees/:id/state`, `PATCH /employees/:id/role` |
+| Business and counters | `GET/PATCH /settings`, `POST /branches`, `POST /warehouses`, `GET /terminals/current`, `POST /terminals`, `PATCH /terminals/:id/state`, `POST /devices`, `POST /bank-accounts`, `POST /tax/categories`, `POST /tax/categories/:id/rates` |
+| Catalog | `GET/POST /products`, `PATCH /products/:id`, `GET /products/reference`, `GET /products/barcodes/:value`, `POST /products/categories`, `POST /products/:id/variants`, `POST /products/variants/:id/units`, `POST /products/variants/:id/suppliers`, `POST /products/:id/images` |
+| Import | `POST /imports`, `GET /imports/:id`, `POST /imports/:id/commit` |
+| Contacts | `GET/POST /customers`, `PATCH /customers/:id`, `GET /customers/:id/statement`, `GET/POST /suppliers`, `PATCH /suppliers/:id`, `GET /suppliers/:id/statement` |
+| Accounting and payments | `GET /accounting`, `GET /accounting/journal`, `POST /payments/customers`, `POST /payments/suppliers`, `POST /cheques/:id/clear`, `POST /cheques/:id/return` |
+| Inventory | `GET /inventory/balances?warehouseId=<uuid>`, `GET /inventory/movements?warehouseId=<uuid>`, `PATCH /inventory/levels`, `POST /inventory/adjustments`, `POST /inventory/transfers`, `POST /inventory/counts` |
+| Purchases | `GET/POST /purchases/orders`, `POST /purchases/orders/:id/receipts`, `POST /purchases/invoices`, `POST /purchases/returns` |
+| Cash and expenses | `GET/POST /cash-registers`, `POST /cash-registers/sessions`, `POST /cash-registers/sessions/:id/close`, `POST /expenses`, `POST /fund-transfers`, `POST /owner-drawings/goods`, `POST /owner-drawings/cash` |
+| POS | `POST /pos/quote`, `POST /pos/checkout`, `GET/POST /held-bills`, `GET/PATCH /held-bills/:id`, `POST /held-bills/:id/discard` |
+| Sales, returns and exchanges | `GET /sales`, `GET /sales/:id`, `GET /sales/:id/receipt`, `POST /returns`, `POST /exchanges` |
+| Reporting | `GET /reports/summary?from=YYYY-MM-DD&to=YYYY-MM-DD`, `GET /dashboard/summary`, `GET /dashboard/alerts` |
+
+An example checkout request uses the UUIDs obtained from terminal configuration, the selected/open cash session and the catalog. `expectedPrice` is a price-change check. The amount retained from cash is `amount`, and change is calculated from `tendered`.
+
+```json
+{
+  "warehouseId": "17059f7d-a384-43ea-84c8-3092f4672d33",
+  "cashSessionId": "1d4404cc-b28b-4ba9-ae3c-d3f5a0a71509",
+  "items": [
+    {
+      "productUnitId": "7685dc50-432a-499d-a3b2-e0e8cc64e7bf",
+      "quantity": "2",
+      "expectedPrice": "300"
+    }
+  ],
+  "payments": [{ "method": "CASH", "amount": "600", "tendered": "1000" }]
+}
+```
+
+The response includes the posted document, line snapshots, payment lines and sale totals. An excerpt is shown below.
+
+```json
+{
+  "subtotal": "600",
+  "discount": "0",
+  "tax": "0",
+  "total": "600",
+  "document": { "number": "42", "status": "POSTED", "documentType": "SALE" }
+}
+```
+
+For supplier receipts, `quantity` is the gross quantity presented and `rejectedQuantity` is included in that amount. Only the accepted quantity increases available inventory or purchase accrual. Supplier payments can combine cash, bank transfers and cheques for one invoice. A pending cheque reserves allocation capacity while the payable remains outstanding. Clearance posts the settlement. Returning a cleared cheque posts a linked reversal and releases the allocation.
+
+For held bills, load the saved cart and call the quote endpoint with its saved prices and the selected warehouse. Display price and availability differences before posting checkout with the held bill UUID. The successful checkout consumes the hold in the posting transaction. Holding, reading or discarding it leaves inventory and financial records untouched.
+
+The import API accepts normalized rows from the existing frontend CSV and Excel reader. Each row contains catalog identifiers, `sku`, `name`, and `price`. Supply `columns` to map source headings and `updateVariantId` to update an existing matching SKU and base unit. Preview checks required fields, references, SKUs and barcodes and returns row-level errors. Commit accepts a validated job once and processes it atomically. Opening quantities are handled through inventory operations.
+
+Posting requires configured ledger accounts and an open accounting period. The seed intentionally leaves period setup to the operator. Bank account registration uses a 32-byte encryption key configured as 64 hexadecimal characters in `POS_BANK_ENCRYPTION_KEY`. Supply the key through the backend process environment and protect it with the other deployment secrets.
+
+Checkout calculates tax on the discounted amount using the active rates configured as percentages. It allocates invoice discounts proportionally and stores rounded per-line figures at the database's four-decimal money precision. Weighted-average unit costs retain six decimals. Promotions support a single `percentOff` or `amountOff` decimal string in the rule, subject to promotion dates and coupon use limits. Card and digital payments use recorded confirmations from the operator.
+
+For a taxed or discounted purchase return, send the supplier's actual credit note as `creditNote` with `number`, `line`, `netCredit`, and `taxCredit`. The service records the reference, validates the remaining invoice credit, prevents reuse of the same supplier note line, and reverses the recorded recoverable tax. Deferred credit note processing for partially matched receipts requires manual review.
+
+Cashiers use separate terminal sessions and registers on one shared database. Phase 03 connects the frontend to these contracts. Local UI state and demonstration data remain in use until that integration. Gift vouchers and store credit remain outside the initial release. Warehouse transfers post atomically within a branch. For tracked stock, checkout deducts eligible batches in expiry order while inventory valuation uses weighted average. Dashboard expiry alerts cover the next 30 days and batches past expiry that still have stock.
+
 ## Project setup
 
 ```bash
