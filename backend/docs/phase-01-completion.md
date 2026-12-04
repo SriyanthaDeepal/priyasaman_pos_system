@@ -1,7 +1,7 @@
 # Priyasaman POS — Phase 01: Backend Foundation
 
 **Review date:** 4 December 2026  
-**Status:** 19 of 20 milestones completed (95%); final security clearance pending.  
+**Status:** 19 of 20 milestones completed (95%); technical verification complete; operator approval pending.  
 **Branch:** `feature/sinhala-touch-keyboard`
 
 ## 1. Purpose and outcome
@@ -71,7 +71,7 @@ The targeted review covered the schema, database service, tenant authorization, 
 | Tenant isolation | Tenant foreign keys and permission checks | Scoped reads/writes; runtime role can still read across tenants; decide and test row-level security before shared deployment |
 | Branch isolation | Branch relationships | Validate branch, warehouse and terminal ownership; same-business keys do not ensure same-branch consistency |
 | Database permissions | Separate local roles | Version-controlled provisioning, review grants including PUBLIC function execution, restricted-role CI; current CI uses disposable administrator credentials |
-| Credentials | Current ignore/tracking checks passed | Historical filename and redacted secret scan; rotate exposed credentials if found |
+| Credentials | Current ignore/tracking checks passed | Historical scan and filename review passed; maintain ongoing scanning and rotate exposed credentials if found |
 | Schema maintenance | Four applied migrations | Review custom SQL constraints and Prisma migration drift before changes |
 | Transactions | Serializable, bounded opt-in retry | Replay-safe callbacks only; transactional outbox for external effects and idempotency for ambiguous outcomes |
 | Financial integrity | Balanced journal and persisted financial entry | Atomic posting/reversal, period controls, payment/refund reconciliation and costing |
@@ -82,7 +82,7 @@ The targeted review covered the schema, database service, tenant authorization, 
 
 ### Historical secret scan
 
-Gitleaks 8.30.1 scanned 575 commits (30.41 MB) and reported one generic-api-key finding in the original NestJS starter README CircleCI badge. The historical source was reviewed and appears to contain a template placeholder, not a project credential. Token validity was not independently tested. The exact commit/file/rule/line fingerprint is recorded in the root `.gitleaksignore`; no detection rule is disabled. A separate GitHub Actions workflow scans full fetched history with redacted output. Local rescan, historical filename review and new CI verification remain pending.
+Gitleaks 8.30.1 scanned 575 commits (30.41 MB) and reported one generic-api-key finding in the original NestJS starter README CircleCI badge. The historical source was reviewed and appears to contain a template placeholder, not a project credential. Token validity was not independently tested. The exact commit/file/rule/line fingerprint is recorded in the root `.gitleaksignore`; no detection rule is disabled. A separate GitHub Actions workflow scans full fetched history with redacted output. Local rescan passed: 576 commits, 30.41 MB, zero unresolved findings, exit code 0. Historical filename review found only the three environment templates and no matches for the checked sensitive paths or backup/private-key extensions. Corrected CI workflow [passed](https://github.com/SriyanthaDeepal/priyasaman_pos_system/actions/runs/47269238410). Scans cover available Git refs and configured detection rules, not proof of absence of all secrets.
 
 ## 5. Proposed Phase 02 roadmap
 
@@ -104,9 +104,9 @@ Accounting primitives must be available before financial posting services are re
 - [x] Dependency audits and current credential protection verified.
 - [x] Local backup/recovery and financial persistence verification completed.
 - [x] Targeted architecture and security review documented.
-- [ ] Historical sensitive filename review and redacted Git history secret scan completed; findings remediated if necessary.
+- [x] Historical sensitive filename review and redacted Git history secret scan completed; findings remediated if necessary.
 - [ ] Operator approval to close Phase 01.
 
-The last two checkboxes form the remaining stabilization milestone. Keep the feature branch as the baseline; do not merge into main without approval. Preserve unrelated local frontend changes. Re-run CI for future executable changes.
+Operator approval is the remaining requirement for the final stabilization milestone. Keep the feature branch as the baseline; do not merge into main without approval. Preserve unrelated local frontend changes. Re-run CI for future executable changes.
 
 **Conclusion:** Phase 01 provides a verified development foundation. Production readiness requires the remaining security controls and business services described above.
