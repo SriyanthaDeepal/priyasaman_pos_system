@@ -25,6 +25,28 @@ describe('transaction retry', () => {
     await expect(retryTransaction(work)).rejects.toBe(error);
     expect(work).toHaveBeenCalledTimes(1);
   });
+  it('retries the observed Prisma pg adapter serialization error', async () => {
+    const cause = { originalCode: '40001', kind: 'TransactionWriteConflict' };
+    const driverAdapterError = Object.assign(new Error('TransactionWriteConflict'), { cause });
+    const error = Object.assign(new Error('raw query failed'), { code: 'P2010', meta: { driverAdapterError } });
+    const work = vi.fn().mockRejectedValueOnce(error).mockResolvedValue(42);
+    expect(await retryTransaction(work)).toBe(42);
+    expect(work).toHaveBeenCalledTimes(2);
+  });
+  it.each([
+    { originalCode: '23505', kind: 'UniqueConstraintViolation' },
+    { originalCode: '40001', kind: 'Unknown' },
+    { originalCode: '08006', kind: 'ConnectionClosed' },
+    { kind: 'TransactionWriteConflict' },
+    null,
+  ])('does not retry unrelated or incomplete adapter cause %j', async cause => {
+    const error = Object.assign(new Error('raw query failed'), {
+      code: 'P2010', meta: { driverAdapterError: { cause } },
+    });
+    const work = vi.fn().mockRejectedValue(error);
+    await expect(retryTransaction(work)).rejects.toBe(error);
+    expect(work).toHaveBeenCalledTimes(1);
+  });
   it('stops after three attempts', async () => {
     const work = vi.fn().mockRejectedValue(conflict);
     await expect(retryTransaction(work)).rejects.toBe(conflict);

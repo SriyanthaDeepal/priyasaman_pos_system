@@ -5,8 +5,16 @@ export function isRetryableTransactionError(error: unknown): boolean {
   // Prisma raw SQL wraps PostgreSQL serialization failures in P2010.
   if (error.code !== 'P2010' || !('meta' in error)) return false;
   const meta = error.meta;
-  return typeof meta === 'object' && meta !== null &&
-    'code' in meta && meta.code === '40001';
+  if (typeof meta !== 'object' || meta === null) return false;
+  if ('code' in meta && meta.code === '40001') return true;
+  if (!('driverAdapterError' in meta)) return false;
+  const adapter = meta.driverAdapterError;
+  if (typeof adapter !== 'object' || adapter === null ||
+      !('cause' in adapter)) return false;
+  const cause = adapter.cause;
+  return typeof cause === 'object' && cause !== null &&
+    'originalCode' in cause && cause.originalCode === '40001' &&
+    'kind' in cause && cause.kind === 'TransactionWriteConflict';
 }
 
 /** Only retry callbacks whose effects are entirely inside the transaction. */
