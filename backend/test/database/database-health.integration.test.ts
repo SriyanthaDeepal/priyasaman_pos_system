@@ -18,10 +18,10 @@ describe('Database integration foundation', () => {
       expect(r.rows[0].total).toBe(16);
     });
   });
-  it('contains all 95 application tables', async () => {
+  it('contains all 97 application tables', async () => {
     await withTestTransaction(async client => {
       const r = await client.query<{ total: number }>("SELECT count(*)::int AS total FROM information_schema.tables WHERE table_type='BASE TABLE' AND table_schema=ANY($1::text[])", [schemas]);
-      expect(r.rows[0].total).toBe(95);
+      expect(r.rows[0].total).toBe(97);
     });
   });
   it('contains the seeded QA business', async () => {
