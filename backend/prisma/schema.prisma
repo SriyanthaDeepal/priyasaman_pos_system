@@ -369,6 +369,8 @@ model Unit {
 }
 
 model Product {
+  brand String?
+  active Boolean @default(true)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   businessId String @db.Uuid @map("business_id")
@@ -387,6 +389,8 @@ model Product {
 }
 
 model Variant {
+  displayName String? @map("display_name")
+  active Boolean @default(true)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   businessId String @db.Uuid @map("business_id")
@@ -506,6 +510,8 @@ model ProductPrice {
 }
 
 model ProductSupplier {
+  supplierSku String? @map("supplier_sku")
+  preferred Boolean @default(false)
   businessId String @db.Uuid @map("business_id")
   tenant Business @relation("Tenant_ProductSupplier", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
@@ -523,6 +529,7 @@ model ProductSupplier {
 }
 
 model StockBalance {
+  reorderLevel Decimal? @db.Decimal(19, 6) @map("reorder_level")
   businessId String @db.Uuid @map("business_id")
   tenant Business @relation("Tenant_StockBalance", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
@@ -646,6 +653,7 @@ model StockAdjustment {
 }
 
 model StockAdjustmentItem {
+  remarks String?
   businessId String @db.Uuid @map("business_id")
   tenant Business @relation("Tenant_StockAdjustmentItem", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
@@ -683,6 +691,7 @@ model StockTransfer {
 }
 
 model StockTransferItem {
+  remarks String?
   businessId String @db.Uuid @map("business_id")
   tenant Business @relation("Tenant_StockTransferItem", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
@@ -737,6 +746,10 @@ model StockCountItem {
 }
 
 model Supplier {
+  address String?
+  contactPerson String? @map("contact_person")
+  category String?
+  active Boolean @default(true)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   businessId String @db.Uuid @map("business_id")
@@ -796,7 +809,7 @@ model PurchaseOrderItem {
   productUnit ProductUnit @relation("PurchaseOrderItem_productUnitId", fields: [productUnitId], references: [id], onDelete: Restrict)
   quantity Decimal @db.Decimal(19, 6)
   conversion Decimal @db.Decimal(19, 6)
-  unitCost Decimal @db.Decimal(19, 6) @map("unit_cost")
+  unitCost Decimal? @db.Decimal(19, 6) @map("unit_cost")
   receiptItem_orderItemId_list ReceiptItem[] @relation("ReceiptItem_orderItemId")
   @@index([orderId])
   @@index([variantId])
@@ -830,6 +843,7 @@ model GoodsReceipt {
 }
 
 model ReceiptItem {
+  conversion Decimal? @db.Decimal(19, 6)
   businessId String @db.Uuid @map("business_id")
   tenant Business @relation("Tenant_ReceiptItem", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
@@ -858,6 +872,7 @@ model ReceiptItem {
 }
 
 model SupplierInvoice {
+  discount Decimal @default(0) @db.Decimal(19, 4)
   businessId String @db.Uuid @map("business_id")
   tenant Business @relation("Tenant_SupplierInvoice", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
@@ -973,6 +988,9 @@ model PurchaseReturnItem {
 }
 
 model Customer {
+  address String?
+  active Boolean @default(true)
+  loyalty Boolean @default(false)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   businessId String @db.Uuid @map("business_id")
@@ -1078,6 +1096,8 @@ model SaleItem {
 }
 
 model HeldBill {
+  discount Decimal @default(0) @db.Decimal(19, 4)
+  expiresAt DateTime? @db.Timestamptz(6) @map("expires_at")
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   businessId String @db.Uuid @map("business_id")
@@ -1211,6 +1231,7 @@ model SalesReturn {
 }
 
 model ReturnItem {
+  reason String?
   businessId String @db.Uuid @map("business_id")
   tenant Business @relation("Tenant_ReturnItem", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
@@ -1264,6 +1285,7 @@ model Exchange {
 }
 
 model FinancialAccount {
+  active Boolean @default(true)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   businessId String @db.Uuid @map("business_id")
@@ -1337,6 +1359,8 @@ model PaymentLine {
 }
 
 model Cheque {
+  returnedAt DateTime? @db.Timestamptz(6) @map("returned_at")
+  returnReason String? @map("return_reason")
   businessId String @db.Uuid @map("business_id")
   tenant Business @relation("Tenant_Cheque", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
@@ -1477,6 +1501,8 @@ model FinancialEntry {
 }
 
 model BankAccount {
+  bankBranch String? @map("bank_branch")
+  accountType String? @map("account_type")
   businessId String @db.Uuid @map("business_id")
   tenant Business @relation("Tenant_BankAccount", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
@@ -1712,6 +1738,7 @@ model AccountingPeriod {
 }
 
 model JournalEntry {
+  postedAt DateTime? @db.Timestamptz(6) @map("posted_at")
   businessId String @db.Uuid @map("business_id")
   tenant Business @relation("Tenant_JournalEntry", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
