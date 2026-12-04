@@ -18,15 +18,14 @@ try {
  // Identifiers are static trusted definitions; values are parameterized.
  async function ensure(table, values, keys) {
    const cols=Object.keys(values);
-   const existing=await client.query('SELECT id FROM '+table+' WHERE '+keys.map((k,i)=>k+' IS NOT DISTINCT FROM 
-} catch(e) { await client.query('ROLLBACK'); throw e; } finally { await client.end(); }
-+(i+1)).join(' AND '),keys.map(k=>values[k]));
+   const placeholder=n=>String.fromCharCode(36)+n;
+   const where=keys.map((k,i)=>k+' IS NOT DISTINCT FROM '+placeholder(i+1)).join(' AND ');
+   const existing=await client.query('SELECT id FROM '+table+' WHERE '+where,keys.map(k=>values[k]));
    if(existing.rowCount>1) throw new Error('Ambiguous seed identity: '+table);
    if(existing.rowCount===1) return existing.rows[0].id;
    const id=randomUUID();
-   await client.query('INSERT INTO '+table+' (id,'+cols.join(',')+') VALUES ('+['$1',...cols.map((_,i)=>'
-} catch(e) { await client.query('ROLLBACK'); throw e; } finally { await client.end(); }
-+(i+2))].join(',')+')',[id,...cols.map(k=>values[k])]);
+   const params=[id,...cols.map(k=>values[k])];
+   await client.query('INSERT INTO '+table+' (id,'+cols.join(',')+') VALUES ('+params.map((_,i)=>placeholder(i+1)).join(',')+')',params);
    return id;
  }
  const warehouse=await ensure('core.warehouses',{business_id:b,branch_id:branch,code:'MAIN',name:'Main warehouse'},['branch_id','code']);
