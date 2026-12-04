@@ -33,8 +33,8 @@ jobs:
       SEED_BUSINESS_CODE: QA_TEST
       SEED_BUSINESS_NAME: QA Test Business
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '24'
           cache: npm
