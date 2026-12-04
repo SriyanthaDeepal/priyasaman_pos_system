@@ -194,6 +194,7 @@ model Terminal {
 }
 
 model BusinessDocument {
+  payloadHash String? @map("payload_hash")
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   businessId String @db.Uuid @map("business_id")
@@ -541,6 +542,7 @@ model ProductSupplier {
 }
 
 model StockBalance {
+  maxStock Decimal? @db.Decimal(19, 6) @map("max_stock")
   reorderLevel Decimal? @db.Decimal(19, 6) @map("reorder_level")
   businessId String @db.Uuid @map("business_id")
   tenant Business @relation("Tenant_StockBalance", fields: [businessId], references: [id], onDelete: Restrict)
@@ -579,6 +581,7 @@ model StockBatch {
 }
 
 model StockMovement {
+  sourceCostLayers CostLayer[] @relation("CostLayer_sourceMovement")
   businessId String @db.Uuid @map("business_id")
   tenant Business @relation("Tenant_StockMovement", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
@@ -606,12 +609,14 @@ model StockMovement {
 }
 
 model CostLayer {
+  sourceMovementId String? @db.Uuid @map("source_movement_id")
+  sourceMovement StockMovement? @relation("CostLayer_sourceMovement", fields: [sourceMovementId], references: [id], onDelete: Restrict)
   businessId String @db.Uuid @map("business_id")
   tenant Business @relation("Tenant_CostLayer", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  receiptItemId String @db.Uuid @map("receipt_item_id")
-  receiptItem ReceiptItem @relation("CostLayer_receiptItemId", fields: [receiptItemId], references: [id], onDelete: Restrict)
+  receiptItemId String? @db.Uuid @map("receipt_item_id")
+  receiptItem ReceiptItem? @relation("CostLayer_receiptItemId", fields: [receiptItemId], references: [id], onDelete: Restrict)
   variantId String @db.Uuid @map("variant_id")
   variant Variant @relation("CostLayer_variantId", fields: [variantId], references: [id], onDelete: Restrict)
   warehouseId String @db.Uuid @map("warehouse_id")
@@ -855,6 +860,7 @@ model GoodsReceipt {
 }
 
 model ReceiptItem {
+  sellingPrice Decimal? @db.Decimal(19, 4) @map("selling_price")
   conversion Decimal? @db.Decimal(19, 6)
   businessId String @db.Uuid @map("business_id")
   tenant Business @relation("Tenant_ReceiptItem", fields: [businessId], references: [id], onDelete: Restrict)
@@ -1044,6 +1050,7 @@ model CustomerAllocation {
 }
 
 model Sale {
+  dueDate DateTime? @db.Date @map("due_date")
   notes String?
   businessId String @db.Uuid @map("business_id")
   tenant Business @relation("Tenant_Sale", fields: [businessId], references: [id], onDelete: Restrict)
@@ -1110,6 +1117,7 @@ model SaleItem {
 }
 
 model HeldBill {
+  couponDiscount Decimal @default(0) @db.Decimal(19, 4) @map("coupon_discount")
   notes String?
   couponId String? @db.Uuid @map("coupon_id")
   coupon Coupon? @relation(fields: [couponId], references: [id], onDelete: Restrict)
@@ -1137,6 +1145,7 @@ model HeldBill {
 }
 
 model HeldBillItem {
+  conversion Decimal @default(1) @db.Decimal(19, 6)
   businessId String @db.Uuid @map("business_id")
   tenant Business @relation("Tenant_HeldBillItem", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid

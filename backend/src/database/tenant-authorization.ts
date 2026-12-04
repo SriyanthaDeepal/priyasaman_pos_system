@@ -8,11 +8,12 @@ export async function requireTenantPermission(tx: Prisma.TransactionClient, scop
   const rows = await tx.$queryRaw<{ allowed: boolean }[]>`
     SELECT EXISTS (
       SELECT 1 FROM auth.memberships m
+      JOIN auth.users u ON u.id=m.user_id AND u.active
       JOIN auth.role_assignments a ON a.membership_id=m.id AND a.business_id=m.business_id
       JOIN auth.roles r ON r.id=a.role_id AND r.business_id=m.business_id
       JOIN auth.role_permissions rp ON rp.role_id=r.id AND rp.business_id=m.business_id
       JOIN auth.permissions p ON p.id=rp.permission_id
-      WHERE m.user_id=${scope.userId}::uuid AND m.business_id=${scope.businessId}::uuid
+      WHERE m.active AND m.user_id=${scope.userId}::uuid AND m.business_id=${scope.businessId}::uuid
       AND p.code=${permission}
       AND (a.branch_id IS NULL OR a.branch_id=${scope.branchId ?? null}::uuid)
       AND (${scope.branchId ?? null}::uuid IS NULL OR EXISTS (
