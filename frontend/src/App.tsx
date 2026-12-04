@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Box, Button, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Dialog, DialogTitle, DialogContent, DialogActions, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import DashboardPage from './modules/dashboard';
 import { RetailSummary } from './RetailRecords';
 import MainLayout from './layouts/MainLayout/MainLayout';
 import { newRequestKey, requestMessage, retailRequest, type Register, type RetailSession } from './retailApi';
 
 function App() {
+  const [liveOpen, setLiveOpen] = useState(false);
   const [session, setSession] = useState<RetailSession>();
   const [registers, setRegisters] = useState<Register[]>([]);
   const [selectedRegister, setSelectedRegister] = useState('');
@@ -55,8 +57,12 @@ function App() {
     </Box>
   );
 
-  return <MainLayout retail={{ token: session.token, cashSessionId: shift?.id }}>
-    {(navigate) => <Stack spacing={2}>
+  return <MainLayout onLiveDashboard={() => setLiveOpen(true)} retail={{ token: session.token, cashSessionId: shift?.id }}>
+    {(navigate, language) => <>
+      <DashboardPage onNavigate={navigate} language={language} />
+      <Dialog open={liveOpen} onClose={() => setLiveOpen(false)} fullWidth maxWidth="lg">
+        <DialogTitle>Live dashboard and cash register</DialogTitle>
+        <DialogContent dividers><Stack spacing={2}>
       <Stack direction="row" spacing={2} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
         <Typography>{session.fullName}</Typography>
         {registers.length > 0 && <TextField select label="Register" value={selectedRegister} size="small"
@@ -83,6 +89,7 @@ function App() {
         <Button disabled={busy} onClick={() => void run(() => loadRegisters(session.token))}>Refresh registers</Button>
         <Button disabled={busy} onClick={() => void run(async () => {
           await retailRequest('/auth/logout', session.token, {});
+          setLiveOpen(false);
           setSession(undefined);
           setRegisters([]);
           setCash('');
@@ -91,7 +98,10 @@ function App() {
       {error && <Alert severity="error">{error}</Alert>}
       {notice && <Alert severity="success">{notice}</Alert>}
       <RetailSummary token={session.token} navigate={navigate} />
-    </Stack>}
+    </Stack></DialogContent>
+    <DialogActions><Button onClick={() => setLiveOpen(false)}>Close</Button></DialogActions>
+    </Dialog>
+    </>}
   </MainLayout>;
 }
 
