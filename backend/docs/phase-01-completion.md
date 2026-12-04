@@ -1,7 +1,7 @@
 # Priyasaman POS — Phase 01: Backend Foundation
 
 **Review date:** 4 December 2026  
-**Status:** 19 of 20 milestones completed (95%); technical verification complete; operator approval pending.  
+**Status:** 20 of 20 milestones completed (100%); formally approved by the operator on 4 December 2026.  
 **Branch:** `feature/sinhala-touch-keyboard`
 
 ## 1. Purpose and outcome
@@ -105,8 +105,8 @@ Accounting primitives must be available before financial posting services are re
 - [x] Local backup/recovery and financial persistence verification completed.
 - [x] Targeted architecture and security review documented.
 - [x] Historical sensitive filename review and redacted Git history secret scan completed; findings remediated if necessary.
-- [ ] Operator approval to close Phase 01.
+- [x] Operator approval to close Phase 01 (4 December 2026).
 
-Operator approval is the remaining requirement for the final stabilization milestone. Keep the feature branch as the baseline; do not merge into main without approval. Preserve unrelated local frontend changes. Re-run CI for future executable changes.
+All Phase 01 milestones are closed. See the [Phase 02 development roadmap](phase-02-roadmap.md). Keep the feature branch as the baseline; do not merge into main without approval. Preserve unrelated local frontend changes. Re-run CI for future executable changes.
 
 **Conclusion:** Phase 01 provides a verified development foundation. Production readiness requires the remaining security controls and business services described above.
