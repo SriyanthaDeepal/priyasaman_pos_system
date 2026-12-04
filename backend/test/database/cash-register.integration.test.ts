@@ -9,7 +9,8 @@ it('allows one open session per register and validates transfers',()=>withTestTr
  const open=(register_id:string)=>f.insert('finance.cash_sessions',{business_id:f.b,register_id,opened_by:f.user,opened_at:new Date(),opening_amount:10000,status:'OPEN'});
  const s=await open(r);
  await expectDatabaseError(c,()=>open(r),'23505');
- await c.query("UPDATE finance.cash_sessions SET status='CLOSED',closed_at=now() WHERE id=$1",[s]);
+ await expectDatabaseError(c,()=>c.query("UPDATE finance.cash_sessions SET status='CLOSED',closed_at=opened_at-interval '1 second' WHERE id=$1",[s]),'23514');
+ await c.query("UPDATE finance.cash_sessions SET status='CLOSED',closed_at=GREATEST(clock_timestamp(),opened_at),closed_by=opened_by WHERE id=$1",[s]);
  await open(r); await open(r2);
  const transfer=async(amount:number,destination_id=b)=>f.insert('finance.fund_transfers',{business_id:f.b,document_id:await f.doc('TRANSFER'),source_id:a,destination_id,amount});
  await transfer(3000);

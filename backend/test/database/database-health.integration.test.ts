@@ -31,11 +31,12 @@ describe('Database integration foundation', () => {
       expect(b.branchId).toBeTruthy();
     });
   });
-  it('contains all 11 seeded ledger accounts', async () => {
+  it('contains all 25 required seeded ledger accounts', async () => {
     await withTestTransaction(async client => {
       const { businessId } = await getTestBusiness(client);
-      const r = await client.query<{ total: number }>('SELECT count(*)::int AS total FROM accounting.ledger_accounts WHERE business_id=$1', [businessId]);
-      expect(r.rows[0].total).toBe(11);
+      const r = await client.query<{ code: string }>('SELECT code FROM accounting.ledger_accounts WHERE business_id=$1', [businessId]);
+      const required = ['1110','1120','1130','1140','1150','1200','1300','1400','2100','2110','2120','2130','3100','3200','3300','4100','4110','4120','5000','5100','6000','6100','6200','7100','7110'];
+      expect(r.rows.map(row => row.code)).toEqual(expect.arrayContaining(required));
     });
   });
   it('contains all 10 enabled integrity triggers', async () => {
