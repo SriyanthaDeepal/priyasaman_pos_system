@@ -13,6 +13,18 @@ describe('transaction retry', () => {
     expect(await retryTransaction(work)).toBe(42);
     expect(work).toHaveBeenCalledTimes(2);
   });
+  it('retries raw SQL serialization failure', async () => {
+    const error = Object.assign(new Error('raw query failed'), { code: 'P2010', meta: { code: '40001' } });
+    const work = vi.fn().mockRejectedValueOnce(error).mockResolvedValue(42);
+    expect(await retryTransaction(work)).toBe(42);
+    expect(work).toHaveBeenCalledTimes(2);
+  });
+  it.each(['23505', '23503', 'P0001', '08006', undefined])('does not retry raw SQL error %s', async sqlstate => {
+    const error = Object.assign(new Error('raw query failed'), { code: 'P2010', meta: { code: sqlstate } });
+    const work = vi.fn().mockRejectedValue(error);
+    await expect(retryTransaction(work)).rejects.toBe(error);
+    expect(work).toHaveBeenCalledTimes(1);
+  });
   it('stops after three attempts', async () => {
     const work = vi.fn().mockRejectedValue(conflict);
     await expect(retryTransaction(work)).rejects.toBe(conflict);
