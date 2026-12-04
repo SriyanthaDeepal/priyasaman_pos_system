@@ -1,11 +1,10 @@
 import PosDropdown from "../../components/common/PosDropdown";
 import { useEffect, useState } from "react";
 import { ArrowBack, CheckCircle, CreditCard, LocalAtm, Payments, PhoneAndroid, Print, PictureAsPdf, Email, Sms, ReceiptLong, Redeem, AccountBalanceWallet, Close, ShoppingCart, SwapHoriz, RestartAlt, QrCode2, AccountBalance } from "@mui/icons-material";
-import { Alert, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, TextField } from "@mui/material";
-import type { PaymentAccount } from "../../retailApi";
+import { Alert, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, TextField } from "@mui/material";
 import "./PaymentCheckout.css";
 
-export type CheckoutItem = { id: number | string; name: string; emoji: string; quantity: number; price: number; unit: string };
+export type CheckoutItem = { id: number; name: string; emoji: string; quantity: number; price: number; unit: string };
 type Props = {
   language?: "EN" | "SI";
   items: CheckoutItem[];
@@ -15,11 +14,8 @@ type Props = {
   tax: number;
   total: number;
   customer: string;
-  paymentAccounts?: PaymentAccount[];
-  busy?: boolean;
-  postingError?: string;
   onBack: () => void;
-  onComplete: (received: number, notes: string, printReceipt: boolean, method: "cash" | "card" | "mobile", accountId?: string, reference?: string) => void;
+  onComplete: (received: number, notes: string, printReceipt: boolean, method: "cash" | "card" | "mobile") => void;
 };
 const money = (n: number) => "Rs. " + n.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const methods = [
@@ -121,13 +117,12 @@ const translations: Record<string,string> = {
   "Enter a valid cash amount that covers the total.": "මුළු මුදලට ප්‍රමාණවත් මුදලක් ඇතුළත් කරන්න."
 };
 
-export default function PaymentCheckout({ language = "EN", items, invoice, subtotal, discount, tax, total, onBack, onComplete, paymentAccounts, busy, postingError }: Props) {
+export default function PaymentCheckout({ language = "EN", items, invoice, subtotal, discount, tax, total, onBack, onComplete }: Props) {
   const si = language === "SI";
   const t = (value:string) => si ? translations[value] ?? value : value;
   const formatMoney = (value:number) => si ? money(value).replace("Rs.", "රු.") : money(value);
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState<"cash" | "card" | "mobile">("cash");
-  const [accountId, setAccountId] = useState(paymentAccounts?.length === 1 ? paymentAccounts[0].id : '');
   const [cardNetwork, setCardNetwork] = useState("Visa");
   const [cardReference, setCardReference] = useState("");
   const [cardConfirmed, setCardConfirmed] = useState(false);
@@ -140,17 +135,15 @@ export default function PaymentCheckout({ language = "EN", items, invoice, subto
   const received = amount.trim() === "" ? 0 : Number(amount);
   const validAmount = Number.isFinite(received) && received >= 0;
   const cardReady = cardConfirmed;
-  const canComplete = items.length > 0 && (method === "cash" || !paymentAccounts || !!accountId) &&
-    (method === "mobile" ? mobileConfirmed : method === "card" ? cardReady : validAmount && received >= total);
+  const canComplete = items.length > 0 && (method === "mobile" ? mobileConfirmed : method === "card" ? cardReady : validAmount && received >= total);
   const change = method === "cash" && validAmount ? Math.max(0, Math.round((received - total) * 100) / 100) : 0;
 
   const complete = () => {
-    if (busy) return;
     if (!canComplete) {
       setWarning(method === "mobile" ? t("Confirm that the QR or online transfer payment has been received.") : method === "card" ? t("Confirm that the external card terminal approved the payment.") : t("Enter a valid cash amount that covers the total."));
       return;
     }
-    onComplete(method === "cash" ? received : total, method === "card" ? `${notes}${notes ? " | " : ""}Card ${cardNetwork}${cardReference.trim() ? `, terminal reference: ${cardReference.trim()}` : ""}` : method === "mobile" ? `${notes}${notes ? " | " : ""}${mobileType === "qr" ? "QR payment" : "Online transfer"} (manually confirmed)` : notes, printReceipt, method, accountId, method === 'card' ? cardReference.trim() : undefined);
+    onComplete(method === "cash" ? received : total, method === "card" ? `${notes}${notes ? " | " : ""}Card ${cardNetwork}${cardReference.trim() ? `, terminal reference: ${cardReference.trim()}` : ""}` : method === "mobile" ? `${notes}${notes ? " | " : ""}${mobileType === "qr" ? "QR payment" : "Online transfer"} (manually confirmed)` : notes, printReceipt, method);
   };
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
@@ -187,7 +180,7 @@ export default function PaymentCheckout({ language = "EN", items, invoice, subto
           <div className="checkout-totals">
             <div><span>{t("Subtotal")}</span><strong>{formatMoney(subtotal)}</strong></div>
             <div><span>{t("Discount")}</span><strong>− {formatMoney(discount)}</strong></div>
-            <div><span>{t(paymentAccounts ? "Tax" : "Tax (demo VAT 15%)")}</span><strong>{formatMoney(tax)}</strong></div>
+            <div><span>{t("Tax (demo VAT 15%)")}</span><strong>{formatMoney(tax)}</strong></div>
             <div className="checkout-total"><strong>{t("Total Amount")}</strong><strong>{formatMoney(total)}</strong></div>
           </div>
         </section>
@@ -195,15 +188,11 @@ export default function PaymentCheckout({ language = "EN", items, invoice, subto
           <h2><LocalAtm color="success" /> {t("Payment Method")}</h2>
           <div className="checkout-methods">{methods.map(option => (
             <button type="button" key={option.id} className={`checkout-method checkout-${option.tone} ${option.id === method ? "checkout-selected" : ""}`}
-              disabled={busy || (paymentAccounts?.length === 0 && option.id !== "cash") || (option.id !== "cash" && option.id !== "card" && option.id !== "mobile")} onClick={() => { if (option.id === "cash" || option.id === "card" || option.id === "mobile") { setMethod(option.id); setWarning(""); } }} title={option.id === "card" ? t("Manual card terminal confirmation") : option.id === "mobile" ? t("Manual QR or online transfer confirmation") : option.id !== "cash" ? t("Coming soon") : t("Cash payment")}>
+              disabled={option.id !== "cash" && option.id !== "card" && option.id !== "mobile"} onClick={() => { if (option.id === "cash" || option.id === "card" || option.id === "mobile") { setMethod(option.id); setWarning(""); } }} title={option.id === "card" ? t("Manual card terminal confirmation") : option.id === "mobile" ? t("Manual QR or online transfer confirmation") : option.id !== "cash" ? t("Coming soon") : t("Cash payment")}>
               {option.id === method && <CheckCircle className="checkout-method-check" />}
               {option.icon}<span>{t(option.label)}</span>{option.id === "card" ? <small>{t("Manual terminal")}</small> : option.id === "mobile" ? <small>{t("Manual verification")}</small> : option.id !== "cash" && <small>{t("Coming soon")}</small>}
             </button>
           ))}</div>
-          {paymentAccounts && method !== 'cash' && <TextField select fullWidth size="small" label="Payment account"
-            value={accountId} onChange={event => setAccountId(event.target.value)}>
-            {paymentAccounts.map(account => <MenuItem key={account.id} value={account.id}>{account.name}</MenuItem>)}
-          </TextField>}
           {method === "cash" ? <div className="checkout-cash">
             <h3><Payments color="success" /> {t("Cash Payment")}</h3>
             <label htmlFor="checkout-amount">{t("Amount Received")}</label>
@@ -246,18 +235,17 @@ export default function PaymentCheckout({ language = "EN", items, invoice, subto
           <div className="checkout-summary-row"><span>{t("Total Amount")}</span><strong>{formatMoney(total)}</strong></div>
           <div className="checkout-summary-row"><span>{t("Amount Received")}</span><strong>{formatMoney(method === "mobile" ? (mobileConfirmed ? total : 0) : method === "card" ? (cardReady ? total : 0) : (validAmount ? received : 0))}</strong></div>
           <div className="checkout-change"><strong>{method === "mobile" ? t("Payment Status") : method === "card" ? t("Card Status") : t("Change")}</strong><strong>{method === "mobile" ? (mobileConfirmed ? t("Manually confirmed") : t("Awaiting verification")) : method === "card" ? (cardReady ? t("Terminal confirmed") : t("Awaiting confirmation")) : formatMoney(change)}</strong></div>
-          {!paymentAccounts && <div className="checkout-receipt-options">
+          <div className="checkout-receipt-options">
             <div className="checkout-receipt-heading">{t("Receipt Options")}</div>
             <FormControlLabel control={<Checkbox checked={printReceipt} onChange={e => setPrintReceipt(e.target.checked)} />} label={<span><Print fontSize="small" /> {t("Print Receipt")} <small>{t("(demo preference)")}</small></span>} />
             <FormControlLabel control={<Checkbox disabled />} label={<span><PictureAsPdf fontSize="small" /> {t("Save Receipt as PDF")} <small>{t("(coming soon)")}</small></span>} />
             <FormControlLabel control={<Checkbox disabled />} label={<span><Email fontSize="small" /> {t("Email Receipt")} <small>{t("(not connected)")}</small></span>} />
             <FormControlLabel control={<Checkbox disabled />} label={<span><Sms fontSize="small" /> {t("Send Receipt via SMS")} <small>{t("(not connected)")}</small></span>} />
-          </div>}
+          </div>
           <label htmlFor="checkout-notes">{t("Notes (Optional)")}</label>
           <TextField id="checkout-notes" multiline minRows={2} placeholder={t("Add a note for this sale...")} value={notes} onChange={e => setNotes(e.target.value)} />
           {warning && <Alert severity="warning">{t(warning)}</Alert>}
-          {postingError && <Alert severity="error">{postingError}</Alert>}
-          <button type="button" className="checkout-complete" disabled={!canComplete || busy} onClick={complete}><CheckCircle /> {t("Complete Sale (F10)")}</button>
+          <button type="button" className="checkout-complete" disabled={!canComplete} onClick={complete}><CheckCircle /> {t("Complete Sale (F10)")}</button>
           <button type="button" className="checkout-cancel" onClick={onBack}><Close /> {t("Cancel (Esc)")}</button>
         </section>
       </div>

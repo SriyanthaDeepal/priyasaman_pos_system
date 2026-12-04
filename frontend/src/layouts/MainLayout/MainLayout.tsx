@@ -9,7 +9,7 @@ import InventoryPage, { initialInventory } from "../../modules/inventory/Invento
 import type { InventoryProduct, InventoryView } from "../../modules/inventory/InventoryPage";
 import type { ReactNode } from "react";
 
-import { Alert, Box, Dialog, DialogTitle, DialogContent, DialogActions, Button } from "@mui/material";
+import { Box, Dialog, DialogTitle, DialogContent, DialogActions, Button } from "@mui/material";
 
 import Sidebar from "./Sidebar";
 import type { SidebarPage } from "./Sidebar";
@@ -27,24 +27,13 @@ import ReportsPage from "../../modules/reports/ReportsPage";
 import SalesPage from "../../modules/sales/SalesPage";
 import ReturnExchangePage from "../../modules/sales/ReturnExchangePage";
 import type { ExchangeSale } from "../../modules/sales/ReturnExchangePage";
-import { RetailSales, RetailSummary } from "../../RetailRecords";
-import RetailContacts from "../../RetailContacts";
-import RetailInventory from "../../RetailInventory";
-import RetailProducts from "../../RetailProducts";
-import RetailPurchases from "../../RetailPurchases";
-import RetailExpenses from "../../RetailExpenses";
-import RetailSettings from "../../RetailSettings";
 
 interface MainLayoutProps {
   children: ReactNode | ((navigate: (path: string) => void, language: "EN" | "SI") => ReactNode);
-  onLiveDashboard?: () => void;
-  retail?: { token: string; cashSessionId?: string };
 }
 
 export default function MainLayout({
   children,
-  retail,
-  onLiveDashboard,
 }: MainLayoutProps) {
   /* ==========================================
      ACTIVE PAGE
@@ -121,7 +110,7 @@ export default function MainLayout({
      NAVIGATION HANDLER
      ========================================== */
 
-  const billingRef = useRef<{hasBill:()=>boolean;hold:()=>Promise<boolean>;discard:()=>void}|null>(null);
+  const billingRef = useRef<{hasBill:()=>boolean;hold:()=>void;discard:()=>void}|null>(null);
   const [posVisited,setPosVisited]=useState(false);
   const [pendingPage,setPendingPage]=useState<SidebarPage|null>(null);
   const navigateNow = (page: SidebarPage) => {
@@ -140,13 +129,7 @@ export default function MainLayout({
     if(activePage==="pos"&&page!=="pos"&&billingRef.current?.hasBill()){setPendingPage(page);return;}
     navigateNow(page);
   };
-  const leaveBilling=async(hold:boolean)=>{
-    if(!pendingPage)return;
-    if(hold && !(await billingRef.current?.hold())) return;
-    if(!hold) billingRef.current?.discard();
-    navigateNow(pendingPage);
-    setPendingPage(null);
-  };
+  const leaveBilling=(hold:boolean)=>{if(!pendingPage)return;if(hold)billingRef.current?.hold();else billingRef.current?.discard();navigateNow(pendingPage);setPendingPage(null);};
 
   const navigateQuickAction = (path: string) => {
     switch (path) {
@@ -192,22 +175,6 @@ export default function MainLayout({
      PAGE CONTENT
      ========================================== */
 
-  const [livePage, setLivePage] = useState<SidebarPage | null>(null);
-  const renderLivePage = () => {
-    if (!retail) return null;
-    switch (livePage) {
-      case 'inventory': case 'stock-overview': case 'stock-adjustments': case 'stock-transfer': return <RetailInventory token={retail.token} mode={livePage === 'stock-adjustments' ? 'adjustment' : livePage === 'stock-transfer' ? 'transfer' : 'overview'} />;
-      case 'products': return <RetailProducts token={retail.token} openNew={quickAction === 'add-product'} />;
-      case 'suppliers': return <RetailContacts token={retail.token} kind="suppliers" />;
-      case 'customers': return <RetailContacts token={retail.token} kind="customers" openNew={quickAction === 'add-customer'} />;
-      case 'settings': return <RetailSettings token={retail.token} />;
-      case 'cash-expenses': return <RetailExpenses token={retail.token} />;
-      case 'reports': return <RetailSummary token={retail.token} report />;
-      case 'purchases': return <RetailPurchases token={retail.token} />;
-      case 'sales': return <RetailSales token={retail.token} cashSessionId={retail.cashSessionId} onNewSale={() => { setLivePage(null); handleNavigate('pos'); }} />;
-      default: return null;
-    }
-  };
   const renderPage = () => {
     switch (activePage) {
       case "dashboard":
@@ -232,9 +199,7 @@ export default function MainLayout({
         return <CustomersPage language={language} key={quickAction === "add-customer" ? "quick-add-customer" : "customers"} openNewOnMount={quickAction === "add-customer"} onNotice={setFeedback} />;
 
       case "settings":
-        return <>
-          <SettingsPage language={language} theme={theme} onSave={saveTheme} onPreview={setPreviewTheme} branding={branding} onBrandingPreview={setPreviewBranding} onBrandingSave={saveBranding} />
-        </>;
+        return <SettingsPage language={language} theme={theme} onSave={saveTheme} onPreview={setPreviewTheme} branding={branding} onBrandingPreview={setPreviewBranding} onBrandingSave={saveBranding} />;
 
       case "cash-expenses":
         return <CashExpensesPage language={language} />;
@@ -346,17 +311,8 @@ export default function MainLayout({
             "&::-webkit-scrollbar": activePage === "settings" || activePage === "dashboard" ? { display: "none" } : undefined,
           }}
         >
-          {posVisited && <POSPage language={language} active={activePage==="pos"} billingRef={billingRef} retail={retail} />}
-          {retail && activePage !== "pos" && <Alert severity="warning" action={<Button color="inherit" size="small" onClick={() => activePage === "dashboard" ? onLiveDashboard?.() : setLivePage(activePage)}>Live operations</Button>}>
-            Original interface preview — displayed business data and edits are local, not live. Use Live operations for database transactions.
-          </Alert>}
-          {retail && activePage !== "pos" ? <Box inert={true}>{renderPage()}</Box> : renderPage()}
-          <Dialog open={livePage !== null} onClose={() => setLivePage(null)} fullWidth maxWidth="xl">
-            <DialogTitle>Live operations</DialogTitle>
-            <DialogContent dividers>{renderLivePage()}</DialogContent>
-            <DialogActions><Button onClick={() => setLivePage(null)}>Close</Button></DialogActions>
-          </Dialog>
-
+          {posVisited && <POSPage language={language} active={activePage==="pos"} billingRef={billingRef} />}
+          {renderPage()}
         </Box>
       </Box>
     </Box>
