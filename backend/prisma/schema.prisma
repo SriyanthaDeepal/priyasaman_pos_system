@@ -163,6 +163,7 @@ model Warehouse {
 }
 
 model Terminal {
+  active Boolean @default(true)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   businessId String @db.Uuid @map("business_id")
@@ -179,6 +180,7 @@ model Terminal {
   @@index([businessId])
   @@index([branchId])
   @@unique([businessId, id], map: "terminals_tenant_id_key")
+  @@unique([businessId, branchId, id], map: "terminals_business_branch_id_key")
   @@map("terminals")
   @@schema("core")
 }
@@ -243,6 +245,7 @@ model DocumentSequence {
 }
 
 model User {
+  active Boolean @default(true)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   username String @unique
@@ -251,6 +254,7 @@ model User {
   membership_userId_list Membership[] @relation("Membership_userId")
   sale_cashierId_list Sale[] @relation("Sale_cashierId")
   heldBill_cashierId_list HeldBill[] @relation("HeldBill_cashierId")
+  cashSession_closedBy_list CashSession[] @relation("CashSession_closedBy")
   cashSession_openedBy_list CashSession[] @relation("CashSession_openedBy")
   auditLog_userId_list AuditLog[] @relation("AuditLog_userId")
   @@map("users")
@@ -258,6 +262,7 @@ model User {
 }
 
 model Membership {
+  active Boolean @default(true)
   id String @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   businessId String @db.Uuid @map("business_id")
@@ -1350,6 +1355,7 @@ model Cheque {
 }
 
 model CashRegister {
+  active Boolean @default(true)
   businessId String @db.Uuid @map("business_id")
   tenant Business @relation("Tenant_CashRegister", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
@@ -1371,6 +1377,8 @@ model CashRegister {
 }
 
 model CashSession {
+  closedBy String? @db.Uuid @map("closed_by")
+  closedByUser User? @relation("CashSession_closedBy", fields: [closedBy], references: [id], onDelete: Restrict)
   businessId String @db.Uuid @map("business_id")
   tenant Business @relation("Tenant_CashSession", fields: [businessId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
