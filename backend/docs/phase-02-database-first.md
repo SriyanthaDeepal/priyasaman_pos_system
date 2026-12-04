@@ -20,3 +20,6 @@ Operator directed completion of existing 13 modules before expansion. Added busi
 
 ## Retail initialization and final coverage corrections
 Added max stock, receipt selling price, held conversion/coupon discount, sale due date, document payload hash, optional movement-backed FIFO layers, original-sale/supplier/financial-entry guards, active authorization and reference seed. Seed preserves existing values and creates no fake transactions or credentials. Operator must configure actual admin, terminals, registers, opening balances, tax and accounting period. Default policy date 2026-01-01 and weighted average are proposed defaults. Existing QA seed-count assertions need adjustment; no runtime validation yet. Posted business lifecycle, payload comparison and realistic QA scenario data remain unfinished. Ten migrations, 97 models.
+
+## Acceptance cycle
+Operator reported 21 unit, 1 e2e and 39 integration tests passing at cc304fb. Added repeat seed CI step and three acceptance tests for reference data, max stock and original-sale guard. Run on isolated QA database only. Local upgrade, recovery, secure provisioning and remaining posting/idempotency service rules are not certified by this commit.

@@ -43,7 +43,10 @@ jobs:
       - run: |
           printf 'NODE_ENV=test\nDATABASE_URL=%s\nSEED_BUSINESS_CODE=QA_TEST\n' "$DATABASE_URL" > .env.test
       - run: npm run db:migrate
+      - run: node --check prisma/seed.mjs
       - run: npm run db:seed
+      - name: Verify repeatable initialization
+        run: npm run db:seed
       - run: node prisma/verify.mjs
       - run: npx tsc --noEmit
       - run: npm run build
