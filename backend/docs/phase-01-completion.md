@@ -80,6 +80,10 @@ The targeted review covered the schema, database service, tenant authorization, 
 
 **Financial test limitation:** The journal is posted, but its business document remains DRAFT. The test proves persistence across connections, not a complete sale, posting lifecycle or crash recovery. The drill intentionally retains records in its disposable database; do not run it twice against the same database.
 
+### Historical secret scan
+
+Gitleaks 8.30.1 scanned 575 commits (30.41 MB) and reported one generic-api-key finding in the original NestJS starter README CircleCI badge. The historical source was reviewed and appears to contain a template placeholder, not a project credential. Token validity was not independently tested. The exact commit/file/rule/line fingerprint is recorded in the root `.gitleaksignore`; no detection rule is disabled. A separate GitHub Actions workflow scans full fetched history with redacted output. Local rescan, historical filename review and new CI verification remain pending.
+
 ## 5. Proposed Phase 02 roadmap
 
 | Order | Module | Main requirements |
