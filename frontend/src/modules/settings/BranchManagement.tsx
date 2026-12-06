@@ -351,13 +351,10 @@ export default function BranchManagement({ editorRef, onDirtyChange, refreshVers
       {editing && <AllocationCard className="st-branch-edit-card" title={t("Warehouse Allocation","ගබඩා වෙන් කිරීම")} icon={<WarehouseOutlined aria-hidden="true"/>}
         countLabel={t("allocated","වෙන් කර ඇත")} listLabel={t("Allocated warehouses","වෙන් කළ ගබඩා")} actionLabel={t("Action","ක්‍රියාව")} emptyLabel={t("No warehouses allocated.","ගබඩා වෙන් කර නැත.")}
         addLabel={t("Add","එක් කරන්න")} removeLabel={t("Remove allocation","වෙන් කිරීම ඉවත් කරන්න")} placeholder={t("Select warehouse","ගබඩාව තෝරන්න")} disabled={locked}
-        options={allWarehouses} items={allocatedWarehouses.map(item=>({id:item.id,name:item.name,subtitle:item.id===draft.warehouseId?t("Billing default","පෙරනිමි බිල්පත් ගබඩාව"):t("Allocated warehouse","වෙන් කළ ගබඩාව"),highlighted:item.id===draft.warehouseId,protected:item.id===draft.warehouseId}))}
+        options={allWarehouses} items={allocatedWarehouses.map(item=>({id:item.id,name:item.name,subtitle:item.id===draft.warehouseId?t("Billing default","පෙරනිමි බිල්පත් ගබඩාව"):t("Allocated warehouse","වෙන් කළ ගබඩාව"),highlighted:item.id===draft.warehouseId,protected:item.id===draft.warehouseId,onSelect:!creating && item.id!==draft.warehouseId && actualWarehouses.some(w=>w.id===item.id)?()=>setDraft(previous=>({...previous,warehouseId:item.id})):undefined,selectLabel:t("Set as billing default","පෙරනිමි බිල්පත් ගබඩාව කරන්න")+" · "+item.name}))}
         onAdd={id=>setWarehousePreview([...allocatedWarehouses.map(item=>item.id),id])}
         onRemove={id=>setWarehousePreview(allocatedWarehouses.filter(item=>item.id!==id).map(item=>item.id))}
-        before={<label>{t("Default billing warehouse","පෙරනිමි බිල්පත් ගබඩාව")}<PosDropdown compactMenu value={draft.warehouseId} aria-label={t("Default billing warehouse","පෙරනිමි බිල්පත් ගබඩාව")} disabled={locked || creating || !actualWarehouses.length} onChange={event=>setDraft({...draft,warehouseId:event.target.value})}>
-          <option value="" disabled>{t("No warehouse allocated","ගබඩාවක් වෙන් කර නැත")}</option>
-          {actualWarehouses.filter(item=>allocatedWarehouses.some(w=>w.id===item.id)).map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
-        </PosDropdown></label>}
+
         />}
       {editing && <AllocationCard className="st-branch-edit-card" title={t("POS Terminals","POS පර්යන්ත")} icon={<DesktopWindowsOutlined aria-hidden="true"/>}
         countLabel={t((creating?0:(selected?.terminal_branchId_list.length??0)+assignments.filter(item=>item.branchId===selectedId&&item.kind==="terminal").length)===1?"terminal":"terminals","පර්යන්ත")} listLabel={t("Registered terminals","ලියාපදිංචි පර්යන්ත")} actionLabel={t("Action","ක්‍රියාව")} emptyLabel={t("No terminals assigned.","පර්යන්ත වෙන් කර නැත.")}
