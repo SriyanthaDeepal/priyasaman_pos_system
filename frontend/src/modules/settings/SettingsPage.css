@@ -863,3 +863,70 @@
     grid-template-rows: minmax(max-content, 1fr) minmax(max-content, 1fr);
   }
 }
+
+
+/* Warehouse editor follows the branch editor's adaptive two-column layout. */
+.st-warehouse-management > .st-warehouse-editor {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.st-warehouse-editor > .st-profile-card { min-width: 0; }
+.st-warehouse-editor > .st-warehouse-information {
+  display: flex;
+  flex-direction: column;
+}
+.st-warehouse-management .st-warehouse-information > .st-branch-form {
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1 0 auto;
+  align-content: space-between;
+  gap: clamp(8px, 1.2dvh, 14px);
+  margin: 0;
+  padding: 12px;
+}
+.st-warehouse-editor .st-branch-buttons:empty { display: none; }
+.st-warehouse-editor .st-warehouse-branch-card .st-warehouse-allocation {
+  border: 0;
+  border-radius: 0;
+}
+.st-warehouse-editor .st-warehouse-allocation header {
+  background: transparent;
+  padding: 0 0 8px;
+}
+.st-warehouse-editor .st-warehouse-allocation header h4 { display: none; }
+.st-warehouse-editor .st-warehouse-allocation > label { padding: 0; }
+.st-warehouse-editor .st-warehouse-employee-card label { display: grid; gap: 5px; font-size: 13px; }
+.st-warehouse-editor .st-warehouse-employee-card small { color: #526174; }
+@container settings (min-width: 761px) {
+  .st-page .st-content > div:not([hidden]):has(> .st-warehouse-management > .st-warehouse-editor) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+  }
+  .st-page .st-content > div:not([hidden]) > .st-warehouse-management:has(> .st-warehouse-editor) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+  }
+  .st-warehouse-management:has(> .st-warehouse-editor) > :not(.st-warehouse-editor) { flex-shrink: 0; }
+}
+@container (min-width: 800px) {
+  .st-warehouse-management > .st-warehouse-editor {
+    flex: 1 0 auto;
+    grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+    grid-template-rows: minmax(max-content, 1fr) minmax(max-content, 1fr);
+  }
+  .st-warehouse-editor > .st-warehouse-information { grid-column: 1; grid-row: 1 / span 2; }
+  .st-warehouse-editor > .st-warehouse-branch-card { grid-column: 2; grid-row: 1; }
+  .st-warehouse-editor > .st-warehouse-employee-card { grid-column: 2; grid-row: 2; }
+}
+@media (max-height: 950px) {
+  .st-warehouse-editor > .st-profile-card > h3 { padding-block: 7px; }
+  .st-warehouse-management .st-warehouse-information > .st-branch-form { padding-block: 8px; }
+  .st-warehouse-editor .st-branch-form label { gap: 3px; line-height: 1.3; }
+  .st-warehouse-editor .st-branch-form input { min-height: 34px; padding-block: 5px; }
+  .st-warehouse-editor .st-branch-form textarea { min-height: 48px; padding-block: 5px; }
+  .st-warehouse-editor .pos-dropdown .MuiOutlinedInput-root,
+  .st-warehouse-editor .pos-dropdown .MuiSelect-select { min-height: 34px !important; }
+  .st-warehouse-editor .pos-dropdown .MuiSelect-select { padding-block: 5px !important; }
+}
