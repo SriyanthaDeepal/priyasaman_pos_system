@@ -1217,3 +1217,15 @@
     min-height:0; height:auto; align-self:stretch;
   }
 }
+
+/* Selecting an existing warehouse as billing default uses the record text
+   itself, preserving the same row layout as branch and employee allocations. */
+.st-allocation-card .st-allocation-select-default {
+  border:0; background:transparent; padding:0; margin:0;
+  text-align:start; color:inherit; font:inherit; cursor:pointer;
+  display:grid; gap:2px; flex:1; min-width:0;
+}
+.st-allocation-card .st-allocation-select-default:focus-visible {
+  outline:2px solid var(--pos-primary,#075838); outline-offset:2px; border-radius:4px;
+}
+.st-allocation-card .st-allocation-select-default:disabled {cursor:default;}
