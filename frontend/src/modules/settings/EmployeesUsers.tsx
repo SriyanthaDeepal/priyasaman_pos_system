@@ -1,6 +1,6 @@
 import ManagementDirectory, { ManagementEdit } from "./ManagementDirectory";
 import { useEffect, useImperativeHandle, useState, type Ref } from "react";
-import { Add, ArrowBack, BadgeOutlined, CheckCircleOutlined, GroupsOutlined, PersonOffOutlined, PersonOutlineOutlined } from "@mui/icons-material";
+import { Add, ArrowBack, BadgeOutlined, CheckCircleOutlined, GroupsOutlined, PersonOffOutlined, PersonOutlineOutlined, Storefront, ShieldOutlined } from "@mui/icons-material";
 import PosDropdown from "../../components/common/PosDropdown";
 import { requestMessage, retailRequest } from "../../retailApi";
 import type { SettingsEditor } from "./settingsEditor";
@@ -16,7 +16,6 @@ const emptyDraft = {
   fullName: "", phone: "", email: "", joinedDate: "", address: "", active: true,
   role: "CASHIER", branchId: "", terminalId: "", username: "", password: "",
 };
-const tabs = ["Personal details", "Assignments", "System access"] as const;
 const roles = [
   ["ADMIN", "Administrator", "පරිපාලක"],
   ["MANAGER", "Branch Manager", "ශාඛා කළමනාකරු"],
@@ -49,7 +48,6 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
   const [selectedId, setSelectedId] = useState("");
   const [draft, setDraft] = useState<typeof emptyDraft>();
   const [baseline, setBaseline] = useState<typeof emptyDraft>();
-  const [tab, setTab] = useState<(typeof tabs)[number]>("Personal details");
   const dirty = Boolean(draft && JSON.stringify(draft) !== JSON.stringify(baseline));
   const isActive = (employee: Employee) => employee.active && employee.user.active;
   const selected = employees?.find(employee => employee.id === selectedId);
@@ -78,7 +76,6 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
     setSelectedId(employee.id);
     setDraft(next);
     setBaseline(next);
-    setTab("Personal details");
   }
 
   useImperativeHandle(editorRef, () => ({
@@ -116,7 +113,6 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
     return role ? t(role[1], role[2]) : code;
   };
   const number = selected ? `EMP-${selected.id.slice(0, 8).toUpperCase()}` : "";
-  const tabNames = [t("Personal details", "පෞද්ගලික විස්තර"), t("Assignments", "අනුයුක්ත කිරීම්"), t("System access", "පද්ධති ප්‍රවේශය")];
 
   return <section className="st-panel st-branches st-branch-management st-branch-reference st-employees">
     <header className="st-branch-heading">
@@ -128,7 +124,7 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
         if (!selected) { setDraft(undefined); setBaseline(undefined); }
         setEditing(false);
       }}><ArrowBack aria-hidden="true" />{t("Back", "ආපසු")}</button> : <button type="button" className="st-save" disabled={!employees || dirty} onClick={() => {
-        setEditing(true); setSelectedId(""); setDraft({ ...emptyDraft }); setBaseline(undefined); setTab("Personal details");
+        setEditing(true); setSelectedId(""); setDraft({ ...emptyDraft }); setBaseline(undefined);
       }}><Add aria-hidden="true" />{t("Add Employee", "සේවකයා එක් කරන්න")}</button>}
     </header>
     {loadError && <div className="st-warehouse-error"><p className="st-branch-error" role="alert">{loadError}</p>
@@ -141,7 +137,7 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
         <div><PersonOffOutlined aria-hidden="true" /><span>{t("Inactive employees", "අක්‍රිය සේවකයන්")}</span><strong>{employees.length - activeCount}</strong></div>
       </div>
     </>}
-    <div className={editing ? "st-management-editor" : "st-management-split"}>
+    <div className={editing ? "st-management-editor st-employees-editor" : "st-management-split"}>
     {!editing && <section className="st-profile-card">
       <h3><BadgeOutlined aria-hidden="true" />{t("Employee Details","සේවක විස්තර")}{selected && <ManagementEdit language={language} onClick={() => setEditing(true)} />}</h3>
       {selected && draft ? <>
@@ -158,18 +154,13 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
       </> : <><div className="st-branch-identity"><PersonOutlineOutlined aria-hidden="true"/><div><strong>{t("No employee selected", "සේවකයෙකු තෝරා නැත")}</strong><small>—</small><small>—</small></div></div><dl className="st-branch-facts st-record-facts">{[t("Role","භූමිකාව"),t("Branch","ශාඛාව"),t("POS terminal","POS පර්යන්තය"),t("Username","පරිශීලක නාමය"),t("Contact number","දුරකථන අංකය"),t("Email address","විද්‍යුත් ලිපිනය")].map(label=><div key={label}><dt>{label}</dt><dd>—</dd></div>)}</dl></>}
     </section>}
     {!editing && <ManagementDirectory language={language} title={t("Employee directory","සේවක නාමාවලිය")} selected={selectedId} disabled={dirty} onSelect={id=>{const employee=employees?.find(x=>x.id===id);if(employee)selectEmployee(employee)}} rows={(employees??[]).map(x=>({id:x.id,name:x.user.fullName,code:x.user.username,detail:roleName(x.roleAssignment_membershipId_list[0]?.role.code??""),active:isActive(x),status:isActive(x)?t("Active","සක්‍රිය"):t("Inactive","අක්‍රිය")}))}/>}
-    {draft && editing && <section className="st-profile-card st-employee-editor">
+    {draft && editing && <><section className="st-profile-card st-information-card">
       <h3><PersonOutlineOutlined aria-hidden="true" />{t("Employee Information", "සේවක තොරතුරු")}
         <span className={draft.active ? "st-branch-heading-status ready" : "st-branch-heading-status"}>
           <CheckCircleOutlined aria-hidden="true" />{draft.active ? t("Active", "සක්‍රිය") : t("Inactive", "අක්‍රිය")}
         </span>
       </h3>
-      <div className="st-branch-tabs" role="group" aria-label={t("Employee details", "සේවක විස්තර")}>
-        {tabs.map((item, index) => <button key={item} type="button" aria-pressed={tab === item} onClick={() => setTab(item)}>{tabNames[index]}</button>)}
-      </div>
-      <div className="st-employee-tab-header"><BadgeOutlined aria-hidden="true" />{tab === "Personal details" ? t("Personal information", "පෞද්ගලික තොරතුරු") : tabNames[tabs.indexOf(tab)]}</div>
       <div className="st-profile-fields st-branch-form">
-        {tab === "Personal details" && <>
           <label>{t("Employee ID", "සේවක අංකය")}<input readOnly value={number} placeholder={t("Assigned when saved", "සුරකින විට ලබා දේ")} /></label>
           <label>{t("Full name *", "සම්පූර්ණ නම *")}<input value={draft.fullName} maxLength={150} onChange={e => edit({ fullName: e.target.value })} /></label>
           <label>{t("Contact number", "දුරකථන අංකය")}<input type="tel" value={draft.phone} maxLength={50} onChange={e => edit({ phone: e.target.value })} /></label>
@@ -179,8 +170,11 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
             <option value="true">{t("Active", "සක්‍රිය")}</option><option value="false">{t("Inactive", "අක්‍රිය")}</option>
           </PosDropdown></label>
           <label className="st-branch-full">{t("Residential address", "පදිංචි ලිපිනය")}<textarea value={draft.address} maxLength={500} onChange={e => edit({ address: e.target.value })} /></label>
-        </>}
-        {tab === "Assignments" && <>
+      </div>
+    </section>
+    <section className="st-profile-card st-employee-assignment-card">
+      <h3><Storefront aria-hidden="true"/>{t("Assignment","අනුයුක්ත කිරීම්")}</h3>
+      <div className="st-profile-fields st-branch-form">
           <label>{t("Role", "භූමිකාව")}<PosDropdown value={draft.role} disabled={self} aria-label={t("Role", "භූමිකාව")}
             onChange={e => edit({ role: e.target.value, terminalId: "" })}>
             {!draft.role && <option value="" disabled>{t("Select a role", "භූමිකාවක් තෝරන්න")}</option>}
@@ -199,15 +193,17 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
               {terminals.map(terminal => <option key={terminal.id} value={terminal.id}>{terminal.name} · {terminal.code}</option>)}
             </PosDropdown>
           </label>}
-        </>}
-        {tab === "System access" && <>
+      </div>
+    </section>
+    <section className="st-profile-card st-employee-access-card">
+      <h3><ShieldOutlined aria-hidden="true"/>{t("System Access","පද්ධති ප්‍රවේශය")}</h3>
+      <div className="st-profile-fields st-branch-form">
           <label>{t("Username", "පරිශීලක නාමය")}<input autoComplete="off" value={draft.username} maxLength={100} onChange={e => edit({ username: e.target.value })} /></label>
           <label>{selected ? t("New password", "නව මුරපදය") : t("Password", "මුරපදය")}
             <input type="password" autoComplete="new-password" value={draft.password} maxLength={72} onChange={e => edit({ password: e.target.value })} />
             <small>{selected ? t("Leave blank to keep the current password.", "වත්මන් මුරපදය තබා ගැනීමට හිස්ව තබන්න.") : t("At least 12 characters.", "අවම වශයෙන් අක්ෂර 12ක්.")}</small></label>
-        </>}
       </div>
-    </section>}
+    </section></>}
     </div>
   </section>;
 }
