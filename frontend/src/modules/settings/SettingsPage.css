@@ -719,3 +719,51 @@
     display: grid;
   }
 }
+
+
+/* Compact branch editor controls without changing overview or other settings. */
+.st-branch-reference .st-management-editor:has(> .st-branch-edit-card) .st-branch-schedule {
+  padding: 3px 10px !important;
+  min-height: 40px;
+}
+.st-branch-reference .st-management-editor:has(> .st-branch-edit-card) .st-branch-schedule > button {
+  padding: 3px 9px;
+  min-height: 30px;
+  font-size: 12px;
+}
+.st-branch-reference .st-management-editor:has(> .st-branch-edit-card) .st-branch-schedule > button svg {
+  font-size: 16px;
+}
+@media (max-height: 950px) {
+  .st-branch-reference .st-management-editor:has(> .st-branch-edit-card) > .st-profile-card > h3 {
+    padding-block: 7px;
+  }
+  .st-branch-reference .st-management-editor:has(> .st-branch-edit-card) > .st-profile-card > .st-profile-fields {
+    padding-block: 8px;
+  }
+  .st-branch-reference .st-management-editor:has(> .st-branch-edit-card) > .st-profile-card:first-child .st-branch-form {
+    gap: 6px;
+  }
+  .st-branch-reference .st-management-editor:has(> .st-branch-edit-card) .st-branch-form label {
+    gap: 3px;
+    line-height: 1.3;
+  }
+  .st-branch-reference .st-management-editor:has(> .st-branch-edit-card) .st-branch-form input:not([type=checkbox]):not([type=time]) {
+    padding-block: 5px;
+    min-height: 34px;
+  }
+  .st-branch-reference .st-management-editor:has(> .st-branch-edit-card) .st-branch-form textarea {
+    padding-block: 5px;
+    min-height: 48px;
+  }
+  .st-branch-reference .st-management-editor:has(> .st-branch-edit-card) .pos-dropdown .MuiOutlinedInput-root,
+  .st-branch-reference .st-management-editor:has(> .st-branch-edit-card) .pos-dropdown .MuiSelect-select {
+    min-height: 34px !important;
+  }
+  .st-branch-reference .st-management-editor:has(> .st-branch-edit-card) .pos-dropdown .MuiSelect-select {
+    padding-block: 5px !important;
+  }
+  .st-branch-reference .st-management-editor:has(> .st-branch-edit-card) .st-branch-buttons > button {
+    padding-block: 5px;
+  }
+}
