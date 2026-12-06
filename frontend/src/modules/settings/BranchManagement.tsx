@@ -1,7 +1,7 @@
 import { ManagementEdit } from "./ManagementDirectory";
 import { useEffect, useImperativeHandle, useState, type FormEvent, type Ref } from "react";
-import { Add, ArrowBack, CheckCircleOutlined as CheckCircleOutline, Close, DesktopWindowsOutlined, KeyboardArrowDown, Storefront, WarehouseOutlined } from "@mui/icons-material";
-import { Dialog, DialogContent, DialogTitle } from "@mui/material";
+import { Add, ArrowBack, CheckCircleOutlined as CheckCircleOutline, Close, DesktopWindowsOutlined, SettingsOutlined, Storefront, WarehouseOutlined } from "@mui/icons-material";
+import { Dialog, DialogActions, DialogContent, DialogTitle } from "@mui/material";
 import { requestMessage, retailRequest, type LoginTerminal } from "../../retailApi";
 import PosDropdown from "../../components/common/PosDropdown";
 import type { SettingsEditor } from "./settingsEditor";
@@ -49,6 +49,8 @@ export default function BranchManagement({ editorRef, onDirtyChange, refreshVers
   const [creating, setCreating] = useState(false);
   const [draft, setDraft] = useState(blankBranch);
   const [hours, setHours] = useState(defaultHours);
+  const [hoursDraft, setHoursDraft] = useState<DayHours[] | null>(null);
+  const [hoursError, setHoursError] = useState("");
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [tab, setTab] = useState<(typeof tabs)[number]>("Details");
   const [employees, setEmployees] = useState<Employee[]>();
@@ -283,30 +285,12 @@ export default function BranchManagement({ editorRef, onDirtyChange, refreshVers
               </PosDropdown>
             </label>
             <label className="st-branch-full">{t("Branch address", "ශාඛා ලිපිනය")}<textarea maxLength={500} value={draft.address} onChange={e => setDraft({ ...draft, address: e.target.value })} /></label>
-            <details className="st-branch-full st-branch-schedule" onInvalid={event => { event.currentTarget.open = true; }}>
-              <summary>{t("Opening hours", "ශාඛාව විවෘත කරන වේලාවන්")}<KeyboardArrowDown aria-hidden="true" /></summary>
-              <fieldset className="st-branch-hours" aria-label={t("Opening hours", "ශාඛාව විවෘත කරන වේලාවන්")} disabled={saving}>
-              <ul className="st-branch-hours-list">
-              {days.map(([english, sinhala], index) => {
-                const dayName = t(english, sinhala);
-                const day = hours[index];
-                const updateDay = (patch: Partial<DayHours>) => setHours(previous =>
-                  previous.map((entry, position) => position === index ? { ...entry, ...patch } : entry));
-                return <li key={english} className="st-branch-day">
-                  <strong>{dayName}</strong>
-                  <label className="st-branch-day-status"><input type="checkbox" aria-label={`${dayName} · ${t("Open", "විවෘත")}`}
-                    checked={day.open} onChange={event => updateDay({ open: event.target.checked })} />{day.open ? t("Open", "විවෘත") : t("Closed", "වසා ඇත")}</label>
-                  {day.open && <>
-                    <label>{t("Opens", "විවෘත වේලාව")}<input aria-label={`${dayName} · ${t("Opens", "විවෘත වේලාව")}`} type="time" value={day.start}
-                      required onChange={event => updateDay({ start: event.target.value })} /></label>
-                    <label>{t("Closes", "වසන වේලාව")}<input aria-label={`${dayName} · ${t("Closes", "වසන වේලාව")}`} type="time" value={day.end}
-                      required onChange={event => updateDay({ end: event.target.value })} /></label>
-                  </>}
-                </li>;
-              })}
-              </ul>
-              </fieldset>
-            </details>
+            <div className="st-branch-full st-branch-schedule" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "6px 10px", flexWrap: "wrap" }}>
+              <strong style={{ fontSize: 13, color: "var(--pos-primary, #075838)" }}>{t("Opening hours", "ශාඛාව විවෘත කරන වේලාවන්")}</strong>
+              <button type="button" className="st-reset" disabled={locked} onClick={() => { setHoursDraft(hours.map(day => ({ ...day }))); setHoursError(""); }}>
+                <SettingsOutlined fontSize="small" aria-hidden="true" />{t("Configure", "සකසන්න")}
+              </button>
+            </div>
             <div className="st-branch-full st-branch-buttons">
               {creating && <button className="st-reset" type="button" disabled={saving} onClick={() => {
                 if (selected) selectBranch(selected); else setCreating(false);
@@ -402,6 +386,54 @@ export default function BranchManagement({ editorRef, onDirtyChange, refreshVers
       </section>}
       </div>
     </>}
+    <Dialog open={Boolean(hoursDraft)} fullWidth maxWidth="sm" aria-labelledby="branch-hours-title"
+      onClose={() => setHoursDraft(null)} slotProps={{ paper: { className: "pos-dialog" } }}>
+      <DialogTitle id="branch-hours-title">{t("Opening Hours", "ශාඛාව විවෘත කරන වේලාවන්")}</DialogTitle>
+      <DialogContent dividers sx={{ scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}>
+        {hoursDraft && <>
+          <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}>
+            <button type="button" className="st-reset" style={{ padding: "8px 12px", borderRadius: 8, cursor: "pointer" }}
+              onClick={() => { setHoursDraft(previous => previous?.map(() => ({ ...previous[0] })) ?? null); setHoursError(""); }}>
+              {t("Apply Monday to all", "සඳුදා වේලාවන් සියලු දිනවලට යොදන්න")}
+            </button>
+          </div>
+          <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+            {days.map(([english, sinhala], index) => {
+              const dayName = t(english, sinhala);
+              const day = hoursDraft[index];
+              const updateDay = (patch: Partial<DayHours>) => {
+                setHoursDraft(previous => previous?.map((entry, position) => position === index ? { ...entry, ...patch } : entry) ?? null);
+                setHoursError("");
+              };
+              return <li key={english} style={{ borderBottom: "1px solid #e7edf0", padding: "8px 0" }}>
+                <div className="st-branch-day" style={{ padding: 0, gridTemplateColumns: undefined }}>
+                  <strong>{dayName}</strong>
+                  <label className="st-branch-day-status"><input type="checkbox" aria-label={dayName + " · " + t("Open", "විවෘත")}
+                    checked={day.open} onChange={event => updateDay({ open: event.target.checked })} />{day.open ? t("Open", "විවෘත") : t("Closed", "වසා ඇත")}</label>
+                  <label style={{ display: "grid", minWidth: 0, gap: 4, fontSize: 12 }}>{t("Opens", "විවෘත වේලාව")}<input aria-label={dayName + " · " + t("Opens", "විවෘත වේලාව")} type="time" value={day.start}
+                    disabled={!day.open} style={{ width: "100%", border: "1px solid #d1dce5", borderRadius: 8, font: "inherit" }} onChange={event => updateDay({ start: event.target.value })} /></label>
+                  <label style={{ display: "grid", minWidth: 0, gap: 4, fontSize: 12 }}>{t("Closes", "වසන වේලාව")}<input aria-label={dayName + " · " + t("Closes", "වසන වේලාව")} type="time" value={day.end}
+                    disabled={!day.open} style={{ width: "100%", border: "1px solid #d1dce5", borderRadius: 8, font: "inherit" }} onChange={event => updateDay({ end: event.target.value })} /></label>
+                </div>
+              </li>;
+            })}
+          </ul>
+          {hoursError && <p className="st-branch-error" role="alert">{hoursError}</p>}
+        </>}
+      </DialogContent>
+      <DialogActions sx={{ padding: 2, gap: 1 }}>
+        <button type="button" className="st-reset" style={{ padding: "10px 16px", borderRadius: 8, cursor: "pointer" }} onClick={() => setHoursDraft(null)}>{t("Cancel", "අවලංගු කරන්න")}</button>
+        <button type="button" className="st-save" style={{ padding: "10px 16px", borderRadius: 8, cursor: "pointer" }} onClick={() => {
+          if (!hoursDraft) return;
+          if (hoursDraft.some(day => day.open && (!day.start || !day.end || day.start === day.end))) {
+            setHoursError(t("Enter valid opening and closing times for every open day.", "විවෘත සෑම දිනයකටම වලංගු විවෘත හා වසන වේලාවන් ඇතුළත් කරන්න."));
+            return;
+          }
+          setHours(hoursDraft.map(day => ({ ...day })));
+          setHoursDraft(null);
+        }}>{t("Apply Changes", "වෙනස්කම් යොදන්න")}</button>
+      </DialogActions>
+    </Dialog>
     <Dialog open={Boolean(adding && selected)} fullWidth maxWidth="xs" aria-labelledby="branch-assignment-title"
       onClose={() => setAdding(undefined)} slotProps={{ paper: { className: "pos-dialog" } }}>
       <DialogTitle id="branch-assignment-title">{adding === "terminal" ? t("New terminal", "නව පර්යන්තය") : t("Add employee", "සේවකයෙකු එක් කරන්න")}</DialogTitle>
