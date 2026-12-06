@@ -1,6 +1,6 @@
 import ManagementDirectory, { ManagementEdit } from "./ManagementDirectory";
 import { useEffect, useImperativeHandle, useState, type Ref } from "react";
-import { Add, ArrowBack, CheckCircleOutlined, Storefront, WarehouseOutlined } from "@mui/icons-material";
+import { Add, ArrowBack, CheckCircleOutlined, Storefront, WarehouseOutlined, PersonOutlineOutlined, Close } from "@mui/icons-material";
 import PosDropdown from "../../components/common/PosDropdown";
 import { requestMessage, retailRequest } from "../../retailApi";
 import type { SettingsEditor } from "./settingsEditor";
@@ -23,6 +23,10 @@ export default function WarehouseManagement({ editorRef, onDirtyChange, refreshV
   const [savedDraft, setSavedDraft] = useState<WarehouseDraft>();
   const [pendingDefaults, setPendingDefaults] = useState<Record<string, string>>({});
   const [caretakers, setCaretakers] = useState<Caretaker[]>();
+  // Frontend-only allocation draft; the existing API still accepts one branch and one caretaker.
+  const [extraBranchIds, setExtraBranchIds] = useState<string[]>([]);
+  const [employeeIds, setEmployeeIds] = useState<string[]>([]);
+  const [employeeChoice, setEmployeeChoice] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -55,6 +59,12 @@ export default function WarehouseManagement({ editorRef, onDirtyChange, refreshV
     }
   }, [branches, draft, editing]);
   const creating = Boolean(draft && !draft.id);
+  useEffect(() => {
+    setExtraBranchIds([]);
+    setEmployeeIds([]);
+    setEmployeeChoice("");
+  }, [draft?.id, editing]);
+  const selectedBranchIds = [...new Set([...(draft?.branchId ? [draft.branchId] : []), ...extraBranchIds])];
   const total = branches?.reduce((sum, branch) => sum + branch.warehouses.length, 0) ?? 0;
   const allocatedBranch = branches?.find(branch => branch.id === draft?.branchId);
   const isDefault = Boolean(draft?.id && (pendingDefaults[draft.branchId] ?? allocatedBranch?.warehouse?.id) === draft.id);
@@ -92,6 +102,9 @@ export default function WarehouseManagement({ editorRef, onDirtyChange, refreshV
   }));
   const branchCaretakers = caretakers?.filter(person => person.active && person.user.active &&
     person.roleAssignment_membershipId_list.some(role => role.branchId === null || role.branchId === draft?.branchId)) ?? [];
+
+  const eligibleEmployees = caretakers?.filter(person => person.active && person.user.active &&
+    person.roleAssignment_membershipId_list.some(role => role.branchId === null || selectedBranchIds.includes(role.branchId))) ?? [];
 
   return <section className="st-panel st-branches st-branch-management st-branch-reference st-warehouse-management">
     <header className="st-branch-heading">
@@ -152,6 +165,15 @@ export default function WarehouseManagement({ editorRef, onDirtyChange, refreshV
             <option value="OTHER">{t("Other", "වෙනත්")}</option>
           </PosDropdown>
         </label>
+        <label>{t("Primary caretaker", "ප්‍රධාන ගබඩා භාරකරු")}
+          <PosDropdown compactMenu aria-label={t("Primary caretaker", "ප්‍රධාන ගබඩා භාරකරු")} value={draft.caretaker} disabled={busy || !caretakers || !draft.branchId}
+            onChange={event => setDraft({ ...draft, caretaker: event.target.value })}>
+            <option value="">{t("Unassigned", "වෙන් කර නැත")}</option>
+            {draft.caretaker && !branchCaretakers.some(person => person.user.username === draft.caretaker) &&
+              <option value={draft.caretaker} disabled>{draft.caretaker}</option>}
+            {branchCaretakers.map(({ user }) => <option value={user.username} key={user.username}>{user.fullName || user.username}</option>)}
+          </PosDropdown>
+        </label>
         <label className="st-branch-full">{t("Warehouse address", "ගබඩා ලිපිනය")}<textarea disabled={busy} maxLength={500}
           placeholder={t("Enter warehouse address", "ගබඩා ලිපිනය ඇතුළත් කරන්න")} value={draft.address}
           onChange={event => setDraft({ ...draft, address: event.target.value })} /></label>
@@ -163,19 +185,34 @@ export default function WarehouseManagement({ editorRef, onDirtyChange, refreshV
     <section className="st-profile-card st-warehouse-branch-card">
       <h3><Storefront aria-hidden="true" />{t("Branch Allocation", "ශාඛා වෙන් කිරීම")}</h3>
       <div className="st-profile-fields">
-        <section className="st-warehouse-allocation">
-          <header><h4><Storefront aria-hidden="true" />{t("Branch allocation", "ශාඛාව වෙන් කිරීම")}</h4>
-            <small>{draft.branchId ? 1 : 0} {t("selected", "තෝරා ඇත")}</small>
-            <p>{t("Select the branch authorized to use this warehouse.", "මෙම ගබඩාව භාවිත කිරීමට අවසර ඇති ශාඛාව තෝරන්න.")}</p>
-          </header>
-          <label>{t("Allocated branch", "වෙන් කළ ශාඛාව")}
-            <PosDropdown compactMenu aria-label={t("Allocated branch", "වෙන් කළ ශාඛාව")} value={draft.branchId} disabled={busy || Boolean(draft.id)}
-              onChange={event => setDraft({ ...draft, branchId: event.target.value, caretaker: "" })}>
-              <option value="" disabled>{t("Choose branch", "ශාඛාව තෝරන්න")}</option>
-              {branches?.map(branch => <option key={branch.id} value={branch.id}>{branch.name} · {branch.code}</option>)}
-            </PosDropdown>
-          </label>
-        </section>
+        <div className="st-warehouse-allocation-heading"><small>{selectedBranchIds.length} {t("selected", "තෝරා ඇත")}</small></div>
+        <small>{t("Select branches authorized to use this warehouse.", "මෙම ගබඩාව භාවිත කිරීමට අවසර ඇති ශාඛා තෝරන්න.")}</small>
+        <div className="st-warehouse-allocation-list">
+          {branches?.map(branch => {
+            const primary = draft.branchId === branch.id;
+            const checked = selectedBranchIds.includes(branch.id);
+            return <label key={branch.id} className="st-warehouse-allocation-row">
+              <input type="checkbox" checked={checked} disabled={busy || Boolean(draft.id && primary)} onChange={event => {
+                if (event.target.checked) {
+                  if (!draft.branchId) setDraft({...draft, branchId: branch.id});
+                  else setExtraBranchIds(previous => [...previous, branch.id]);
+                } else if (primary) {
+                  const next = extraBranchIds[0] || "";
+                  setDraft({...draft, branchId: next, caretaker: ""});
+                  setExtraBranchIds(previous => previous.filter(id => id !== next));
+                  setEmployeeIds([]); setEmployeeChoice("");
+                } else {
+                  setExtraBranchIds(previous => previous.filter(id => id !== branch.id));
+                  setEmployeeIds([]); setEmployeeChoice("");
+                }
+              }} />
+              <span>{branch.name}<small>{branch.code}</small></span>
+              {primary && <small>{t("Primary", "ප්‍රධාන")}</small>}
+            </label>;
+          })}
+          {!branches?.length && <p className="st-warehouse-allocation-empty">{t("No branches available.", "ශාඛා නොමැත.")}</p>}
+        </div>
+        <small>{t("Additional branch allocations are a frontend preview; only the primary branch is saved currently.", "අමතර ශාඛා වෙන් කිරීම් පෙරදසුනක් පමණි; දැනට ප්‍රධාන ශාඛාව පමණක් සුරැකේ.")}</small>
         <div className="st-branch-buttons">
           {draft.id && (isDefault ? <span className="st-warehouse-default">{t("Billing default", "පෙරනිමි බිල්පත් ගබඩාව")}</span> :
             <button type="button" className="st-reset" disabled={busy} onClick={() => {
@@ -187,19 +224,23 @@ export default function WarehouseManagement({ editorRef, onDirtyChange, refreshV
       </div>
     </section>
     <section className="st-profile-card st-warehouse-employee-card">
-      <h3>{t("Employee Allocation", "සේවක වෙන් කිරීම")}</h3>
+      <h3><PersonOutlineOutlined aria-hidden="true" />{t("Employee Allocation", "සේවක වෙන් කිරීම")}</h3>
       <div className="st-profile-fields">
-        <label>{t("Warehouse caretaker", "ගබඩා භාරකරු")}
-          <PosDropdown compactMenu aria-label={t("Warehouse caretaker", "ගබඩා භාරකරු")} value={draft.caretaker} disabled={busy || !caretakers || !draft.branchId}
-            onChange={event => setDraft({ ...draft, caretaker: event.target.value })}>
-            <option value="">{t("Unassigned", "වෙන් කර නැත")}</option>
-            {draft.caretaker && !branchCaretakers.some(person => person.user.username === draft.caretaker) &&
-              <option value={draft.caretaker} disabled>{draft.caretaker}</option>}
-            {branchCaretakers.map(({ user }) => <option value={user.username} key={user.username}>{user.fullName || user.username}</option>)}
+        <div className="st-warehouse-employee-list">
+          {employeeIds.length ? employeeIds.map(username => {
+            const person = eligibleEmployees.find(item => item.user.username === username);
+            return <div className="st-warehouse-allocation-row" key={username}><PersonOutlineOutlined aria-hidden="true" /><span>{person?.user.fullName || username}</span><button type="button" className="st-reset" disabled={busy} aria-label={t("Remove employee", "සේවකයා ඉවත් කරන්න")} onClick={() => setEmployeeIds(previous => previous.filter(id => id !== username))}><Close fontSize="small" /></button></div>;
+          }) : <p className="st-warehouse-allocation-empty">{t("No employees allocated.", "සේවකයන් වෙන් කර නැත.")}</p>}
+        </div>
+        <div className="st-warehouse-employee-add">
+          <PosDropdown compactMenu aria-label={t("Select employee", "සේවකයෙකු තෝරන්න")} value={employeeChoice} disabled={busy || !caretakers || !selectedBranchIds.length} onChange={event => setEmployeeChoice(event.target.value)}>
+            <option value="">{t("Select employee", "සේවකයෙකු තෝරන්න")}</option>
+            {eligibleEmployees.filter(person => !employeeIds.includes(person.user.username)).map(({user}) => <option key={user.username} value={user.username}>{user.fullName || user.username}</option>)}
           </PosDropdown>
-        </label>
+          <button type="button" className="st-reset" disabled={busy || !employeeChoice || employeeIds.includes(employeeChoice) || !eligibleEmployees.some(person => person.user.username === employeeChoice)} onClick={() => {setEmployeeIds(previous => [...previous, employeeChoice]); setEmployeeChoice("");}}><Add fontSize="small" />{t("Add", "එක් කරන්න")}</button>
+        </div>
 
-        <small>{t("Choose an existing employee responsible for this warehouse.", "මෙම ගබඩාව භාර දැනට සිටින සේවකයෙකු තෝරන්න.")}</small>
+        <small>{t("Employee allocations are a frontend preview; not saved to the server yet.", "සේවක වෙන් කිරීම් පෙරදසුනක් පමණි; තවම සේවාදායකයට සුරැකෙන්නේ නැත.")}</small>
       </div>
     </section></>}
     </div>
