@@ -189,14 +189,14 @@ export default function WarehouseManagement({ editorRef, onDirtyChange, refreshV
       onAdd={id=>{if(!draft.branchId)setDraft({...draft,branchId:id});else setExtraBranchIds(previous=>[...previous,id]);}}
       onRemove={id=>{if(id===draft.branchId){if(draft.id)return;const next=extraBranchIds[0]||"";setDraft({...draft,branchId:next,caretaker:""});setExtraBranchIds(previous=>previous.filter(value=>value!==next));}else setExtraBranchIds(previous=>previous.filter(value=>value!==id));const remaining=selectedBranchIds.filter(value=>value!==id);setEmployeeIds(previous=>previous.filter(username=>caretakers?.some(person=>person.user.username===username&&person.roleAssignment_membershipId_list.some(role=>role.branchId===null||remaining.includes(role.branchId)))));}}
       footer={draft.id&&!isDefault?<button type="button" className="st-reset" disabled={busy} onClick={()=>{if(draft.id)setPendingDefaults(previous=>({...previous,[draft.branchId]:draft.id!}));}}>{t("Set as billing default","පෙරනිමි බිල්පත් ගබඩාව කරන්න")}</button>:undefined}
-      helper={t("Additional branch allocations are preview only.","අමතර ශාඛා වෙන් කිරීම් පෙරදසුනක් පමණි.")}/>
+      />
     <AllocationCard className="st-warehouse-employee-card" title={t("Employee Allocation","සේවක වෙන් කිරීම")} icon={<PersonOutlineOutlined aria-hidden="true"/>}
       countLabel={t("assigned","වෙන් කර ඇත")} listLabel={t("Assigned employees","වෙන් කළ සේවකයන්")} actionLabel={t("Action","ක්‍රියාව")} emptyLabel={t("No employees allocated.","සේවකයන් වෙන් කර නැත.")}
       addLabel={t("Add","එක් කරන්න")} removeLabel={t("Remove employee","සේවකයා ඉවත් කරන්න")} placeholder={t("Select employee","සේවකයෙකු තෝරන්න")} disabled={busy}
       options={eligibleEmployees.map(({user})=>({id:user.username,name:user.fullName||user.username}))}
       items={employeeIds.map(username=>({id:username,name:eligibleEmployees.find(person=>person.user.username===username)?.user.fullName||username,subtitle:username===draft.caretaker?t("Primary caretaker","ප්‍රධාන ගබඩා භාරකරු"):t("Warehouse employee","ගබඩා සේවකයා"),highlighted:username===draft.caretaker}))}
       onAdd={id=>setEmployeeIds(previous=>[...previous,id])} onRemove={id=>setEmployeeIds(previous=>previous.filter(value=>value!==id))}
-      helper={t("Employee allocations are preview only.","සේවක වෙන් කිරීම් පෙරදසුනක් පමණි.")}/></>}
+      /></>}
     </div>
   </section>;
 }
