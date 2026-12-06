@@ -1,6 +1,7 @@
+import AllocationCard from "./AllocationCard";
 import ManagementDirectory, { ManagementEdit } from "./ManagementDirectory";
 import { useEffect, useImperativeHandle, useState, type Ref } from "react";
-import { Add, ArrowBack, CheckCircleOutlined, Storefront, WarehouseOutlined, PersonOutlineOutlined, Close } from "@mui/icons-material";
+import { Add, ArrowBack, CheckCircleOutlined, Storefront, WarehouseOutlined, PersonOutlineOutlined } from "@mui/icons-material";
 import PosDropdown from "../../components/common/PosDropdown";
 import { requestMessage, retailRequest } from "../../retailApi";
 import type { SettingsEditor } from "./settingsEditor";
@@ -26,7 +27,6 @@ export default function WarehouseManagement({ editorRef, onDirtyChange, refreshV
   // Frontend-only allocation draft; the existing API still accepts one branch and one caretaker.
   const [extraBranchIds, setExtraBranchIds] = useState<string[]>([]);
   const [employeeIds, setEmployeeIds] = useState<string[]>([]);
-  const [employeeChoice, setEmployeeChoice] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -62,7 +62,6 @@ export default function WarehouseManagement({ editorRef, onDirtyChange, refreshV
   useEffect(() => {
     setExtraBranchIds([]);
     setEmployeeIds([]);
-    setEmployeeChoice("");
   }, [draft?.id, editing]);
   const selectedBranchIds = [...new Set([...(draft?.branchId ? [draft.branchId] : []), ...extraBranchIds])];
   const total = branches?.reduce((sum, branch) => sum + branch.warehouses.length, 0) ?? 0;
@@ -182,67 +181,22 @@ export default function WarehouseManagement({ editorRef, onDirtyChange, refreshV
           onChange={event => setDraft({ ...draft, phone: event.target.value })} /></label>
       </form>
     </section>
-    <section className="st-profile-card st-warehouse-branch-card">
-      <h3><Storefront aria-hidden="true" />{t("Branch Allocation", "ශාඛා වෙන් කිරීම")}</h3>
-      <div className="st-profile-fields">
-        <div className="st-warehouse-allocation-heading"><small>{selectedBranchIds.length} {t("selected", "තෝරා ඇත")}</small></div>
-        <small>{t("Select branches authorized to use this warehouse.", "මෙම ගබඩාව භාවිත කිරීමට අවසර ඇති ශාඛා තෝරන්න.")}</small>
-        <div className="st-warehouse-allocation-list">
-          {branches?.map(branch => {
-            const primary = draft.branchId === branch.id;
-            const checked = selectedBranchIds.includes(branch.id);
-            return <label key={branch.id} className="st-warehouse-allocation-row">
-              <input type="checkbox" checked={checked} disabled={busy || Boolean(draft.id && primary)} onChange={event => {
-                if (event.target.checked) {
-                  if (!draft.branchId) setDraft({...draft, branchId: branch.id});
-                  else setExtraBranchIds(previous => [...previous, branch.id]);
-                } else if (primary) {
-                  const next = extraBranchIds[0] || "";
-                  setDraft({...draft, branchId: next, caretaker: ""});
-                  setExtraBranchIds(previous => previous.filter(id => id !== next));
-                  setEmployeeIds([]); setEmployeeChoice("");
-                } else {
-                  setExtraBranchIds(previous => previous.filter(id => id !== branch.id));
-                  setEmployeeIds([]); setEmployeeChoice("");
-                }
-              }} />
-              <span>{branch.name}<small>{branch.code}</small></span>
-              {primary && <small>{t("Primary", "ප්‍රධාන")}</small>}
-            </label>;
-          })}
-          {!branches?.length && <p className="st-warehouse-allocation-empty">{t("No branches available.", "ශාඛා නොමැත.")}</p>}
-        </div>
-        <small>{t("Additional branch allocations are a frontend preview; only the primary branch is saved currently.", "අමතර ශාඛා වෙන් කිරීම් පෙරදසුනක් පමණි; දැනට ප්‍රධාන ශාඛාව පමණක් සුරැකේ.")}</small>
-        <div className="st-branch-buttons">
-          {draft.id && (isDefault ? <span className="st-warehouse-default">{t("Billing default", "පෙරනිමි බිල්පත් ගබඩාව")}</span> :
-            <button type="button" className="st-reset" disabled={busy} onClick={() => {
-              const { id, branchId } = draft;
-              if (id) setPendingDefaults(previous => ({ ...previous, [branchId]: id }));
-            }}>{t("Set as billing default", "පෙරනිමි බිල්පත් ගබඩාව කරන්න")}</button>)}
-
-        </div>
-      </div>
-    </section>
-    <section className="st-profile-card st-warehouse-employee-card">
-      <h3><PersonOutlineOutlined aria-hidden="true" />{t("Employee Allocation", "සේවක වෙන් කිරීම")}</h3>
-      <div className="st-profile-fields">
-        <div className="st-warehouse-employee-list">
-          {employeeIds.length ? employeeIds.map(username => {
-            const person = eligibleEmployees.find(item => item.user.username === username);
-            return <div className="st-warehouse-allocation-row" key={username}><PersonOutlineOutlined aria-hidden="true" /><span>{person?.user.fullName || username}</span><button type="button" className="st-reset" disabled={busy} aria-label={t("Remove employee", "සේවකයා ඉවත් කරන්න")} onClick={() => setEmployeeIds(previous => previous.filter(id => id !== username))}><Close fontSize="small" /></button></div>;
-          }) : <p className="st-warehouse-allocation-empty">{t("No employees allocated.", "සේවකයන් වෙන් කර නැත.")}</p>}
-        </div>
-        <div className="st-warehouse-employee-add">
-          <PosDropdown compactMenu aria-label={t("Select employee", "සේවකයෙකු තෝරන්න")} value={employeeChoice} disabled={busy || !caretakers || !selectedBranchIds.length} onChange={event => setEmployeeChoice(event.target.value)}>
-            <option value="">{t("Select employee", "සේවකයෙකු තෝරන්න")}</option>
-            {eligibleEmployees.filter(person => !employeeIds.includes(person.user.username)).map(({user}) => <option key={user.username} value={user.username}>{user.fullName || user.username}</option>)}
-          </PosDropdown>
-          <button type="button" className="st-reset" disabled={busy || !employeeChoice || employeeIds.includes(employeeChoice) || !eligibleEmployees.some(person => person.user.username === employeeChoice)} onClick={() => {setEmployeeIds(previous => [...previous, employeeChoice]); setEmployeeChoice("");}}><Add fontSize="small" />{t("Add", "එක් කරන්න")}</button>
-        </div>
-
-        <small>{t("Employee allocations are a frontend preview; not saved to the server yet.", "සේවක වෙන් කිරීම් පෙරදසුනක් පමණි; තවම සේවාදායකයට සුරැකෙන්නේ නැත.")}</small>
-      </div>
-    </section></>}
+    <AllocationCard className="st-warehouse-branch-card" title={t("Branch Allocation","ශාඛා වෙන් කිරීම")} icon={<Storefront aria-hidden="true"/>}
+      countLabel={t("allocated","වෙන් කර ඇත")} listLabel={t("Allocated branches","වෙන් කළ ශාඛා")} actionLabel={t("Action","ක්‍රියාව")} emptyLabel={t("No branches allocated.","ශාඛා වෙන් කර නැත.")}
+      addLabel={t("Add","එක් කරන්න")} removeLabel={t("Remove allocation","වෙන් කිරීම ඉවත් කරන්න")} placeholder={t("Select branch","ශාඛාව තෝරන්න")} disabled={busy}
+      options={(branches??[]).map(branch=>({id:branch.id,name:branch.name+" · "+branch.code}))}
+      items={(branches??[]).filter(branch=>selectedBranchIds.includes(branch.id)).map(branch=>({id:branch.id,name:branch.name,subtitle:branch.code+" · "+(branch.id===draft.branchId?(isDefault?t("Billing default","පෙරනිමි බිල්පත් ගබඩාව"):t("Primary","ප්‍රධාන")):t("Allocated branch","වෙන් කළ ශාඛාව")),highlighted:branch.id===draft.branchId,protected:Boolean(draft.id&&branch.id===draft.branchId)}))}
+      onAdd={id=>{if(!draft.branchId)setDraft({...draft,branchId:id});else setExtraBranchIds(previous=>[...previous,id]);}}
+      onRemove={id=>{if(id===draft.branchId){if(draft.id)return;const next=extraBranchIds[0]||"";setDraft({...draft,branchId:next,caretaker:""});setExtraBranchIds(previous=>previous.filter(value=>value!==next));}else setExtraBranchIds(previous=>previous.filter(value=>value!==id));const remaining=selectedBranchIds.filter(value=>value!==id);setEmployeeIds(previous=>previous.filter(username=>caretakers?.some(person=>person.user.username===username&&person.roleAssignment_membershipId_list.some(role=>role.branchId===null||remaining.includes(role.branchId)))));}}
+      footer={draft.id&&!isDefault?<button type="button" className="st-reset" disabled={busy} onClick={()=>{if(draft.id)setPendingDefaults(previous=>({...previous,[draft.branchId]:draft.id!}));}}>{t("Set as billing default","පෙරනිමි බිල්පත් ගබඩාව කරන්න")}</button>:undefined}
+      helper={t("Additional branch allocations are preview only.","අමතර ශාඛා වෙන් කිරීම් පෙරදසුනක් පමණි.")}/>
+    <AllocationCard className="st-warehouse-employee-card" title={t("Employee Allocation","සේවක වෙන් කිරීම")} icon={<PersonOutlineOutlined aria-hidden="true"/>}
+      countLabel={t("assigned","වෙන් කර ඇත")} listLabel={t("Assigned employees","වෙන් කළ සේවකයන්")} actionLabel={t("Action","ක්‍රියාව")} emptyLabel={t("No employees allocated.","සේවකයන් වෙන් කර නැත.")}
+      addLabel={t("Add","එක් කරන්න")} removeLabel={t("Remove employee","සේවකයා ඉවත් කරන්න")} placeholder={t("Select employee","සේවකයෙකු තෝරන්න")} disabled={busy}
+      options={eligibleEmployees.map(({user})=>({id:user.username,name:user.fullName||user.username}))}
+      items={employeeIds.map(username=>({id:username,name:eligibleEmployees.find(person=>person.user.username===username)?.user.fullName||username,subtitle:username===draft.caretaker?t("Primary caretaker","ප්‍රධාන ගබඩා භාරකරු"):t("Warehouse employee","ගබඩා සේවකයා"),highlighted:username===draft.caretaker}))}
+      onAdd={id=>setEmployeeIds(previous=>[...previous,id])} onRemove={id=>setEmployeeIds(previous=>previous.filter(value=>value!==id))}
+      helper={t("Employee allocations are preview only.","සේවක වෙන් කිරීම් පෙරදසුනක් පමණි.")}/></>}
     </div>
   </section>;
 }
