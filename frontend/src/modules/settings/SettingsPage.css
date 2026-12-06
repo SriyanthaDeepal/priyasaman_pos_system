@@ -930,3 +930,29 @@
   .st-warehouse-editor .pos-dropdown .MuiSelect-select { min-height: 34px !important; }
   .st-warehouse-editor .pos-dropdown .MuiSelect-select { padding-block: 5px !important; }
 }
+
+
+/* Warehouse allocation controls and balanced, compact form rhythm. */
+.st-warehouse-management .st-warehouse-information > .st-branch-form {
+  flex: 0 0 auto;
+  align-content: start;
+  gap: clamp(8px, 1.1dvh, 12px);
+}
+.st-warehouse-editor .st-warehouse-allocation-heading { display:flex; justify-content:flex-end; color:var(--pos-primary,#075838); }
+.st-warehouse-editor .st-warehouse-allocation-list,
+.st-warehouse-editor .st-warehouse-employee-list { display:grid; gap:6px; min-width:0; }
+.st-warehouse-editor .st-warehouse-allocation-row {
+  display:flex; align-items:center; gap:8px; min-width:0;
+  border:1px solid #dce6e1; border-radius:8px; padding:8px 10px;
+  font-size:13px;
+}
+.st-warehouse-editor .st-warehouse-allocation-row:has(input:checked) { background:var(--pos-soft,#eaf6ee); }
+.st-warehouse-editor .st-warehouse-allocation-row > input { width:auto; margin:0; accent-color:var(--pos-primary,#075838); }
+.st-warehouse-editor .st-warehouse-allocation-row > span { flex:1; min-width:0; overflow-wrap:anywhere; }
+.st-warehouse-editor .st-warehouse-allocation-row > span small { display:block; margin-top:3px; color:#526174; }
+.st-warehouse-editor .st-warehouse-allocation-row > svg { color:var(--pos-primary,#075838); font-size:19px; flex-shrink:0; }
+.st-warehouse-editor .st-warehouse-allocation-row > button { padding:3px; }
+.st-warehouse-editor .st-warehouse-allocation-empty { margin:0; padding:12px; border:1px dashed #dce6e1; border-radius:8px; text-align:center; color:#526174; font-size:12px; }
+.st-warehouse-editor .st-warehouse-employee-add { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.st-warehouse-editor .st-warehouse-employee-add > .pos-dropdown { flex:1 1 160px; min-width:0; }
+.st-warehouse-editor .st-warehouse-employee-add > button { flex-shrink:0; }
