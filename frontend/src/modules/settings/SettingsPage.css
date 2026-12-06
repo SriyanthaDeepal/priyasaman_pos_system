@@ -783,3 +783,28 @@
   border-inline: 0;
   border-bottom: 0;
 }
+
+
+/* Fill the available workspace in the branch editor, without stretching
+   the form controls or forcing the single-column layout to a fixed height. */
+@container settings (min-width: 761px) {
+  .st-page .st-content > div:not([hidden]):has(> .st-branch-reference > .st-management-editor > .st-branch-edit-card) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+  }
+  .st-page .st-content > div:not([hidden]) > .st-branch-reference:has(> .st-management-editor > .st-branch-edit-card) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+  }
+  .st-branch-reference:has(> .st-management-editor > .st-branch-edit-card) > :not(.st-management-editor) {
+    flex-shrink: 0;
+  }
+}
+@container (min-width: 800px) {
+  .st-branch-reference > .st-management-editor:has(> .st-branch-edit-card) {
+    flex: 1 0 auto;
+    grid-template-rows: auto minmax(min-content, 1fr);
+  }
+}
