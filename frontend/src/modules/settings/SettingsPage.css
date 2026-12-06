@@ -1159,3 +1159,11 @@
     flex:1 1 0; overflow-y:auto; overflow-x:hidden; scrollbar-width:none;
   }
 }
+
+/* Warehouse branch and employee allocation cards share the available height
+   equally on the two-column layout; retain natural heights when stacked. */
+@container (min-width:800px) {
+  .st-warehouse-management > .st-warehouse-editor {
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+}
