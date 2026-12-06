@@ -242,7 +242,6 @@ export default function SettingsPage({ language="EN", theme, onSave, onPreview, 
     }
   };
   return <div className="st-page">
-    <header className="st-heading"><span className="st-gear">⚙</span><div><h1>{tr("System Settings")}</h1><p>{tr("Configure your POS, business, and system preferences.")}</p></div></header>
     <div className="st-layout" inert={savingAll}>
       <nav className="st-navigation" aria-label={tr("Settings sections")}>{sections.map(([name, description, icon]) => <button key={name} type="button" className={section === name ? "st-nav-item selected" : "st-nav-item"} aria-pressed={section === name} onClick={() => {
         setSection(name);

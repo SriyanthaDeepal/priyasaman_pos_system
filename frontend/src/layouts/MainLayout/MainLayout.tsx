@@ -34,9 +34,31 @@ import SalesPage from "../../modules/sales/SalesPage";
 import SaleReceiptDialog from "../../modules/sales/SaleReceiptDialog";
 import ReturnExchangePage from "../../modules/sales/ReturnExchangePage";
 import type { ExchangeSale } from "../../modules/sales/ReturnExchangePage";
+import { previewKey, previewSession, retailPreviewEnabled } from "../../retailPreview";
 
 interface MainLayoutProps {
   children: ReactNode | ((navigate: (path: string) => void, language: "EN" | "SI", dashboard: { session: RetailSession; lastSaleId?: string }) => ReactNode);
+}
+
+const tabSessionKey = "priyasaman-pos-tab-session";
+
+function readTabSession(): RetailSession | undefined {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(tabSessionKey) ?? "null") as Partial<RetailSession> | null;
+    if (typeof saved?.token === "string" && typeof saved.fullName === "string" && typeof saved.terminalId === "string") {
+      if (!saved.expiresAt || Date.parse(saved.expiresAt) > Date.now()) return saved as RetailSession;
+    }
+    sessionStorage.removeItem(tabSessionKey);
+  } catch { /* Continue with ordinary sign-in if browser storage is unavailable. */ }
+}
+
+function storeTabSession(session?: RetailSession) {
+  try {
+    if (session) sessionStorage.setItem(tabSessionKey, JSON.stringify({
+      token: session.token, fullName: session.fullName, terminalId: session.terminalId, expiresAt: session.expiresAt,
+    }));
+    else sessionStorage.removeItem(tabSessionKey);
+  } catch { /* The current session can continue in memory. */ }
 }
 
 export default function MainLayout({
@@ -52,13 +74,13 @@ export default function MainLayout({
     try {
       // Restore the original POS palette once after the theme migration.
       // Subsequent user selections remain saved normally.
-      const versionKey = "priyasaman-pos-theme-version";
+      const versionKey = previewKey("priyasaman-pos-theme-version");
       if (window.localStorage.getItem(versionKey) !== "original-v3") {
-        window.localStorage.removeItem("priyasaman-pos-theme");
+        window.localStorage.removeItem(previewKey("priyasaman-pos-theme"));
         window.localStorage.setItem(versionKey, "original-v3");
         return defaultPOSTheme;
       }
-      const saved = window.localStorage.getItem("priyasaman-pos-theme");
+      const saved = window.localStorage.getItem(previewKey("priyasaman-pos-theme"));
       if (saved) {
         const parsed: unknown = JSON.parse(saved);
         if (parsed && typeof parsed === "object" && "primary" in parsed && "accent" in parsed) {
@@ -74,11 +96,11 @@ export default function MainLayout({
   const saveTheme = (value: POSTheme) => {
     setPreviewTheme(null);
     setTheme(value);
-    try { window.localStorage.setItem("priyasaman-pos-theme", JSON.stringify(value)); } catch { /* Continue with in-memory theme. */ }
+    try { window.localStorage.setItem(previewKey("priyasaman-pos-theme"), JSON.stringify(value)); } catch { /* Continue with in-memory theme. */ }
   };
   const [branding, setBranding] = useState<POSBranding>(() => {
     try {
-      const stored = window.localStorage.getItem("priyasaman-pos-branding");
+      const stored = window.localStorage.getItem(previewKey("priyasaman-pos-branding"));
       if (stored) {
         const value: unknown = JSON.parse(stored);
         if (value && typeof value === "object" && "displayName" in value && "businessType" in value && "icon" in value) {
@@ -102,7 +124,7 @@ export default function MainLayout({
     setBusinessProfile(loadBusinessProfile());
     setBranding(value);
     setPreviewBranding(null);
-    try { window.localStorage.setItem("priyasaman-pos-branding", JSON.stringify(value)); } catch { /* In-memory branding remains active. */ }
+    try { window.localStorage.setItem(previewKey("priyasaman-pos-branding"), JSON.stringify(value)); } catch { /* In-memory branding remains active. */ }
   };
   const [quickAction, setQuickAction] = useState<"add-product" | "new-purchase" | "add-customer" | null>(null);
   const [inventoryProducts, setInventoryProducts] = useState<InventoryProduct[]>([]);
@@ -111,7 +133,24 @@ export default function MainLayout({
   const [lastSaleId, setLastSaleId] = useState<string>();
   const [receipt, setReceipt] = useState<PostedSale>();
   const [feedback, setFeedback] = useState("");
-  const [session, setSession] = useState<RetailSession>();
+  const [session, setSession] = useState<RetailSession | undefined>(() => retailPreviewEnabled ? previewSession : undefined);
+  const [savedTabSession] = useState(() => retailPreviewEnabled ? undefined : readTabSession());
+  const [restoringSession, setRestoringSession] = useState(Boolean(savedTabSession));
+  useEffect(() => {
+    if (!savedTabSession) return;
+    let active = true;
+    void retailRequest<{ terminalId: string }>("/auth/me", savedTabSession.token).then(identity => {
+      if (!active) return;
+      const restored = { ...savedTabSession, terminalId: identity.terminalId };
+      storeTabSession(restored);
+      setSession(restored);
+    }).catch(error => {
+      if (!active) return;
+      if (error instanceof RetailRequestError && (error.status === 401 || error.status === 403)) storeTabSession();
+      else setSession(savedTabSession);
+    }).finally(() => { if (active) setRestoringSession(false); });
+    return () => { active = false; };
+  }, [savedTabSession]);
   const [productError, setProductError] = useState('');
   const [loginError, setLoginError] = useState('');
   const [loginTerminals, setLoginTerminals] = useState<LoginTerminal[]>([]);
@@ -166,6 +205,7 @@ export default function MainLayout({
     void source.catch(error => {
       if (!current) return;
       if (error instanceof RetailRequestError && error.status === 401) {
+        storeTabSession();
         setSession(undefined);
         setCatalog(undefined);
         setProductData(undefined);
@@ -199,6 +239,7 @@ export default function MainLayout({
         else localStorage.removeItem(loginUsernameKey);
       } catch { /* Optional browser preferences. */ }
       setLoginTerminals([]);
+      storeTabSession(authenticated);
       setSession(authenticated);
       setActivePage("dashboard");
     } catch (error) {
@@ -425,6 +466,7 @@ export default function MainLayout({
       setReturnedInvoices([]);
       setReceipt(undefined);
       setPosVisited(false);
+      storeTabSession(next);
       setSession(next);
       try { localStorage.setItem("priyasaman-pos-terminal", next.terminalId); } catch { /* Optional browser preference. */ }
       setFeedback(language === "SI" ? `${target.branch} වෙත මාරු විය.` : `Switched to ${target.branch}.`);
@@ -435,6 +477,12 @@ export default function MainLayout({
 
   async function logout() {
     if (!token || switchingBranch.current) return;
+    if (retailPreviewEnabled) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("preview");
+      window.location.assign(url.toString());
+      return;
+    }
     try {
       await retailRequest<void>("/auth/logout", token, undefined, undefined, "POST");
     } catch (error) {
@@ -443,6 +491,7 @@ export default function MainLayout({
         return;
       }
     }
+    storeTabSession();
     window.location.reload();
   }
 
@@ -520,7 +569,8 @@ export default function MainLayout({
         bgcolor: "#fbfcfe",
       }}
     >
-      {!session ? <LoginPage language={language} onLanguageChange={changeLanguage} onSubmit={signIn}
+      {restoringSession ? <Box role="status" sx={{ m: "auto" }}>{language === "SI" ? "සැසිය පරීක්ෂා කරමින්…" : "Checking your session…"}</Box>
+        : !session ? <LoginPage language={language} onLanguageChange={changeLanguage} onSubmit={signIn}
         busy={connecting} error={loginError} fallbackName={branding.displayName} terminals={loginTerminals} /> : <>
       {registerOptions && <OpenRegisterDialog token={session.token} terminalId={session.terminalId}
         registers={registerOptions} language={language} finish={opened => activeRegisterPrompt.current?.finish(opened)} />}
@@ -590,6 +640,9 @@ export default function MainLayout({
               setMobileSidebarOpen(true)
             }
           />
+          {retailPreviewEnabled && <Box role="status" sx={{ px: 2, py: 0.6, bgcolor: "#fff1d6", color: "#684300", fontSize: 13 }}>
+            {language === "SI" ? "පෙරදසුන · ආදර්ශ දත්ත · සජීවී ගනුදෙනු අක්‍රියයි" : "UI preview · Sample data · Live transactions unavailable"}
+          </Box>}
         </Box>
 
         {/* PAGE CONTENT */}

@@ -415,6 +415,60 @@
 .st-employee-tab-header svg { color: #075838; font-size: 18px; }
 .st-employee-editor.st-profile-card > .st-profile-fields { border-top: 0; padding: 0; }
 .st-employee-editor .pos-dropdown .MuiOutlinedInput-root { border-radius: 999px; }
+
+.st-branch-reference { background: #f2f6f4; gap: 10px; }
+.st-branch-reference .st-branch-heading .st-profile-heading > svg { color: #ed8700; background: none; padding: 0; }
+.st-branch-reference .st-branch-heading > .st-save { background: #e97e00; border-radius: 8px; }
+.st-branch-reference .st-branch-summary > div { grid-template-columns: auto minmax(0, 1fr); gap: 4px 8px; }
+.st-branch-reference .st-branch-summary svg { grid-row: span 2; }
+.st-branch-reference .st-branch-summary strong { grid-column: 2; justify-self: start; }
+.st-branch-operating { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px; border: 1px solid #dce6e1; border-radius: 10px; background: #fff; }
+.st-branch-operating > svg, .st-branch-identity > svg { box-sizing: content-box; padding: 6px; border-radius: 7px; background: #e1f2e8; color: #087547; }
+.st-branch-operating > div, .st-branch-identity > div { display: grid; gap: 3px; font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
+.st-branch-operating small, .st-branch-identity small { color: #526174; }
+.st-branch-operating > div:last-child { margin-inline-start: auto; text-align: end; }
+.st-branch-reference .st-management-split { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: stretch; gap: 8px; }
+.st-branch-reference .st-profile-card > h3 { margin: 0 10px; padding: 10px 0; border-bottom: 1px solid #e2ebe5; }
+.st-branch-identity { display: flex; align-items: center; gap: 8px; padding: 12px 10px 3px; }
+.st-branch-identity .ready { color: #126b44; }
+.st-branch-reference .st-profile-card > .st-profile-fields { border-top: 0; }
+.st-branch-reference .st-branch-tabs button { border-radius: 6px; background: #f3f6f4; }
+.st-branch-reference .st-branch-tabs button[aria-pressed=true] { background: #dff0e6; color: #075838; }
+.st-branch-facts { margin: 0; display: grid; }
+.st-branch-facts > div { padding: 10px 0; border-bottom: 1px solid #e7ede9; overflow-wrap: anywhere; }
+.st-branch-facts dt { color: #526174; font-size: 12px; margin-bottom: 5px; }
+.st-branch-facts dd { margin: 0; font-size: 13px; white-space: pre-wrap; }
+.st-record-facts { padding: 0 10px 10px; }
+.st-branch-reference .st-employee-editor > h3 { margin-inline: 0; }
+.st-branch-directory { gap: 6px; padding: 8px; }
+.st-branch-directory input { width: 100%; padding: 7px 12px; border: 1px solid #d9e3dc; border-radius: 999px; font: inherit; font-size: 13px; }
+.st-branch-directory .st-branch-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 0; }
+.st-branch-list-head, .st-branch-directory-list button { display: grid; grid-template-columns: minmax(0, 2fr) minmax(68px, 1fr); gap: 8px; align-items: center; text-align: start; }
+.st-branch-list-head { background: #eaf1ed; border-radius: 5px; padding: 6px 8px; font-size: 11px; }
+.st-branch-directory-list { display: grid; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.st-branch-directory-list button { width: 100%; min-height: 58px; padding: 7px 8px; border: 1px solid #e3ebe5; border-radius: 6px; background: #fff; color: inherit; font: inherit; cursor: pointer; overflow-wrap: anywhere; }
+.st-branch-directory-list button[aria-pressed=true] { border-color: #95cfae; background: #e9f6ee; }
+.st-branch-directory-list button > span { display: grid; gap: 3px; min-width: 0; }
+.st-branch-directory-list button strong { font-size: 13px; }
+.st-branch-directory-list button small { font-size: 11px; }
+.st-branch-directory-list button > small { padding: 4px; border-radius: 6px; text-align: center; background: #f7ece9; color: #8b4133; }
+.st-branch-directory-list button > small.ready { background: #ddf1e5; color: #08643d; }
+.st-branch-directory footer { margin-top: auto; }
+.st-branch-heading-status { display: inline-flex; align-items: center; gap: 5px; margin-inline-start: auto; text-align: end; color: #526174; font-size: 12px; font-weight: 500; }
+.st-branch-heading-status.ready { color: #126b44; }
+.st-branch-heading-status svg, .st-branch-terminal-row svg, .st-branch-add-terminal svg { font-size: 17px; }
+.st-branch-reference .st-management-editor { display: grid; gap: 9px; }
+.st-branch-edit-card label { display: grid; gap: 5px; font-size: 13px; }
+.st-branch-edit-card .pos-dropdown { width: 100%; }
+.st-branch-edit-card small { color: #526174; }
+.st-branch-terminal-row { display: flex; align-items: center; gap: 7px; border: 1px solid #dce6e1; border-radius: 7px; padding: 5px 8px; font-size: 13px; }
+.st-branch-terminal-row span { flex: 1; overflow-wrap: anywhere; }
+.st-branch-terminal-row > svg { color: #087547; }
+.st-branch-reference .st-branch-terminal-row button { padding: 3px; }
+.st-branch-reference .st-branch-add-terminal { justify-content: center; border-radius: 999px; }
+@container settings (max-width: 700px) {
+  .st-branch-reference .st-management-split { grid-template-columns: minmax(0, 1fr); }
+}
 @container settings (max-width: 520px) {
   .st-profile-card > .st-warehouse-pickers { grid-template-columns: 1fr; }
   .st-branch-day { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -428,7 +482,7 @@
   height: 100%;
   min-height: 0;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
   gap: clamp(6px, 1.2dvh, 12px);
   padding: clamp(8px, 1.2vw, 18px);
   overflow: hidden;

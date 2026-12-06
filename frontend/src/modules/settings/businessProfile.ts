@@ -1,4 +1,6 @@
-export const businessProfileKey = "priyasaman-pos-business-profile";
+import { previewKey } from "../../retailPreview";
+
+export const businessProfileKey = previewKey("priyasaman-pos-business-profile");
 
 const defaultBusinessProfile = {
   name: "Priyasaman Super Mart", type: "Retail Store", phone: "",

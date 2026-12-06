@@ -1,6 +1,6 @@
 import ManagementDirectory, { ManagementEdit } from "./ManagementDirectory";
 import { useEffect, useImperativeHandle, useState, type Ref } from "react";
-import { Add, BadgeOutlined, CheckCircleOutlined, GroupsOutlined, PersonOffOutlined, PersonOutlineOutlined } from "@mui/icons-material";
+import { Add, ArrowBack, BadgeOutlined, CheckCircleOutlined, GroupsOutlined, PersonOffOutlined, PersonOutlineOutlined } from "@mui/icons-material";
 import PosDropdown from "../../components/common/PosDropdown";
 import { requestMessage, retailRequest } from "../../retailApi";
 import type { SettingsEditor } from "./settingsEditor";
@@ -17,7 +17,15 @@ const emptyDraft = {
   role: "CASHIER", branchId: "", terminalId: "", username: "", password: "",
 };
 const tabs = ["Personal details", "Assignments", "System access"] as const;
-const roles = [["CASHIER", "Cashier", "මුදල් අයකැමි"], ["MANAGER", "Manager", "කළමනාකරු"], ["ADMIN", "Administrator", "පරිපාලක"]] as const;
+const roles = [
+  ["ADMIN", "Administrator", "පරිපාලක"],
+  ["MANAGER", "Branch Manager", "ශාඛා කළමනාකරු"],
+  ["CASHIER", "Cashier", "මුදල් අයකැමි"],
+  ["INVENTORY_OFFICER", "Inventory Officer", "තොග නිලධාරී"],
+  ["WAREHOUSE_CARETAKER", "Warehouse Caretaker", "ගබඩා භාරකරු"],
+  ["ACCOUNTANT", "Accountant", "ගණකාධිකාරී"],
+  ["SALES_ASSISTANT", "Sales Assistant", "විකුණුම් සහායක"],
+] as const;
 
 function draftFor(employee: Employee): typeof emptyDraft {
   const assignment = employee.roleAssignment_membershipId_list[0];
@@ -110,14 +118,18 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
   const number = selected ? `EMP-${selected.id.slice(0, 8).toUpperCase()}` : "";
   const tabNames = [t("Personal details", "පෞද්ගලික විස්තර"), t("Assignments", "අනුයුක්ත කිරීම්"), t("System access", "පද්ධති ප්‍රවේශය")];
 
-  return <section className="st-panel st-branches st-branch-management st-employees">
+  return <section className="st-panel st-branches st-branch-management st-branch-reference st-employees">
     <header className="st-branch-heading">
       <div className="st-profile-heading"><GroupsOutlined aria-hidden="true" /><div>
-        <h2>{t("Employees & Users", "සේවකයන් සහ පරිශීලකයන්")}</h2>
+        <h2>{editing ? selected ? t("Edit Employee", "සේවකයා සංස්කරණය කරන්න") : t("Add Employee", "සේවකයා එක් කරන්න") : t("Employees & Users", "සේවකයන් සහ පරිශීලකයන්")}</h2>
+        <p>{t("Manage employees, branch assignments and system access.", "සේවකයන්, ශාඛා අනුයුක්ති හා පද්ධති ප්‍රවේශය කළමනාකරණය කරන්න.")}</p>
       </div></div>
-      <button type="button" className="st-save" disabled={!employees || dirty} onClick={() => {
+      {editing ? <button type="button" className="st-reset st-branch-back" onClick={() => {
+        if (!selected) { setDraft(undefined); setBaseline(undefined); }
+        setEditing(false);
+      }}><ArrowBack aria-hidden="true" />{t("Back", "ආපසු")}</button> : <button type="button" className="st-save" disabled={!employees || dirty} onClick={() => {
         setEditing(true); setSelectedId(""); setDraft({ ...emptyDraft }); setBaseline(undefined); setTab("Personal details");
-      }}><Add aria-hidden="true" />{t("New employee", "නව සේවකයා")}</button>
+      }}><Add aria-hidden="true" />{t("Add Employee", "සේවකයා එක් කරන්න")}</button>}
     </header>
     {loadError && <div className="st-warehouse-error"><p className="st-branch-error" role="alert">{loadError}</p>
       <button className="st-reset" type="button" onClick={() => setRetry(value => value + 1)}>{t("Retry", "නැවත උත්සාහ කරන්න")}</button></div>}
@@ -130,13 +142,28 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
       </div>
     </>}
     <div className={editing ? "st-management-editor" : "st-management-split"}>
-    {!editing && <section className="st-profile-card"><h3>{t("Employee details","සේවක විස්තර")}{selected && <ManagementEdit language={language} onClick={()=>setEditing(true)}/>}</h3><div className="st-management-facts">{selected && draft ? <><strong>{selected.user.fullName}</strong><small>{number}</small><p>{roleName(draft.role)}</p><p>{draft.username}</p><p>{draft.phone || "—"}</p><p>{draft.email || "—"}</p><p>{branches.find(b=>b.id===draft.branchId)?.name || "—"}</p><p>{terminals.find(x=>x.id===draft.terminalId)?.code || "—"}</p></>:<p>{t("Select an employee.","සේවකයෙකු තෝරන්න.")}</p>}</div></section>}
+    {!editing && <section className="st-profile-card">
+      <h3><BadgeOutlined aria-hidden="true" />{t("Employee Details","සේවක විස්තර")}{selected && <ManagementEdit language={language} onClick={() => setEditing(true)} />}</h3>
+      {selected && draft ? <>
+        <div className="st-branch-identity"><PersonOutlineOutlined aria-hidden="true" /><div><strong>{selected.user.fullName}</strong><small>{number}</small>
+          <small className={isActive(selected) ? "ready" : ""}>● {isActive(selected) ? t("Active", "සක්‍රිය") : t("Inactive", "අක්‍රිය")}</small></div></div>
+        <dl className="st-branch-facts st-record-facts">{[
+          [t("Role", "භූමිකාව"), roleName(draft.role)],
+          [t("Branch", "ශාඛාව"), branches.find(branch => branch.id === draft.branchId)?.name],
+          [t("POS terminal", "POS පර්යන්තය"), terminals.find(terminal => terminal.id === draft.terminalId)?.code],
+          [t("Username", "පරිශීලක නාමය"), draft.username],
+          [t("Contact number", "දුරකථන අංකය"), draft.phone],
+          [t("Email address", "විද්‍යුත් ලිපිනය"), draft.email],
+        ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "—"}</dd></div>)}</dl>
+      </> : <p className="st-management-empty">{t("Select an employee.", "සේවකයෙකු තෝරන්න.")}</p>}
+    </section>}
     {!editing && <ManagementDirectory language={language} title={t("Employee directory","සේවක නාමාවලිය")} selected={selectedId} disabled={dirty} onSelect={id=>{const employee=employees?.find(x=>x.id===id);if(employee)selectEmployee(employee)}} rows={(employees??[]).map(x=>({id:x.id,name:x.user.fullName,code:x.user.username,detail:roleName(x.roleAssignment_membershipId_list[0]?.role.code??""),active:isActive(x),status:isActive(x)?t("Active","සක්‍රිය"):t("Inactive","අක්‍රිය")}))}/>}
     {draft && editing && <section className="st-profile-card st-employee-editor">
-      <button type="button" className="st-reset" disabled={dirty && Boolean(selected)} onClick={()=>{if(!selected){setDraft(undefined);setBaseline(undefined)}setEditing(false)}}>{t("Back to employees","සේවකයන් වෙත")}</button>
-      <header><PersonOutlineOutlined aria-hidden="true" /><div><strong>{selected?.user.fullName || t("New employee", "නව සේවකයා")}</strong>
-        {number && <small>{number} · {roleName(draft.role)}</small>}</div>
-        <span>{draft.active ? t("Active", "සක්‍රිය") : t("Inactive", "අක්‍රිය")}</span></header>
+      <h3><PersonOutlineOutlined aria-hidden="true" />{t("Employee Information", "සේවක තොරතුරු")}
+        <span className={draft.active ? "st-branch-heading-status ready" : "st-branch-heading-status"}>
+          <CheckCircleOutlined aria-hidden="true" />{draft.active ? t("Active", "සක්‍රිය") : t("Inactive", "අක්‍රිය")}
+        </span>
+      </h3>
       <div className="st-branch-tabs" role="group" aria-label={t("Employee details", "සේවක විස්තර")}>
         {tabs.map((item, index) => <button key={item} type="button" aria-pressed={tab === item} onClick={() => setTab(item)}>{tabNames[index]}</button>)}
       </div>

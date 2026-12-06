@@ -961,9 +961,12 @@ describe('retail posting services', () => {
               name: 'QA billing warehouse',
               phone: '0770000000',
             });
-            await configuration.setDefaultWarehouse(identity, billingWarehouse.id);
+            await configuration.updateBranch(identity, newBranch.id, {
+              name: 'Updated QA branch', managerId: membership.id, defaultWarehouseId: billingWarehouse.id,
+            });
             const warehouseBranch = (await configuration.branches(identity)).find(branch => branch.id === newBranch.id);
             expect(warehouseBranch?.warehouse).toMatchObject({ id: billingWarehouse.id, name: 'QA billing warehouse' });
+            expect(warehouseBranch?.managerId).toBe(membership.id);
             expect(warehouseBranch?.warehouses).toEqual(expect.arrayContaining([expect.objectContaining({
               id: billingWarehouse.id, storageType: 'GENERAL', address: '19 Main Street', phone: '0770000000',
             })]));
@@ -974,6 +977,17 @@ describe('retail posting services', () => {
               branchId: newBranch.id, code: 'QA-OTHER', name: 'QA other terminal',
             }, true);
             const administration = new RetailAdministration(transactionalDb);
+            const accountant = await administration.employee(identity, {
+              fullName: 'QA accountant', username: `qa-${randomUUID()}`, password,
+              role: 'ACCOUNTANT', branchId: newBranch.id,
+            });
+            const accountantRole = await tx.role.findUniqueOrThrow({
+              where: { businessId_code: { businessId, code: 'ACCOUNTANT' } },
+              include: { rolePermission_roleId_list: { include: { permission: true } } },
+            });
+            expect(accountant.roleAssignment_membershipId_list[0].role.code).toBe('ACCOUNTANT');
+            expect(accountantRole.rolePermission_roleId_list.map(item => item.permission.code).sort())
+              .toEqual(['cash.manage', 'expenses.manage', 'reports.read']);
             const employeeUsername = `qa-${randomUUID()}`;
             const employee = await administration.employee(identity, {
               fullName: 'QA cashier', username: employeeUsername, password, role: 'CASHIER',

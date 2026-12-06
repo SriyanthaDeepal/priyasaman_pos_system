@@ -1,37 +1,40 @@
-import ManagementDirectory, { ManagementEdit } from "./ManagementDirectory";
+import { ManagementEdit } from "./ManagementDirectory";
 import { useEffect, useImperativeHandle, useState, type FormEvent, type Ref } from "react";
-import { Add, CheckCircleOutlined as CheckCircleOutline, DesktopWindowsOutlined, KeyboardArrowDown, Storefront } from "@mui/icons-material";
+import { Add, ArrowBack, CheckCircleOutlined as CheckCircleOutline, Close, DesktopWindowsOutlined, KeyboardArrowDown, Storefront, WarehouseOutlined } from "@mui/icons-material";
 import { Dialog, DialogContent, DialogTitle } from "@mui/material";
 import { requestMessage, retailRequest, type LoginTerminal } from "../../retailApi";
 import PosDropdown from "../../components/common/PosDropdown";
 import type { SettingsEditor } from "./settingsEditor";
 
 type DayHours = { open: boolean; start: string; end: string };
-type BranchDetails = { name: string; code: string; phone: string | null; address: string | null; hours: DayHours[] | null };
+type BranchDetails = { name: string; code: string; phone: string | null; address: string | null; hours: DayHours[] | null; managerId?: string | null };
 type BranchTerminal = { id: string; code: string; name: string; active: boolean };
 type Branch = BranchDetails & {
   id: string;
   warehouse: { id: string; name: string } | null;
+  warehouses?: { id: string; name: string }[];
   terminal_branchId_list: BranchTerminal[];
 };
 type Employee = {
   id: string;
   active: boolean;
   user: { fullName: string; username: string; active: boolean };
-  roleAssignment_membershipId_list: { branchId: string | null }[];
+  roleAssignment_membershipId_list: { branchId: string | null; role: { code: string } }[];
 };
 type PendingAssignment = { id: string; branchId: string } & (
   { kind: "terminal"; name: string; code: string } |
   { kind: "employee"; fullName: string; username: string; password: string; role: string; terminalId?: string }
 );
-const blankBranch = { name: "", code: "", phone: "", address: "" };
+const blankBranch = { name: "", code: "", phone: "", address: "", managerId: "", warehouseId: "" };
 const days = [
   ["Monday", "සඳුදා"], ["Tuesday", "අඟහරුවාදා"], ["Wednesday", "බදාදා"],
   ["Thursday", "බ්‍රහස්පතින්දා"], ["Friday", "සිකුරාදා"], ["Saturday", "සෙනසුරාදා"], ["Sunday", "ඉරිදා"],
 ] as const;
 const defaultHours = days.map((_, index) => ({ open: index < 6, start: "08:00", end: "21:00" }));
 const tabs = ["Details", "Employees", "Terminals"] as const;
-const canBill = (branch: Branch) => Boolean(branch.warehouse && branch.terminal_branchId_list.some(terminal => terminal.active));
+const isOperating = (branch: Branch) => branch.terminal_branchId_list.some(terminal => terminal.active);
+const branchDraft = (branch: Branch) => ({ name: branch.name, code: branch.code, phone: branch.phone ?? "",
+  address: branch.address ?? "", managerId: branch.managerId ?? "", warehouseId: branch.warehouse?.id ?? "" });
 
 export default function BranchManagement({ editorRef, onDirtyChange, refreshVersion, token, terminalId, language, onSwitchBranch }: {
   editorRef: Ref<SettingsEditor>; onDirtyChange: (dirty: boolean) => void; refreshVersion: number;
@@ -58,28 +61,32 @@ export default function BranchManagement({ editorRef, onDirtyChange, refreshVers
   const [addingRole, setAddingRole] = useState("CASHIER");
   const [assignments, setAssignments] = useState<PendingAssignment[]>([]);
   const [targetTerminalId, setTargetTerminalId] = useState("");
+  const [terminalChanges, setTerminalChanges] = useState<Record<string, boolean>>({});
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<"all" | "active" | "inactive">("all");
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     let active = true;
     void retailRequest<Branch[]>("/branches", token).then(data => {
       if (!active) return;
       setBranches(data);
+      setSelectedId(previous => previous ?? data.find(branch => branch.terminal_branchId_list.some(terminal => terminal.id === terminalId))?.id ?? data[0]?.id);
     }).catch(failure => { if (active) setError(requestMessage(failure)); });
     return () => { active = false; };
   }, [token, terminalId, loadAttempt, refreshVersion]);
 
   useEffect(() => {
-    if (tab !== "Employees") return;
     let active = true;
     void retailRequest<Employee[]>("/employees", token).then(data => {
       if (active) { setEmployees(data); setEmployeeError(""); }
     }).catch(failure => { if (active) setEmployeeError(requestMessage(failure)); });
     return () => { active = false; };
-  }, [tab, token]);
+  }, [token, refreshVersion]);
 
   function selectBranch(branch: Branch) {
     setSelectedId(branch.id);
-    setDraft({ name: branch.name, code: branch.code, phone: branch.phone ?? "", address: branch.address ?? "" });
+    setDraft(branchDraft(branch));
     setHours(branch.hours ?? defaultHours);
     setCreating(false);
     setEditing(false);
@@ -90,17 +97,20 @@ export default function BranchManagement({ editorRef, onDirtyChange, refreshVers
 
   async function saveBranch() {
     const payload = { name: draft.name.trim(), phone: draft.phone.trim(), address: draft.address.trim(),
+      ...(draft.managerId !== (selected?.managerId ?? "") && { managerId: draft.managerId || null }),
+      ...(draft.warehouseId && draft.warehouseId !== selected?.warehouse?.id && { defaultWarehouseId: draft.warehouseId }),
       hours: hours.map(day => day.open ? day : { ...day, start: day.start || "08:00", end: day.end || "21:00" }) };
       const result = await retailRequest<BranchDetails & { id: string }>(
         creating ? "/branches" : `/branches/${selectedId}`, token, payload, undefined, creating ? "POST" : "PATCH",
       );
-      const updated = { ...result, warehouse: selected?.id === result.id ? selected.warehouse : null,
+      const updated = { ...result, managerId: draft.managerId || null, warehouses: creating ? [] : selected?.warehouses,
+        warehouse: creating ? null : selected?.warehouses?.find(item => item.id === draft.warehouseId) ?? selected?.warehouse ?? null,
         terminal_branchId_list: selected?.id === result.id ? selected.terminal_branchId_list : [] };
       setBranches(previous => [...(previous ?? []).filter(item => item.id !== result.id), updated]
         .sort((a, b) => a.code.localeCompare(b.code)));
       if (creating) selectBranch(updated);
       else {
-        setDraft({ name: updated.name, code: updated.code, phone: updated.phone ?? "", address: updated.address ?? "" });
+        setDraft(branchDraft(updated));
         setHours(updated.hours ?? defaultHours);
       }
   }
@@ -150,12 +160,16 @@ export default function BranchManagement({ editorRef, onDirtyChange, refreshVers
   const assigned = employees?.filter(employee => employee.active && employee.user.active &&
     employee.roleAssignment_membershipId_list.some(role => role.branchId === selectedId || role.branchId === null));
   const labels = [t("Details", "විස්තර"), t("Employees", "සේවකයන්"), t("Terminals", "පර්යන්ත")];
-  const readyCount = branches?.filter(canBill).length ?? 0;
-  const branchChanged = creating || Boolean(selected && (
-    draft.name !== selected.name || draft.phone !== (selected.phone ?? "") ||
-    draft.address !== (selected.address ?? "") || JSON.stringify(hours) !== JSON.stringify(selected.hours ?? defaultHours)
-  ));
-  const dirty = branchChanged || assignments.length > 0;
+  const branchChanged = creating || Boolean(selected && draft.code === selected.code &&
+    (JSON.stringify(draft) !== JSON.stringify(branchDraft(selected)) || JSON.stringify(hours) !== JSON.stringify(selected.hours ?? defaultHours)));
+  const dirty = branchChanged || assignments.length > 0 || Object.keys(terminalChanges).length > 0;
+  const managers = (employees ?? []).filter(employee => employee.active && employee.user.active &&
+    employee.roleAssignment_membershipId_list.some(role => ["ADMIN", "MANAGER"].includes(role.role.code) &&
+      (role.branchId === null || !creating && role.branchId === selectedId)));
+  const matching = (branches ?? []).filter(branch => (filter === "all" || isOperating(branch) === (filter === "active")) &&
+    `${branch.name} ${branch.code}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const lastPage = Math.max(1, Math.ceil(matching.length / 8));
+  const visiblePage = Math.min(page, lastPage);
   useEffect(() => { onDirtyChange(dirty); }, [dirty, onDirtyChange]);
 
   useImperativeHandle(editorRef, () => ({
@@ -172,19 +186,28 @@ export default function BranchManagement({ editorRef, onDirtyChange, refreshVers
       try {
         if (branchChanged) await saveBranch();
         await saveAssignments();
+        for (const [id, active] of Object.entries(terminalChanges)) {
+          await retailRequest(`/terminals/${id}/state`, token, { active }, undefined, "PATCH");
+          setBranches(previous => previous?.map(branch => ({ ...branch, terminal_branchId_list:
+            branch.terminal_branchId_list.map(terminal => terminal.id === id ? { ...terminal, active } : terminal) })));
+          setTerminalChanges(previous => Object.fromEntries(Object.entries(previous).filter(([key]) => key !== id)));
+        }
       } finally { setSaving(false); }
     },
   }));
 
-  return <section className="st-panel st-branches st-branch-management">
+  return <section className="st-panel st-branches st-branch-management st-branch-reference">
     <header className="st-branch-heading">
       <div className="st-profile-heading"><Storefront aria-hidden="true" /><div>
-        <h2>{t("Branch Management", "ශාඛා කළමනාකරණය")}</h2>
-        <p>{t("Manage business branches and view assignments.", "ව්‍යාපාර ශාඛා සහ ඒවාට අනුයුක්ත සේවකයන් හා පර්යන්ත කළමනාකරණය කරන්න.")}</p>
+        <h2>{creating ? t("Add Branch", "ශාඛාව එක් කරන්න") : editing ? t("Edit Branch", "ශාඛාව සංස්කරණය කරන්න") : t("Branch Management", "ශාඛා කළමනාකරණය")}</h2>
+        <p>{t("Manage business branches, employees and POS terminals.", "ව්‍යාපාර ශාඛා, සේවකයන් හා POS පර්යන්ත කළමනාකරණය කරන්න.")}</p>
       </div></div>
-      {!creating && <button className="st-save" type="button" disabled={!branches || locked || branchChanged} onClick={() => {
+      {editing || creating ? <button type="button" className="st-reset st-branch-back" disabled={locked} onClick={() => {
+        if (creating) { if (selected) selectBranch(selected); else { setCreating(false); setEditing(false); } }
+        else setEditing(false);
+      }}><ArrowBack aria-hidden="true" />{t("Back", "ආපසු")}</button> : <button className="st-save" type="button" disabled={!branches || locked || branchChanged} onClick={() => {
         setDraft(blankBranch); setHours(defaultHours); setCreating(true); setEditing(true); setTab("Details"); setError("");
-      }}><Add aria-hidden="true" />{t("New branch", "නව ශාඛාව")}</button>}
+      }}><Add aria-hidden="true" />{t("Add Branch", "ශාඛාව එක් කරන්න")}</button>}
     </header>
     {error && <p role="alert" className="st-branch-error">{error}</p>}
     {!branches && error && <div><button type="button" className="st-reset" onClick={() => {
@@ -193,30 +216,30 @@ export default function BranchManagement({ editorRef, onDirtyChange, refreshVers
     {!branches && !error && <p role="status">{t("Loading branches…", "ශාඛා පූරණය වෙමින්…")}</p>}
     {branches && <>
       {!creating && !editing && <>
-        <section className="st-current-branch">
-          <header><DesktopWindowsOutlined aria-hidden="true" /><div>
-            <h3>{t("Current POS branch", "වත්මන් POS ශාඛාව")}</h3>
-            <p>{t("Branch assigned to this workstation", "මෙම පර්යන්තයට අනුයුක්ත ශාඛාව")}</p>
-          </div></header>
-          <div className="st-current-branch-details">
-            <div className="st-current-branch-value"><strong>{current ? `${current.name} · ${current.code}` : "—"}</strong></div>
-            {current?.warehouse && <div className="st-current-branch-warehouse"><CheckCircleOutline aria-hidden="true" />{t("Billing warehouse", "බිල්පත් ගබඩාව")} · {current.warehouse.name}</div>}
-          </div>
-        </section>
         <div className="st-branch-overview st-branch-summary">
-          <div><Storefront aria-hidden="true" /><span>{t("Total branches", "මුළු ශාඛා ගණන")}</span><strong>{branches.length}</strong></div>
-          <div><CheckCircleOutline aria-hidden="true" /><span>{t("Ready for billing", "බිල්පත් සඳහා සූදානම්")}</span><strong>{readyCount}</strong></div>
-          <div><Storefront aria-hidden="true" /><span>{t("Setup required", "සැකසීම අවශ්‍යයි")}</span><strong>{branches.length - readyCount}</strong></div>
+          <div><Storefront aria-hidden="true" /><span>{t("Total Branches", "මුළු ශාඛා ගණන")}</span><strong>{branches.length}</strong></div>
+          <div><CheckCircleOutline aria-hidden="true" /><span>{t("Active Branches", "සක්‍රිය ශාඛා")}</span><strong>{branches.filter(isOperating).length}</strong></div>
+          <div><DesktopWindowsOutlined aria-hidden="true" /><span>{t("POS Terminals", "POS පර්යන්ත")}</span><strong>{branches.reduce((sum, branch) => sum + branch.terminal_branchId_list.length, 0)}</strong></div>
         </div>
+        <section className="st-branch-operating">
+          <Storefront aria-hidden="true" /><div><small>{t("Current operating branch", "වත්මන් මෙහෙයුම් ශාඛාව")}</small><strong>{current ? `${current.name} · ${current.code}` : "—"}</strong></div>
+          <div><small>{t("Billing warehouse", "බිල්පත් ගබඩාව")}</small><span>{current?.warehouse?.name ?? "—"}</span></div>
+        </section>
       </>}
       <div className={editing || creating ? "st-management-editor" : "st-management-split"}>
       <div className="st-profile-card">
-        <h3><Storefront aria-hidden="true"/>{t("Branch details","ශාඛා විස්තර")}{selected && !editing && !creating && <ManagementEdit language={language} onClick={()=>setEditing(true)}/>}</h3>
+        <h3><Storefront aria-hidden="true"/>{editing ? t("Branch Information", "ශාඛා තොරතුරු") : t("Branch Details","ශාඛා විස්තර")}
+          {editing && !creating && selected && <span className={isOperating(selected) ? "st-branch-heading-status ready" : "st-branch-heading-status"}>
+            <CheckCircleOutline aria-hidden="true" />{isOperating(selected) ? t("Active branch", "සක්‍රිය ශාඛාව") : t("Inactive branch", "අක්‍රිය ශාඛාව")}
+          </span>}
+          {selected && !editing && !creating && <ManagementEdit language={language} onClick={() => { if (!branchChanged) selectBranch(selected); setTab("Details"); setEditing(true); }}/>}</h3>
         {!selected && !creating && <p className="st-management-empty">{t("Select a branch from the directory.","නාමාවලියෙන් ශාඛාවක් තෝරන්න.")}</p>}
-        {selected && !editing && !creating && <div className="st-management-facts"><strong>{selected.name}</strong><small>{selected.code}</small><p>{selected.phone || "—"}</p><p>{selected.address || "—"}</p><p>{t("Billing warehouse","බිල්පත් ගබඩාව")} · {selected.warehouse?.name || "—"}</p><p>{selected.terminal_branchId_list.length} {t("terminals","පර්යන්ත")}</p></div>}
-        {editing && !creating && <button type="button" className="st-reset" disabled={locked || branchChanged} onClick={()=>setEditing(false)}>{t("Back to branches","ශාඛා වෙත")}</button>}
+        {selected && !editing && !creating && <div className="st-branch-identity"><Storefront aria-hidden="true" /><div>
+          <strong>{selected.name}</strong><small>{selected.code}</small>
+          <small className={isOperating(selected) ? "ready" : ""}>● {isOperating(selected) ? t("Active", "සක්‍රිය") : t("Inactive", "අක්‍රිය")}</small>
+        </div></div>}
         {(selected || creating) && <div className="st-profile-fields">
-          {!creating && selected && selected.id !== current?.id && <div className="st-branch-switch">
+          {!editing && !creating && selected && selected.id !== current?.id && <div className="st-branch-switch">
             {selected.warehouse && targetTerminals.length > 0 ? <>
               {targetTerminals.length > 1 && <PosDropdown compactMenu value={targetTerminalId} aria-label={t("POS terminal", "POS පර්යන්තය")}
                 disabled={locked} onChange={event => setTargetTerminalId(event.target.value)}>
@@ -233,17 +256,32 @@ export default function BranchManagement({ editorRef, onDirtyChange, refreshVers
               <small>{t("Warehouse", "ගබඩාව")} · {selected.warehouse.name}</small>
             </> : <small>{t("This branch needs a warehouse and an active terminal before it can be used for billing.", "බිල්පත් සඳහා මෙම ශාඛාවට ගබඩාවක් සහ සක්‍රිය පර්යන්තයක් අවශ්‍යයි.")}</small>}
           </div>}
-          {!creating && <div className="st-branch-tabs" role="group" aria-label={t("Branch views", "ශාඛා දසුන්")}>
+          {!editing && !creating && <div className="st-branch-tabs" role="group" aria-label={t("Branch views", "ශාඛා දසුන්")}>
             {tabs.map((item, index) => <button type="button" key={item} aria-pressed={tab === item}
               onClick={() => setTab(item)}>{labels[index]}</button>)}
           </div>}
+          {!editing && selected && tab === "Details" && <dl className="st-branch-facts">
+            {[
+              [t("Branch code", "ශාඛා කේතය"), selected.code],
+              [t("Branch manager", "ශාඛා කළමනාකරු"), employees?.find(employee => employee.id === selected.managerId)?.user.fullName],
+              [t("Contact", "දුරකථනය"), selected.phone],
+              [t("Default warehouse", "පෙරනිමි ගබඩාව"), selected.warehouse?.name],
+              [t("Address", "ලිපිනය"), selected.address],
+            ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "—"}</dd></div>)}
+          </dl>}
           {(editing || creating) && tab === "Details" && <form className="st-branch-form" onSubmit={event => event.preventDefault()}>
             <label>{t("Branch name", "ශාඛාවේ නම")}<input required maxLength={150} value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} /></label>
             <label>{t("Branch code", "ශාඛා කේතය")}<input readOnly value={draft.code}
               placeholder={t("Assigned when saved", "සුරකින විට ලබා දේ")} /></label>
             <label>{t("Contact number", "දුරකථන අංකය")}<input type="tel" maxLength={50} value={draft.phone} onChange={e => setDraft({ ...draft, phone: e.target.value })} /></label>
-            {selected && !creating && <label>{t("Billing status", "බිල්පත් තත්ත්වය")}<input readOnly
-              value={canBill(selected) ? t("Ready for billing", "බිල්පත් සඳහා සූදානම්") : t("Setup required", "සැකසීම අවශ්‍යයි")} /></label>}
+            <label>{t("Branch manager", "ශාඛා කළමනාකරු")}
+              <PosDropdown compactMenu aria-label={t("Branch manager", "ශාඛා කළමනාකරු")} value={draft.managerId}
+                disabled={!employees} onChange={event => setDraft({ ...draft, managerId: event.target.value })}>
+                <option value="">{t("Unassigned", "වෙන් කර නැත")}</option>
+                {draft.managerId && !managers.some(employee => employee.id === draft.managerId) && <option value={draft.managerId} disabled>{t("Current manager", "වත්මන් කළමනාකරු")}</option>}
+                {managers.map(employee => <option key={employee.id} value={employee.id}>{employee.user.fullName || employee.user.username}</option>)}
+              </PosDropdown>
+            </label>
             <label className="st-branch-full">{t("Branch address", "ශාඛා ලිපිනය")}<textarea maxLength={500} value={draft.address} onChange={e => setDraft({ ...draft, address: e.target.value })} /></label>
             <details className="st-branch-full st-branch-schedule" onInvalid={event => { event.currentTarget.open = true; }}>
               <summary>{t("Opening hours", "ශාඛාව විවෘත කරන වේලාවන්")}<KeyboardArrowDown aria-hidden="true" /></summary>
@@ -302,7 +340,66 @@ export default function BranchManagement({ editorRef, onDirtyChange, refreshVers
             </div>)}
         </div>}
       </div>
-      {!editing && !creating && <ManagementDirectory language={language} title={t("Registered branches","ලියාපදිංචි ශාඛා")} selected={selectedId} disabled={locked || branchChanged} onSelect={id=>{const branch=branches.find(x=>x.id===id);if(branch){setError("");selectBranch(branch)}}} rows={branches.map(x=>({id:x.id,name:x.name,code:x.code,detail:String(x.terminal_branchId_list.length),active:canBill(x),status:canBill(x)?t("Ready","සූදානම්"):t("Setup required","සැකසීම අවශ්‍යයි")}))}/>}
+      {!editing && !creating && <section className="st-management-directory st-branch-directory">
+        <h3>{t("Registered Branches", "ලියාපදිංචි ශාඛා")}</h3>
+        <input type="search" aria-label={t("Search branch", "ශාඛා සොයන්න")} placeholder={t("Search branch…", "ශාඛා සොයන්න…")}
+          value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} />
+        <div className="st-branch-tabs" role="group" aria-label={t("Filter branches", "ශාඛා පෙරහන")}>
+          {(["all", "active", "inactive"] as const).map((value, index) => <button type="button" key={value} aria-pressed={filter === value}
+            onClick={() => { setFilter(value); setPage(1); }}>{[t("All", "සියල්ල"), t("Active", "සක්‍රිය"), t("Inactive", "අක්‍රිය")][index]}</button>)}
+        </div>
+        <div className="st-branch-list-head"><strong>{t("Branch / Code", "ශාඛාව / කේතය")}</strong><strong>{t("Status", "තත්ත්වය")}</strong></div>
+        <ul className="st-branch-directory-list">
+          {matching.slice((visiblePage - 1) * 8, visiblePage * 8).map(branch => <li key={branch.id}><button type="button"
+            disabled={locked || branchChanged} aria-pressed={branch.id === selectedId} onClick={() => { setError(""); selectBranch(branch); }}>
+            <span><strong>{branch.name}</strong><small>{branch.code}</small><small>{branch.terminal_branchId_list.length} {t("terminals", "පර්යන්ත")}</small></span>
+            <small className={isOperating(branch) ? "ready" : ""}>{isOperating(branch) ? t("Active", "සක්‍රිය") : t("Inactive", "අක්‍රිය")}</small>
+          </button></li>)}
+        </ul>
+        {!matching.length && <p>{t("No matching branches", "ගැළපෙන ශාඛා නැත")}</p>}
+        <footer><small>{t("Showing", "පෙන්වන්නේ")} {Math.min(8, matching.length - (visiblePage - 1) * 8)} {t("of", "/")} {matching.length}</small>
+          <button type="button" disabled={visiblePage === 1} onClick={() => setPage(visiblePage - 1)} aria-label={t("Previous page", "පෙර පිටුව")}>‹</button>
+          <span>{visiblePage}</span>
+          <button type="button" disabled={visiblePage === lastPage} onClick={() => setPage(visiblePage + 1)} aria-label={t("Next page", "ඊළඟ පිටුව")}>›</button>
+        </footer>
+      </section>}
+      {editing && <section className="st-profile-card st-branch-edit-card">
+        <h3><WarehouseOutlined aria-hidden="true" />{t("Warehouse Configuration", "ගබඩා සැකසුම්")}</h3>
+        <div className="st-profile-fields">
+          <label>{t("Default billing warehouse", "පෙරනිමි බිල්පත් ගබඩාව")}
+            <PosDropdown compactMenu value={draft.warehouseId} aria-label={t("Default billing warehouse", "පෙරනිමි බිල්පත් ගබඩාව")}
+              disabled={creating || !selected?.warehouses?.length} onChange={event => setDraft({ ...draft, warehouseId: event.target.value })}>
+              <option value="" disabled>{t("No warehouse allocated", "ගබඩාවක් වෙන් කර නැත")}</option>
+              {selected?.warehouses?.map(warehouse => <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>)}
+            </PosDropdown>
+          </label>
+          <small>{t("Warehouse allocations are managed in Warehouse Management.", "ගබඩා වෙන් කිරීම් ගබඩා කළමනාකරණයෙන් සිදු කරයි.")}</small>
+        </div>
+      </section>}
+      {editing && <section className="st-profile-card st-branch-edit-card">
+        <h3><DesktopWindowsOutlined aria-hidden="true" />{t("POS Terminals", "POS පර්යන්ත")}</h3>
+        <div className="st-profile-fields">
+          {(creating ? [] : selected?.terminal_branchId_list ?? []).map(terminal => {
+            const active = terminalChanges[terminal.id] ?? terminal.active;
+            return <div key={terminal.id} className="st-branch-terminal-row">
+              <DesktopWindowsOutlined aria-hidden="true" /><span>{terminal.code}{terminal.name === terminal.code ? "" : ` · ${terminal.name}`}</span>
+              <button className="st-reset" type="button" disabled={terminal.id === terminalId || locked}
+                aria-label={active ? t("Deactivate terminal", "පර්යන්තය අක්‍රිය කරන්න") : t("Activate terminal", "පර්යන්තය සක්‍රිය කරන්න")}
+                onClick={() => setTerminalChanges(previous => terminal.active === !active
+                  ? Object.fromEntries(Object.entries(previous).filter(([id]) => id !== terminal.id))
+                  : { ...previous, [terminal.id]: !active })}>
+                {active ? <Close aria-hidden="true" /> : <Add aria-hidden="true" />}
+              </button>
+            </div>;
+          })}
+          {!creating && assignments.filter(item => item.branchId === selectedId && item.kind === "terminal").map(item =>
+            <div key={item.id} className="st-branch-terminal-row"><span>{item.kind === "terminal" && item.code} · {t("Pending save", "සුරැකීමට ඇත")}</span>
+              <button type="button" className="st-reset" aria-label={t("Remove", "ඉවත් කරන්න")}
+                onClick={() => setAssignments(previous => previous.filter(entry => entry.id !== item.id))}><Close aria-hidden="true" /></button></div>)}
+          <button className="st-reset st-branch-add-terminal" type="button" disabled={creating || !selected || locked}
+            onClick={() => { setAddingError(""); setAdding("terminal"); }}><Add aria-hidden="true" />{t("Add terminal", "පර්යන්තය එක් කරන්න")}</button>
+        </div>
+      </section>}
       </div>
     </>}
     <Dialog open={Boolean(adding && selected)} fullWidth maxWidth="xs" aria-labelledby="branch-assignment-title"

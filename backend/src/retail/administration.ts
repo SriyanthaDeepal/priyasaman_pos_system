@@ -35,6 +35,14 @@ import {
   type RetailIdentity,
 } from './auth.js';
 
+const additionalRoles = {
+  INVENTORY_OFFICER: { name: 'Inventory Officer', permissions: ['inventory.manage', 'products.manage'] },
+  WAREHOUSE_CARETAKER: { name: 'Warehouse Caretaker', permissions: ['inventory.manage'] },
+  ACCOUNTANT: { name: 'Accountant', permissions: ['reports.read', 'cash.manage', 'expenses.manage'] },
+  SALES_ASSISTANT: { name: 'Sales Assistant', permissions: ['sales.read', 'customers.manage'] },
+} as const;
+const employeeRoles = ['ADMIN', 'MANAGER', 'CASHIER', ...Object.keys(additionalRoles)];
+
 class EmployeeProfileDto {
   @IsOptional() @IsString() @Length(0, 50) phone?: string;
   @IsOptional() @IsEmail() @Length(1, 254) email?: string;
@@ -48,7 +56,7 @@ class EmployeeDto extends EmployeeProfileDto {
   @Matches(/^[A-Za-z0-9._-]{3,100}$/) username: string;
   @IsString() @Length(1, 150) fullName: string;
   @IsString() @Length(12, 72) password: string;
-  @IsIn(['ADMIN', 'MANAGER', 'CASHIER']) role: string;
+  @IsIn(employeeRoles) role: string;
   @IsOptional() @IsUUID() branchId?: string;
 }
 
@@ -56,7 +64,7 @@ class EmployeeEditDto extends EmployeeProfileDto {
   @IsString() @Length(1, 150) fullName: string;
   @Matches(/^[A-Za-z0-9._-]{3,100}$/) username: string;
   @IsOptional() @IsString() @Length(12, 72) password?: string;
-  @IsOptional() @IsIn(['ADMIN', 'MANAGER', 'CASHIER']) role?: string;
+  @IsOptional() @IsIn(employeeRoles) role?: string;
   @IsOptional() @IsUUID() branchId?: string;
 }
 
@@ -65,7 +73,7 @@ class EmployeeState {
 }
 
 class EmployeeRoleDto {
-  @IsIn(['ADMIN', 'MANAGER', 'CASHIER']) role: string;
+  @IsIn(employeeRoles) role: string;
   @IsOptional() @IsUUID() branchId?: string;
 }
 
@@ -110,6 +118,21 @@ const employeeSelect = {
 @Injectable()
 export class RetailAdministration {
   constructor(private readonly db: DatabaseService) {}
+
+  private async assignmentRole(tx: Prisma.TransactionClient, businessId: string, code: string) {
+    const where = { businessId_code: { businessId, code } };
+    const existing = await tx.role.findUnique({ where });
+    if (existing || !Object.hasOwn(additionalRoles, code)) return existing;
+    const definition = additionalRoles[code as keyof typeof additionalRoles];
+    const permissions = await tx.permission.findMany({ where: { code: { in: [...definition.permissions] } }, select: { id: true } });
+    if (permissions.length !== definition.permissions.length) throw new ConflictException('Permissions for this role have not been configured');
+    const role = await tx.role.upsert({ where, create: { businessId, code, name: definition.name }, update: {} });
+    await tx.rolePermission.createMany({
+      data: permissions.map(({ id: permissionId }) => ({ businessId, roleId: role.id, permissionId })),
+      skipDuplicates: true,
+    });
+    return role;
+  }
 
   employees(identity: RetailIdentity) {
     const { businessId, userId } = identity;
@@ -170,9 +193,7 @@ export class RetailAdministration {
           { businessId, userId },
           'employees.manage',
         );
-        const role = await tx.role.findUnique({
-          where: { businessId_code: { businessId, code: input.role } },
-        });
+        const role = await this.assignmentRole(tx, businessId, input.role);
         if (input.role === 'CASHIER' && (!input.branchId || !input.terminalId)) throw new BadRequestException('Select a branch and POS terminal for the cashier');
         if (input.terminalId && !input.branchId) throw new BadRequestException('Select a branch for the terminal');
         await this.validateEmployeeTerminal(tx, businessId, input.role, input.branchId, input.terminalId);
@@ -249,7 +270,7 @@ export class RetailAdministration {
         }
         if (input.role) {
           if (input.role === 'CASHIER' && (!input.branchId || !input.terminalId)) throw new BadRequestException('Select a branch and POS terminal for the cashier');
-          const role = await tx.role.findUnique({ where: { businessId_code: { businessId, code: input.role } } });
+          const role = await this.assignmentRole(tx, businessId, input.role);
           if (!role || input.branchId && !(await tx.branch.findFirst({ where: { id: input.branchId, businessId } }))) {
             throw new NotFoundException('Role or branch unavailable');
           }
@@ -337,9 +358,7 @@ export class RetailAdministration {
         throw new ConflictException(
           'An employee cannot replace their own roles',
         );
-      const role = await tx.role.findUnique({
-        where: { businessId_code: { businessId, code: input.role } },
-      });
+      const role = await this.assignmentRole(tx, businessId, input.role);
       if (
         !role ||
         (input.branchId &&

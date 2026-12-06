@@ -74,6 +74,8 @@ class BranchDetailsDto {
   @IsString() @Length(1, 150) name: string;
   @IsOptional() @IsString() @Length(0, 500) address?: string;
   @IsOptional() @IsString() @Length(0, 50) phone?: string;
+  @IsOptional() @IsUUID() managerId?: string | null;
+  @IsOptional() @IsUUID() defaultWarehouseId?: string;
   @IsOptional() @IsArray() @ArrayMinSize(7) @ArrayMaxSize(7)
   @ValidateNested({ each: true }) @Type(() => BranchDayHoursDto)
   hours?: BranchDayHoursDto[];
@@ -208,25 +210,38 @@ export class RetailConfiguration {
           ...jsonObject(warehouseProfiles[warehouse.id]),
         })),
         hours: hours[branch.id] ?? null,
+        managerId: jsonObject(preferences.branchManagers)[branch.id] ?? null,
         warehouse: warehouses.find(warehouse => warehouse.id === jsonObject(preferences.defaultWarehouseByBranch)[branch.id])
           ?? warehouses.find(warehouse => warehouse.id === preferences.defaultWarehouseId) ?? warehouses[0] ?? null,
       }));
     });
   }
 
-  private async saveBranchHours(tx: Prisma.TransactionClient, businessId: string, branchId: string, hours?: BranchDayHoursDto[]) {
-    if (!hours) return;
-    if (hours.some(day => day.open && day.start === day.end)) {
+  private async saveBranchPreferences(tx: Prisma.TransactionClient, businessId: string, branchId: string, {
+    hours, managerId, defaultWarehouseId,
+  }: BranchDetailsDto) {
+    if (!hours && managerId === undefined && !defaultWarehouseId) return;
+    if (hours?.some(day => day.open && day.start === day.end)) {
       throw new BadRequestException('Opening and closing times must differ on open days');
+    }
+    if (managerId && !(await tx.membership.findFirst({
+      where: { id: managerId, businessId, active: true, user: { active: true },
+        roleAssignment_membershipId_list: { some: { businessId, role: { code: { in: ['ADMIN', 'MANAGER'] } },
+          OR: [{ branchId }, { branchId: null }] } } },
+    }))) throw new BadRequestException('Select an active manager assigned to this branch');
+    if (defaultWarehouseId && !(await tx.warehouse.findFirst({ where: { id: defaultWarehouseId, businessId, branchId } }))) {
+      throw new BadRequestException('Select a warehouse allocated to this branch');
     }
     const current = await tx.businessSetting.findUnique({ where: { businessId } });
     const previous = jsonObject(current?.preferences);
     const preferences = {
       ...previous,
-      branchHours: {
+      ...(hours && { branchHours: {
         ...jsonObject(previous.branchHours),
         [branchId]: hours.map(({ open, start, end }) => ({ open, start, end })),
-      },
+      } }),
+      ...(managerId !== undefined && { branchManagers: { ...jsonObject(previous.branchManagers), [branchId]: managerId } }),
+      ...(defaultWarehouseId && { defaultWarehouseByBranch: { ...jsonObject(previous.defaultWarehouseByBranch), [branchId]: defaultWarehouseId } }),
     } as Prisma.InputJsonObject;
     await tx.businessSetting.upsert({
       where: { businessId },
@@ -235,7 +250,8 @@ export class RetailConfiguration {
     });
   }
 
-  async branch(identity: RetailIdentity, { hours, name, address, phone }: BranchDetailsDto) {
+  async branch(identity: RetailIdentity, input: BranchDetailsDto) {
+    const { hours, name, address, phone, managerId } = input;
     const { businessId } = identity;
     for (let attempt = 1; ; attempt++) {
       try {
@@ -251,8 +267,8 @@ export class RetailConfiguration {
           }
           const code = `BR-${String(latest + 1n).padStart(3, '0')}`;
           const branch = await tx.branch.create({ data: { businessId, code, name, address, phone } });
-          await this.saveBranchHours(tx, businessId, branch.id, hours);
-          return { ...branch, hours: hours ?? null };
+          await this.saveBranchPreferences(tx, businessId, branch.id, input);
+          return { ...branch, hours: hours ?? null, managerId: managerId ?? null };
         });
       } catch (error) {
         if (attempt >= 3 || !(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') throw error;
@@ -260,15 +276,16 @@ export class RetailConfiguration {
     }
   }
 
-  updateBranch(identity: RetailIdentity, id: string, { hours, name, address, phone }: BranchDetailsDto) {
+  updateBranch(identity: RetailIdentity, id: string, input: BranchDetailsDto) {
+    const { hours, name, address, phone, managerId } = input;
     return this.manage(identity, 'branch.update', async (tx) => {
       const where = { businessId_id: { businessId: identity.businessId, id } };
       if (!(await tx.branch.findUnique({ where, select: { id: true } }))) {
         throw new NotFoundException('Branch unavailable');
       }
       const branch = await tx.branch.update({ where, data: { name, address, phone } });
-      await this.saveBranchHours(tx, identity.businessId, id, hours);
-      return { ...branch, hours: hours ?? null };
+      await this.saveBranchPreferences(tx, identity.businessId, id, input);
+      return { ...branch, hours: hours ?? null, managerId };
     });
   }
 
