@@ -2,7 +2,7 @@ import { Add, Close } from "@mui/icons-material";
 import { useState, type ReactNode } from "react";
 import PosDropdown from "../../components/common/PosDropdown";
 
-export type AllocationItem = { id: string; name: string; subtitle?: string; highlighted?: boolean; protected?: boolean; actionLabel?: string; actionIcon?: ReactNode };
+export type AllocationItem = { id: string; name: string; subtitle?: string; highlighted?: boolean; protected?: boolean; actionLabel?: string; actionIcon?: ReactNode; onSelect?: () => void; selectLabel?: string };
 type Props = {
   title: string; icon: ReactNode; items: AllocationItem[]; options?: {id:string; name:string}[];
   placeholder?: string; listLabel: string; countLabel: string; emptyLabel: string;
@@ -29,7 +29,7 @@ export default function AllocationCard({title,icon,items,options,placeholder,lis
       <div className="st-allocation-list">
         {items.length ? items.map(item=><div className={"st-allocation-item" + (item.highlighted?" highlighted":"")} key={item.id}>
           <span className="st-allocation-icon">{icon}</span>
-          <div className="st-allocation-text"><strong>{item.name}</strong>{item.subtitle && <small>{item.subtitle}</small>}</div>
+          {item.onSelect ? <button type="button" className="st-allocation-text st-allocation-select-default" disabled={disabled} aria-label={item.selectLabel} title={item.selectLabel} onClick={item.onSelect}><strong>{item.name}</strong>{item.subtitle && <small>{item.subtitle}</small>}</button> : <div className="st-allocation-text"><strong>{item.name}</strong>{item.subtitle && <small>{item.subtitle}</small>}</div>}
           {onRemove && <button type="button" className="st-reset st-allocation-remove" disabled={disabled || item.protected} aria-label={item.actionLabel ?? removeLabel} title={item.actionLabel ?? removeLabel} onClick={()=>onRemove(item.id)}>{item.actionIcon ?? <Close fontSize="small"/>}</button>}
         </div>) : <p className="st-warehouse-allocation-empty">{emptyLabel}</p>}
       </div>
