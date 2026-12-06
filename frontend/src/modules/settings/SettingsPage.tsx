@@ -185,7 +185,7 @@ export default function SettingsPage({ language="EN", theme, onSave, onPreview, 
   const [autoHeader, setAutoHeader] = useState(theme.header === null);
   const update = (patch: Partial<POSTheme>) => { setDraft(previous => { const next = { ...previous, ...patch }; if ([next.primary, next.accent, ...(next.button ? [next.button] : []), ...(next.header ? [next.header] : [])].every(validHex)) onPreview(next); return next; }); setSavedNotice(false); };
   const validTheme = [draft.primary, draft.accent, ...(draft.button ? [draft.button] : []), ...(draft.header ? [draft.header] : [])].every(validHex);
-  const validBrand = Boolean(brandDraft.displayName.trim()) && brandDraft.displayName.trim().length <= 48;
+  const validBrand = Boolean(businessDraft.name.trim());
   const [savedBusiness, setSavedBusiness] = useState(loadBusinessProfile);
   const branchEditor = useRef<SettingsEditor>(null);
   const warehouseEditor = useRef<SettingsEditor>(null);
@@ -225,7 +225,7 @@ export default function SettingsPage({ language="EN", theme, onSave, onPreview, 
       if (localDirty) {
         localStorage.setItem(businessProfileKey, JSON.stringify(businessDraft));
         setLogoError("");
-        const normalizedBrand = { ...brandDraft, displayName: brandDraft.displayName.trim(),
+        const normalizedBrand = { ...brandDraft, displayName: businessDraft.name.trim(),
           businessType: businessDraft.type, icon: iconForBusinessType(businessDraft.type) };
         onSave(draft);
         onBrandingSave(normalizedBrand);
@@ -270,8 +270,8 @@ export default function SettingsPage({ language="EN", theme, onSave, onPreview, 
             <div className="st-profile-grid">
             <section className="st-profile-card">
               <h3><BadgeOutlined aria-hidden="true" />{tr("Business Identity")}</h3>
-              <div className="st-profile-fields"><label>{tr("POS Display Name")} <input aria-label={tr("POS Display Name")} maxLength={48} value={brandDraft.displayName} onChange={e => changeBrand({ displayName: e.target.value })} placeholder={tr("e.g. Dinith Bakery")} /><SinglishSuggestions enabled={language==="SI"} value={brandDraft.displayName} maxLength={48} onChange={v=>changeBrand({displayName:v})}/></label>
-              <label>{tr("Business Name *")}</label><input aria-label={tr("Business Name *")} value={businessDraft.name} onChange={e => { setBusinessDraft(v => ({ ...v, name: e.target.value })); setSavedNotice(false); }} /><SinglishSuggestions enabled={language==="SI"} value={businessDraft.name} onChange={v=>{setBusinessDraft(old=>({...old,name:v}));setSavedNotice(false);}}/>
+              <div className="st-profile-fields">
+              <label>{tr("Business Name *")}<input aria-label={tr("Business Name *")} value={businessDraft.name} onChange={e => { const name = e.target.value; setBusinessDraft(v => ({ ...v, name })); changeBrand({ displayName: name }); }} /><SinglishSuggestions enabled={language==="SI"} value={businessDraft.name} onChange={name=>{setBusinessDraft(old=>({...old,name}));changeBrand({displayName:name});}}/></label>
               <label>{tr("Business Type")}
                 <PosDropdown compactMenu aria-label={tr("Business Type")} value={businessDraft.type} onChange={e => {
                   const type = e.target.value;
