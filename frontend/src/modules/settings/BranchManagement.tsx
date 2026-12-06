@@ -358,13 +358,13 @@ export default function BranchManagement({ editorRef, onDirtyChange, refreshVers
           <option value="" disabled>{t("No warehouse allocated","ගබඩාවක් වෙන් කර නැත")}</option>
           {actualWarehouses.filter(item=>allocatedWarehouses.some(w=>w.id===item.id)).map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
         </PosDropdown></label>}
-        helper={t("The default warehouse is used for POS billing. Allocation changes are preview only.","පෙරනිමි ගබඩාව බිල්පත් සඳහා යොදා ගනී. වෙන් කිරීම් පෙරදසුනක් පමණි.")}/>}
+        />}
       {editing && <AllocationCard className="st-branch-edit-card" title={t("POS Terminals","POS පර්යන්ත")} icon={<DesktopWindowsOutlined aria-hidden="true"/>}
-        countLabel={t("terminals","පර්යන්ත")} listLabel={t("Registered terminals","ලියාපදිංචි පර්යන්ත")} actionLabel={t("Action","ක්‍රියාව")} emptyLabel={t("No terminals assigned.","පර්යන්ත වෙන් කර නැත.")}
+        countLabel={t((creating?0:(selected?.terminal_branchId_list.length??0)+assignments.filter(item=>item.branchId===selectedId&&item.kind==="terminal").length)===1?"terminal":"terminals","පර්යන්ත")} listLabel={t("Registered terminals","ලියාපදිංචි පර්යන්ත")} actionLabel={t("Action","ක්‍රියාව")} emptyLabel={t("No terminals assigned.","පර්යන්ත වෙන් කර නැත.")}
         addLabel={t("Add","එක් කරන්න")} removeLabel={t("Remove","ඉවත් කරන්න")} disabled={locked}
         items={[...(creating?[]:selected?.terminal_branchId_list??[]).map(terminal=>{const active=terminalChanges[terminal.id]??terminal.active;return {id:terminal.id,name:terminal.code+(terminal.name===terminal.code?"":" · "+terminal.name),subtitle:active?t("Active","සක්‍රිය"):t("Inactive","අක්‍රිය"),protected:terminal.id===terminalId,actionLabel:active?t("Deactivate terminal","පර්යන්තය අක්‍රිය කරන්න"):t("Activate terminal","පර්යන්තය සක්‍රිය කරන්න"),actionIcon:active?<Close/>:<Add/>};}),...(!creating?assignments.filter(item=>item.branchId===selectedId&&item.kind==="terminal").map(item=>({id:item.id,name:item.kind==="terminal"?item.code:"",subtitle:t("Pending save","සුරැකීමට ඇත")})):[])]}
         onRemove={id=>{const terminal=selected?.terminal_branchId_list.find(item=>item.id===id);if(!terminal){setAssignments(previous=>previous.filter(item=>item.id!==id));return;}const active=terminalChanges[id]??terminal.active;setTerminalChanges(previous=>terminal.active===!active?Object.fromEntries(Object.entries(previous).filter(([key])=>key!==id)):{...previous,[id]:!active});}}
-        footer={<button className="st-reset st-branch-add-terminal" type="button" disabled={creating||!selected||locked} onClick={()=>{setAddingError("");setAdding("terminal");}}><Add aria-hidden="true"/>{t("Add terminal","පර්යන්තය එක් කරන්න")}</button>}/>}
+        before={<button className="st-reset st-branch-add-terminal" type="button" disabled={creating||!selected||locked} onClick={()=>{setAddingError("");setAdding("terminal");}}><Add aria-hidden="true"/>{t("Add terminal","පර්යන්තය එක් කරන්න")}</button>}/>}
       </div>
     </>}
     <Dialog open={Boolean(hoursDraft)} fullWidth maxWidth="sm" aria-labelledby="branch-hours-title"
