@@ -609,3 +609,39 @@
 .st-branch-management .st-branch-summary > div > strong {grid-column:2;justify-self:start;}
 .st-page .st-content:has(.st-branch-management) {scrollbar-width:none;scrollbar-gutter:auto;}
 @container (max-width:650px) {.st-management-split {grid-template-columns:1fr;}.st-management-split > * {min-height:0;}.st-management-directory {min-height:240px;}}
+
+/* Keep management panels inside the available Settings viewport. */
+.st-page .st-content:has(.st-branch-management) {min-height:0; overflow-y:auto; overflow-x:hidden; scrollbar-width:none;}
+.st-page .st-content:has(.st-branch-management)::-webkit-scrollbar,
+.st-management-split > .st-profile-card::-webkit-scrollbar,
+.st-branch-directory-list::-webkit-scrollbar {display:none;}
+.st-page .st-content > .st-branch-management {min-width:0; min-height:0; flex:1 0 auto;}
+.st-management-split > * {min-height:0;}
+.st-branch-reference .st-branch-facts {grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;}
+.st-branch-reference .st-branch-facts > div {padding:7px 0;min-width:0;}
+.st-branch-reference .st-branch-facts dt {margin-bottom:3px;}
+.st-branch-reference .st-branch-facts dd {overflow-wrap:anywhere;}
+.st-branch-reference .st-branch-directory-list button > small {justify-self:end;width:auto;min-width:64px;}
+.st-page .st-navigation {max-height:100%;overflow-y:auto;scrollbar-width:none;}
+@container settings (min-width: 761px) {
+  .st-page .st-content > .st-branch-management:has(.st-management-split) {display:flex;flex-direction:column;flex:1 1 0;min-height:0;}
+  .st-branch-management:has(.st-management-split) > :not(.st-management-split) {flex-shrink:0;}
+  .st-branch-management > .st-management-split {flex:1 1 0;min-height:180px;grid-template-rows:minmax(0,1fr);}
+  .st-management-split > .st-profile-card {overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;}
+  .st-management-split > .st-management-directory {overflow:hidden;min-height:0;}
+  .st-branch-directory-list {flex:1 1 0;min-height:0;overflow-y:auto;align-content:start;scrollbar-width:none;}
+  .st-management-directory > :not(.st-branch-directory-list):not(.st-management-table) {flex-shrink:0;}
+}
+@container settings (max-width: 760px) {
+  .st-page .st-content > .st-branch-management {flex:0 0 auto;}
+  .st-branch-management .st-management-split {grid-template-columns:minmax(0,1fr);}
+}
+@container (max-width: 480px) {
+  .st-branch-reference .st-branch-facts {grid-template-columns:minmax(0,1fr);}
+}
+@media (max-height: 810px) {
+  .st-branch-management {gap:8px;}
+  .st-branch-management .st-branch-summary > div {padding-block:8px;}
+  .st-branch-operating {padding-block:6px;}
+  .st-branch-reference .st-branch-identity {padding-top:8px;}
+}
