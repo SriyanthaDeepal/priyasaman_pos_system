@@ -1292,3 +1292,22 @@
   }
   .st-employees-editor > .st-profile-card > .st-branch-form::-webkit-scrollbar {display:none;}
 }
+
+/* Compact employee personal information: pair statutory and related fields
+   while preserving full-width identity, name, NIC and address fields. */
+.st-branch-reference.st-employees > .st-employees-editor > .st-information-card > .st-branch-form {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-content:start;
+  column-gap:10px;
+  row-gap:clamp(5px,0.85dvh,8px);
+}
+.st-employees-editor > .st-information-card > .st-branch-form > label {min-width:0;}
+.st-employees-editor .st-employee-statutory-note {
+  display:block; margin:0; font-size:11px; line-height:1.3; color:#526174;
+}
+@container (max-width:480px) {
+  .st-branch-reference.st-employees > .st-employees-editor > .st-information-card > .st-branch-form {
+    grid-template-columns:minmax(0,1fr);
+  }
+}
