@@ -1086,3 +1086,64 @@
   .st-branch-reference > .st-management-editor:has(> .st-allocation-card) > .st-profile-card:first-child .st-branch-form {flex:1 0 auto;}
   .st-warehouse-management > .st-warehouse-editor > .st-warehouse-information > .st-branch-form {flex:1 1 0;}
 }
+
+
+/* Approved information-card visual treatment. Override the earlier editor
+   sizing rules only for the explicit information-card class. */
+.st-branch-reference > .st-management-editor > .st-profile-card.st-information-card:first-child {
+  --st-info-control: clamp(34px, 5dvh, 40px);
+  --st-info-gap: clamp(8px, 1.5dvh, 14px);
+}
+.st-branch-reference > .st-management-editor > .st-profile-card.st-information-card:first-child > h3 {
+  font-size: 14px; font-weight: 600; padding: 14px 0;
+  margin-inline: 12px; line-height: 1.35;
+}
+.st-branch-reference > .st-management-editor > .st-profile-card.st-information-card:first-child > h3 > svg {font-size:16px;}
+.st-branch-reference > .st-management-editor > .st-profile-card.st-information-card:first-child .st-branch-heading-status {font-size:11px; font-weight:400;}
+.st-branch-reference > .st-management-editor > .st-profile-card.st-information-card:first-child > .st-profile-fields {
+  box-sizing:border-box; padding:clamp(12px,2.4dvh,20px) 12px 12px; margin:0;
+}
+.st-branch-reference > .st-management-editor > .st-profile-card.st-information-card:first-child .st-branch-form {
+  display:flex; flex-direction:column; align-items:stretch; gap:var(--st-info-gap); width:100%; box-sizing:border-box;
+}
+.st-branch-reference > .st-management-editor > .st-profile-card.st-information-card:first-child .st-branch-form > label {
+  font-size:12px; font-weight:600; color:#535b56; gap:5px; line-height:1.35;
+}
+.st-branch-reference > .st-management-editor > .st-profile-card.st-information-card:first-child .st-branch-form input:not([type=checkbox]):not([type=time]) {
+  height:var(--st-info-control); min-height:var(--st-info-control); max-height:var(--st-info-control);
+  font-size:13px; font-weight:400; border-radius:7px; padding:6px 11px; box-sizing:border-box;
+}
+.st-branch-reference > .st-management-editor > .st-profile-card.st-information-card:first-child .st-branch-form textarea {
+  resize:none; height:clamp(52px,10dvh,80px); min-height:clamp(52px,10dvh,80px);
+  font-size:13px; border-radius:7px;
+}
+.st-branch-reference > .st-management-editor > .st-profile-card.st-information-card:first-child .pos-dropdown,
+.st-branch-reference > .st-management-editor > .st-profile-card.st-information-card:first-child .pos-dropdown .MuiOutlinedInput-root {
+  height:var(--st-info-control) !important; min-height:var(--st-info-control) !important; max-height:var(--st-info-control);
+  border-radius:7px;
+}
+.st-branch-reference > .st-management-editor > .st-profile-card.st-information-card:first-child .pos-dropdown .MuiSelect-select {
+  height:100% !important; min-height:0 !important; padding:0 30px 0 11px !important;
+  font-size:13px; line-height:1.35; box-sizing:border-box;
+}
+.st-branch-reference > .st-management-editor > .st-profile-card.st-information-card:first-child .pos-dropdown .MuiOutlinedInput-notchedOutline {border-color:#d7dfda;}
+.st-branch-reference > .st-management-editor > .st-profile-card.st-information-card:first-child .pos-dropdown .MuiSelect-icon {
+  color:transparent; width:16px; height:16px; right:10px; top:calc(50% - 8px);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23737e77' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.st-branch-reference > .st-management-editor > .st-profile-card.st-information-card:first-child .st-branch-form > .st-branch-schedule {
+  width:100%; max-width:none; box-sizing:border-box; align-self:stretch;
+  justify-content:space-between; margin-top:auto; min-height:38px; padding:5px 7px !important;
+}
+.st-branch-reference > .st-management-editor > .st-profile-card.st-information-card:first-child .st-branch-schedule > strong {font-size:12px !important; font-weight:600;}
+.st-branch-reference > .st-management-editor > .st-profile-card.st-information-card:first-child .st-branch-schedule > button {
+  font-size:11px; min-height:24px; padding:3px 6px; gap:3px; border-radius:6px;
+}
+.st-branch-reference > .st-management-editor > .st-profile-card.st-information-card:first-child .st-branch-schedule > button svg {font-size:13px;}
+@container (min-width:800px) {
+  .st-branch-reference > .st-management-editor > .st-profile-card.st-information-card:first-child > .st-profile-fields {
+    display:flex; flex-direction:column; flex:1 1 0; min-height:0; overflow-y:auto;
+  }
+  .st-branch-reference > .st-management-editor > .st-profile-card.st-information-card:first-child .st-branch-form {flex:1 0 auto;}
+  .st-warehouse-management > .st-warehouse-editor > .st-information-card > .st-branch-form {flex:1 1 0;}
+}
