@@ -808,3 +808,58 @@
     grid-template-rows: auto minmax(min-content, 1fr);
   }
 }
+
+
+/* Branch editor: use the extra height for readable form spacing and warehouse
+   allocations, rather than leaving an empty band below compact controls. */
+.st-branch-reference .st-management-editor:has(> .st-branch-edit-card) > .st-profile-card:first-child {
+  display: flex;
+  flex-direction: column;
+}
+.st-branch-reference .st-management-editor:has(> .st-branch-edit-card) > .st-profile-card:first-child > .st-profile-fields {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.st-branch-reference .st-management-editor:has(> .st-branch-edit-card) > .st-profile-card:first-child .st-branch-form {
+  flex: 1 0 auto;
+  align-content: space-between;
+  gap: 10px;
+}
+.st-linked-warehouses {
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid #e2ebe5;
+  padding-block: 9px 5px;
+  margin-top: 5px;
+}
+.st-linked-warehouse-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--pos-primary, #075838);
+}
+.st-linked-warehouses ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.st-linked-warehouses li {
+  display: flex; align-items: center; gap: 8px;
+  border: 1px solid #dce6e1; border-radius: 7px;
+  padding: 8px 10px; min-width: 0; font-size: 13px;
+}
+.st-linked-warehouses li > svg { color: var(--pos-primary, #075838); font-size: 18px; flex-shrink: 0; }
+.st-linked-warehouses li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.st-linked-warehouses .st-linked-warehouse-default {
+  background: var(--pos-soft, #eaf6ee); color: var(--pos-primary, #075838);
+  border-radius: 5px; padding: 3px 6px;
+}
+.st-linked-warehouses p {
+  margin: 0; padding: 12px 8px; text-align: center;
+  border: 1px dashed #dce6e1; border-radius: 7px;
+  color: #526174; font-size: 12px;
+}
+@container (min-width: 800px) {
+  .st-branch-reference > .st-management-editor:has(> .st-branch-edit-card) {
+    grid-template-rows: minmax(max-content, 1fr) minmax(max-content, 1fr);
+  }
+}
