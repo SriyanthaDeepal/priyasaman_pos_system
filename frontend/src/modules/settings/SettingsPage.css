@@ -1167,3 +1167,38 @@
     grid-template-rows: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Match allocation headers and controls to information cards. */
+.st-branch-reference > .st-management-editor > .st-profile-card.st-allocation-card > h3 {
+  font-size:14px; font-weight:600; line-height:1.35; margin-inline:12px;
+  padding:14px 0; gap:7px; flex-wrap:wrap;
+}
+.st-branch-reference > .st-management-editor > .st-profile-card.st-allocation-card > h3 > svg {font-size:16px;}
+.st-branch-reference > .st-management-editor > .st-profile-card.st-allocation-card .st-allocation-count {font-size:11px;}
+.st-branch-reference > .st-management-editor > .st-profile-card.st-allocation-card > .st-allocation-body {
+  padding:10px 12px 12px; gap:6px; min-height:0; align-content:start;
+}
+.st-allocation-card {--st-allocation-control:clamp(32px,4.5dvh,38px);}
+.st-allocation-card .pos-dropdown, .st-allocation-card .pos-dropdown .MuiOutlinedInput-root {
+  height:var(--st-allocation-control) !important; min-height:var(--st-allocation-control) !important;
+  max-height:var(--st-allocation-control); border-radius:7px;
+}
+.st-allocation-card .pos-dropdown .MuiSelect-select {
+  height:100% !important; min-height:0 !important; padding:0 30px 0 11px !important;
+  font-size:13px; line-height:1.35; box-sizing:border-box;
+}
+.st-allocation-card .pos-dropdown .MuiSelect-icon {
+  color:transparent; width:16px; height:16px; right:10px; top:calc(50% - 8px);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23737e77' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.st-allocation-card .st-allocation-add > button {height:var(--st-allocation-control); min-height:0; font-size:12px; padding:4px 9px;}
+.st-allocation-card .st-allocation-list-header {font-size:11px; padding:5px 8px;}
+.st-allocation-card .st-allocation-text {font-size:12px;}
+.st-allocation-card .st-allocation-text small {font-size:11px;}
+.st-allocation-card .st-allocation-icon svg {font-size:17px;}
+@container (min-width:800px) {
+  .st-branch-reference.st-warehouse-management > .st-management-editor.st-warehouse-editor {
+    grid-template-rows:repeat(2,minmax(0,1fr));
+  }
+  .st-warehouse-editor > .st-allocation-card {min-height:0; height:auto; align-self:stretch;}
+}
