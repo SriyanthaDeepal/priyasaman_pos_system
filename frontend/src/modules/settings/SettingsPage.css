@@ -996,7 +996,7 @@
   .st-branch-reference > .st-management-editor:has(> .st-branch-edit-card),
   .st-warehouse-management > .st-warehouse-editor {
     flex:1 1 0; min-height:0;
-    grid-template-rows:minmax(0,3fr) minmax(0,2fr);
+    grid-template-rows:repeat(2,minmax(0,1fr));
     gap:10px;
   }
   .st-branch-reference > .st-management-editor:has(> .st-allocation-card) > .st-profile-card {
@@ -1201,4 +1201,19 @@
     grid-template-rows:repeat(2,minmax(0,1fr));
   }
   .st-warehouse-editor > .st-allocation-card {min-height:0; height:auto; align-self:stretch;}
+}
+
+/* Both management editors use equal allocation rows and the same action style. */
+.st-branch-reference > .st-management-editor > .st-allocation-card .st-branch-add-terminal {
+  width:100%; border-radius:7px; height:var(--st-allocation-control);
+  min-height:var(--st-allocation-control); box-sizing:border-box;
+  padding:4px 10px; font-size:12px; color:var(--pos-primary,#075838);
+}
+@container (min-width:800px) {
+  .st-branch-reference > .st-management-editor:has(> .st-branch-edit-card) {
+    grid-template-rows:repeat(2,minmax(0,1fr));
+  }
+  .st-branch-reference > .st-management-editor > .st-allocation-card {
+    min-height:0; height:auto; align-self:stretch;
+  }
 }
