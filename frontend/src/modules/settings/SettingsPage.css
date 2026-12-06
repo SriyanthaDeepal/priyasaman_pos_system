@@ -981,7 +981,59 @@
 .st-allocation-helper { color:#526174; font-size:12px; line-height:1.4; }
 .st-branch-reference .st-management-editor:has(> .st-branch-edit-card) > .st-profile-card:first-child .st-branch-form { align-content:start; gap:clamp(8px,1.2dvh,14px); }
 .st-branch-reference .st-management-editor:has(> .st-branch-edit-card) > .st-profile-card:first-child .st-branch-form > .st-branch-schedule { align-self:end; }
+/* Constrain editor height to the actual Settings workspace. On wide screens
+   the cards fill the grid, and only their bodies scroll when content grows.
+   Narrow screens retain the natural single-column scrolling layout. */
+@container settings (min-width:761px) {
+  .st-page .st-content > div:not([hidden]):has(> .st-branch-reference > .st-management-editor > .st-allocation-card) {
+    flex:1 1 0; min-height:0;
+  }
+  .st-page .st-content > div:not([hidden]) > .st-branch-reference:has(> .st-management-editor > .st-allocation-card) {
+    flex:1 1 0; min-height:0;
+  }
+}
 @container (min-width:800px) {
   .st-branch-reference > .st-management-editor:has(> .st-branch-edit-card),
-  .st-warehouse-management > .st-warehouse-editor { grid-template-rows:minmax(max-content,3fr) minmax(max-content,2fr); }
+  .st-warehouse-management > .st-warehouse-editor {
+    flex:1 1 0; min-height:0;
+    grid-template-rows:minmax(0,3fr) minmax(0,2fr);
+    gap:10px;
+  }
+  .st-branch-reference > .st-management-editor:has(> .st-allocation-card) > .st-profile-card {
+    display:flex; flex-direction:column; min-height:0; overflow:hidden;
+  }
+  .st-branch-reference > .st-management-editor:has(> .st-allocation-card) > .st-profile-card > h3 {
+    flex:0 0 auto; padding-block:7px;
+  }
+  .st-branch-reference > .st-management-editor:has(> .st-allocation-card) > .st-profile-card > .st-profile-fields {
+    display:block; flex:1 1 0; min-height:0; overflow-y:auto; overflow-x:hidden;
+    scrollbar-width:none; padding-block:8px;
+  }
+  .st-branch-reference > .st-management-editor:has(> .st-allocation-card) > .st-profile-card > .st-profile-fields::-webkit-scrollbar {display:none;}
+  .st-branch-reference > .st-management-editor:has(> .st-allocation-card) > .st-profile-card > .st-allocation-body {
+    display:flex; flex-direction:column; gap:6px;
+  }
+  .st-allocation-body > * {flex-shrink:0;}
+  .st-allocation-body > .st-allocation-list {
+    flex:0 1 auto; min-height:38px; overflow-y:auto; scrollbar-width:none;
+    align-content:start;
+  }
+  .st-allocation-list::-webkit-scrollbar {display:none;}
+  .st-warehouse-management > .st-warehouse-editor > .st-warehouse-information > .st-branch-form {
+    display:grid; align-content:start; gap:8px;
+  }
+  .st-branch-reference .st-management-editor:has(> .st-branch-edit-card) > .st-profile-card:first-child .st-branch-form {
+    gap:7px;
+  }
 }
+.st-allocation-card .st-allocation-item {padding:5px 8px; gap:7px;}
+.st-allocation-card .st-allocation-list {gap:5px;}
+.st-allocation-card .st-allocation-list-header {padding:5px 8px;}
+.st-allocation-card .st-allocation-text {gap:2px;}
+.st-allocation-card .st-allocation-add > button {min-height:32px; padding:4px 10px;}
+.st-allocation-card .st-branch-add-terminal {min-height:32px; padding-block:4px;}
+.st-allocation-card .pos-dropdown .MuiOutlinedInput-root,
+.st-allocation-card .pos-dropdown .MuiSelect-select {min-height:32px !important;}
+.st-allocation-card .pos-dropdown .MuiSelect-select {padding-block:4px !important;}
+.st-allocation-card .st-allocation-helper {font-size:12px; line-height:1.3;}
+
