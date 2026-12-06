@@ -245,3 +245,103 @@
 .rpt-page .rpt-date-menu-actions button:last-child{background:#e1f8e9;border-color:#8bd3a5;color:#08732b}
 .rpt-page .rpt-date-menu-actions button:disabled{opacity:.45;cursor:not-allowed}
 .rpt-page .rpt-date-trigger:focus-visible,.rpt-page .rpt-date-menu button:focus-visible,.rpt-page .rpt-date-menu input:focus-visible{outline:2px solid #72bd92;outline-offset:2px}
+
+.rpt-period { margin: 0; color: #496078; font-size: 0.9rem; }
+.rpt-live-table { max-height: 28rem; overflow: auto; scrollbar-width: thin; }
+.rpt-live-table::-webkit-scrollbar { display: initial; }
+.rpt-live-table th { position: sticky; top: 0; z-index: 1; }
+.rpt-live-table .rpt-number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rpt-live-trend svg { display: block; width: min(100%, 80rem); max-height: 19rem; }
+.rpt-page button:disabled { opacity: 0.55; cursor: default; }
+@media print {
+  .rpt-filters { display: none; }
+  .rpt-page .rpt-live-table { max-height: none; overflow: visible; }
+  .rpt-live-table th { position: static; }
+  .rpt-page .rpt-card { break-inside: auto; }
+  .rpt-live-table tr { break-inside: avoid; }
+}
+
+.rpt-financial-page { height: 100%; min-height: 0; }
+.rpt-financial-page > :is(.rpt-heading, .rpt-tabs) { flex: 0 0 auto; }
+.rpt-financial-workspace {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.rpt-financial-workspace .rpt-financial-layout {
+  min-height: 0;
+  margin-top: 0;
+  grid-template-columns: minmax(0, clamp(12rem, 21%, 17rem)) minmax(0, 1fr);
+}
+.rpt-financial-workspace .rpt-financial-choices {
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  min-height: 0;
+  scrollbar-width: thin;
+}
+.rpt-financial-workspace .rpt-financial-choices button { flex: 0 0 auto; }
+.rpt-financial-workspace .rpt-financial-detail { min-height: 0; padding: 0; display: grid; grid-template-rows: minmax(0, 1fr); }
+.rpt-statement-scroll {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: clamp(10px, 1.25vw, 20px);
+}
+.rpt-statement-scroll:focus-visible { outline: 2px solid #078529; outline-offset: -2px; }
+.rpt-statement-scroll .rpt-document-financial { max-width: none; border: 0; border-radius: 0; padding: 0; }
+@container (max-width: 640px) {
+  .rpt-financial-page > .rpt-tabs {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .rpt-financial-page > .rpt-tabs button { flex: 0 0 auto; padding-inline: .65rem; }
+  .rpt-financial-workspace .rpt-financial-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .rpt-financial-workspace .rpt-financial-choices { flex-direction: row; }
+  .rpt-financial-workspace .rpt-financial-choices button { white-space: nowrap; }
+}
+.rpt-document {
+  min-width: 0;
+  width: 100%;
+  margin-inline: auto;
+  padding: clamp(12px, 2.2vw, 30px);
+  background: #fff;
+  border: 1px solid #d6e0eb;
+  border-radius: 12px;
+}
+.rpt-document-financial { max-width: 66rem; }
+.rpt-document-heading { text-align: center; padding: 0 0 1rem; border-bottom: 1px solid #abbcc8; color: #1d3548; }
+.rpt-document-company { font-size: clamp(1rem, 1.8vw, 1.35rem); font-weight: 750; }
+.rpt-document-heading h2 { margin: .45rem 0 .2rem; font-size: clamp(1.2rem, 2vw, 1.65rem); }
+.rpt-document-heading p { margin: 0; font-size: .86rem; }
+.rpt-document-section { margin-top: 1.15rem; }
+.rpt-document-section h3 { margin: 0 0 .5rem; font-size: 1rem; }
+.rpt-document-financial .rpt-live-table { max-height: none; }
+.rpt-document-financial .rpt-live-table td, .rpt-document-financial .rpt-live-table th { padding-block: .6rem; }
+.rpt-ledger-section th { position: static; color: #193b4d; background: #eaf1f3; }
+.rpt-ledger-total td { font-weight: 750; border-top: 1px solid #8195a3; background: #f8fbfb; }
+.rpt-document-financial .rpt-document-section tbody tr:last-child.rpt-ledger-total td { border-bottom: 3px double #5a6e7c; }
+
+.rpt-document-financial .rpt-live-table table { min-width: 0; }
+.rpt-document-financial .rpt-live-table td:first-child,
+.rpt-document-financial .rpt-live-table th:first-child { white-space: normal; overflow-wrap: anywhere; }
+.rpt-page .rpt-filters { grid-template-columns: minmax(0, 1fr); }
+.rpt-page .rpt-filters:has(.pos-dropdown) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.rpt-page .rpt-audit-screen .rpt-filters { grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); }
+.rpt-audit-screen .rpt-card-title h2 { margin: 0; }
+.rpt-audit-screen .rpt-live-table table { min-width: 42rem; }
+.rpt-audit-screen .rpt-risk { display: inline-block; white-space: nowrap; }
+.rpt-audit-event summary { cursor: pointer; }
+.rpt-audit-event > div { color: #405873; max-width: 30rem; padding-inline-start: 1rem; }
+.rpt-audit-event p { margin: .45rem 0; overflow-wrap: anywhere; }
+@container (max-width: 650px) {
+  .rpt-page .rpt-filters:has(.pos-dropdown) { grid-template-columns: minmax(0, 1fr); }
+  .rpt-page .rpt-audit-screen .rpt-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

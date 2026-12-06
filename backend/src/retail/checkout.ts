@@ -38,6 +38,7 @@ import {
 import { moveInventory } from './inventory.js';
 import { heldScope } from './held-bills.js';
 import { ListQuery } from './catalog.js';
+import { productThumbnail } from './product-details.js';
 import {
   businessDate,
   money,
@@ -48,6 +49,15 @@ import {
 
 const zero = money(0);
 const amount = /^\d{1,15}(\.\d{1,4})?$/;
+
+function productLabel(name: string, variant?: string | null) {
+  const detail = variant?.trim();
+  return detail &&
+    detail.toLowerCase() !== 'default' &&
+    detail.toLowerCase() !== name.trim().toLowerCase()
+    ? `${name} ${detail}`
+    : name;
+}
 
 export class CartLine {
   @IsUUID() productUnitId: string;
@@ -183,7 +193,10 @@ export async function priceRetailCart(
       variantId: unit.variantId,
       quantity,
       conversion: unit.conversion,
-      nameSnapshot: unit.variant.displayName ?? unit.variant.product.name,
+      nameSnapshot: productLabel(
+        unit.variant.product.name,
+        unit.variant.displayName,
+      ),
       barcodeSnapshot: unit.barcode_productUnitId_list[0]?.value,
       unitPrice,
       subtotal,
@@ -275,7 +288,7 @@ export class RetailCheckout {
     private readonly db: DatabaseService,
   ) {}
 
-  catalog(identity: RetailIdentity) {
+  catalog(identity: RetailIdentity, warehouseId?: string) {
     const { businessId, branchId } = identity;
     return this.db.transaction(async (tx) => {
       await requireTenantPermission(tx, identity, 'sales.create');
@@ -290,15 +303,21 @@ export class RetailCheckout {
         settings?.preferences,
         'defaultWarehouseId',
       );
+      const branchWarehouseId = preference(
+        preference(settings?.preferences, 'defaultWarehouseByBranch'),
+        branchId,
+      );
       if (typeof priceListId !== 'string')
         throw new ConflictException('Retail price list is not configured');
       const warehouses = await tx.warehouse.findMany({
         where: { businessId, branchId },
         orderBy: { code: 'asc' },
       });
-      const warehouse =
-        warehouses.find((row) => row.id === defaultWarehouseId) ??
-        warehouses[0];
+      const warehouse = warehouseId
+        ? warehouses.find((row) => row.id === warehouseId)
+        : warehouses.find((row) => row.id === branchWarehouseId)
+          ?? warehouses.find((row) => row.id === defaultWarehouseId) ?? warehouses[0];
+      if (warehouseId && !warehouse) throw new NotFoundException('Warehouse unavailable');
       if (!warehouse)
         throw new ConflictException(
           'No warehouse is configured for this branch',
@@ -317,6 +336,7 @@ export class RetailCheckout {
               product: {
                 include: {
                   category: true,
+                  images: productThumbnail,
                   productTranslation_productId_list: true,
                 },
               },
@@ -353,27 +373,35 @@ export class RetailCheckout {
       });
       return {
         warehouseId: warehouse.id,
+        priceListId,
         warehouses: warehouses.map(({ id, name }) => ({ id, name })),
         paymentAccounts,
         items: units.flatMap((unit) => {
           const prices = unit.productPrice_productUnitId_list;
           if (prices.length !== 1) return [];
           const { variant } = unit;
+          const translation =
+            variant.product.productTranslation_productId_list.find(
+              (row) => row.language === 'SI',
+            );
           const stock = variant.stockBalance_variantId_list[0];
           return [
             {
               id: unit.id,
               variantId: variant.id,
-              name: variant.displayName ?? variant.product.name,
+              conversion: unit.conversion,
+              thumbnailId: variant.product.images[0]?.fileId,
+              name: productLabel(variant.product.name, variant.displayName),
+              brand: variant.product.brand,
               sku: variant.sku,
-              sinhalaName:
-                variant.product.productTranslation_productId_list.find(
-                  (row) => row.language === 'SI',
-                )?.name,
+              sinhalaName: translation
+                ? productLabel(translation.name, variant.displayName)
+                : undefined,
               category: variant.product.category?.name,
               unit: unit.unit.code,
               barcodes: unit.barcode_productUnitId_list.map((row) => row.value),
               price: prices[0].amount,
+              reorderLevel: stock?.reorderLevel?.div(unit.conversion) ?? null,
               stock: stock
                 ? stock.quantity
                     .minus(stock.reserved)
@@ -401,10 +429,11 @@ export class RetailCheckout {
             ? [
                 { name: { contains: search, mode: 'insensitive' } },
                 { code: { contains: search, mode: 'insensitive' } },
+                { phone: { contains: search } },
               ]
             : undefined,
         },
-        select: { id: true, name: true, code: true, creditEnabled: true },
+        select: { id: true, name: true, code: true, phone: true, creditEnabled: true },
         orderBy: { id: 'asc' },
         take: 50,
       });
@@ -483,11 +512,20 @@ export class RetailCheckout {
             select: { id: true, creditEnabled: true, creditLimit: true },
           })
         : null;
+      const balance = customer?.creditEnabled && !customer.creditLimit.isZero() ? await tx.journalLine.aggregate({
+        where: { businessId, customerId: customer.id, account: { code: '1200' }, entry: { status: 'POSTED' } },
+        _sum: { debit: true, credit: true },
+      }) : null;
       return {
         totals,
         couponDiscount,
         unavailable,
-        customer,
+        customer: customer ? {
+          ...customer,
+          availableCredit: customer.creditEnabled && customer.creditLimit.isZero() ? null
+            : Prisma.Decimal.max(0, customer.creditLimit
+                .minus(balance?._sum.debit ?? 0).plus(balance?._sum.credit ?? 0)),
+        } : null,
         items: items.map((line, index) => ({
           ...line,
           priceChanged: !line.unitPrice.eq(input.items[index].expectedPrice),
@@ -633,6 +671,8 @@ export class RetailCheckout {
         if (receivable.gt(0)) {
           if (!customer?.creditEnabled)
             throw new BadRequestException('Customer is ineligible for credit');
+        }
+        if (receivable.gt(0) && customer && !customer.creditLimit.isZero()) {
           const { _sum } = await tx.journalLine.aggregate({
             where: {
               businessId,
@@ -662,7 +702,7 @@ export class RetailCheckout {
             cashSessionId: session?.id,
             notes: input.notes,
             dueDate:
-              customer && receivable.gt(0)
+              customer && customer.paymentTerms > 0 && receivable.gt(0)
                 ? new Date(
                     document.businessDate.getTime() +
                       customer.paymentTerms * 86_400_000,
@@ -670,6 +710,31 @@ export class RetailCheckout {
                 : undefined,
           },
         });
+        const manualDiscount = input.items.reduce(
+          (sum, item) => sum.plus(item.discount ?? 0),
+          money(input.invoiceDiscount ?? 0),
+        );
+        if (manualDiscount.gt(0)) {
+          await tx.auditLog.create({
+            data: {
+              businessId,
+              userId: cashierId,
+              documentId: document.id,
+              action: 'sale.manual-discount',
+              details: {
+                amount: manualDiscount.toFixed(),
+                subtotal: totals.subtotal.toFixed(),
+                finalTotal: totals.total.toFixed(),
+                invoiceDiscount: money(input.invoiceDiscount ?? 0).toFixed(),
+                items: input.items.filter(item => money(item.discount ?? 0).gt(0)).map(item => ({
+                  productUnitId: item.productUnitId,
+                  unitPrice: item.expectedPrice,
+                  discount: money(item.discount ?? 0).toFixed(),
+                })),
+              },
+            },
+          });
+        }
         if (couponId)
           await tx.couponRedemption.create({
             data: {
@@ -777,7 +842,11 @@ export class RetailCheckout {
       (tx, document) =>
         tx.sale.findFirstOrThrow({
           where: { businessId, documentId: document.id },
-          include: saleDetails,
+          include: {
+            ...saleDetails,
+            cashier: { select: { id: true, fullName: true } },
+            customer: { select: { id: true, name: true } },
+          },
         }),
     );
   }
@@ -792,7 +861,22 @@ export const saleDetails = {
       },
     },
   },
-  saleItem_saleId_list: true,
+  saleItem_saleId_list: {
+    include: {
+      productUnit: { select: { unit: { select: { code: true, name: true } } } },
+      variant: {
+        select: {
+          displayName: true,
+          product: {
+            select: {
+              name: true,
+              productTranslation_productId_list: { select: { language: true, name: true } },
+            },
+          },
+        },
+      },
+    },
+  },
   salePayment_saleId_list: {
     include: { payment: { include: { paymentLine_paymentId_list: true } } },
   },
@@ -805,8 +889,8 @@ export class RetailCheckoutController {
   constructor(private readonly checkoutService: RetailCheckout) {}
 
   @Get('catalog')
-  catalog(@Identity() identity: RetailIdentity) {
-    return this.checkoutService.catalog(identity);
+  catalog(@Identity() identity: RetailIdentity, @Query('warehouseId') warehouseId?: string) {
+    return this.checkoutService.catalog(identity, warehouseId);
   }
 
   @Get('customers')

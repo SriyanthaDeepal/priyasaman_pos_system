@@ -15,6 +15,7 @@ import {
 } from '@nestjs/common';
 import {
   IsBoolean,
+  IsDateString,
   IsEmail,
   IsIn,
   IsOptional,
@@ -34,11 +35,28 @@ import {
   type RetailIdentity,
 } from './auth.js';
 
-class EmployeeDto {
+class EmployeeProfileDto {
+  @IsOptional() @IsString() @Length(0, 50) phone?: string;
+  @IsOptional() @IsEmail() @Length(1, 254) email?: string;
+  @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) @IsDateString({ strict: true }) joinedDate?: string;
+  @IsOptional() @IsString() @Length(0, 500) address?: string;
+  @IsOptional() @IsUUID() terminalId?: string;
+  @IsOptional() @IsBoolean() active?: boolean;
+}
+
+class EmployeeDto extends EmployeeProfileDto {
   @Matches(/^[A-Za-z0-9._-]{3,100}$/) username: string;
   @IsString() @Length(1, 150) fullName: string;
   @IsString() @Length(12, 72) password: string;
   @IsIn(['ADMIN', 'MANAGER', 'CASHIER']) role: string;
+  @IsOptional() @IsUUID() branchId?: string;
+}
+
+class EmployeeEditDto extends EmployeeProfileDto {
+  @IsString() @Length(1, 150) fullName: string;
+  @Matches(/^[A-Za-z0-9._-]{3,100}$/) username: string;
+  @IsOptional() @IsString() @Length(12, 72) password?: string;
+  @IsOptional() @IsIn(['ADMIN', 'MANAGER', 'CASHIER']) role?: string;
   @IsOptional() @IsUUID() branchId?: string;
 }
 
@@ -101,13 +119,40 @@ export class RetailAdministration {
         { businessId, userId },
         'employees.manage',
       );
-      return tx.membership.findMany({
+      const employees = await tx.membership.findMany({
         where: { businessId },
         select: employeeSelect,
-        take: 100,
         orderBy: { id: 'asc' },
       });
+      const settings = await tx.businessSetting.findUnique({ where: { businessId } });
+      const profiles = jsonObject(jsonObject(settings?.preferences).employeeProfiles);
+      return employees.map(employee => ({ ...employee, profile: jsonObject(profiles[employee.id]) }));
     });
+  }
+
+  private async employeeProfile(tx: Prisma.TransactionClient, businessId: string, id: string, input: EmployeeProfileDto) {
+    const settings = await tx.businessSetting.findUnique({ where: { businessId } });
+    const preferences = jsonObject(settings?.preferences);
+    const profiles = jsonObject(preferences.employeeProfiles);
+    const profile = {
+      phone: input.phone ?? "", email: input.email ?? "", joinedDate: input.joinedDate ?? "",
+      address: input.address ?? "", terminalId: input.terminalId ?? null,
+    };
+    const next = { ...preferences, employeeProfiles: { ...profiles, [id]: profile } } as Prisma.InputJsonObject;
+    await tx.businessSetting.upsert({
+      where: { businessId },
+      create: { businessId, language: 'EN', branding: {}, preferences: next },
+      update: { preferences: next },
+    });
+    return profile;
+  }
+
+  private async validateEmployeeTerminal(tx: Prisma.TransactionClient, businessId: string, role?: string, branchId?: string, terminalId?: string) {
+    if (!terminalId) return;
+    if (role && role !== 'CASHIER') throw new BadRequestException('Select a terminal only for a cashier');
+    if (!(await tx.terminal.findFirst({ where: { id: terminalId, businessId, branchId, active: true } }))) {
+      throw new BadRequestException('Select an active terminal in the assigned branch');
+    }
   }
 
   async employee(identity: RetailIdentity, input: EmployeeDto) {
@@ -128,6 +173,9 @@ export class RetailAdministration {
         const role = await tx.role.findUnique({
           where: { businessId_code: { businessId, code: input.role } },
         });
+        if (input.role === 'CASHIER' && (!input.branchId || !input.terminalId)) throw new BadRequestException('Select a branch and POS terminal for the cashier');
+        if (input.terminalId && !input.branchId) throw new BadRequestException('Select a branch for the terminal');
+        await this.validateEmployeeTerminal(tx, businessId, input.role, input.branchId, input.terminalId);
         if (
           !role ||
           (input.branchId &&
@@ -145,7 +193,7 @@ export class RetailAdministration {
           },
         });
         const membership = await tx.membership.create({
-          data: { businessId, userId: user.id },
+          data: { businessId, userId: user.id, active: input.active },
         });
         await tx.roleAssignment.create({
           data: {
@@ -163,10 +211,12 @@ export class RetailAdministration {
             details: { membershipId: membership.id, role: role.code },
           },
         });
-        return tx.membership.findUniqueOrThrow({
+        const employee = await tx.membership.findUniqueOrThrow({
           where: { id: membership.id },
           select: employeeSelect,
         });
+        const profile = await this.employeeProfile(tx, businessId, membership.id, input);
+        return { ...employee, profile };
       });
     } catch (error) {
       if (
@@ -175,6 +225,57 @@ export class RetailAdministration {
       ) {
         throw new ConflictException('Username unavailable');
       }
+      throw error;
+    }
+  }
+
+  async editEmployee(identity: RetailIdentity, id: string, input: EmployeeEditDto) {
+    const { businessId, userId } = identity;
+    await this.db.transaction(tx => requireTenantPermission(tx, { businessId, userId }, 'employees.manage'));
+    if (input.password && Buffer.byteLength(input.password) > 72) {
+      throw new BadRequestException('Password must fit the bcrypt byte limit');
+    }
+    const passwordHash = input.password ? await hash(input.password, 12) : undefined;
+    try {
+      return await this.db.retryableTransaction(async tx => {
+        await requireTenantPermission(tx, { businessId, userId }, 'employees.manage');
+        const member = await tx.membership.findFirst({ where: { id, businessId }, select: employeeSelect });
+        if (!member) throw new NotFoundException('Employee unavailable');
+        const self = member.user.id === userId;
+        if (self && (input.active === false || input.role)) throw new ConflictException('You cannot change your own assignment or disable your access');
+        const accountChanged = input.username !== member.user.username || input.fullName !== member.user.fullName || Boolean(passwordHash);
+        if (accountChanged && !self && await tx.membership.count({ where: { userId: member.user.id } }) > 1) {
+          throw new ConflictException('This account is shared across businesses. Its owner must update the account.');
+        }
+        if (input.role) {
+          if (input.role === 'CASHIER' && (!input.branchId || !input.terminalId)) throw new BadRequestException('Select a branch and POS terminal for the cashier');
+          const role = await tx.role.findUnique({ where: { businessId_code: { businessId, code: input.role } } });
+          if (!role || input.branchId && !(await tx.branch.findFirst({ where: { id: input.branchId, businessId } }))) {
+            throw new NotFoundException('Role or branch unavailable');
+          }
+          if (input.terminalId && !input.branchId) throw new BadRequestException('Select a branch for the terminal');
+          await this.validateEmployeeTerminal(tx, businessId, input.role, input.branchId, input.terminalId);
+          await tx.roleAssignment.deleteMany({ where: { businessId, membershipId: id } });
+          await tx.roleAssignment.create({ data: { businessId, membershipId: id, roleId: role.id, branchId: input.branchId } });
+        } else if (input.terminalId) {
+          const assignment = member.roleAssignment_membershipId_list.find(item => item.role.code === 'CASHIER' && item.branchId);
+          if (!assignment?.branchId) throw new BadRequestException('Select a cashier assignment and branch');
+          await this.validateEmployeeTerminal(tx, businessId, 'CASHIER', assignment.branchId, input.terminalId);
+        }
+        if (accountChanged) await tx.user.update({ where: { id: member.user.id }, data: {
+          fullName: input.fullName, username: input.username, passwordHash,
+        } });
+        if (input.active !== undefined) await tx.membership.update({ where: { businessId_id: { businessId, id } }, data: { active: input.active } });
+        if (input.active === false || input.role || passwordHash) {
+          await tx.authSession.updateMany({ where: { membershipId: id, businessId, revokedAt: null, ...(self ? { id: { not: identity.sessionId } } : {}) }, data: { revokedAt: new Date() } });
+        }
+        const profile = await this.employeeProfile(tx, businessId, id, input);
+        await tx.auditLog.create({ data: { businessId, userId, action: 'employee.update', details: { membershipId: id } } });
+        const employee = await tx.membership.findUniqueOrThrow({ where: { businessId_id: { businessId, id } }, select: employeeSelect });
+        return { ...employee, profile };
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new ConflictException('Username unavailable');
       throw error;
     }
   }
@@ -205,7 +306,7 @@ export class RetailAdministration {
           businessId,
           userId,
           action: 'employee.state',
-          details: { membershipId: id, active },
+          details: { membershipId: id, active, terminalId: identity.terminalId },
         },
       });
       return tx.membership.update({
@@ -276,6 +377,7 @@ export class RetailAdministration {
             membershipId: id,
             roleId: role.id,
             branchId: input.branchId ?? null,
+            terminalId: identity.terminalId,
             previous,
           },
         },
@@ -441,6 +543,11 @@ export class RetailEmployeesController {
     @Body() input: EmployeeState,
   ) {
     return this.administration.setEmployeeState(identity, id, input.active);
+  }
+
+  @Patch(':id')
+  edit(@Identity() identity: RetailIdentity, @Param('id', ParseUUIDPipe) id: string, @Body() input: EmployeeEditDto) {
+    return this.administration.editEmployee(identity, id, input);
   }
 
   @Patch(':id/role')

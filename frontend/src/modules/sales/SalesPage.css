@@ -234,3 +234,5 @@
 .sales-page .sales-scan-invoice:focus-visible{outline:2px solid #37a961;outline-offset:2px}
 @media(max-width:760px){.sales-page .sales-filters{grid-template-columns:minmax(0,1fr) auto}.sales-page .sales-search{grid-column:1/-1}}
 @media(max-width:480px){.sales-page .sales-filters{grid-template-columns:minmax(0,1fr)}.sales-page .sales-search{grid-column:auto}}
+
+.sales-status.status-pending { background: #fff3d6; color: #805000; }

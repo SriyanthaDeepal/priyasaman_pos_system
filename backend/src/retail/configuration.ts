@@ -15,6 +15,9 @@ import {
   UsePipes,
 } from '@nestjs/common';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsBoolean,
   IsDateString,
   IsIn,
@@ -27,7 +30,9 @@ import {
   Matches,
   Max,
   Min,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import { createCipheriv, randomBytes } from 'node:crypto';
 import { DatabaseService } from '../database/database.service.js';
 import { requireTenantPermission } from '../database/tenant-authorization.js';
@@ -48,6 +53,36 @@ class BranchLocationDto extends LocationDto {
   @IsUUID() branchId: string;
 }
 
+class WarehouseDetailsDto extends LocationDto {
+  @IsOptional() @IsIn(['GENERAL', 'COLD', 'OTHER']) storageType?: string;
+  @IsOptional() @IsString() @Length(0, 150) caretaker?: string;
+  @IsOptional() @IsString() @Length(0, 500) address?: string;
+  @IsOptional() @IsString() @Length(0, 50) phone?: string;
+}
+
+class CreateWarehouseDto extends WarehouseDetailsDto {
+  @IsUUID() branchId: string;
+}
+
+class BranchDayHoursDto {
+  @IsBoolean() open: boolean;
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/) start: string;
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/) end: string;
+}
+
+class BranchDetailsDto {
+  @IsString() @Length(1, 150) name: string;
+  @IsOptional() @IsString() @Length(0, 500) address?: string;
+  @IsOptional() @IsString() @Length(0, 50) phone?: string;
+  @IsOptional() @IsArray() @ArrayMinSize(7) @ArrayMaxSize(7)
+  @ValidateNested({ each: true }) @Type(() => BranchDayHoursDto)
+  hours?: BranchDayHoursDto[];
+}
+
+function jsonObject(value: Prisma.JsonValue | undefined): Prisma.JsonObject {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+}
+
 class TerminalStateDto {
   @IsBoolean() active: boolean;
 }
@@ -63,10 +98,16 @@ class RegisterDto {
   @IsString() @Length(1, 150) name: string;
 }
 
-class BankDto {
+class BankDetailsDto {
   @IsString() @Length(1, 150) name: string;
   @IsString() @Length(1, 150) bankName: string;
   @IsString() @Length(1, 150) holder: string;
+  @IsOptional() @IsString() @Length(1, 150) bankBranch?: string;
+  @IsOptional() @IsIn(['Current', 'Savings']) accountType?: string;
+  @IsOptional() @IsBoolean() active?: boolean;
+}
+
+class BankDto extends BankDetailsDto {
   @Matches(/^\d{4,40}$/) accountNumber: string;
 }
 
@@ -136,12 +177,99 @@ export class RetailConfiguration {
     });
   }
 
-  branch(identity: RetailIdentity, { name, code }: LocationDto) {
-    return this.manage(identity, 'branch.create', (tx) =>
-      tx.branch.create({
-        data: { businessId: identity.businessId, name, code },
-      }),
-    );
+  branches(identity: RetailIdentity) {
+    const { businessId, userId } = identity;
+    return this.db.transaction(async (tx) => {
+      await requireTenantPermission(tx, { businessId, userId }, 'settings.manage');
+      const branches = await tx.branch.findMany({
+        where: { businessId },
+        orderBy: { code: 'asc' },
+        include: {
+          warehouse_branchId_list: {
+            where: { businessId },
+            orderBy: { code: 'asc' },
+            select: { id: true, name: true, code: true },
+          },
+          terminal_branchId_list: {
+            where: { businessId },
+            orderBy: { code: 'asc' },
+            select: { id: true, code: true, name: true, active: true },
+          },
+        },
+      });
+      const settings = await tx.businessSetting.findUnique({ where: { businessId } });
+      const preferences = jsonObject(settings?.preferences);
+      const hours = jsonObject(preferences.branchHours);
+      const warehouseProfiles = jsonObject(preferences.warehouseProfiles);
+      return branches.map(({ warehouse_branchId_list: warehouses, ...branch }) => ({
+        ...branch,
+        warehouses: warehouses.map(warehouse => ({
+          ...warehouse,
+          ...jsonObject(warehouseProfiles[warehouse.id]),
+        })),
+        hours: hours[branch.id] ?? null,
+        warehouse: warehouses.find(warehouse => warehouse.id === jsonObject(preferences.defaultWarehouseByBranch)[branch.id])
+          ?? warehouses.find(warehouse => warehouse.id === preferences.defaultWarehouseId) ?? warehouses[0] ?? null,
+      }));
+    });
+  }
+
+  private async saveBranchHours(tx: Prisma.TransactionClient, businessId: string, branchId: string, hours?: BranchDayHoursDto[]) {
+    if (!hours) return;
+    if (hours.some(day => day.open && day.start === day.end)) {
+      throw new BadRequestException('Opening and closing times must differ on open days');
+    }
+    const current = await tx.businessSetting.findUnique({ where: { businessId } });
+    const previous = jsonObject(current?.preferences);
+    const preferences = {
+      ...previous,
+      branchHours: {
+        ...jsonObject(previous.branchHours),
+        [branchId]: hours.map(({ open, start, end }) => ({ open, start, end })),
+      },
+    } as Prisma.InputJsonObject;
+    await tx.businessSetting.upsert({
+      where: { businessId },
+      create: { businessId, language: 'EN', branding: {}, preferences },
+      update: { preferences },
+    });
+  }
+
+  async branch(identity: RetailIdentity, { hours, name, address, phone }: BranchDetailsDto) {
+    const { businessId } = identity;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.manage(identity, 'branch.create', async (tx) => {
+          const existing = await tx.branch.findMany({
+            where: { businessId, code: { startsWith: 'BR-' } },
+            select: { code: true },
+          });
+          let latest = 0n;
+          for (const { code } of existing) {
+            const number = /^BR-(\d+)$/.exec(code)?.[1];
+            if (number && BigInt(number) > latest) latest = BigInt(number);
+          }
+          const code = `BR-${String(latest + 1n).padStart(3, '0')}`;
+          const branch = await tx.branch.create({ data: { businessId, code, name, address, phone } });
+          await this.saveBranchHours(tx, businessId, branch.id, hours);
+          return { ...branch, hours: hours ?? null };
+        });
+      } catch (error) {
+        if (attempt >= 3 || !(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') throw error;
+      }
+    }
+  }
+
+  updateBranch(identity: RetailIdentity, id: string, { hours, name, address, phone }: BranchDetailsDto) {
+    return this.manage(identity, 'branch.update', async (tx) => {
+      const where = { businessId_id: { businessId: identity.businessId, id } };
+      if (!(await tx.branch.findUnique({ where, select: { id: true } }))) {
+        throw new NotFoundException('Branch unavailable');
+      }
+      const branch = await tx.branch.update({ where, data: { name, address, phone } });
+      await this.saveBranchHours(tx, identity.businessId, id, hours);
+      return { ...branch, hours: hours ?? null };
+    });
   }
 
   branchLocation(
@@ -164,6 +292,79 @@ export class RetailConfiguration {
           : tx.warehouse.create({ data });
       },
     );
+  }
+
+  private async saveWarehouseProfile(
+    tx: Prisma.TransactionClient, businessId: string, id: string, input: WarehouseDetailsDto,
+  ) {
+    const { storageType, caretaker, address, phone } = input;
+    if ([storageType, caretaker, address, phone].every(value => value === undefined)) return;
+    const settings = await tx.businessSetting.findUnique({ where: { businessId } });
+    const previous = jsonObject(settings?.preferences);
+    const profiles = jsonObject(previous.warehouseProfiles);
+    const preferences = {
+      ...previous,
+      warehouseProfiles: {
+        ...profiles,
+        [id]: {
+          ...jsonObject(profiles[id]),
+          ...(storageType !== undefined && { storageType }),
+          ...(caretaker !== undefined && { caretaker }),
+          ...(address !== undefined && { address }),
+          ...(phone !== undefined && { phone }),
+        },
+      },
+    } as Prisma.InputJsonObject;
+    await tx.businessSetting.upsert({
+      where: { businessId },
+      create: { businessId, language: 'EN', branding: {}, preferences },
+      update: { preferences },
+    });
+  }
+
+  createWarehouse(identity: RetailIdentity, input: CreateWarehouseDto) {
+    const { businessId } = identity;
+    return this.manage(identity, 'warehouse.create', async (tx) => {
+      const { branchId, name, code } = input;
+      if (!(await tx.branch.findFirst({ where: { id: branchId, businessId } }))) {
+        throw new NotFoundException('Branch unavailable');
+      }
+      const warehouse = await tx.warehouse.create({ data: { businessId, branchId, name, code } });
+      await this.saveWarehouseProfile(tx, businessId, warehouse.id, input);
+      return warehouse;
+    });
+  }
+
+  async updateWarehouse(identity: RetailIdentity, id: string, input: WarehouseDetailsDto) {
+    return this.manage(identity, 'warehouse.update', async (tx) => {
+      const where = { businessId_id: { businessId: identity.businessId, id } };
+      if (!(await tx.warehouse.findUnique({ where, select: { id: true } }))) {
+        throw new NotFoundException('Warehouse unavailable');
+      }
+      const warehouse = await tx.warehouse.update({ where, data: { name: input.name, code: input.code } });
+      await this.saveWarehouseProfile(tx, identity.businessId, id, input);
+      return warehouse;
+    });
+  }
+
+  setDefaultWarehouse(identity: RetailIdentity, id: string) {
+    return this.manage(identity, 'warehouse.default', async (tx) => {
+      const { businessId } = identity;
+      const warehouse = await tx.warehouse.findUnique({ where: { businessId_id: { businessId, id } } });
+      if (!warehouse) throw new NotFoundException('Warehouse unavailable');
+      const settings = await tx.businessSetting.findUnique({ where: { businessId } });
+      const previous = jsonObject(settings?.preferences);
+      const preferences = {
+        ...previous,
+        defaultWarehouseByBranch: { ...jsonObject(previous.defaultWarehouseByBranch), [warehouse.branchId]: id },
+      } as Prisma.InputJsonObject;
+      await tx.businessSetting.upsert({
+        where: { businessId },
+        create: { businessId, language: 'EN', branding: {}, preferences },
+        update: { preferences },
+      });
+      return warehouse;
+    });
   }
 
   state(identity: RetailIdentity, terminalId: string, active: boolean) {
@@ -279,7 +480,7 @@ export class RetailConfiguration {
 
   bank(
     identity: RetailIdentity,
-    { name, bankName, holder, accountNumber }: BankDto,
+    { name, bankName, holder, accountNumber, bankBranch, accountType, active }: BankDto,
   ) {
     const { businessId, branchId } = identity;
     return this.manage(identity, 'bank-account.create', async (tx) => {
@@ -316,6 +517,7 @@ export class RetailConfiguration {
           accountType: 'BANK',
           currency,
           name,
+          active,
         },
       });
       return tx.bankAccount.create({
@@ -324,6 +526,8 @@ export class RetailConfiguration {
           accountId: account.id,
           bankName,
           holder,
+          bankBranch,
+          accountType,
           encryptedNumber,
           lastFour: accountNumber.slice(-4),
         },
@@ -344,6 +548,21 @@ export class RetailConfiguration {
         data: { businessId: identity.businessId, name },
       }),
     );
+  }
+
+  updateBank(identity: RetailIdentity, id: string, input: BankDetailsDto) {
+    const { businessId, branchId } = identity;
+    return this.manage(identity, 'bank-account.update', async (tx) => {
+      const bank = await tx.bankAccount.findFirst({
+        where: { id, businessId, account: { businessId, branchId } },
+        select: { accountId: true },
+      });
+      if (!bank) throw new NotFoundException('Bank account unavailable');
+      const { name, bankName, holder, bankBranch, accountType, active } = input;
+      await tx.financialAccount.update({ where: { id: bank.accountId }, data: { name, active } });
+      await tx.bankAccount.update({ where: { id }, data: { bankName, holder, bankBranch, accountType } });
+      return { id };
+    });
   }
 
   taxRate(identity: RetailIdentity, categoryId: string, input: TaxRateDto) {
@@ -465,17 +684,41 @@ export class RetailConfigurationController {
     return this.config.counters(identity);
   }
 
+  @Get('branches')
+  branches(@Identity() identity: RetailIdentity) {
+    return this.config.branches(identity);
+  }
+
   @Post('branches')
-  branch(@Identity() identity: RetailIdentity, @Body() input: LocationDto) {
+  branch(@Identity() identity: RetailIdentity, @Body() input: BranchDetailsDto) {
     return this.config.branch(identity, input);
+  }
+
+  @Patch('branches/:id')
+  updateBranch(
+    @Identity() identity: RetailIdentity,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() input: BranchDetailsDto,
+  ) {
+    return this.config.updateBranch(identity, id, input);
   }
 
   @Post('warehouses')
   warehouse(
     @Identity() identity: RetailIdentity,
-    @Body() input: BranchLocationDto,
+    @Body() input: CreateWarehouseDto,
   ) {
-    return this.config.branchLocation(identity, input, false);
+    return this.config.createWarehouse(identity, input);
+  }
+
+  @Patch('warehouses/:id')
+  updateWarehouse(@Identity() identity: RetailIdentity, @Param('id', ParseUUIDPipe) id: string, @Body() input: WarehouseDetailsDto) {
+    return this.config.updateWarehouse(identity, id, input);
+  }
+
+  @Post('warehouses/:id/default')
+  setDefaultWarehouse(@Identity() identity: RetailIdentity, @Param('id', ParseUUIDPipe) id: string) {
+    return this.config.setDefaultWarehouse(identity, id);
   }
 
   @Post('terminals')
@@ -508,6 +751,15 @@ export class RetailConfigurationController {
   @Post('bank-accounts')
   bank(@Identity() identity: RetailIdentity, @Body() input: BankDto) {
     return this.config.bank(identity, input);
+  }
+
+  @Patch('bank-accounts/:id')
+  updateBank(
+    @Identity() identity: RetailIdentity,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() input: BankDetailsDto,
+  ) {
+    return this.config.updateBank(identity, id, input);
   }
 
   @Post('tax/categories')

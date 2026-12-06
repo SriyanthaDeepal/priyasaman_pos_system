@@ -1,3 +1,4 @@
+import { ensureRetailRegister } from "../../retailApi";
 import PosDropdown from "../../components/common/PosDropdown";
 import SinglishSuggestions from "../../components/common/SinglishSuggestions";
 import { matchesSinglish } from "../pos/singlishSearch";
@@ -6,10 +7,17 @@ import { Add, DownloadOutlined, UploadOutlined, PeopleOutlined, GroupsOutlined, 
 import "./CustomersPage.css";
 import SinhalaTouchKeyboard from "../pos/SinhalaTouchKeyboard";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
+import { requestMessage } from "../../retailApi";
+import { saleInvoice } from "../sales/saleBarcode";
+import ReceiptLongOutlined from "@mui/icons-material/ReceiptLongOutlined";
+import Checkbox from "@mui/material/Checkbox";
+import Dialog from "@mui/material/Dialog";
+import { loadCustomerHistory, loadCustomers, saveCustomer, type CustomerInput, type CustomerPurchase, type CustomerRecord, type CustomerType } from "./customerApi";
+import CustomerAccountPayment from "./CustomerAccountPayment";
+import CustomerStatementDialog from "./CustomerStatementDialog";
 
-type CustomerType = "Retail" | "Wholesale" | "Credit";
-type Customer = { id:string; name:string; phone:string; email:string; type:CustomerType; creditLimit:number; balance:number; address:string; active:boolean; loyal:boolean };
-type Purchase = { date:string; invoice:string; amount:number };
+type Customer = { id:string; recordId?: string; name:string; phone:string; email:string; type:CustomerType; creditLimit:number; balance:number; address:string; active:boolean; loyal:boolean; paymentTerms?: number; creditEnabled?: boolean; totalPurchases?: number };
+type Purchase = { date:string; invoice:string; amount:number; record?: CustomerPurchase };
 const initial:Customer[] = [
 {id:"CST-0001",name:"Kamal Perera",phone:"077 123 4567",email:"kamal.perera@gmail.com",type:"Retail",creditLimit:50000,balance:0,address:"No. 34, Main St, Ja-Ela, Sri Lanka",active:true,loyal:true},
 {id:"CST-0002",name:"Nirmala Stores",phone:"071 234 5678",email:"nirmala@stores.lk",type:"Wholesale",creditLimit:500000,balance:125000,address:"Colombo, Sri Lanka",active:true,loyal:true},
@@ -19,7 +27,32 @@ const initial:Customer[] = [
 ];
 const demoHistory:Record<string,Purchase[]> = {"CST-0001":[{date:"Oct 28, 2026",invoice:"INV-002614",amount:12500},{date:"Oct 20, 2026",invoice:"INV-002557",amount:8750},{date:"Oct 15, 2026",invoice:"INV-002491",amount:15000}]};
 const blank:Customer={id:"",name:"",phone:"",email:"",type:"Retail",creditLimit:0,balance:0,address:"",active:true,loyal:false};
-type Props={language?:"EN"|"SI";openNewOnMount?:boolean;onNotice:(message:string)=>void};
+type Props={language?:"EN"|"SI";openNewOnMount?:boolean;onNotice:(message:string)=>void;token?:string;lastSaleId?:string;onReceipt?:(id:string)=>void};
+
+function fromCustomer(row: CustomerRecord): Customer {
+  return {
+    id: row.code, recordId: row.id, name: row.name, phone: row.phone ?? "", email: row.email ?? "",
+    address: row.address ?? "", type: row.customerType === "Wholesale" || row.customerType === "Credit" ? row.customerType : "Retail",
+    creditLimit: Number(row.creditLimit), balance: Number(row.balance), active: row.active, loyal: row.loyalty,
+    creditEnabled: row.creditEnabled, paymentTerms: row.paymentTerms, totalPurchases: Number(row.totalPurchases),
+  };
+}
+
+function customerInput(row: Customer): CustomerInput {
+  return {
+    code: row.id,
+    name: row.name.trim(),
+    phone: row.phone.trim() || null,
+    email: row.email.trim() || null,
+    address: row.address.trim() || null,
+    customerType: row.type,
+    creditEnabled: row.creditEnabled ?? row.type === "Credit",
+    creditLimit: row.creditLimit.toFixed(4),
+    paymentTerms: row.paymentTerms ?? 0,
+    active: row.active,
+    loyalty: row.loyal,
+  };
+}
 const customerLabels: Record<string,string> = {
   "Customers Management": "පාරිභෝගික කළමනාකරණය",
   "Manage customer information, credit accounts, and purchase history.": "පාරිභෝගික විස්තර, ණය සහ මිලදී ගැනීම් කළමනාකරණය කරන්න.",
@@ -55,11 +88,16 @@ const customerLabels: Record<string,string> = {
   "Customer ID:": "පාරිභෝගික අංකය:",
   "Email": "ඊමේල්",
   "Outstanding": "ලැබීමට ඇති මුදල",
+  "Total outstanding credit": "ලැබීමට ඇති මුළු ණය මුදල",
+  "Select all unpaid bills": "නොගෙවූ සියලු බිල්පත් තෝරන්න",
+  "Select bill": "බිල්පත තෝරන්න",
+  "Pay selected bills": "තෝරාගත් බිල්පත් ගෙවන්න",
   "Address": "ලිපිනය",
   "Purchase History": "මිලදී ගැනීම් ඉතිහාසය",
   "View All": "සියල්ල බලන්න",
   "Date": "දිනය",
   "Invoice No.": "බිල්පත් අංකය",
+  "View receipt": "බිල්පත බලන්න",
   "Amount": "මුදල",
   "No purchases recorded.": "මිලදී ගැනීම් සටහන් කර නැත.",
   "Select a customer to view details.": "විස්තර බැලීමට පාරිභෝගිකයෙකු තෝරන්න.",
@@ -86,10 +124,10 @@ const customerLabels: Record<string,string> = {
   "Customer deleted.": "පාරිභෝගිකයා ඉවත් කරන ලදී.",
   "Could not read customer CSV.": "පාරිභෝගික CSV ගොනුව කියවිය නොහැක."
 };
-export default function CustomersPage({onNotice,openNewOnMount=false,language="EN"}:Props){
+export default function CustomersPage({onNotice,openNewOnMount=false,language="EN",token,lastSaleId,onReceipt}:Props){
 const tr=(v:string)=>language==='SI'?(customerLabels[v]??v):v;
 const money=(n:number)=>(language==='SI'?'රු. ':'Rs. ')+n.toLocaleString('en-LK',{minimumFractionDigits:2,maximumFractionDigits:2});
-const [customers,setCustomers]=useState<Customer[]>(initial);
+const [customers,setCustomers]=useState<Customer[]>(()=>token ? [] : initial);
 const [selectedId,setSelectedId]=useState("CST-0001");
 const [filter,setFilter]=useState("All Customers");
 const [query,setQuery]=useState("");
@@ -102,46 +140,220 @@ const [editing,setEditing]=useState<string|null>(null);
 const [customerToDelete,setCustomerToDelete]=useState<Customer|null>(null);
 const [draft,setDraft]=useState<Customer>(blank);
 const [showHistory,setShowHistory]=useState(false);
-const [history]=useState<Record<string,Purchase[]>>(demoHistory);
+const [checkedBills,setCheckedBills]=useState<string[]>([]);
+const [history,setHistory]=useState<Record<string,Purchase[]>>(()=>token ? {} : demoHistory);
+const [loadError,setLoadError]=useState("");
+const [historyError,setHistoryError]=useState<{ id: string; message: string }>();
+const [revision,setRevision]=useState(0);
+const [busy,setBusy]=useState(false);
+const [payment,setPayment]=useState<CustomerPurchase[]>();
+const [statement,setStatement]=useState<{ id: string; name: string }>();
+const writeLock=useRef(false);
+const newCode=useRef("");
 const selected=customers.find(c=>c.id===selectedId)??customers[0];
-const filtered=useMemo(()=>customers.filter(c=>(filter==="All Customers"||filter===c.type||(filter==="Active"&&c.active)||(filter==="Inactive"&&!c.active))&&[c.id,c.name,c.phone,c.email].some(v=>v.toLowerCase().includes(query.toLowerCase())||(language==="SI"&&matchesSinglish(query,v)))),[customers,filter,query,language]);
+const selectedRecordId = selected?.recordId;
+const selectedCode = selected?.id;
+useEffect(() => {
+  if (!token) return;
+  let current = true;
+  void loadCustomers(token).then(rows => {
+    if (!current) return;
+    setCustomers(rows.map(fromCustomer).sort((a,b) => a.name.localeCompare(b.name)));
+    setLoadError("");
+  }, error => { if (current) setLoadError(requestMessage(error)); });
+  return () => { current = false; };
+}, [token, revision, lastSaleId]);
+useEffect(() => {
+  if (!token || !selectedRecordId || !selectedCode) return;
+  let current = true;
+  void loadCustomerHistory(token, selectedRecordId).then(rows => {
+    if (!current) return;
+    const format = new Intl.DateTimeFormat(language === "SI" ? "si-LK" : "en-LK", { dateStyle: "medium", timeZone: "UTC" });
+    const purchases = rows.sort((a,b) => b.date.localeCompare(a.date) || Number(b.number) - Number(a.number))
+      .map(row => ({ record: row, date: format.format(new Date(row.date + "T00:00:00Z")), invoice: saleInvoice(row), amount: Number(row.total) - Number(row.returned) }));
+    setHistory(previous => ({ ...previous, [selectedCode]: purchases }));
+    setHistoryError(undefined);
+  }, error => { if (current) setHistoryError({ id: selectedCode, message: requestMessage(error) }); });
+  return () => { current = false; };
+}, [token, selectedRecordId, selectedCode, revision, lastSaleId, language]);
+const filtered=useMemo(()=>customers.filter(c=>(filter==="All Customers"||(filter==="Credit" ? (c.creditEnabled ?? c.type==="Credit") : filter===c.type)||(filter==="Active"&&c.active)||(filter==="Inactive"&&!c.active))&&[c.id,c.name,c.phone,c.email].some(v=>v.toLowerCase().includes(query.toLowerCase())||matchesSinglish(query,v))),[customers,filter,query]);
 const pages=Math.max(1,Math.ceil(filtered.length/perPage));
 const currentPage=Math.min(page,pages);
 const rows=filtered.slice((currentPage-1)*perPage,currentPage*perPage);
-const openEditor=(c?:Customer)=>{setEditing(c?.id??null);setDraft(c?{...c}:{...blank});setDialog(true)};
-const save=()=>{if(!draft.name.trim()||!draft.phone.trim()){onNotice(tr("Customer name and phone are required."));return}if(!Number.isFinite(draft.creditLimit)||draft.creditLimit<0||!Number.isFinite(draft.balance)||draft.balance<0){onNotice(tr("Credit limit and balance must be valid non-negative amounts."));return}const id=editing??"CST-"+String(Math.max(0,...customers.map(c=>Number(c.id.split("-")[1])||0))+1).padStart(4,"0");setCustomers(old=>editing?old.map(c=>c.id===editing?{...draft,id}:c):[...old,{...draft,id}]);setSelectedId(id);setDialog(false);onNotice(tr(editing?"Customer updated.":"Customer added."))};
-const remove=(c:Customer)=>{setCustomers(old=>old.filter(x=>x.id!==c.id));if(selectedId===c.id)setSelectedId(customers.find(x=>x.id!==c.id)?.id??"");setCustomerToDelete(null);onNotice(tr("Customer deleted."))};
+const openEditor=(c?:Customer)=>{newCode.current="";setEditing(c?.id??null);setDraft(c?{...c}:{...blank});setDialog(true)};
+const write = async (work: () => Promise<void>) => {
+  if (writeLock.current) return;
+  writeLock.current = true;
+  setBusy(true);
+  try { await work(); }
+  catch (error) { onNotice(requestMessage(error)); }
+  finally { writeLock.current = false; setBusy(false); }
+};
+const save = () => {
+  if (!draft.name.trim() || !draft.phone.trim()) { onNotice(tr("Customer name and phone are required.")); return; }
+  if (!Number.isFinite(draft.creditLimit) || draft.creditLimit < 0 || !Number.isInteger(draft.paymentTerms ?? 0) || (draft.paymentTerms ?? 0) < 0) {
+    onNotice(language === "SI" ? "වලංගු ණය සීමාවක් සහ ගෙවීම් කාලයක් ඇතුළත් කරන්න." : "Enter a valid credit limit and payment terms.");
+    return;
+  }
+  void write(async () => {
+    const id = editing ?? (newCode.current ||= `CST-${crypto.randomUUID().slice(0, 12).toUpperCase()}`);
+    if (token) {
+      await saveCustomer(token, customerInput({ ...draft, id }), draft.recordId);
+      setRevision(value => value + 1);
+    } else setCustomers(old => editing ? old.map(c => c.id === editing ? { ...draft, id } : c) : [...old, { ...draft, id }]);
+    setSelectedId(id);
+    setDialog(false);
+    onNotice(tr(editing ? "Customer updated." : "Customer added."));
+  });
+};
+const remove = (c: Customer) => {
+  void write(async () => {
+    if (token && c.recordId) {
+      await saveCustomer(token, customerInput({ ...c, active: false }), c.recordId);
+      setRevision(value => value + 1);
+      onNotice(language === "SI" ? "පාරිභෝගිකයා අක්‍රිය කළා." : "Customer deactivated.");
+    } else {
+      setCustomers(old => old.filter(row => row.id !== c.id));
+      onNotice(tr("Customer deleted."));
+    }
+    setCustomerToDelete(null);
+  });
+};
 const csvEscape=(v:unknown)=>'"'+String(v??"").replaceAll('"','""')+'"';
 const exportCsv=()=>{const data=[["Customer ID","Customer Name","Phone","Email","Type","Credit Limit","Balance","Address","Status","Loyal"],...customers.map(c=>[c.id,c.name,c.phone,c.email,c.type,c.creditLimit,c.balance,c.address,c.active?"Active":"Inactive",c.loyal?"Yes":"No"])];const csv=data.map(row=>row.map(csvEscape).join(",")).join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="customers.csv";a.click();URL.revokeObjectURL(url)};
 const parseCsv=(line:string)=>Array.from(line.matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^,]*))/g),m=>(m[1]??m[2]??"").replaceAll('""','"'));
-const importCsv=(file:File)=>{file.text().then(content=>{const data=content.replace(/\r/g,"").split("\n").filter(Boolean).slice(1).map(parseCsv);let next=Math.max(0,...customers.map(c=>Number(c.id.split("-")[1])||0));const imported:Customer[]=data.filter(row=>row.length>=10&&row[1]?.trim()).map(row=>({id:"CST-"+String(++next).padStart(4,"0"),name:row[1],phone:row[2],email:row[3],type:(["Retail","Wholesale","Credit"].includes(row[4])?row[4]:"Retail") as CustomerType,creditLimit:Math.max(0,Number(row[5])||0),balance:Math.max(0,Number(row[6])||0),address:row[7],active:row[8]?.toLowerCase()!=="inactive",loyal:row[9]?.toLowerCase()==="yes"}));setCustomers(old=>[...old,...imported]);onNotice(language==="SI"?`පාරිභෝගිකයන් ${imported.length}ක් එක් කරන ලදී.`:imported.length+" customers imported.");}).catch(()=>onNotice(tr("Could not read customer CSV.")))};
-useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==="F2"&&!dialog){e.preventDefault();openEditor()}};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key)},[dialog]);
+const importCsv = (file: File) => {
+  void write(async () => {
+    const content = await file.text();
+    const rows = content.replace(/\r/g,"").split("\n").filter(Boolean).slice(1).map(parseCsv);
+    const imported: Customer[] = rows.filter(row => row.length >= 10 && row[1]?.trim()).map(row => ({
+      id: row[0].trim() || `CST-${crypto.randomUUID().slice(0, 12).toUpperCase()}`,
+      name: row[1], phone: row[2], email: row[3],
+      type: row[4] === "Wholesale" || row[4] === "Credit" ? row[4] : "Retail",
+      creditLimit: Number(row[5]) || 0, balance: Number(row[6]) || 0,
+      address: row[7], active: row[8]?.toLowerCase() !== "inactive", loyal: row[9]?.toLowerCase() === "yes",
+    }));
+    if (!imported.length) throw new Error(tr("Could not read customer CSV."));
+    if (new Set(imported.map(row => row.id)).size !== imported.length) throw new Error("The CSV contains duplicate customer codes.");
+    if (token) {
+      let saved = 0;
+      try {
+        for (const row of imported) {
+          const existing = customers.find(customer => customer.id === row.id);
+          if (!existing && row.balance !== 0) throw new Error("Opening balances require a posted accounting entry. Remove those balances from the import.");
+          await saveCustomer(token, customerInput({
+            ...row,
+            creditEnabled: row.type === "Credit" || existing?.creditEnabled === true,
+            paymentTerms: existing?.paymentTerms,
+          }), existing?.recordId);
+          saved++;
+        }
+      } catch (error) {
+        throw new Error(saved ? `${saved} customers saved. ${requestMessage(error)}` : requestMessage(error), { cause: error });
+      } finally {
+        setRevision(previous => previous + 1);
+      }
+    } else setCustomers(previous => [...previous, ...imported]);
+    onNotice(language === "SI" ? `පාරිභෝගිකයන් ${imported.length}ක් එක් කරන ලදී.` : `${imported.length} customers imported.`);
+  });
+};
+useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==="F2"&&!dialog&&!payment&&!showHistory&&!statement){e.preventDefault();openEditor()}};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key)},[dialog,payment,showHistory,statement]);
+const creditLimitLabel = (row: Customer) => (row.creditEnabled ?? row.type === "Credit") && row.creditLimit === 0 ? (language === "SI" ? "සීමාවක් නැත" : "Unlimited") : money(row.creditLimit);
 const totalBalance=customers.reduce((sum,c)=>sum+c.balance,0);
+const unpaidBills = (history[selectedCode ?? ""] ?? []).flatMap(({ record }) =>
+  record && Number(record.outstanding) > 0 ? [record] : []);
+const selectedBills = unpaidBills.filter(bill => checkedBills.includes(bill.id));
+const allBillsChecked = unpaidBills.length > 0 && selectedBills.length === unpaidBills.length;
+const closeHistory = () => { setShowHistory(false); setCheckedBills([]); };
+const purchaseTable = (code: string, showPaymentColumns = false) => {
+  if (historyError?.id === code) return <p className="cus-empty" role="alert">{historyError.message}</p>;
+  const purchases = history[code];
+  if (token && !purchases) return <p className="cus-empty" role="status">{language === "SI" ? "මිලදී ගැනීම් පූරණය වෙමින් පවතී…" : "Loading purchases…"}</p>;
+  if (!purchases?.length) return <p className="cus-empty">{tr("No purchases recorded.")}</p>;
+  const full = Boolean(token && showPaymentColumns);
+  return <table className="cus-purchase-table" aria-label={tr("Purchase History")}>
+    <thead><tr><th scope="col">{tr("Date")}</th><th scope="col">{tr("Invoice No.")}</th><th scope="col" className="cus-purchase-money">{tr("Amount")}</th>
+      {full && <><th scope="col" className="cus-purchase-money">{tr("Outstanding")}</th>
+        <th scope="col" className="cus-purchase-select"><Checkbox size="small" color="success"
+          checked={allBillsChecked} indeterminate={selectedBills.length > 0 && !allBillsChecked} disabled={!unpaidBills.length}
+          slotProps={{ input: { "aria-label": tr("Select all unpaid bills"), "aria-checked": selectedBills.length > 0 && !allBillsChecked ? "mixed" : allBillsChecked } }}
+          onChange={(_, checked) => setCheckedBills(checked ? unpaidBills.map(bill => bill.id) : [])} /></th></>}</tr></thead>
+    <tbody>{purchases.map(purchase => {
+      const record = purchase.record;
+      return <tr key={record?.id ?? purchase.invoice}>
+        <td className="cus-purchase-date">{purchase.date}</td>
+        <td>{record && onReceipt ? (
+          <button
+            type="button"
+            className="cus-receipt-button"
+            aria-label={`${tr("View receipt")} ${purchase.invoice}`}
+            onClick={() => onReceipt(record.id)}
+          >
+            <ReceiptLongOutlined aria-hidden="true" />
+            {purchase.invoice}
+          </button>
+        ) : purchase.invoice}</td>
+        <td className="cus-purchase-money">{money(purchase.amount)}</td>
+        {full && <><td className="cus-purchase-money">{money(Number(record?.outstanding ?? 0))}</td><td className="cus-purchase-select">
+          {record && Number(record.outstanding) > 0 && <Checkbox size="small" color="success" checked={checkedBills.includes(record.id)}
+            slotProps={{ input: { "aria-label": `${tr("Select bill")} ${purchase.invoice}` } }}
+            onChange={(_, checked) => setCheckedBills(previous => checked ? [...previous, record.id] : previous.filter(id => id !== record.id))} />}
+        </td></>}
+      </tr>;
+    })}</tbody>
+    {full && <tfoot>
+      <tr>
+        <th scope="row" colSpan={3}>{tr("Total outstanding credit")}</th>
+        <td className="cus-purchase-money">{money(purchases.reduce((sum, purchase) => sum + Number(purchase.record?.outstanding ?? 0), 0))}</td>
+        <td />
+      </tr>
+    </tfoot>}
+  </table>;
+};
 return <div className="cus-page">
+{loadError && <p className="cus-empty" role="alert">{loadError}</p>}
 <header className="cus-header"><div className="cus-title"><PeopleOutlined/><div><h1>{tr("Customers Management")}</h1><p>{tr("Manage customer information, credit accounts, and purchase history.")}</p></div></div><div className="cus-actions"><label className="cus-button"><DownloadOutlined/> {tr("Import Customers")}<input hidden type="file" accept=".csv,text/csv" onChange={e=>{const f=e.target.files?.[0];if(f)importCsv(f);e.target.value=""}}/></label><button className="cus-button" onClick={exportCsv}><UploadOutlined/> {tr("Export")}</button><button className="cus-button cus-primary" onClick={()=>openEditor()}><Add/> {tr("Add Customer (F2)")}</button></div></header>
 <div className="cus-kpis">{[
 {label:"Total Customers",value:String(customers.length),icon:<GroupsOutlined/>,color:"green"},
 {label:"Loyal Customers",value:String(customers.filter(c=>c.loyal).length),icon:<WorkspacePremiumOutlined/>,color:"blue"},
-{label:"Credit Customers",value:String(customers.filter(c=>c.type==="Credit").length),icon:<CreditCardOutlined/>,color:"purple"},
+{label:"Credit Customers",value:String(customers.filter(c=>c.creditEnabled ?? c.type==="Credit").length),icon:<CreditCardOutlined/>,color:"purple"},
 {label:"Outstanding Balance",value:money(totalBalance),icon:<AccessTimeOutlined/>,color:"orange"},
-{label:"Total Purchases",value:money(Object.values(history).flat().reduce((s,p)=>s+p.amount,0)),icon:<ShoppingCartOutlined/>,color:"red"}
+{label:"Total Purchases",value:money(token ? customers.reduce((sum,c)=>sum+(c.totalPurchases??0),0) : Object.values(history).flat().reduce((s,p)=>s+p.amount,0)),icon:<ShoppingCartOutlined/>,color:"red"}
 ].map(k=><div className={"cus-kpi "+k.color} key={k.label}><span className="cus-kpi-icon">{k.icon}</span><div><small>{tr(k.label)}</small><strong>{k.value}</strong></div></div>)}</div>
 <div className="cus-content"><section className="cus-list-panel">
 <div className="cus-tabs">{["All Customers","Retail","Wholesale","Credit","Active","Inactive"].map(f=><button key={f} className={filter===f?"active":""} onClick={()=>{setFilter(f);setPage(1)}}>{tr(f)}</button>)}</div>
 <div className="cus-searchbar"><label className="cus-search"><Search/><input ref={searchRef} aria-label={tr("Search customers")} value={query} onChange={e=>{setQuery(e.target.value);setPage(1)}} placeholder={tr("Search by customer name or phone...")}/></label><button type="button" className="cus-keyboard-toggle" aria-expanded={keyboardOpen} onClick={()=>setKeyboardOpen(open=>!open)}>{tr("⌨ Sinhala Keyboard")}</button></div>
 {keyboardOpen&&<div className="cus-keyboard-panel"><SinhalaTouchKeyboard value={query} onChange={value=>{setQuery(value);setPage(1)}} inputRef={searchRef} onClose={()=>setKeyboardOpen(false)}/></div>}
-<div className="cus-table-scroll"><table><thead><tr>{["Customer Name","Phone","Type","Credit Limit","Balance","Status","Action"].map(h=><th key={h}>{tr(h)}</th>)}</tr></thead><tbody>{rows.map(c=><tr key={c.id} className={selected?.id===c.id?"selected":""} onClick={()=>setSelectedId(c.id)}><td className="cus-name"><PersonOutlined/> {c.name}</td><td><PhoneOutlined/> {c.phone}</td><td><span className={"cus-type "+c.type.toLowerCase()}>{tr(c.type)}</span></td><td>{money(c.creditLimit)}</td><td className={c.balance>0?"cus-balance-owing":"cus-balance-clear"}>{money(c.balance)}</td><td><span className={"cus-status "+(c.active?"yes":"no")}>{tr(c.active?"✓ Active":"Inactive")}</span></td><td><div className="cus-row-actions"><button aria-label={language==="SI"?c.name+" — වෙනස් කරන්න":"Edit "+c.name} onClick={e=>{e.stopPropagation();openEditor(c)}}><EditOutlined/></button><button className="delete" aria-label={language==="SI"?c.name+" — ඉවත් කරන්න":"Delete "+c.name} onClick={e=>{e.stopPropagation();setCustomerToDelete(c)}}><DeleteOutlined/></button></div></td></tr>)}</tbody></table>{rows.length===0&&<p className="cus-empty">{tr("No customers match your search.")}</p>}</div>
+<div className="cus-table-scroll"><table><thead><tr>{["Customer Name","Phone","Type","Credit Limit","Balance","Status","Action"].map(h=><th key={h}>{tr(h)}</th>)}</tr></thead><tbody>{rows.map(c=><tr key={c.id} className={selected?.id===c.id?"selected":""} onClick={()=>setSelectedId(c.id)}><td className="cus-name"><PersonOutlined/> {c.name}</td><td><PhoneOutlined/> {c.phone}</td><td><span className={"cus-type "+c.type.toLowerCase()}>{tr(c.type)}</span></td><td>{creditLimitLabel(c)}</td><td className={c.balance>0?"cus-balance-owing":"cus-balance-clear"}>{money(c.balance)}</td><td><span className={"cus-status "+(c.active?"yes":"no")}>{tr(c.active?"✓ Active":"Inactive")}</span></td><td><div className="cus-row-actions"><button aria-label={language==="SI"?c.name+" — වෙනස් කරන්න":"Edit "+c.name} onClick={e=>{e.stopPropagation();openEditor(c)}}><EditOutlined/></button><button className="delete" aria-label={token ? (language==="SI" ? c.name+" අක්‍රිය කරන්න" : "Deactivate "+c.name) : language==="SI"?c.name+" — ඉවත් කරන්න":"Delete "+c.name} onClick={e=>{e.stopPropagation();setCustomerToDelete(c)}} disabled={busy || Boolean(token && !c.active)}><DeleteOutlined/></button></div></td></tr>)}</tbody></table>{rows.length===0&&<p className="cus-empty">{tr("No customers match your search.")}</p>}</div>
 <footer className="cus-pagination"><span>{language==="SI"?`පාරිභෝගිකයන් ${filtered.length} න් ${filtered.length?(currentPage-1)*perPage+1:0} – ${Math.min(currentPage*perPage,filtered.length)} පෙන්වයි`:`Showing ${filtered.length?(currentPage-1)*perPage+1:0} – ${Math.min(currentPage*perPage,filtered.length)} of ${filtered.length} customers`}</span><div className="cus-pages"><button disabled={currentPage<=1} onClick={()=>setPage(p=>Math.max(1,p-1))}><ArrowBackIosNew fontSize="inherit"/></button>{Array.from({length:Math.min(5,pages)},(_,i)=>i+Math.max(1,Math.min(currentPage-2,pages-4))).map(n=><button key={n} className={currentPage===n?"active":""} onClick={()=>setPage(n)}>{n}</button>)}{pages>5&&<span>… {pages}</span>}<button disabled={currentPage>=pages} onClick={()=>setPage(p=>Math.min(pages,p+1))}><ArrowForwardIos fontSize="inherit"/></button></div><label>{tr("Rows per page:")} <PosDropdown value={perPage} onChange={e=>{setPerPage(Number(e.target.value));setPage(1)}}>{[5,10,20,50].map(n=><option key={n} value={n}>{n}</option>)}</PosDropdown></label></footer>
 </section><aside className="cus-detail-panel"><div className="cus-detail-head"><h2><PersonOutlined/> {tr("Customer Details")}</h2><button disabled={!selected} onClick={()=>selected&&openEditor(selected)}><EditOutlined/> {tr("Edit")}</button></div>{selected?<><div className="cus-detail-main"><div className="cus-identity"><span className="cus-avatar">{selected.name.charAt(0).toUpperCase()}</span><div><h3>{selected.name}</h3><small>{tr("Customer ID:")} {selected.id}</small></div><span className={"cus-status "+(selected.active?"yes":"no")}>{tr(selected.active?"✓ Active":"Inactive")}</span></div><div className="cus-facts">{[
 {icon:<PhoneOutlined/>,label:"Phone",value:selected.phone},
 {icon:<EmailOutlined/>,label:"Email",value:selected.email||"—"},
 {icon:<PeopleOutlined/>,label:"Type",value:tr(selected.type)},
-{icon:<CreditCardOutlined/>,label:"Credit Limit",value:money(selected.creditLimit)},
+{icon:<CreditCardOutlined/>,label:"Credit Limit",value:creditLimitLabel(selected)},
 {icon:<AccountBalanceWalletOutlined/>,label:"Outstanding",value:money(selected.balance)},
 {icon:<PlaceOutlined/>,label:"Address",value:selected.address||"—"}
-].map(f=><div key={f.label}><span>{f.icon}</span><b>{tr(f.label)}</b><span>:</span><span>{f.value}</span></div>)}</div></div><div className="cus-history-head"><h2><HistoryOutlined/> {tr("Purchase History")}</h2><button onClick={()=>setShowHistory(true)}>{tr("View All")}</button></div><div className="cus-history-scroll"><table><thead><tr><th>{tr("Date")}</th><th>{tr("Invoice No.")}</th><th>{tr("Amount")}</th></tr></thead><tbody>{(history[selected.id]??[]).slice(0,3).map(p=><tr key={p.invoice}><td>{p.date}</td><td>{p.invoice}</td><td>{money(p.amount)}</td></tr>)}</tbody></table>{!(history[selected.id]??[]).length&&<p className="cus-empty">{tr("No purchases recorded.")}</p>}</div></>:<p className="cus-empty">{tr("Select a customer to view details.")}</p>}</aside></div>
-<ConfirmDialog open={customerToDelete!==null} title={tr("Delete Customer")} message={language==="SI"?`${customerToDelete?.name ?? "මෙම පාරිභෝගිකයා"} ඉවත් කරන්නද? මෙම ක්‍රියාව ආපසු හැරවිය නොහැක.`:`Are you sure you want to delete ${customerToDelete?.name ?? "this customer"}? This action cannot be undone.`} confirmText={tr("Delete Customer")} cancelText={tr("Cancel")} confirmColor="error" onCancel={()=>setCustomerToDelete(null)} onConfirm={()=>{if(customerToDelete)remove(customerToDelete)}}/>
-{dialog&&<div className="cus-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setDialog(false)}}><div className="cus-modal" role="dialog" aria-modal="true" aria-label={tr(editing?"Edit customer":"Add customer")}><header><h2>{tr(editing?"Edit Customer":"Add Customer")}</h2><button onClick={()=>setDialog(false)} aria-label={tr("Close")}><Close/></button></header><div className="cus-form">{([{key:"name",label:"Customer Name *",kind:"text"},{key:"phone",label:"Phone *",kind:"tel"},{key:"email",label:"Email",kind:"email"},{key:"address",label:"Address",kind:"text"},{key:"creditLimit",label:"Credit Limit (Rs.)",kind:"number"},{key:"balance",label:"Opening Outstanding (Rs.)",kind:"number"}] as const).map(f=><label key={f.key}>{tr(f.label)}<input type={f.kind} min={f.kind==="number"?0:undefined} value={draft[f.key]} onChange={e=>setDraft(d=>({...d,[f.key]:f.kind==="number"?Number(e.target.value):e.target.value}))}/>{(f.key==="name"||f.key==="address")&&<SinglishSuggestions enabled={language==="SI"} value={String(draft[f.key])} known={customers.map(c=>c.name)} onChange={v=>setDraft(d=>({...d,[f.key]:v}))}/>}</label>)}<label>{tr("Customer Type")}<PosDropdown value={draft.type} onChange={e=>setDraft(d=>({...d,type:e.target.value as CustomerType}))}><option value="Retail">{tr("Retail")}</option><option value="Wholesale">{tr("Wholesale")}</option><option value="Credit">{tr("Credit")}</option></PosDropdown></label><label className="cus-check"><input type="checkbox" checked={draft.active} onChange={e=>setDraft(d=>({...d,active:e.target.checked}))}/> {tr("Active")}</label><label className="cus-check"><input type="checkbox" checked={draft.loyal} onChange={e=>setDraft(d=>({...d,loyal:e.target.checked}))}/> {tr("Loyal Customer")}</label></div><footer><button onClick={()=>setDialog(false)}>{tr("Cancel")}</button><button className="cus-primary" onClick={save}>{tr("Save Customer")}</button></footer></div></div>}
-{showHistory&&<div className="cus-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowHistory(false)}}><div className="cus-modal" role="dialog" aria-modal="true" aria-label={tr("Purchase history")}><header><h2>{tr("Purchase History")} — {selected?.name}</h2><button onClick={()=>setShowHistory(false)} aria-label={tr("Close")}><Close/></button></header><div className="cus-history-full">{(history[selected?.id??""]??[]).length?<table><thead><tr><th>{tr("Date")}</th><th>{tr("Invoice No.")}</th><th>{tr("Amount")}</th></tr></thead><tbody>{(history[selected?.id??""]??[]).map(p=><tr key={p.invoice}><td>{p.date}</td><td>{p.invoice}</td><td>{money(p.amount)}</td></tr>)}</tbody></table>:<p>{tr("No purchases recorded for this customer.")}</p>}</div><footer><button onClick={()=>setShowHistory(false)}>{tr("Close")}</button></footer></div></div>}
+].map(f=><div key={f.label}><span>{f.icon}</span><b>{tr(f.label)}</b><span>:</span><span>{f.value}</span></div>)}</div></div><div className="cus-history-head"><h2><HistoryOutlined/> {tr("Purchase History")}</h2><div className="cus-history-head-actions">{selected.recordId && <button type="button" onClick={()=>setStatement({id:selected.recordId!,name:selected.name})}>{language==="SI"?"ණය ප්‍රකාශය":"Credit statement"}</button>}<button onClick={()=>setShowHistory(true)}>{tr("View All")}</button></div></div><div className="cus-history-scroll" tabIndex={0} role="region" aria-label={tr("Purchase History")}>{purchaseTable(selected.id)}</div></>:<p className="cus-empty">{tr("Select a customer to view details.")}</p>}</aside></div>
+<ConfirmDialog open={customerToDelete!==null} title={token ? (language==="SI"?"පාරිභෝගිකයා අක්‍රිය කරන්න":"Deactivate customer") : tr("Delete Customer")} message={token ? (language==="SI"?"මෙම පාරිභෝගිකයා අක්‍රිය කරන්නද? ගනුදෙනු ඉතිහාසය සුරැකේ.":"Deactivate this customer? Purchase history and outstanding balances are retained.") : language==="SI"?`${customerToDelete?.name ?? "මෙම පාරිභෝගිකයා"} ඉවත් කරන්නද? මෙම ක්‍රියාව ආපසු හැරවිය නොහැක.`:`Are you sure you want to delete ${customerToDelete?.name ?? "this customer"}? This action cannot be undone.`} confirmText={token ? (language==="SI"?"අක්‍රිය කරන්න":"Deactivate") : tr("Delete Customer")} cancelText={tr("Cancel")} confirmColor="error" onCancel={()=>setCustomerToDelete(null)} onConfirm={()=>{if(customerToDelete)remove(customerToDelete)}}/>
+{dialog&&<div className="cus-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)setDialog(false)}}><div className="cus-modal" role="dialog" aria-modal="true" aria-label={tr(editing?"Edit customer":"Add customer")}><header><h2>{tr(editing?"Edit Customer":"Add Customer")}</h2><button onClick={()=>setDialog(false)} aria-label={tr("Close")}><Close/></button></header><div className="cus-form">{([{key:"name",label:"Customer Name *",kind:"text"},{key:"phone",label:"Phone *",kind:"tel"},{key:"email",label:"Email",kind:"email"},{key:"address",label:"Address",kind:"text"},{key:"creditLimit",label:"Credit Limit (Rs.)",kind:"number"},...(token ? [] : [{key:"balance",label:"Opening Outstanding (Rs.)",kind:"number"}] as const)] as const).map(f=><label key={f.key}>{tr(f.label)}<input type={f.kind} min={f.kind==="number"?0:undefined} value={token && f.key==="creditLimit" && draft.creditLimit===0 ? "" : draft[f.key]} placeholder={token && f.key==="creditLimit" ? (language==="SI"?"හිස් නම් සීමාවක් නැත":"Blank = unlimited if credit is enabled") : undefined} onChange={e=>setDraft(d=>({...d,[f.key]:f.kind==="number"?Number(e.target.value):e.target.value}))}/>{(f.key==="name"||f.key==="address")&&<SinglishSuggestions enabled={language==="SI"} value={String(draft[f.key])} known={customers.map(c=>c.name)} onChange={v=>setDraft(d=>({...d,[f.key]:v}))}/>}</label>)}<label>{tr("Customer Type")}<PosDropdown value={draft.type} onChange={e=>setDraft(d=>({...d,type:e.target.value as CustomerType,creditEnabled:e.target.value==="Credit" || (e.target.value==="Wholesale" && d.creditEnabled===true)}))}><option value="Retail">{tr("Retail")}</option><option value="Wholesale">{tr("Wholesale")}</option><option value="Credit">{tr("Credit")}</option></PosDropdown></label><label className="cus-check"><input type="checkbox" checked={draft.active} onChange={e=>setDraft(d=>({...d,active:e.target.checked}))}/> {tr("Active")}</label><label className="cus-check"><input type="checkbox" checked={draft.loyal} onChange={e=>setDraft(d=>({...d,loyal:e.target.checked}))}/> {tr("Loyal Customer")}</label>{token && <><label className="cus-check"><input type="checkbox" checked={draft.creditEnabled ?? (draft.type === "Credit")} onChange={event=>setDraft(d=>({...d,creditEnabled:event.target.checked}))}/>{language==="SI"?"ණය විකිණීම් සක්‍රීය කරන්න":"Allow credit sales"}</label><label>{language==="SI"?"ගෙවීම් කාලය (දින, විකල්ප)":"Payment terms (days, optional)"}<input type="number" min={0} max={3650} step={1} value={draft.paymentTerms || ""} onChange={event=>setDraft(d=>({...d,paymentTerms:Number(event.target.value)}))}/></label></>}</div><footer><button onClick={()=>setDialog(false)}>{tr("Cancel")}</button><button className="cus-primary" disabled={busy} onClick={save}>{tr("Save Customer")}</button></footer></div></div>}
+{token && statement && <CustomerStatementDialog token={token} customerId={statement.id} name={statement.name} language={language} onClose={()=>setStatement(undefined)} />}
+{token && payment && <CustomerAccountPayment token={token} purchases={payment} language={language} onClose={()=>setPayment(undefined)} onPosted={()=>{
+  setPayment(undefined);
+  setCheckedBills([]);
+  setHistory(previous => Object.fromEntries(Object.entries(previous).filter(([code]) => code !== selectedCode)));
+  setRevision(value=>value+1);
+  onNotice(language==="SI"?"ගෙවීම සටහන් කළා.":"Credit payment recorded.");
+}} />}
+{showHistory && !payment && <Dialog open onClose={closeHistory} maxWidth={false} aria-labelledby="cus-history-title"
+  slotProps={{ paper: { className: "cus-modal cus-history-modal" }, backdrop: { sx: { backgroundColor: "#001c17a8" } } }}>
+    <header><h2 id="cus-history-title">{tr("Purchase History")} — {selected?.name}</h2><button onClick={closeHistory} aria-label={tr("Close")}><Close/></button></header>
+    <div className="cus-history-full" tabIndex={0} role="region" aria-label={tr("Purchase History")}>{purchaseTable(selected?.id ?? "", true)}</div>
+    <footer className="cus-history-actions">
+      {selectedBills.length > 0 && <button type="button" className="cus-primary" onClick={() => { if (token) void ensureRetailRegister(token).then(opened => { if (opened) setPayment(selectedBills); }); }}>
+        {tr("Pay selected bills")} ({selectedBills.length}) · {money(selectedBills.reduce((sum, bill) => sum + Number(bill.outstanding), 0))}
+      </button>}
+      <button type="button" onClick={closeHistory}>{tr("Close")}</button>
+    </footer>
+</Dialog>}
 </div>;
 }

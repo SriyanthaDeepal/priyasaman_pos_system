@@ -30,12 +30,14 @@ class ExpenseDto {
   @IsUUID() accountId: string;
   @Matches(amountPattern) amount: string;
   @IsString() @Length(1, 300) description: string;
+  @IsOptional() @IsUUID() cashSessionId?: string;
 }
 
 class TransferDto {
   @IsUUID() sourceId: string;
   @IsUUID() destinationId: string;
   @Matches(amountPattern) amount: string;
+  @IsOptional() @IsUUID() cashSessionId?: string;
 }
 
 class DrawingDto {
@@ -53,6 +55,7 @@ class GoodsDrawingDto extends DrawingDto {
 class CashDrawingDto extends DrawingDto {
   @IsUUID() accountId: string;
   @Matches(amountPattern) amount: string;
+  @IsOptional() @IsUUID() cashSessionId?: string;
 }
 
 async function businessAccount(
@@ -87,6 +90,7 @@ async function withdrawalPayment(
   amount: Prisma.Decimal,
   debitAccountId: string,
   description: string,
+  sessionId?: string,
 ) {
   const { businessId, id: documentId } = document;
   const payment = await tx.payment.create({
@@ -104,7 +108,7 @@ async function withdrawalPayment(
       businessId,
       paymentId: payment.id,
       accountId: account.id,
-      method: account.ledgerAccount.code === '1120' ? 'CASH' : 'BANK_TRANSFER',
+      method: account.ledgerAccount.code === '1130' ? 'BANK_TRANSFER' : 'CASH',
       amount,
       status: 'COMPLETED',
     },
@@ -118,11 +122,69 @@ async function withdrawalPayment(
       businessId,
       documentId,
       accountId: account.id,
+      sessionId,
       journalLineId: credit.id,
       amountDelta: amount.negated(),
     },
   });
   return { payment, paymentLine };
+}
+
+async function drawerSession(
+  tx: Prisma.TransactionClient,
+  identity: RetailIdentity,
+  sessionId: string,
+  accountIds: string[],
+) {
+  const { businessId, branchId, terminalId, userId } = identity;
+  await requireTenantPermission(tx, identity, 'cash.own');
+  const session = await tx.cashSession.findFirst({
+    where: {
+      id: sessionId,
+      businessId,
+      status: 'OPEN',
+      openedBy: userId,
+      register: {
+        businessId,
+        branchId,
+        terminalId,
+        active: true,
+        accountId: { in: accountIds },
+        account: {
+          active: true,
+          ledgerAccount: { active: true, code: '1110' },
+        },
+      },
+    },
+    include: {
+      register: { include: { account: { include: { ledgerAccount: true } } } },
+    },
+  });
+  if (!session) throw new NotFoundException('Open cash session unavailable');
+  const locked = await tx.cashSession.updateMany({
+    where: { businessId, id: sessionId, status: 'OPEN' },
+    data: { status: 'OPEN' },
+  });
+  if (!locked.count)
+    throw new NotFoundException('Open cash session unavailable');
+  return session;
+}
+
+async function requireDrawerFunds(
+  tx: Prisma.TransactionClient,
+  session: Awaited<ReturnType<typeof drawerSession>>,
+  amount: Prisma.Decimal,
+) {
+  const { _sum } = await tx.financialEntry.aggregate({
+    where: {
+      businessId: session.businessId,
+      sessionId: session.id,
+      accountId: session.register.accountId,
+    },
+    _sum: { amountDelta: true },
+  });
+  if (session.openingAmount.plus(_sum.amountDelta ?? 0).lt(amount))
+    throw new BadRequestException('Insufficient cash in register');
 }
 
 async function requireOwner(
@@ -162,7 +224,13 @@ export class RetailExpenses {
       'expenses.manage',
       'EXPENSE',
       key,
-      { categoryId, accountId, description, amount: rawAmount },
+      {
+        categoryId,
+        accountId,
+        description,
+        amount: rawAmount,
+        ...(input.cashSessionId ? { cashSessionId: input.cashSessionId } : {}),
+      },
       async (tx, document) => {
         const category = await tx.expenseCategory.findFirst({
           where: {
@@ -173,7 +241,13 @@ export class RetailExpenses {
         });
         if (!category)
           throw new NotFoundException('Expense category unavailable');
-        const account = await businessAccount(tx, document, accountId);
+        const session = input.cashSessionId
+          ? await drawerSession(tx, identity, input.cashSessionId, [accountId])
+          : null;
+        if (session) await requireDrawerFunds(tx, session, amount);
+        const account =
+          session?.register.account ??
+          (await businessAccount(tx, document, accountId));
         const expense = await tx.expense.create({
           data: {
             businessId,
@@ -191,6 +265,7 @@ export class RetailExpenses {
           amount,
           category.ledgerAccountId,
           description,
+          session?.id,
         );
         await tx.expenseAllocation.create({
           data: {
@@ -220,10 +295,31 @@ export class RetailExpenses {
       'cash.manage',
       'FUND_TRANSFER',
       key,
-      { sourceId, destinationId, amount: input.amount },
+      {
+        sourceId,
+        destinationId,
+        amount: input.amount,
+        ...(input.cashSessionId ? { cashSessionId: input.cashSessionId } : {}),
+      },
       async (tx, document) => {
-        const source = await businessAccount(tx, document, sourceId);
-        const destination = await businessAccount(tx, document, destinationId);
+        const session = input.cashSessionId
+          ? await drawerSession(tx, identity, input.cashSessionId, [
+              sourceId,
+              destinationId,
+            ])
+          : null;
+        const drawerSource = session?.register.accountId === sourceId;
+        const drawerDestination = session?.register.accountId === destinationId;
+        if (session && drawerSource)
+          await requireDrawerFunds(tx, session, amount);
+        const source =
+          drawerSource && session
+            ? session.register.account
+            : await businessAccount(tx, document, sourceId);
+        const destination =
+          drawerDestination && session
+            ? session.register.account
+            : await businessAccount(tx, document, destinationId);
         await tx.fundTransfer.create({
           data: {
             businessId,
@@ -248,6 +344,7 @@ export class RetailExpenses {
               businessId,
               documentId: document.id,
               accountId: destinationId,
+              sessionId: drawerDestination ? session?.id : undefined,
               journalLineId: incoming.id,
               amountDelta: amount,
             },
@@ -255,6 +352,7 @@ export class RetailExpenses {
               businessId,
               documentId: document.id,
               accountId: sourceId,
+              sessionId: drawerSource ? session?.id : undefined,
               journalLineId: outgoing.id,
               amountDelta: amount.negated(),
             },
@@ -354,10 +452,17 @@ export class RetailExpenses {
         reason,
         accountId,
         amount: input.amount,
+        ...(input.cashSessionId ? { cashSessionId: input.cashSessionId } : {}),
       },
       async (tx, document) => {
         const drawingAccount = await requireOwner(tx, businessId, input);
-        const account = await businessAccount(tx, document, accountId);
+        const session = input.cashSessionId
+          ? await drawerSession(tx, identity, input.cashSessionId, [accountId])
+          : null;
+        if (session) await requireDrawerFunds(tx, session, amount);
+        const account =
+          session?.register.account ??
+          (await businessAccount(tx, document, accountId));
         const drawing = await tx.ownerDrawing.create({
           data: {
             businessId,
@@ -377,6 +482,7 @@ export class RetailExpenses {
           amount,
           drawingAccount.id,
           'Cash drawing',
+          session?.id,
         );
         await tx.ownerDrawingPayment.create({
           data: { businessId, drawingId: drawing.id, paymentId: payment.id },

@@ -12,9 +12,10 @@ import SinglishSuggestions from "../../components/common/SinglishSuggestions";
 import { matchesSinglish } from "../pos/singlishSearch";
 import SinhalaTouchKeyboard from "../pos/SinhalaTouchKeyboard";
 import type { InventoryProduct } from "../inventory/InventoryPage";
+import type { ProductOptions } from "./productApi";
 import "./BulkProductsPage.css";
 
-type Props={language?:"EN"|"SI";products:InventoryProduct[];setProducts:Dispatch<SetStateAction<InventoryProduct[]>>;onBack:()=>void;onNotice:(message:string)=>void};
+type Props={language?:"EN"|"SI";products:InventoryProduct[];setProducts:Dispatch<SetStateAction<InventoryProduct[]>>;onBack:()=>void;onNotice:(message:string)=>void;persist?:(rows:InventoryProduct[])=>Promise<void>;reference?:ProductOptions};
 const isValidEan13=(value:string):boolean=>{if(!/^\d{13}$/.test(value))return false;let sum=0;for(let i=0;i<12;i++)sum+=Number(value[i])*(i%2===0?1:3);return (10-sum%10)%10===Number(value[12]);};
 const makeInternalEan13=(used:Set<string>):string=>{for(let attempt=0;attempt<1000;attempt++){const bytes=new Uint32Array(1);crypto.getRandomValues(bytes);const first12="20"+String(bytes[0]).padStart(10,"0").slice(-10);let sum=0;for(let i=0;i<12;i++)sum+=Number(first12[i])*(i%2===0?1:3);const code=first12+String((10-sum%10)%10);if(!used.has(code))return code;}throw new Error("Unable to generate a unique barcode.");};
 
@@ -72,7 +73,7 @@ const validate=(p:InventoryProduct,others:InventoryProduct[])=>{
  if(Number.isFinite(p.maxStock??0)&&(p.maxStock??0)<0)issues.push("Maximum stock cannot be negative");
  return issues.join("; ");
 };
-export default function BulkProductsPage({products,setProducts,onBack,onNotice,language="EN"}:Props){
+export default function BulkProductsPage({products,setProducts,onBack,onNotice,language="EN",persist,reference}:Props){
  const t=(value:string)=>productText(language,value);
  const issueText=(value:string)=>{if(language!=="SI")return value;return value.split("; ").map(part=>{const fields:Record<string,string>={"Buying price":"ගැනුම් මිල","Selling price":"විකුණුම් මිල","Current stock":"දැනට ඇති තොගය","Reorder level":"නැවත ඇණවුම් මට්ටම"};for(const [en,si] of Object.entries(fields)){if(part===en+" is missing or invalid")return si+" ඇතුළත් කර නැත හෝ වැරදියි";if(part===en+" cannot be negative")return si+" ඍණ අගයක් විය නොහැක";}if(part.startsWith("Barcode belongs to another product: "))return "මෙම බාර්කෝඩ් එක වෙනත් භාණ්ඩයකට ලබා දී ඇත: "+part.slice("Barcode belongs to another product: ".length);return t(part);}).join("; ");};
 
@@ -91,7 +92,7 @@ export default function BulkProductsPage({products,setProducts,onBack,onNotice,l
  const [importing,setImporting]=useState(false);
  const [clearConfirmOpen,setClearConfirmOpen]=useState(false);
  const inputRef=useRef<HTMLInputElement>(null);
- const suppliers=useMemo(()=>Array.from(new Set(products.flatMap(p=>(p.supplierOffers||[]).map(x=>x.supplier)).filter(Boolean))),[products]);
+ const suppliers=useMemo(()=>Array.from(new Set([...(reference?.suppliers ?? []), ...products.flatMap(p=>(p.supplierOffers||[]).map(x=>x.supplier))].filter(Boolean))),[products, reference]);
  const currentSupplier=wizard?.supplierOffers?.find(x=>x.preferred)?.supplier||"";
  const setField=<K extends keyof InventoryProduct>(key:K,value:InventoryProduct[K])=>setWizard(p=>p?{...p,[key]:value}:p);
  const open=(index?:number)=>{setWizard(index===undefined?fresh(products,drafts):{...drafts[index],images:[...(drafts[index].images||[])]});setEditingIndex(index??null);setStep(0);setError("");setKeyboard(false);setReview(false)};
@@ -154,13 +155,27 @@ export default function BulkProductsPage({products,setProducts,onBack,onNotice,l
   }catch(err){onNotice(t(err instanceof Error?err.message:"Could not read this spreadsheet. Please check the file and try again."));}
   finally{setImporting(false);}
  };
- const upload=(e:ChangeEvent<HTMLInputElement>)=>{const files=Array.from(e.target.files||[]);const available=5-(wizard?.images?.length||0);if(files.length>available||files.some(f=>!f.type.startsWith("image/")||f.size>2*1024*1024)){setError(t("Use up to five images, each under 2 MB."));return;}files.forEach(f=>{const reader=new FileReader();reader.onload=()=>{if(typeof reader.result==="string")setWizard(p=>p?{...p,images:[...(p.images||[]),reader.result as string]}:p)};reader.readAsDataURL(f)});e.target.value="";};
+ const upload=(e:ChangeEvent<HTMLInputElement>)=>{const files=Array.from(e.target.files||[]);const available=5-(wizard?.images?.length||0);if(files.length>available||files.some(f=>!f.type.startsWith("image/")||f.size>2*1024*1024)){setError(t("Use up to five images, each under 2 MB."));return;}files.forEach(f=>{const reader=new FileReader();reader.onload=()=>{if(typeof reader.result==="string")setWizard(p=>p?{...p,imagesChanged:true,images:[...(p.images||[]),reader.result as string]}:p)};reader.readAsDataURL(f)});e.target.value="";};
  const errors=drafts.map((p,i)=>validate(p,[...products.filter(existing=>existing.id!==p.id),...drafts.filter((_,j)=>j!==i)]));
  const valid=errors.every(x=>!x);
- const saveAll=()=>{if(!drafts.length){onNotice(t("Add at least one product first."));return;}setReview(true);if(!valid){onNotice(t("Correct the highlighted rows before saving."));return;}setProducts(old=>[...old,...drafts]);onNotice(language==="SI"?`භාණ්ඩ ${drafts.length}ක් තොගයට එක් කරන ලදී.`:drafts.length+" products saved to inventory.");setDrafts([]);setSelected([]);setReview(false);onBack();};
+ const [saving,setSaving]=useState(false);
+ const saveAll=async()=>{
+  if(saving)return;
+  if(!drafts.length){onNotice(t("Add at least one product first."));return;}
+  setReview(true);
+  if(!valid){onNotice(t("Correct the highlighted rows before saving."));return;}
+  setSaving(true);
+  try {
+   if(persist) await persist(drafts);
+   else setProducts(old=>[...old,...drafts]);
+   onNotice(language==="SI"?`භාණ්ඩ ${drafts.length}ක් තොගයට එක් කරන ලදී.`:drafts.length+" products saved to inventory.");
+   setDrafts([]);setSelected([]);setReview(false);onBack();
+  } catch(error) {onNotice(error instanceof Error ? error.message : 'Products could not be saved.');}
+  finally {setSaving(false);}
+ };
  const fieldError=(p:InventoryProduct,key:string)=>{const issue=mandatoryIssues(p)[key];return issue?issueText(issue):undefined;};
  const known=useMemo(()=>[...products,...drafts].flatMap(p=>[p.name,p.brand||"",p.description||"",p.variantName||""]),[products,drafts]);
- const visible=drafts.map((p,i)=>({p,i})).filter(({p})=>[p.name,p.id,p.barcode,p.category].join(" ").toLowerCase().includes(query.toLowerCase())||(language==="SI"&&matchesSinglish(query,p.name)));
+ const visible=drafts.map((p,i)=>({p,i})).filter(({p})=>[p.name,p.id,p.barcode,p.category].join(" ").toLowerCase().includes(query.toLowerCase())||matchesSinglish(query,p.name));
  return <div className="bulk-page">
   <header className="bulk-header"><div><small>{t("Products / Bulk Add Products")}</small><h1>{t("Bulk Add Products")}</h1><p>{t("Guided entry for accurate multi-product registration.")}</p></div><div className="bulk-actions"><button onClick={onBack}><ArrowBack/> {t("Back to Products")}</button><button className="bulk-primary" onClick={()=>open()}><Add/> {t("Add Product Row")}</button></div></header>
   <div className="bulk-progress"><span className={!review?"active":""}>{t("1 · Enter Products")}</span><span className={review?"active":""}>{t("2 · Review &amp; Validate")}</span><span>{t("3 · Save")}</span></div>

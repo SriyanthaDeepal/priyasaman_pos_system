@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   ConflictException,
   Controller,
@@ -45,7 +46,7 @@ export class RetailCash {
     return this.db.transaction(async (tx) => {
       await requireTenantPermission(tx, identity, 'cash.own');
       return tx.cashRegister.findMany({
-        where: { businessId, branchId, terminalId, active: true },
+        where: { businessId, branchId, terminalId, active: true, account: { active: true } },
         include: {
           cashSession_registerId_list: {
             where: { openedBy: userId, status: 'OPEN' },
@@ -53,6 +54,145 @@ export class RetailCash {
         },
         orderBy: { name: 'asc' },
       });
+    });
+  }
+
+  dashboard(identity: RetailIdentity) {
+    const { businessId, branchId, terminalId, userId } = identity;
+    return this.db.transaction(async (tx) => {
+      await requireTenantPermission(tx, identity, 'expenses.manage');
+      await requireTenantPermission(tx, identity, 'cash.own');
+      const business = await tx.business.findUniqueOrThrow({
+        where: { id: businessId },
+        select: { currency: true },
+      });
+      const registerScope = { businessId, branchId, terminalId };
+      const [registers, sessions, accounts, categories, owners] =
+        await Promise.all([
+          tx.cashRegister.findMany({
+            where: {
+              ...registerScope,
+              active: true,
+              account: { active: true },
+            },
+            select: { id: true, name: true, accountId: true },
+            orderBy: [{ name: 'asc' }, { id: 'asc' }],
+          }),
+          tx.cashSession.findMany({
+            where: { businessId, openedBy: userId, register: registerScope },
+            select: {
+              id: true,
+              registerId: true,
+              openedAt: true,
+              closedAt: true,
+              openingAmount: true,
+              cashCount_sessionId_list: {
+                select: {
+                  id: true,
+                  createdAt: true,
+                  expected: true,
+                  counted: true,
+                  countType: true,
+                },
+              },
+            },
+            orderBy: [{ openedAt: 'asc' }, { id: 'asc' }],
+          }),
+          tx.financialAccount.findMany({
+            where: {
+              businessId,
+              currency: business.currency,
+              OR: [{ branchId }, { branchId: null }],
+              ledgerAccount: { code: { in: ['1120', '1130'] } },
+            },
+            select: {
+              id: true,
+              name: true,
+              active: true,
+              accountType: true,
+              bankAccount_accountId_list: {
+                where: { businessId },
+                select: {
+                  id: true,
+                  bankName: true,
+                  holder: true,
+                  lastFour: true,
+                  bankBranch: true,
+                  accountType: true,
+                },
+              },
+            },
+            orderBy: [{ name: 'asc' }, { id: 'asc' }],
+          }),
+          tx.expenseCategory.findMany({
+            where: {
+              businessId,
+              ledgerAccount: { active: true, accountType: 'EXPENSE' },
+            },
+            select: { id: true, name: true },
+            orderBy: { name: 'asc' },
+          }),
+          tx.owner.findMany({
+            where: { businessId },
+            select: {
+              id: true,
+              name: true,
+              familyMember_ownerId_list: {
+                where: { businessId },
+                select: { id: true, name: true },
+              },
+            },
+            orderBy: { name: 'asc' },
+          }),
+        ]);
+      const accountIds = accounts.map(({ id }) => id);
+      const sessionIds = sessions.map(({ id }) => id);
+      const [balances, entries] = await Promise.all([
+        tx.financialEntry.groupBy({
+          by: ['accountId'],
+          where: {
+            businessId,
+            accountId: { in: accountIds },
+            document: { status: 'POSTED' },
+          },
+          _sum: { amountDelta: true },
+        }),
+        tx.financialEntry.findMany({
+          where: {
+            businessId,
+            document: { businessId, branchId, status: 'POSTED' },
+            OR: [
+              { accountId: { in: accountIds } },
+              { sessionId: { in: sessionIds } },
+            ],
+          },
+          select: {
+            id: true,
+            createdAt: true,
+            accountId: true,
+            sessionId: true,
+            amountDelta: true,
+            document: {
+              select: {
+                id: true,
+                number: true,
+                documentType: true,
+                expense_documentId_list: { select: { description: true } },
+                ownerDrawing_documentId_list: { select: { reason: true } },
+              },
+            },
+          },
+        }),
+      ]);
+      return {
+        registers,
+        sessions,
+        accounts,
+        categories,
+        owners,
+        balances,
+        entries,
+      };
     });
   }
 
@@ -109,12 +249,13 @@ export class RetailCash {
     key: string,
     sessionId: string,
     input: CloseCashDto,
+    closing = true,
   ) {
     const { businessId, terminalId, branchId, userId } = identity;
     return this.posting.post(
       identity,
       'cash.own',
-      'CASH_CLOSE',
+      closing ? 'CASH_CLOSE' : 'CASH_COUNT',
       key,
       { sessionId, counted: input.counted, reason: input.reason ?? null },
       async (tx, document) => {
@@ -140,6 +281,8 @@ export class RetailCash {
         });
         const expected = session.openingAmount.plus(_sum.amountDelta ?? 0);
         const counted = money(input.counted);
+        if (closing && !counted.eq(expected) && !input.reason?.trim())
+          throw new BadRequestException('Enter a reason for the cash variance');
         const count = await tx.cashCount.create({
           data: {
             id: document.id,
@@ -147,9 +290,10 @@ export class RetailCash {
             sessionId,
             expected,
             counted,
-            countType: 'CLOSE',
+            countType: closing ? 'CLOSE' : 'INTERIM',
           },
         });
+        if (!closing) return;
         await tx.cashReconciliation.create({
           data: {
             businessId,
@@ -222,6 +366,11 @@ export class RetailCashController {
     return this.cash.list(identity);
   }
 
+  @Get('dashboard')
+  dashboard(@Identity() identity: RetailIdentity) {
+    return this.cash.dashboard(identity);
+  }
+
   @Post('sessions')
   open(
     @Identity() identity: RetailIdentity,
@@ -239,5 +388,15 @@ export class RetailCashController {
     @Body() body: CloseCashDto,
   ) {
     return this.cash.close(identity, key, id, body);
+  }
+
+  @Post('sessions/:id/count')
+  count(
+    @Identity() identity: RetailIdentity,
+    @Headers('idempotency-key') key: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: CloseCashDto,
+  ) {
+    return this.cash.close(identity, key, id, body, false);
   }
 }

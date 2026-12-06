@@ -1,20 +1,25 @@
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import SettingsPage, { defaultPOSTheme } from "../../modules/settings/SettingsPage";
 import type { POSTheme } from "../../modules/settings/SettingsPage";
 import "./theme.css";
-import { defaultPOSBranding } from "../../modules/settings/posBranding";
+import { defaultPOSBranding, iconForBusinessType } from "../../modules/settings/posBranding";
 import type { POSBranding } from "../../modules/settings/posBranding";
-import InventoryPage, { initialInventory } from "../../modules/inventory/InventoryPage";
-import type { InventoryProduct, InventoryView } from "../../modules/inventory/InventoryPage";
+import { loadBusinessProfile } from "../../modules/settings/businessProfile";
+import InventoryPage from "../../modules/inventory/InventoryPage";
+import type { StockEditorNavigation, InventoryProduct, InventoryView, StockOperation } from "../../modules/inventory/InventoryPage";
 import type { ReactNode } from "react";
 
-import { Box, Dialog, DialogTitle, DialogContent, DialogActions, Button } from "@mui/material";
+import { Alert, Box, Dialog, DialogTitle, DialogContent, DialogActions, Button } from "@mui/material";
+import { connectRegisterPrompt, newRequestKey, requestMessage, RetailRequestError, retailRequest, type Catalog, type LoginTerminal, type PostedSale, type Register, type RetailSession } from "../../retailApi";
+import { loadProducts, saveProductRows, type ProductData } from "../../modules/products/productApi";
+import { toCatalogProduct, type Product } from "../../modules/pos/productCatalog";
 
 import Sidebar from "./Sidebar";
 import type { SidebarPage } from "./Sidebar";
 
 import Header from "./Header";
+import LoginPage, { loginUsernameKey } from "../../modules/login/LoginPage";
 import FeedbackSnackbar from "../../components/common/FeedbackSnackbar";
 
 import POSPage from "../../modules/pos/POSPage";
@@ -23,13 +28,15 @@ import PurchasesPage from "../../modules/purchases/PurchasesPage";
 import SuppliersPage from "../../modules/suppliers/SuppliersPage";
 import CustomersPage from "../../modules/customers/CustomersPage";
 import CashExpensesPage from "../../modules/cash/CashExpensesPage";
+import OpenRegisterDialog from "../../modules/cash/OpenRegisterDialog";
 import ReportsPage from "../../modules/reports/ReportsPage";
 import SalesPage from "../../modules/sales/SalesPage";
+import SaleReceiptDialog from "../../modules/sales/SaleReceiptDialog";
 import ReturnExchangePage from "../../modules/sales/ReturnExchangePage";
 import type { ExchangeSale } from "../../modules/sales/ReturnExchangePage";
 
 interface MainLayoutProps {
-  children: ReactNode | ((navigate: (path: string) => void, language: "EN" | "SI") => ReactNode);
+  children: ReactNode | ((navigate: (path: string) => void, language: "EN" | "SI", dashboard: { session: RetailSession; lastSaleId?: string }) => ReactNode);
 }
 
 export default function MainLayout({
@@ -84,24 +91,189 @@ export default function MainLayout({
     return defaultPOSBranding;
   });
   const [previewBranding, setPreviewBranding] = useState<POSBranding | null>(null);
-  const appliedBranding = previewBranding ?? branding;
+  const [businessProfile, setBusinessProfile] = useState(loadBusinessProfile);
+  const appliedBranding = previewBranding ?? {
+    ...branding,
+    businessType: businessProfile.type,
+    icon: iconForBusinessType(businessProfile.type),
+  };
+  const receiptBusinessName = appliedBranding.displayName === defaultPOSBranding.displayName ? "Priyasaman POS" : appliedBranding.displayName;
   const saveBranding = (value: POSBranding) => {
+    setBusinessProfile(loadBusinessProfile());
     setBranding(value);
     setPreviewBranding(null);
     try { window.localStorage.setItem("priyasaman-pos-branding", JSON.stringify(value)); } catch { /* In-memory branding remains active. */ }
   };
   const [quickAction, setQuickAction] = useState<"add-product" | "new-purchase" | "add-customer" | null>(null);
-  const [inventoryProducts, setInventoryProducts] = useState<InventoryProduct[]>(initialInventory);
+  const [inventoryProducts, setInventoryProducts] = useState<InventoryProduct[]>([]);
+  const [productData, setProductData] = useState<ProductData>();
+  const [catalog, setCatalog] = useState<Catalog>();
+  const [lastSaleId, setLastSaleId] = useState<string>();
+  const [receipt, setReceipt] = useState<PostedSale>();
+  const [feedback, setFeedback] = useState("");
+  const [session, setSession] = useState<RetailSession>();
+  const [productError, setProductError] = useState('');
+  const [loginError, setLoginError] = useState('');
+  const [loginTerminals, setLoginTerminals] = useState<LoginTerminal[]>([]);
+  const switchingBranch = useRef(false);
+  const [connecting, setConnecting] = useState(false);
+  const stockPosting = useRef<{ request: string; keys: string[]; completed: number } | null>(null);
+  const purchasePosting = useRef(false);
+  const [stockNeedsConfirmation, setStockNeedsConfirmation] = useState(false);
   const [activePage, setActivePage] =
     useState<SidebarPage>("dashboard");
+  const token = session?.token;
+  const [registerOptions, setRegisterOptions] = useState<Register[]>();
+  const activeRegisterPrompt = useRef<{ promise: Promise<boolean>; finish: (opened: boolean) => void } | null>(null);
+  const ensureRegister = useCallback(() => {
+    if (!token) return Promise.resolve(false);
+    if (activeRegisterPrompt.current) return activeRegisterPrompt.current.promise;
+    let resolve!: (opened: boolean) => void;
+    const promise = new Promise<boolean>(done => { resolve = done; });
+    const prompt = { promise, finish(opened: boolean) {
+      if (activeRegisterPrompt.current !== prompt) return;
+      activeRegisterPrompt.current = null;
+      setRegisterOptions(undefined);
+      resolve(opened);
+    } };
+    activeRegisterPrompt.current = prompt;
+    void retailRequest<Register[]>("/cash-registers", token).then(registers => {
+      if (activeRegisterPrompt.current !== prompt) return;
+      if (registers.some(register => register.cashSession_registerId_list.length > 0)) prompt.finish(true);
+      else setRegisterOptions(registers);
+    }).catch(error => {
+      if (activeRegisterPrompt.current !== prompt) return;
+      setFeedback(requestMessage(error));
+      prompt.finish(false);
+    });
+    return promise;
+  }, [token]);
+  useEffect(() => {
+    if (!token) return;
+    const disconnect = connectRegisterPrompt(token, ensureRegister);
+    return () => { disconnect(); activeRegisterPrompt.current?.finish(false); };
+  }, [token, ensureRegister]);
+  const adminCatalog = ["products", "purchases", "inventory", "stock-overview", "stock-adjustments", "stock-transfer"].includes(activePage);
+  const needsCatalog = adminCatalog || activePage === 'pos';
+  useEffect(() => {
+    if (!token || !needsCatalog) return;
+    let current = true;
+    const source = adminCatalog ? loadProducts(token).then(value => {
+      if (current) { setProductData(value); setInventoryProducts(value.products); setCatalog(value.catalog); setProductError(''); }
+    }) : retailRequest<Catalog>('/pos/catalog', token).then(value => {
+      if (current) { setCatalog(value); setProductError(''); }
+    });
+    void source.catch(error => {
+      if (!current) return;
+      if (error instanceof RetailRequestError && error.status === 401) {
+        setSession(undefined);
+        setCatalog(undefined);
+        setProductData(undefined);
+        setInventoryProducts([]);
+      }
+      setProductError(requestMessage(error));
+    });
+    return () => { current = false; };
+  }, [token, needsCatalog, adminCatalog, activePage]);
+
+  const posProducts: Product[] = (catalog?.items ?? []).map(toCatalogProduct);
+
+  async function signIn(element: HTMLFormElement, discover = false) {
+    if (connecting) return;
+    const form = new FormData(element);
+    setConnecting(true);
+    setLoginError('');
+    try {
+      let preferredTerminalId: string | undefined;
+      try { preferredTerminalId = localStorage.getItem("priyasaman-pos-terminal") ?? undefined; } catch { /* Optional browser preference. */ }
+      const terminalId = form.get('terminalId') || undefined;
+      const listTerminals = discover || form.get("terminalMode") === "choose" && !terminalId;
+      const authenticated = await retailRequest<RetailSession>('/auth/login', undefined, {
+        username: form.get('username'), password: form.get('password'),
+        terminalId, preferredTerminalId: terminalId || listTerminals ? undefined : preferredTerminalId,
+        listTerminals: listTerminals || undefined,
+      });
+      try {
+        localStorage.setItem("priyasaman-pos-terminal", authenticated.terminalId);
+        if (form.has("rememberUsername")) localStorage.setItem(loginUsernameKey, String(form.get("username")));
+        else localStorage.removeItem(loginUsernameKey);
+      } catch { /* Optional browser preferences. */ }
+      setLoginTerminals([]);
+      setSession(authenticated);
+      setActivePage("dashboard");
+    } catch (error) {
+      if (error instanceof RetailRequestError && error.code === "TERMINAL_SELECTION_REQUIRED" && error.terminals) {
+        setLoginTerminals(error.terminals);
+      } else {
+        setLoginTerminals([]);
+        setLoginError(requestMessage(error));
+      }
+    }
+    finally { setConnecting(false); }
+  }
+
+  async function persistProducts(rows: InventoryProduct[], original?: string, grouped?: boolean) {
+    if (!token || !productData) throw new Error('Connect the product catalog before saving.');
+    try { await saveProductRows(token, productData, rows, original, grouped); }
+    finally {
+      const latest = await loadProducts(token).catch(() => undefined);
+      if (latest) { setProductData(latest); setInventoryProducts(latest.products); setCatalog(latest.catalog); }
+    }
+  }
+
+  async function postStock(operation: StockOperation) {
+    if (!token || !productData) throw new Error('Connect the warehouse catalog first.');
+    const request = JSON.stringify(operation);
+    if (stockPosting.current && stockPosting.current.request !== request) {
+      throw new Error('Retry the previous stock posting with the same details first.');
+    }
+    const commands = operation.lines.map(line => {
+      const variantId = productData.metadata.get(line.id)?.variant.id;
+      const product = productData.products.find(row => row.id === line.id);
+      if (!variantId || !product) throw new Error(`Product ${line.id} is unavailable.`);
+      if (operation.from && operation.to) return {
+        path: '/inventory/transfers', body: { sourceId: operation.from, destinationId: operation.to,
+          variantId, quantity: String(line.qty), remarks: line.remarks.trim() || undefined },
+      };
+      if (line.increase === undefined || !line.reason) throw new Error(`Select the adjustment type and reason for ${product.name}.`);
+      return {
+        path: '/inventory/adjustments', body: { warehouseId: productData.catalog.warehouseId,
+          variantId, quantity: String(line.increase ? line.qty : -line.qty),
+          unitCost: line.increase ? String(product.buy) : '0', reason: [line.reason, line.remarks.trim()].filter(Boolean).join(' · ') },
+      };
+    });
+    const posting = stockPosting.current ??= { request, keys: commands.map(()=>newRequestKey()), completed: 0 };
+    try {
+      for (; posting.completed < commands.length; posting.completed++) {
+        const command = commands[posting.completed];
+        await retailRequest(command.path, token, command.body, posting.keys[posting.completed]);
+      }
+      stockPosting.current = null;
+    } catch(error) {
+      if (error instanceof RetailRequestError && error.status >= 400 && error.status < 500 && error.status !== 408) {
+        stockPosting.current = null;
+        if (posting.completed > 0) {
+          throw Object.assign(new Error(
+            `${posting.completed} lines posted before this error. Review the remaining items before resubmitting. ${error.message}`,
+            { cause: error },
+          ), { postedLineCount: posting.completed });
+        }
+      }
+      throw error;
+    } finally {
+      setStockNeedsConfirmation(stockPosting.current !== null);
+      const latest = await loadProducts(token).catch(() => undefined);
+      if (latest) { setProductData(latest); setInventoryProducts(latest.products); setCatalog(latest.catalog); }
+    }
+  }
 
   /* ==========================================
      MOBILE SIDEBAR
      ========================================== */
 
-  const [returnInvoice, setReturnInvoice] = useState<ExchangeSale | null>(null);
+  const [returnInvoice, setReturnInvoice] = useState<{ sale: ExchangeSale; cancellation: boolean } | null>(null);
+  const returnPosting = useRef(false);
   const [invoiceScanRequested, setInvoiceScanRequested] = useState(false);
-  const [feedback, setFeedback] = useState("");
   const [returnedInvoices, setReturnedInvoices] = useState<string[]>([]);
   const [mobileSidebarOpen, setMobileSidebarOpen] =
     useState(false);
@@ -110,26 +282,81 @@ export default function MainLayout({
      NAVIGATION HANDLER
      ========================================== */
 
-  const billingRef = useRef<{hasBill:()=>boolean;hold:()=>void;discard:()=>void}|null>(null);
+  const billingRef = useRef<{hasBill:()=>boolean;hold:()=>Promise<boolean>;discard:()=>Promise<boolean>;paymentPending:()=>boolean}|null>(null);
   const [posVisited,setPosVisited]=useState(false);
   const [pendingPage,setPendingPage]=useState<SidebarPage|null>(null);
-  const navigateNow = (page: SidebarPage) => {
+  const stockEditorNavigationRef = useRef<StockEditorNavigation | null>(null);
+  const [pendingStockPage, setPendingStockPage] = useState<{ page: SidebarPage; productId?: string }>();
+  const [leavingStockEditor, setLeavingStockEditor] = useState(false);
+  const [leavingBilling, setLeavingBilling] = useState(false);
+  const [requestedHeldBillId, setRequestedHeldBillId] = useState<string>();
+  const [adjustmentProductId, setAdjustmentProductId] = useState<string>();
+  const applyNavigation = (page: SidebarPage, productId?: string) => {
     if(page==="pos")setPosVisited(true);
     setQuickAction(null);
     // Inventory opens Stock Overview by default, including its selected submenu state.
     setPreviewTheme(null);
     setPreviewBranding(null);
     setActivePage(page === "inventory" ? "stock-overview" : page);
+    setAdjustmentProductId(page === "stock-adjustments" ? productId : undefined);
     setReturnInvoice(null);
     setInvoiceScanRequested(false);
     setMobileSidebarOpen(false);
   };
-
-  const handleNavigate = (page: SidebarPage) => {
-    if(activePage==="pos"&&page!=="pos"&&billingRef.current?.hasBill()){setPendingPage(page);return;}
-    navigateNow(page);
+  const navigateNow = (page: SidebarPage, productId?: string) => {
+    if (page === "pos" && activePage !== "pos") {
+      void ensureRegister().then(opened => { if (opened) applyNavigation(page, productId); });
+    } else applyNavigation(page, productId);
   };
-  const leaveBilling=(hold:boolean)=>{if(!pendingPage)return;if(hold)billingRef.current?.hold();else billingRef.current?.discard();navigateNow(pendingPage);setPendingPage(null);};
+
+  const handleNavigate = (page: SidebarPage, productId?: string) => {
+    if (switchingBranch.current) return;
+    if (activePage === "purchases" && page !== "purchases" && purchasePosting.current) {
+      setFeedback(language === "SI" ? "මිලදී ගැනීමේ ගනුදෙනුව තහවුරු වන තුරු රැඳී සිටින්න." : "Finish confirming the purchase transaction before leaving Purchases.");
+      return;
+    }
+    if ((activePage === "stock-adjustments" || activePage === "stock-transfer") && page !== activePage) {
+      if (stockEditorNavigationRef.current?.isPosting()) return;
+      if (stockEditorNavigationRef.current?.hasItems) {
+        setPendingStockPage({ page, productId });
+        return;
+      }
+    }
+    if (activePage === "sales" && page !== "sales" && returnPosting.current) {
+      setFeedback(language === "SI" ? "ගනුදෙනුව තහවුරු වන තුරු රැඳී සිටින්න." : "Finish confirming the return or cancellation before leaving Sales.");
+      return;
+    }
+    if (activePage === "pos" && page !== "pos" && billingRef.current?.paymentPending()) {
+      setFeedback(language === "SI" ? "ගෙවීම තහවුරු වන තුරු රැඳී සිටින්න." : "Finish confirming the payment before leaving POS.");
+      return;
+    }
+    if(activePage==="pos"&&page!=="pos"&&billingRef.current?.hasBill()){setPendingPage(page);return;}
+    navigateNow(page, productId);
+  };
+  const leaveStockEditor = async (save: boolean) => {
+    if (!pendingStockPage || leavingStockEditor || (!save && stockPosting.current)) return;
+    if (save) {
+      setLeavingStockEditor(true);
+      try {
+        if (!await stockEditorNavigationRef.current?.save()) return;
+      } finally {
+        setLeavingStockEditor(false);
+        setPendingStockPage(undefined);
+      }
+    } else setPendingStockPage(undefined);
+    navigateNow(pendingStockPage.page, pendingStockPage.productId);
+  };
+  const leaveBilling = async (hold: boolean) => {
+    if (!pendingPage || leavingBilling || !billingRef.current) return;
+    setLeavingBilling(true);
+    try {
+      const saved = await (hold ? billingRef.current.hold() : billingRef.current.discard());
+      if (saved) navigateNow(pendingPage);
+      setPendingPage(null);
+    } finally {
+      setLeavingBilling(false);
+    }
+  };
 
   const navigateQuickAction = (path: string) => {
     switch (path) {
@@ -175,10 +402,54 @@ export default function MainLayout({
      PAGE CONTENT
      ========================================== */
 
+  const renderDashboard = () => typeof children === "function"
+    ? session && children(navigateQuickAction, language, { session, lastSaleId })
+    : children;
+
+  async function switchBranch(target: LoginTerminal) {
+    if (!token || switchingBranch.current) return;
+    if (billingRef.current?.hasBill() || billingRef.current?.paymentPending()) {
+      setFeedback(language === "SI" ? "ශාඛාව මාරු කිරීමට පෙර වත්මන් බිල්පත අවසන් කරන්න." : "Finish or hold the current bill before switching branches.");
+      return;
+    }
+    switchingBranch.current = true;
+    try {
+      const next = await retailRequest<RetailSession>("/auth/switch-terminal", token, { terminalId: target.id });
+      activeRegisterPrompt.current?.finish(false);
+      setCatalog(undefined);
+      setProductData(undefined);
+      setInventoryProducts([]);
+      setProductError("");
+      setLastSaleId(undefined);
+      setRequestedHeldBillId(undefined);
+      setReturnedInvoices([]);
+      setReceipt(undefined);
+      setPosVisited(false);
+      setSession(next);
+      try { localStorage.setItem("priyasaman-pos-terminal", next.terminalId); } catch { /* Optional browser preference. */ }
+      setFeedback(language === "SI" ? `${target.branch} වෙත මාරු විය.` : `Switched to ${target.branch}.`);
+    } catch (error) {
+      setFeedback(requestMessage(error));
+    } finally { switchingBranch.current = false; }
+  }
+
+  async function logout() {
+    if (!token || switchingBranch.current) return;
+    try {
+      await retailRequest<void>("/auth/logout", token, undefined, undefined, "POST");
+    } catch (error) {
+      if (!(error instanceof RetailRequestError && error.status === 401)) {
+        setFeedback(requestMessage(error));
+        return;
+      }
+    }
+    window.location.reload();
+  }
+
   const renderPage = () => {
     switch (activePage) {
       case "dashboard":
-        return typeof children === "function" ? children(navigateQuickAction, language) : children;
+        return renderDashboard();
 
       case "pos":
         return null;
@@ -187,34 +458,43 @@ export default function MainLayout({
       case "stock-overview":
       case "stock-adjustments":
       case "stock-transfer":
-        return <InventoryPage language={language} key={activePage} view={(activePage==="stock-adjustments"?"adjustment":activePage==="stock-transfer"?"transfer":"overview") as InventoryView} onNavigate={view=>handleNavigate(view==="overview"?"stock-overview":view==="adjustment"?"stock-adjustments":"stock-transfer")} products={inventoryProducts} setProducts={setInventoryProducts} onNotice={setFeedback} />;
+        return <InventoryPage thumbnailToken={token} language={language} key={activePage} adjustmentProductId={adjustmentProductId} view={(activePage==="stock-adjustments"?"adjustment":activePage==="stock-transfer"?"transfer":"overview") as InventoryView} onNavigate={(view, productId)=>handleNavigate(view==="overview"?"stock-overview":view==="adjustment"?"stock-adjustments":"stock-transfer", productId)} products={inventoryProducts} setProducts={setInventoryProducts} onNotice={setFeedback}
+          stockEditorNavigationRef={stockEditorNavigationRef} onStockPosted={() => navigateNow("stock-overview")}
+          live={{ warehouses: catalog?.warehouses ?? [], defaultWarehouseId: catalog?.warehouseId ?? '', post: postStock, needsConfirmation: stockNeedsConfirmation }} />;
 
       case "products":
-        return <ProductsPage language={language} key={quickAction === "add-product" ? "quick-add-product" : "products"} openNewOnMount={quickAction === "add-product"} products={inventoryProducts} setProducts={setInventoryProducts} onNotice={setFeedback} />;
+        return <ProductsPage language={language} key={quickAction === "add-product" ? "quick-add-product" : "products"} openNewOnMount={quickAction === "add-product"} products={inventoryProducts} setProducts={setInventoryProducts} persist={persistProducts} onNotice={setFeedback}
+          reference={productData?.options} thumbnailToken={token} loadImages={familyId => retailRequest<string[]>(`/products/${familyId}/image-files`, token)} />;
 
       case "suppliers":
-        return <SuppliersPage language={language} onNotice={setFeedback} />;
+        return token && <SuppliersPage token={token} language={language} onNotice={setFeedback} />;
 
       case "customers":
-        return <CustomersPage language={language} key={quickAction === "add-customer" ? "quick-add-customer" : "customers"} openNewOnMount={quickAction === "add-customer"} onNotice={setFeedback} />;
+        return <CustomersPage token={token} lastSaleId={lastSaleId} onReceipt={id => {if(token) void retailRequest<PostedSale>(`/sales/${id}/receipt`, token).then(setReceipt).catch(error => setFeedback(requestMessage(error)));}} language={language} key={quickAction === "add-customer" ? "quick-add-customer" : "customers"} openNewOnMount={quickAction === "add-customer"} onNotice={setFeedback} />;
 
       case "settings":
-        return <SettingsPage language={language} theme={theme} onSave={saveTheme} onPreview={setPreviewTheme} branding={branding} onBrandingPreview={setPreviewBranding} onBrandingSave={saveBranding} />;
+        return session && <SettingsPage language={language} theme={theme} onSave={saveTheme} onPreview={setPreviewTheme} branding={branding} onBrandingPreview={setPreviewBranding} onBrandingSave={saveBranding} token={session.token} terminalId={session.terminalId} onSwitchBranch={switchBranch} />;
 
       case "cash-expenses":
-        return <CashExpensesPage language={language} />;
+        return token && <CashExpensesPage key={token} token={token} language={language} />;
 
       case "reports":
-        return <ReportsPage language={language} onNotice={setFeedback} />;
+        return token && <ReportsPage key={token} token={token} language={language} onNotice={setFeedback} />;
 
       case "purchases":
-        return <PurchasesPage language={language} key={quickAction === "new-purchase" ? "quick-new-purchase" : "purchases"} openNewOnMount={quickAction === "new-purchase"} products={inventoryProducts} onNotice={setFeedback} />;
+        return token && productData && <PurchasesPage token={token} language={language} businessName={receiptBusinessName} key={quickAction === "new-purchase" ? "quick-new-purchase" : "purchases"}
+          openNewOnMount={quickAction === "new-purchase"} productData={productData} postingRef={purchasePosting} onNotice={setFeedback}
+          onStockChanged={async () => { const latest = await loadProducts(token); setProductData(latest); setInventoryProducts(latest.products); setCatalog(latest.catalog); }} />;
 
       case "sales":
-        return returnInvoice ? <ReturnExchangePage language={language} sale={returnInvoice} onBack={() => setReturnInvoice(null)} onComplete={() => { setReturnedInvoices(previous => previous.includes(returnInvoice.invoice) ? previous : [...previous, returnInvoice.invoice]); setReturnInvoice(null); setFeedback(language === "SI" ? "ගනුදෙනුව සාර්ථකව අවසන් කළා." : "Return / exchange completed successfully."); }} /> : <SalesPage language={language} key={invoiceScanRequested ? "invoice-scan" : "sales"} initialScanOpen={invoiceScanRequested} returnedInvoices={returnedInvoices} onNewSale={() => handleNavigate("pos")} onReturnRefund={sale => { setInvoiceScanRequested(false); setReturnInvoice(sale); }} />;
+        return returnInvoice ? <ReturnExchangePage catalogProducts={posProducts} onCatalogLoaded={setCatalog} language={language} sale={returnInvoice.sale} cancellation={returnInvoice.cancellation} token={token} postingRef={returnPosting} onBack={() => setReturnInvoice(null)} onComplete={(documentId, replacementSaleId) => {
+          if (replacementSaleId && token) {
+            void retailRequest<PostedSale>(`/sales/${replacementSaleId}/receipt`, token).then(setReceipt).catch(error => setFeedback(requestMessage(error)));
+          }
+          if (documentId) setLastSaleId(documentId); else setReturnedInvoices(previous => previous.includes(returnInvoice.sale.invoice) ? previous : [...previous, returnInvoice.sale.invoice]); setReturnInvoice(null); setFeedback(language === "SI" ? "ගනුදෙනුව සාර්ථකව අවසන් කළා." : (returnInvoice.cancellation ? "Bill cancelled." : replacementSaleId ? "Exchange posted." : "Return posted.")); }} /> : <SalesPage onShowReceipt={setReceipt} onRecallHeld={id => {setRequestedHeldBillId(id);navigateNow("pos");}} token={token} lastSaleId={lastSaleId} language={language} key={invoiceScanRequested ? "invoice-scan" : "sales"} initialScanOpen={invoiceScanRequested} returnedInvoices={returnedInvoices} onNewSale={() => handleNavigate("pos")} onReturnRefund={(sale, cancellation = false) => { void ensureRegister().then(opened => { if (opened) { setInvoiceScanRequested(false); setReturnInvoice({ sale, cancellation }); } }); }} />;
 
       default:
-        return typeof children === "function" ? children(navigateQuickAction, language) : children;
+        return renderDashboard();
     }
   };
 
@@ -240,20 +520,41 @@ export default function MainLayout({
         bgcolor: "#fbfcfe",
       }}
     >
+      {!session ? <LoginPage language={language} onLanguageChange={changeLanguage} onSubmit={signIn}
+        busy={connecting} error={loginError} fallbackName={branding.displayName} terminals={loginTerminals} /> : <>
+      {registerOptions && <OpenRegisterDialog token={session.token} terminalId={session.terminalId}
+        registers={registerOptions} language={language} finish={opened => activeRegisterPrompt.current?.finish(opened)} />}
       <FeedbackSnackbar open={Boolean(feedback)} message={feedback} onClose={() => setFeedback("")} />
-      <Dialog open={pendingPage!==null} onClose={()=>setPendingPage(null)} fullWidth maxWidth="xs">
+      <Dialog open={Boolean(pendingStockPage)} onClose={() => { if (!leavingStockEditor) setPendingStockPage(undefined); }}
+        fullWidth maxWidth="xs" aria-labelledby="pending-stock-title" slotProps={{ paper: { className: "pos-dialog" } }}>
+        <DialogTitle id="pending-stock-title">{activePage === "stock-transfer"
+          ? (language === "SI" ? "සුරැකීමට ඇති තොග මාරුව" : "Unsaved stock transfer")
+          : (language === "SI" ? "සුරැකීමට ඇති තොග වෙනස්වීම්" : "Unsaved stock adjustment")}</DialogTitle>
+        <DialogContent sx={{ pt: "16px !important" }}>
+          {stockNeedsConfirmation
+            ? (language === "SI" ? "පිටවීමට පෙර තොග ගනුදෙනුව සුරැකී ඇති බව තහවුරු කරන්න." : "Confirm the pending stock transaction before leaving.")
+            : (language === "SI" ? "පිටවීමට පෙර තොග ගනුදෙනුව සුරකින්න හෝ ලැයිස්තුව හිස් කරන්න." : "Save the stock transaction or clear the item list before leaving.")}
+        </DialogContent>
+        <DialogActions sx={{ flexWrap: "wrap", gap: 0.5 }}>
+          <Button disabled={leavingStockEditor} onClick={() => setPendingStockPage(undefined)}>{language === "SI" ? "මෙහි රැඳෙන්න" : "Stay"}</Button>
+          <Button disabled={leavingStockEditor || stockNeedsConfirmation} color="error" onClick={() => void leaveStockEditor(false)}>{language === "SI" ? "හිස් කර පිටවන්න" : "Clear and leave"}</Button>
+          <Button disabled={leavingStockEditor} variant="contained" color="success" onClick={() => void leaveStockEditor(true)}>{language === "SI" ? "සුරකින්න" : "Save and leave"}</Button>
+        </DialogActions>
+      </Dialog>
+      <Dialog open={pendingPage!==null} onClose={()=>{ if (!leavingBilling) setPendingPage(null); }} fullWidth maxWidth="xs" slotProps={{ paper: { className: "pos-dialog" } }}>
         <DialogTitle>{language==="SI"?"අවසන් නොකළ බිල්පතක්":"Unfinished bill"}</DialogTitle>
         <DialogContent>{language==="SI"?"මෙම බිල්පත රඳවා තබන්න, ඉවත් කරන්න හෝ බිල්පත වෙත ආපසු යන්න.":"There is an active bill. Hold it for later, discard it, or return to billing."}</DialogContent>
         <DialogActions sx={{flexWrap:"wrap"}}>
-          <Button onClick={()=>setPendingPage(null)}>{language==="SI"?"ආපසු යන්න":"Stay"}</Button>
-          <Button color="error" onClick={()=>leaveBilling(false)}>{language==="SI"?"ඉවත් කරන්න":"Discard bill"}</Button>
-          <Button variant="contained" color="success" onClick={()=>leaveBilling(true)}>{language==="SI"?"රඳවා තබන්න":"Hold bill"}</Button>
+          <Button disabled={leavingBilling} onClick={()=>setPendingPage(null)}>{language==="SI"?"ආපසු යන්න":"Stay"}</Button>
+          <Button disabled={leavingBilling} color="error" onClick={()=>void leaveBilling(false)}>{language==="SI"?"ඉවත් කරන්න":"Discard bill"}</Button>
+          <Button disabled={leavingBilling} variant="contained" color="success" onClick={()=>void leaveBilling(true)}>{language==="SI"?"රඳවා තබන්න":"Hold bill"}</Button>
         </DialogActions>
       </Dialog>
       {/* SIDEBAR */}
       <Sidebar
         language={language}
-        branding={appliedBranding}
+        branding={{ ...appliedBranding, displayName: businessProfile.name.trim() || appliedBranding.displayName }}
+        businessLogo={businessProfile.logo}
         activePage={activePage}
         onNavigate={handleNavigate}
         mobileOpen={mobileSidebarOpen}
@@ -283,6 +584,7 @@ export default function MainLayout({
         >
           <Header
             language={language}
+            onLogout={() => void logout()}
             onLanguageChange={changeLanguage}
             onMenuClick={() =>
               setMobileSidebarOpen(true)
@@ -311,10 +613,20 @@ export default function MainLayout({
             "&::-webkit-scrollbar": activePage === "settings" || activePage === "dashboard" ? { display: "none" } : undefined,
           }}
         >
-          {posVisited && <POSPage language={language} active={activePage==="pos"} billingRef={billingRef} />}
-          {renderPage()}
+          {productError && needsCatalog && <Alert severity="error">{productError}</Alert>}
+          {posVisited && token && <POSPage language={language} active={activePage==="pos"} billingRef={billingRef} catalogProducts={posProducts} thumbnailToken={token} catalog={catalog} terminalId={session?.terminalId} requestedHeldBillId={requestedHeldBillId} onRecallHandled={() => setRequestedHeldBillId(undefined)} onSalePosted={(sale, showReceipt) => {
+            setLastSaleId(sale.id);
+            if (showReceipt) setReceipt(sale);
+            void retailRequest<Catalog>('/pos/catalog', token).then(setCatalog).catch(error => setFeedback(requestMessage(error)));
+          }} />}
+          {(!adminCatalog || productData) && renderPage()}
+          {token && receipt && <SaleReceiptDialog sale={receipt} language={language}
+            businessName={receiptBusinessName}
+            onClose={() => setReceipt(undefined)} onPrintError={setFeedback} />}
+
         </Box>
       </Box>
+      </>}
     </Box>
   );
 }

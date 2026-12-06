@@ -1,0 +1,577 @@
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  Injectable,
+  Query,
+  UseGuards,
+  UsePipes,
+} from '@nestjs/common';
+import { IsIn, IsOptional, Matches } from 'class-validator';
+import { DatabaseService } from '../database/database.service.js';
+import {
+  hasTenantPermission,
+  requireTenantPermission,
+} from '../database/tenant-authorization.js';
+import { Prisma } from '../generated/prisma/client.js';
+import {
+  Identity,
+  RetailAuthGuard,
+  retailValidation,
+  type RetailIdentity,
+} from './auth.js';
+import { businessDate, money } from './posting.js';
+import { saleBalanceJoins, saleOutstanding } from './sale-balances.js';
+
+const sections = [
+  'sales',
+  'inventory',
+  'purchases',
+  'customers',
+  'suppliers',
+  'financial',
+  'audit',
+] as const;
+type Section = (typeof sections)[number];
+class ReportQuery {
+  @IsIn(sections) section: Section;
+  @IsIn(['today', 'week', 'month', 'last', 'all', 'custom']) period: string;
+  @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) from?: string;
+  @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) to?: string;
+}
+
+function reportDates(today: Date, query: ReportQuery) {
+  const date = (value: Date) => value.toISOString().slice(0, 10);
+  const end = date(today);
+  const start = new Date(today);
+  switch (query.period) {
+    case 'today':
+      return { from: end, to: end };
+    case 'week':
+      start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7));
+      return { from: date(start), to: end };
+    case 'month':
+      start.setUTCDate(1);
+      return { from: date(start), to: end };
+    case 'last':
+      start.setUTCDate(0);
+      const last = date(start);
+      start.setUTCDate(1);
+      return { from: date(start), to: last };
+    case 'custom': {
+      const valid = (input?: string) => {
+        const parsed = new Date(`${input}T00:00:00.000Z`);
+        return Number.isFinite(parsed.getTime()) && date(parsed) === input;
+      };
+      if (
+        !query.from ||
+        !query.to ||
+        !valid(query.from) ||
+        !valid(query.to) ||
+        query.from > query.to ||
+        query.to > end
+      )
+        throw new BadRequestException(
+          'Select a valid business date range through today',
+        );
+      return { from: query.from, to: query.to };
+    }
+    default:
+      return { from: null, to: end };
+  }
+}
+
+type Row = Record<string, string | number | null>;
+type Rows = Record<string, Row[]>;
+type ReportRange = ReturnType<typeof reportDates>;
+
+function precedingPeriod(range: ReportRange, period: string) {
+  if (!range.from) return null;
+  const first = new Date(range.from);
+  const last = new Date(range.to);
+  const day = 86_400_000;
+  const format = (date: Date) => date.toISOString().slice(0, 10);
+  if (period === 'month' || period === 'last') {
+    const monthEnd = new Date(first.getTime() - day);
+    const monthStart = new Date(monthEnd);
+    monthStart.setUTCDate(1);
+    const comparisonEnd = new Date(monthEnd);
+    if (period === 'month') {
+      comparisonEnd.setUTCDate(
+        Math.min(last.getUTCDate(), monthEnd.getUTCDate()),
+      );
+    }
+    return { from: format(monthStart), to: format(comparisonEnd) };
+  }
+  const offset =
+    period === 'week' ? 7 * day : last.getTime() - first.getTime() + day;
+  return {
+    from: format(new Date(first.getTime() - offset)),
+    to: format(new Date(last.getTime() - offset)),
+  };
+}
+
+@Injectable()
+export class RetailReportDetails {
+  constructor(private readonly db: DatabaseService) {}
+
+  read(identity: RetailIdentity, query: ReportQuery) {
+    const { businessId, branchId } = identity;
+    return this.db.transaction(async (tx) => {
+      await requireTenantPermission(tx, identity, 'reports.read');
+      const { timezone, currency, displayName } =
+        await tx.business.findUniqueOrThrow({
+          where: { id: businessId },
+          select: { timezone: true, currency: true, displayName: true },
+        });
+      const today = businessDate(timezone, new Date());
+      const range = reportDates(today, query);
+      const priorRange =
+        query.section === 'financial'
+          ? precedingPeriod(range, query.period)
+          : null;
+      const scoped = Prisma.sql`d.business_id=${businessId}::uuid AND d.branch_id=${branchId}::uuid AND d.status='POSTED'
+        AND (${range.from}::date IS NULL OR d.business_date >= ${range.from}::date)
+        AND d.business_date <= ${range.to}::date`;
+      let tables: Rows;
+      switch (query.section) {
+        case 'sales':
+          tables = {
+            products: await tx.$queryRaw<Row[]>`
+            WITH sold AS (
+              SELECT i.variant_id, i.product_unit_id, i.name_snapshot, i.quantity, i.total
+              FROM sales.sale_items i JOIN sales.sales s ON s.id=i.sale_id AND s.business_id=i.business_id
+              JOIN core.business_documents d ON d.id=s.document_id AND d.business_id=s.business_id WHERE ${scoped}
+              UNION ALL
+              SELECT i.variant_id, i.product_unit_id, i.name_snapshot, -ri.quantity, -ri.refund
+              FROM returns.return_items ri JOIN returns.sales_returns r ON r.id=ri.return_id AND r.business_id=ri.business_id
+              JOIN sales.sale_items i ON i.id=ri.sale_item_id AND i.business_id=ri.business_id
+              JOIN core.business_documents d ON d.id=r.document_id AND d.business_id=r.business_id WHERE ${scoped}
+            )
+            SELECT max(sold.name_snapshot) AS product, u.name AS unit, sum(sold.quantity)::text AS quantity, sum(sold.total)::text AS total
+            FROM sold JOIN catalog.product_units pu ON pu.id=sold.product_unit_id AND pu.business_id=${businessId}::uuid
+            JOIN catalog.units u ON u.id=pu.unit_id AND u.business_id=pu.business_id
+            GROUP BY sold.variant_id,sold.product_unit_id,u.name HAVING sum(sold.quantity) <> 0 OR sum(sold.total) <> 0
+            ORDER BY sum(sold.total) DESC,max(sold.name_snapshot),sold.variant_id,sold.product_unit_id LIMIT 20`,
+          };
+          break;
+        case 'inventory':
+          tables = {
+            stock: await tx.$queryRaw<Row[]>`
+              SELECT p.name || CASE WHEN v.display_name IS NULL OR v.display_name=p.name THEN '' ELSE ' · ' || v.display_name END AS product,
+                v.sku, w.name AS warehouse, u.name AS unit, b.quantity::text AS quantity, b.reserved::text AS reserved,
+                (b.quantity-b.reserved)::text AS available, b.reorder_level::text AS reorder,
+                b.average_cost::text AS cost, (b.quantity*b.average_cost)::text AS value
+              FROM inventory.stock_balances b JOIN core.warehouses w ON w.id=b.warehouse_id AND w.business_id=b.business_id
+              JOIN catalog.variants v ON v.id=b.variant_id AND v.business_id=b.business_id
+              JOIN catalog.units u ON u.id=v.base_unit_id AND u.business_id=b.business_id
+              JOIN catalog.products p ON p.id=v.product_id AND p.business_id=b.business_id
+              WHERE b.business_id=${businessId}::uuid AND w.branch_id=${branchId}::uuid ORDER BY p.name,v.sku,w.name,w.id`,
+            movements: await tx.$queryRaw<Row[]>`
+              SELECT m.movement_type AS type, count(*)::int AS count
+              FROM inventory.stock_movements m JOIN core.business_documents d ON d.id=m.document_id AND d.business_id=m.business_id
+              WHERE ${scoped} GROUP BY m.movement_type ORDER BY m.movement_type`,
+          };
+          break;
+        case 'purchases':
+          tables = {
+            orders: await tx.$queryRaw<Row[]>`
+              SELECT d.business_date::text AS date, d.number AS reference, s.name AS supplier, w.name AS warehouse,
+                o.expected_date::text AS expected
+              FROM purchase.purchase_orders o JOIN core.business_documents d ON d.id=o.document_id AND d.business_id=o.business_id
+              JOIN supplier.suppliers s ON s.id=o.supplier_id AND s.business_id=o.business_id
+              JOIN core.warehouses w ON w.id=o.warehouse_id AND w.business_id=o.business_id
+              WHERE ${scoped} ORDER BY d.business_date DESC,d.created_at DESC,d.id`,
+            invoices: await tx.$queryRaw<Row[]>`
+              SELECT d.business_date::text AS date, i.invoice_number AS reference, s.name AS supplier,
+                i.due_date::text AS due, i.tax::text AS tax, i.total::text AS total
+              FROM purchase.supplier_invoices i JOIN core.business_documents d ON d.id=i.document_id AND d.business_id=i.business_id
+              JOIN supplier.suppliers s ON s.id=i.supplier_id AND s.business_id=i.business_id
+              WHERE ${scoped} ORDER BY d.business_date DESC,d.created_at DESC,d.id`,
+            receipts: await tx.$queryRaw<Row[]>`
+              SELECT d.business_date::text AS date,d.number AS reference,s.name AS supplier,w.name AS warehouse,
+                coalesce(sum(i.quantity*i.unit_cost),0)::text AS value
+              FROM purchase.goods_receipts g JOIN core.business_documents d ON d.id=g.document_id AND d.business_id=g.business_id
+              JOIN supplier.suppliers s ON s.id=g.supplier_id AND s.business_id=g.business_id
+              JOIN core.warehouses w ON w.id=g.warehouse_id AND w.business_id=g.business_id
+              LEFT JOIN purchase.receipt_items i ON i.receipt_id=g.id AND i.business_id=g.business_id
+              WHERE ${scoped} GROUP BY d.id,s.name,w.name ORDER BY d.business_date DESC,d.created_at DESC,d.id`,
+            returns: await tx.$queryRaw<Row[]>`
+              SELECT d.business_date::text AS date, d.number AS reference, s.name AS supplier,
+                coalesce(sum(i.amount),0)::text AS total
+              FROM purchase.purchase_returns r JOIN core.business_documents d ON d.id=r.document_id AND d.business_id=r.business_id
+              JOIN supplier.suppliers s ON s.id=r.supplier_id AND s.business_id=r.business_id
+              LEFT JOIN purchase.purchase_return_items i ON i.return_id=r.id AND i.business_id=r.business_id
+              WHERE ${scoped} GROUP BY d.id,s.name ORDER BY d.business_date DESC,d.created_at DESC,d.id`,
+          };
+          break;
+        case 'customers':
+        case 'suppliers': {
+          const customer = query.section === 'customers';
+          const balance = customer
+            ? Prisma.sql`l.debit-l.credit`
+            : Prisma.sql`l.credit-l.debit`;
+          const contact = customer
+            ? Prisma.sql`l.customer_id`
+            : Prisma.sql`l.supplier_id`;
+          const directory = customer
+            ? Prisma.sql`customer.customers`
+            : Prisma.sql`supplier.suppliers`;
+          const code = customer ? '1200' : '2100';
+          tables = {
+            ledger: await tx.$queryRaw<Row[]>`
+            SELECT c.name AS contact,
+              coalesce(sum(l.debit) FILTER (WHERE ${range.from}::date IS NULL OR d.business_date >= ${range.from}::date),0)::text AS debit,
+              coalesce(sum(l.credit) FILTER (WHERE ${range.from}::date IS NULL OR d.business_date >= ${range.from}::date),0)::text AS credit,
+              sum(${balance})::text AS balance
+            FROM accounting.journal_lines l
+            JOIN accounting.journal_entrys j ON j.id=l.entry_id AND j.business_id=l.business_id AND j.status='POSTED'
+            JOIN accounting.ledger_accounts a ON a.id=l.account_id AND a.business_id=l.business_id AND a.code=${code}
+            JOIN core.business_documents d ON d.id=j.document_id AND d.business_id=j.business_id
+            JOIN ${directory} c ON c.id=${contact} AND c.business_id=l.business_id
+            WHERE d.business_id=${businessId}::uuid AND d.branch_id=${branchId}::uuid AND d.status='POSTED'
+              AND d.business_date <= ${range.to}::date
+            GROUP BY c.id,c.name ORDER BY c.name,c.id`,
+          };
+          tables.activity = customer
+            ? await tx.$queryRaw<Row[]>`
+            WITH activity AS (
+              SELECT s.customer_id,1 AS bills,s.total FROM sales.sales s
+              JOIN core.business_documents d ON d.id=s.document_id AND d.business_id=s.business_id WHERE ${scoped}
+              UNION ALL
+              SELECT s.customer_id,0,-r.total FROM returns.sales_returns r
+              JOIN sales.sales s ON s.id=r.sale_id AND s.business_id=r.business_id
+              JOIN core.business_documents d ON d.id=r.document_id AND d.business_id=r.business_id WHERE ${scoped}
+            )
+            SELECT coalesce(c.name,'Walk-in Customer') AS contact,sum(a.bills)::int AS count,sum(a.total)::text AS total
+            FROM activity a LEFT JOIN customer.customers c ON c.id=a.customer_id AND c.business_id=${businessId}::uuid
+            GROUP BY a.customer_id,c.name ORDER BY sum(a.total) DESC,c.name,a.customer_id`
+            : await tx.$queryRaw<Row[]>`
+            SELECT s.name AS contact,count(*)::int AS count,sum(i.total)::text AS total
+            FROM purchase.supplier_invoices i JOIN core.business_documents d ON d.id=i.document_id AND d.business_id=i.business_id
+            JOIN supplier.suppliers s ON s.id=i.supplier_id AND s.business_id=i.business_id
+            WHERE ${scoped} GROUP BY s.id,s.name ORDER BY sum(i.total) DESC,s.name,s.id`;
+          break;
+        }
+        case 'financial':
+          tables = await this.aging(tx, identity, today);
+          tables.profitLoss = await this.profitLoss(
+            tx,
+            identity,
+            range,
+            priorRange,
+          );
+          tables.cash = await tx.$queryRaw<Row[]>`
+            WITH flows AS (
+              SELECT d.document_type AS type,
+                CASE WHEN d.document_type='OWNER_DRAWING' THEN 'Financing'
+                     WHEN d.document_type='CASH_CLOSE' THEN 'Drawer reconciliation'
+                     ELSE 'Operating' END AS activity,
+                sum(f.amount_delta) FILTER (WHERE f.amount_delta>0) AS received,
+                -sum(f.amount_delta) FILTER (WHERE f.amount_delta<0) AS paid,
+                sum(f.amount_delta) AS net
+              FROM finance.financial_entrys f
+              JOIN core.business_documents d ON d.id=f.document_id AND d.business_id=f.business_id
+              JOIN finance.financial_accounts fa ON fa.id=f.account_id AND fa.business_id=f.business_id
+              JOIN accounting.ledger_accounts a ON a.id=fa.ledger_account_id AND a.business_id=f.business_id
+              WHERE ${scoped} AND a.code IN ('1110','1120','1130')
+              GROUP BY d.document_type
+            )
+            SELECT type,activity,coalesce(received,0)::text AS received,coalesce(paid,0)::text AS paid,net::text
+            FROM flows WHERE type<>'FUND_TRANSFER'
+            UNION ALL
+            SELECT type,'Transfers',greatest(net,0)::text,greatest(-net,0)::text,net::text
+            FROM flows WHERE type='FUND_TRANSFER' AND net<>0
+            ORDER BY activity,type`;
+          break;
+        case 'audit':
+          tables = {
+            audit: await this.audit(tx, identity, scoped, timezone, range),
+          };
+          break;
+      }
+      const branch = await tx.branch.findFirstOrThrow({
+        where: { id: branchId, businessId },
+        select: { name: true },
+      });
+      return {
+        businessName: displayName,
+        branchName: branch.name,
+        currency,
+        timezone,
+        today: today.toISOString().slice(0, 10),
+        range,
+        priorRange,
+        tables,
+      };
+    });
+  }
+
+  private async profitLoss(
+    tx: Prisma.TransactionClient,
+    { businessId, branchId }: RetailIdentity,
+    range: ReportRange,
+    prior: ReturnType<typeof precedingPeriod>,
+  ): Promise<Row[]> {
+    const accounts = await tx.$queryRaw<
+      {
+        code: string;
+        name: string;
+        accountType: string;
+        current: Prisma.Decimal;
+        previous: Prisma.Decimal;
+      }[]
+    >`
+      SELECT a.code, a.name, a.account_type AS "accountType",
+        coalesce(sum(l.credit-l.debit) FILTER (WHERE ${range.from}::date IS NULL OR d.business_date >= ${range.from}::date),0) AS current,
+        coalesce(sum(l.credit-l.debit) FILTER (
+          WHERE d.business_date BETWEEN ${prior?.from ?? null}::date AND ${prior?.to ?? null}::date),0) AS previous
+      FROM accounting.journal_lines l
+      JOIN accounting.journal_entrys j ON j.id=l.entry_id AND j.business_id=l.business_id AND j.status='POSTED'
+      JOIN accounting.ledger_accounts a ON a.id=l.account_id AND a.business_id=l.business_id
+      JOIN core.business_documents d ON d.id=j.document_id AND d.business_id=j.business_id AND d.status='POSTED'
+      WHERE d.business_id=${businessId}::uuid AND d.branch_id=${branchId}::uuid
+        AND d.business_date <= ${range.to}::date
+        AND (${range.from}::date IS NULL OR d.business_date >= ${range.from}::date
+          OR d.business_date BETWEEN ${prior?.from ?? null}::date AND ${prior?.to ?? null}::date)
+        AND a.account_type IN ('REVENUE','EXPENSE')
+      GROUP BY a.code,a.name,a.account_type ORDER BY a.code`;
+    const taxNames =
+      /^(?:(?:current|deferred|corporate) )?income tax(?: expense| benefit)?$/i;
+    const sales = accounts.filter((row) =>
+      ['4100', '4110', '4120'].includes(row.code),
+    );
+    const costs = accounts.filter(
+      (row) => row.accountType === 'EXPENSE' && row.code === '5000',
+    );
+    const income = accounts.filter(
+      (row) => row.accountType === 'REVENUE' && !sales.includes(row),
+    );
+    const tax = accounts.filter(
+      (row) =>
+        row.accountType === 'EXPENSE' &&
+        taxNames.test(row.name.trim().replace(/\s+/g, ' ')),
+    );
+    const expenses = accounts.filter(
+      (row) =>
+        row.accountType === 'EXPENSE' &&
+        !costs.includes(row) &&
+        !tax.includes(row),
+    );
+    const row = (
+      metric: string,
+      values: typeof accounts,
+      style = 'line',
+    ): Row => ({
+      metric,
+      style,
+      current: values
+        .reduce((sum, value) => sum.plus(value.current), money(0))
+        .toFixed(),
+      previous: prior
+        ? values
+            .reduce((sum, value) => sum.plus(value.previous), money(0))
+            .toFixed()
+        : null,
+    });
+    const group = (metric: string): Row => ({
+      metric,
+      current: null,
+      previous: null,
+      style: 'section',
+    });
+    return [
+      group('Trading Results'),
+      ...sales.map((account) => row(account.name, [account])),
+      row('Net Sales Revenue', sales, 'total'),
+      row('Cost of Goods Sold', costs),
+      row('Gross Profit', [...sales, ...costs], 'total'),
+      group('Other Income'),
+      ...income.map((account) => row(account.name, [account])),
+      row('Total Other Income', income, 'total'),
+      group('Operating Expenses'),
+      ...expenses.map((account) => row(account.name, [account])),
+      row('Total Operating Expenses', expenses, 'total'),
+      row(
+        'Profit Before Income Tax',
+        [...sales, ...costs, ...income, ...expenses],
+        'total',
+      ),
+      row('Income Tax Expense', tax),
+      row('Net Profit / (Loss)', accounts, 'total'),
+    ];
+  }
+
+  private async aging(
+    tx: Prisma.TransactionClient,
+    { businessId, branchId }: RetailIdentity,
+    today: Date,
+  ): Promise<Rows> {
+    const receivables = await tx.$queryRaw<Row[]>`
+      SELECT c.name AS contact, d.number AS reference, s.due_date::text AS due, ${saleOutstanding} AS balance,
+        CASE WHEN s.due_date IS NOT NULL THEN greatest(0,${today}::date-s.due_date) END AS overdue
+      FROM sales.sales s JOIN core.business_documents d ON d.id=s.document_id AND d.business_id=s.business_id
+      JOIN customer.customers c ON c.id=s.customer_id AND c.business_id=s.business_id
+      ${saleBalanceJoins}
+      WHERE d.business_id=${businessId}::uuid AND d.branch_id=${branchId}::uuid AND d.status='POSTED'
+        AND d.business_date<=${today}::date AND (${saleOutstanding})::numeric>0
+      ORDER BY s.due_date NULLS LAST,d.business_date,d.id`;
+    const payables = await tx.$queryRaw<Row[]>`
+      WITH invoice_balances AS (
+        SELECT s.name AS contact,i.invoice_number AS reference,i.due_date AS due,
+          i.total-coalesce(p.amount,0)-coalesce(r.amount,0) AS balance,i.id
+        FROM purchase.supplier_invoices i
+        JOIN core.business_documents d ON d.id=i.document_id AND d.business_id=i.business_id
+        JOIN supplier.suppliers s ON s.id=i.supplier_id AND s.business_id=i.business_id
+        LEFT JOIN LATERAL (
+          SELECT sum(a.amount) AS amount FROM purchase.supplier_allocations a
+          JOIN finance.payment_lines l ON l.id=a.payment_line_id AND l.business_id=a.business_id AND l.status='COMPLETED'
+          WHERE a.invoice_id=i.id AND a.business_id=i.business_id
+        ) p ON true
+        LEFT JOIN LATERAL (
+          SELECT sum(ri.amount) AS amount FROM purchase.purchase_return_items ri
+          JOIN purchase.purchase_returns pr ON pr.id=ri.return_id AND pr.business_id=ri.business_id
+          JOIN core.business_documents rd ON rd.id=pr.document_id AND rd.business_id=pr.business_id AND rd.status='POSTED'
+          WHERE ri.business_id=i.business_id AND EXISTS (
+            SELECT 1 FROM purchase.receipt_matchs m
+            JOIN purchase.supplier_invoice_items ii ON ii.id=m.invoice_item_id AND ii.business_id=m.business_id
+            WHERE m.receipt_item_id=ri.receipt_item_id AND m.business_id=ri.business_id AND ii.invoice_id=i.id
+          )
+        ) r ON true
+        WHERE d.business_id=${businessId}::uuid AND d.branch_id=${branchId}::uuid AND d.status='POSTED'
+          AND d.business_date<=${today}::date
+      )
+      SELECT contact,reference,due::text,balance::text,greatest(0,${today}::date-due) AS overdue
+      FROM invoice_balances WHERE balance>0 ORDER BY due,contact,id`;
+    return { receivables, payables };
+  }
+
+  private async audit(
+    tx: Prisma.TransactionClient,
+    identity: RetailIdentity,
+    scoped: Prisma.Sql,
+    timezone: string,
+    range: { from: string | null; to: string },
+  ): Promise<Row[]> {
+    const { businessId, branchId, userId } = identity;
+    const globalRoles = await hasTenantPermission(
+      tx,
+      { businessId, userId },
+      'settings.manage',
+    );
+    return tx.$queryRaw<Row[]>`
+      WITH exceptions AS (
+        SELECT a.id, a.created_at, a.user_id, d.terminal_id, d.number AS reference, d.document_type AS source_type,
+          CASE
+            WHEN a.action='sale.manual-discount' OR d.document_type='SALE' THEN 'Manual discount'
+            WHEN d.document_type='SALE_CANCEL' THEN 'Sale voided'
+            WHEN d.document_type='SALES_RETURN' THEN 'Sale returned'
+            WHEN d.document_type='EXCHANGE' THEN 'Sale exchanged'
+            WHEN d.document_type='STOCK_ADJUSTMENT' THEN 'Stock adjustment'
+            WHEN d.document_type='STOCK_COUNT' THEN 'Stock count variance'
+            WHEN d.document_type='CASH_CLOSE' THEN 'Drawer variance'
+            WHEN d.document_type='OWNER_DRAWING' THEN 'Owner withdrawal'
+            WHEN d.document_type='CHEQUE_RETURN' THEN 'Payment reversed'
+            WHEN d.document_type='DAY_END' THEN 'Day end finalized'
+            ELSE 'Posting reversed'
+          END AS action,
+          CASE
+            WHEN a.action='sale.manual-discount' OR d.document_type='SALE' THEN CASE WHEN a.action='sale.manual-discount' THEN concat('Subtotal ',a.details->>'subtotal',' ? Discount ',a.details->>'amount',' ? Final ',a.details->>'finalTotal') ELSE discount.amount::text END
+            WHEN d.document_type='CASH_CLOSE' THEN concat('Expected ',cc.expected,' · Counted ',cc.counted,' · ',cr.reason)
+            WHEN a.action='inventory.adjustment' THEN concat_ws(' · ',sa.reason,stock.lines, w.name,
+              concat(a.details->>'before',' → ',a.details->>'after'))
+            WHEN d.document_type='STOCK_ADJUSTMENT' THEN concat_ws(' · ',sa.reason,stock.lines,w.name)
+            WHEN d.document_type='STOCK_COUNT' THEN stock.lines
+            WHEN d.document_type IN ('SALES_RETURN','SALE_CANCEL','EXCHANGE') THEN return_info.summary
+            WHEN d.document_type='OWNER_DRAWING' THEN drawing.reason
+          END AS details,
+          jsonb_strip_nulls(jsonb_build_object(
+            'amount', coalesce(a.details->>'amount', discount.amount::text),
+            'subtotal', a.details->>'subtotal', 'finalTotal', a.details->>'finalTotal',
+            'expected', cc.expected::text, 'counted', cc.counted::text,
+            'reason', coalesce(cr.reason,sa.reason,drawing.reason),
+            'stock', stock.movements, 'warehouse', w.name,
+            'beforeQuantity', a.details->>'before', 'afterQuantity', a.details->>'after',
+            'returned', return_info.entries
+          ))::text AS metadata
+        FROM system.audit_logs a JOIN core.business_documents d ON d.id=a.document_id AND d.business_id=a.business_id
+        LEFT JOIN finance.cash_counts cc ON cc.id=d.id AND cc.business_id=d.business_id
+        LEFT JOIN finance.cash_reconciliations cr ON cr.count_id=cc.id AND cr.business_id=cc.business_id
+        LEFT JOIN inventory.stock_adjustments sa ON sa.document_id=d.id AND sa.business_id=d.business_id
+        LEFT JOIN core.warehouses w ON w.id=sa.warehouse_id AND w.business_id=d.business_id
+        LEFT JOIN LATERAL (
+          SELECT string_agg(v.sku || ' ' || m.quantity_delta::text, ', ' ORDER BY v.sku) AS lines,
+            jsonb_agg(jsonb_build_object('sku',v.sku,'quantity',m.quantity_delta::text) ORDER BY v.sku,m.id) AS movements
+          FROM inventory.stock_movements m JOIN catalog.variants v ON v.id=m.variant_id AND v.business_id=m.business_id
+          WHERE m.business_id=d.business_id AND m.document_id=d.id
+        ) stock ON d.document_type IN ('STOCK_ADJUSTMENT','STOCK_COUNT')
+        LEFT JOIN LATERAL (
+          SELECT sum(s.discount) - coalesce(sum(c.amount),0) AS amount
+          FROM sales.sales s LEFT JOIN promotion.coupon_redemptions c ON c.sale_id=s.id AND c.business_id=s.business_id
+          WHERE s.document_id=d.id AND s.business_id=d.business_id
+        ) discount ON d.document_type='SALE'
+        LEFT JOIN LATERAL (
+          SELECT string_agg(concat(original.number,' · ',r.reason,' · ',r.total),', ') AS summary,
+            jsonb_agg(jsonb_build_object('number', original.number,'type', original.document_type,
+              'reason', r.reason,'amount', r.total::text) ORDER BY r.id) AS entries
+          FROM returns.sales_returns r JOIN sales.sales s ON s.id=r.sale_id AND s.business_id=r.business_id
+          JOIN core.business_documents original ON original.id=s.document_id AND original.business_id=s.business_id
+          WHERE r.document_id=d.id AND r.business_id=d.business_id
+        ) return_info ON d.document_type IN ('SALES_RETURN','SALE_CANCEL','EXCHANGE')
+        LEFT JOIN ownership.owner_drawings drawing ON drawing.document_id=d.id AND drawing.business_id=d.business_id
+        WHERE ${scoped} AND (
+          a.action IN ('day-end.finalized','sale.manual-discount','inventory.adjustment') OR
+          (a.action=d.document_type || '.posted' AND (
+            d.document_type IN ('SALE_CANCEL','SALES_RETURN','EXCHANGE','OWNER_DRAWING','CHEQUE_RETURN')
+            OR (d.document_type='STOCK_ADJUSTMENT' AND NOT EXISTS (
+              SELECT 1 FROM system.audit_logs x WHERE x.document_id=d.id AND x.business_id=d.business_id AND x.action='inventory.adjustment'))
+            OR EXISTS (
+              SELECT 1 FROM accounting.journal_entrys j
+              JOIN accounting.journal_entrys original ON original.id=j.reversal_of_id AND original.business_id=j.business_id
+              JOIN core.business_documents od ON od.id=original.document_id AND od.business_id=original.business_id
+              WHERE j.document_id=d.id AND j.business_id=d.business_id AND od.branch_id=d.branch_id
+                AND od.document_type IN ('EXPENSE','PAYMENT','STOCK_TRANSFER'))
+            OR (d.document_type='CASH_CLOSE' AND cc.expected<>cc.counted)
+            OR (d.document_type='STOCK_COUNT' AND EXISTS (
+              SELECT 1 FROM inventory.stock_movements m WHERE m.document_id=d.id AND m.business_id=d.business_id AND m.quantity_delta<>0))
+            OR (d.document_type='SALE' AND discount.amount>0 AND NOT EXISTS (
+              SELECT 1 FROM system.audit_logs x WHERE x.document_id=d.id AND x.business_id=d.business_id AND x.action='sale.manual-discount'))
+          ))
+        )
+        UNION ALL
+        SELECT a.id,a.created_at,a.user_id,(a.details->>'terminalId')::uuid,
+          coalesce(a.details->>'contactId',a.details->>'membershipId'),
+          a.action,
+          CASE WHEN a.action='customer.credit-settings' THEN 'Customer credit changed' ELSE 'User access changed' END,
+          CASE WHEN a.action='customer.credit-settings' THEN concat(a.details->'before',' → ',a.details->'after')
+            WHEN a.action='employee.roles' THEN concat('Role ',a.details->>'roleId')
+            ELSE concat('Active ',a.details->>'active') END,
+          a.details::text
+        FROM system.audit_logs a
+        WHERE a.business_id=${businessId}::uuid AND (
+          (a.action='customer.credit-settings' AND a.details->>'branchId'=${branchId})
+          OR (a.action IN ('employee.roles','employee.state') AND
+            (a.details->>'branchId'=${branchId} OR (${globalRoles} AND a.details->>'branchId' IS NULL)))
+        )
+        AND (${range.from}::date IS NULL OR (a.created_at AT TIME ZONE ${timezone})::date >= ${range.from}::date)
+        AND (a.created_at AT TIME ZONE ${timezone})::date <= ${range.to}::date
+      )
+      SELECT e.created_at::text AS date, u.full_name AS actor, t.name AS terminal,
+        e.action,e.reference,e.details,e.source_type AS "sourceType",e.metadata
+      FROM exceptions e LEFT JOIN auth.users u ON u.id=e.user_id
+      LEFT JOIN core.terminals t ON t.id=e.terminal_id AND t.business_id=${businessId}::uuid
+      ORDER BY e.created_at DESC,e.id DESC`;
+  }
+}
+
+@Controller('api/v1/reports')
+@UseGuards(RetailAuthGuard)
+@UsePipes(retailValidation)
+export class RetailReportDetailsController {
+  constructor(private readonly reports: RetailReportDetails) {}
+
+  @Get('details')
+  read(@Identity() identity: RetailIdentity, @Query() query: ReportQuery) {
+    return this.reports.read(identity, query);
+  }
+}

@@ -2,15 +2,23 @@ import {
   BadRequestException,
   Body,
   Controller,
+  ForbiddenException,
   Get,
   Injectable,
   NotFoundException,
   Param,
   ParseUUIDPipe,
   Post,
+  StreamableFile,
+  UploadedFiles,
   UseGuards,
+  UseInterceptors,
   UsePipes,
 } from '@nestjs/common';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import { createHash, randomUUID } from 'node:crypto';
+import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import {
   IsBoolean,
   IsInt,
@@ -34,6 +42,39 @@ import {
 
 const pricePattern = /^\d{1,15}(\.\d{1,4})?$/;
 const quantityPattern = /^\d{1,13}(\.\d{1,6})?$/;
+const imageSize = 2 * 1024 * 1024;
+const imageKey = /^product-image-([a-f0-9]{64})\.(png|jpg|webp|gif)$/;
+const mimeTypes: Record<string, string> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  webp: 'image/webp',
+  gif: 'image/gif',
+};
+function imageExtension(buffer: Buffer) {
+  if (buffer.subarray(0, 8).toString('hex') === '89504e470d0a1a0a')
+    return 'png';
+  if (buffer.subarray(0, 3).toString('hex') === 'ffd8ff') return 'jpg';
+  if (/^GIF8[79]a$/.test(buffer.toString('ascii', 0, 6))) return 'gif';
+  if (
+    buffer.toString('ascii', 0, 4) === 'RIFF' &&
+    buffer.toString('ascii', 8, 12) === 'WEBP'
+  )
+    return 'webp';
+  throw new BadRequestException('Choose a PNG, JPEG, WebP or GIF image');
+}
+function imageDirectory(businessId: string) {
+  return resolve(
+    process.env.POS_PRODUCT_IMAGE_DIR ?? 'var/product-images',
+    businessId,
+  );
+}
+
+export const productThumbnail = {
+  where: { file: { storageKey: { startsWith: 'product-image-' } } },
+  orderBy: [{ position: 'asc' }, { id: 'asc' }],
+  select: { fileId: true },
+  take: 1,
+} satisfies Prisma.Product$imagesArgs;
 class UnitPriceDto {
   @IsUUID() unitId: string;
   @IsUUID() priceListId: string;
@@ -64,6 +105,133 @@ class CategoryDto {
 @Injectable()
 export class RetailProductDetails {
   constructor(private readonly db: DatabaseService) {}
+
+  async thumbnail(identity: RetailIdentity, fileId: string) {
+    const { businessId } = identity;
+    const file = await this.db.transaction(async (tx) => {
+      let activeOnly = false;
+      try {
+        await requireTenantPermission(tx, identity, 'products.manage');
+      } catch (error) {
+        if (!(error instanceof ForbiddenException)) throw error;
+        await requireTenantPermission(tx, identity, 'sales.create');
+        activeOnly = true;
+      }
+      return tx.managedFile.findFirst({
+        where: {
+          id: fileId,
+          businessId,
+          productImages: {
+            some: {
+              businessId,
+              ...(activeOnly ? { product: { businessId, active: true } } : {}),
+            },
+          },
+        },
+        select: { storageKey: true },
+      });
+    });
+    const key = file && imageKey.exec(file.storageKey);
+    if (!key) throw new NotFoundException('Image unavailable');
+    const data = await readFile(
+      resolve(imageDirectory(businessId), key[0]),
+    ).catch((error) => {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT')
+        throw new NotFoundException('Image unavailable');
+      throw error;
+    });
+    return new StreamableFile(data, { type: mimeTypes[key[2]] });
+  }
+
+  async images(identity: RetailIdentity, productId: string) {
+    const { businessId } = identity;
+    const rows = await this.db.transaction(async (tx) => {
+      await requireTenantPermission(tx, identity, 'products.manage');
+      if (
+        !(await tx.product.findFirst({ where: { id: productId, businessId } }))
+      )
+        throw new NotFoundException('Product unavailable');
+      return tx.productImage.findMany({
+        where: {
+          businessId,
+          productId,
+          file: { businessId, storageKey: { startsWith: 'product-image-' } },
+        },
+        include: { file: true },
+        orderBy: [{ position: 'asc' }, { id: 'asc' }],
+        take: 5,
+      });
+    });
+    return Promise.all(
+      rows.map(async ({ file }) => {
+        const key = imageKey.exec(file.storageKey);
+        if (!key) throw new NotFoundException('Image unavailable');
+        const data = await readFile(
+          resolve(imageDirectory(businessId), key[0]),
+        );
+        return `data:${mimeTypes[key[2]]};base64,${data.toString('base64')}`;
+      }),
+    );
+  }
+
+  async replaceImages(
+    identity: RetailIdentity,
+    productId: string,
+    files: { buffer: Buffer }[],
+  ) {
+    const { businessId } = identity;
+    const items = files.map(({ buffer }) => {
+      if (!buffer.length || buffer.length > imageSize)
+        throw new BadRequestException('Each image must be at most 2 MB');
+      const extension = imageExtension(buffer);
+      const checksum = createHash('sha256').update(buffer).digest('hex');
+      return {
+        buffer,
+        checksum,
+        storageKey: `product-image-${checksum}.${extension}`,
+      };
+    });
+    if (new Set(items.map((item) => item.storageKey)).size !== items.length)
+      throw new BadRequestException('Remove duplicate images');
+    const directory = imageDirectory(businessId);
+    return this.change(identity, 'product.images.replace', async (tx) => {
+      const product = await tx.product.findFirst({
+        where: { id: productId, businessId },
+      });
+      if (!product) throw new NotFoundException('Product unavailable');
+      await mkdir(directory, { recursive: true });
+      for (const item of items) {
+        const temporary = resolve(directory, randomUUID() + '.tmp');
+        try {
+          await writeFile(temporary, item.buffer, { flag: 'wx' });
+          await rename(temporary, resolve(directory, item.storageKey));
+        } catch (error) {
+          await unlink(temporary).catch(() => undefined);
+          throw error;
+        }
+      }
+      await tx.productImage.deleteMany({
+        where: {
+          businessId,
+          productId,
+          file: { businessId, storageKey: { startsWith: 'product-image-' } },
+        },
+      });
+      for (const [position, { checksum, storageKey }] of items.entries()) {
+        const file =
+          (await tx.managedFile.findFirst({
+            where: { businessId, storageKey, checksum },
+          })) ??
+          (await tx.managedFile.create({
+            data: { businessId, storageKey, checksum },
+          }));
+        await tx.productImage.create({
+          data: { businessId, productId, fileId: file.id, position },
+        });
+      }
+      return { id: product.id, count: items.length };
+    });
+  }
 
   reference(identity: RetailIdentity) {
     const { businessId } = identity;
@@ -238,6 +406,41 @@ export class RetailProductDetails {
 @UsePipes(retailValidation)
 export class RetailProductDetailsController {
   constructor(private readonly details: RetailProductDetails) {}
+
+  @Get('thumbnails/:id')
+  thumbnail(
+    @Identity() identity: RetailIdentity,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.details.thumbnail(identity, id);
+  }
+
+  @Get(':id/image-files')
+  images(
+    @Identity() identity: RetailIdentity,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.details.images(identity, id);
+  }
+
+  @Post(':id/image-files')
+  @UseInterceptors(
+    FilesInterceptor('images', 5, {
+      limits: { files: 5, fileSize: imageSize, fields: 1 },
+    }),
+  )
+  replaceImages(
+    @Identity() identity: RetailIdentity,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body('replace') replace: unknown,
+    @UploadedFiles() files?: { buffer: Buffer }[],
+  ) {
+    if (replace !== 'true')
+      throw new BadRequestException(
+        'An explicit image replacement is required',
+      );
+    return this.details.replaceImages(identity, id, files ?? []);
+  }
 
   @Get('reference')
   reference(@Identity() identity: RetailIdentity) {

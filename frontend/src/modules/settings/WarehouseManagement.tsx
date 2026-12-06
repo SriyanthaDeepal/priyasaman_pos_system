@@ -1,0 +1,185 @@
+import { useEffect, useImperativeHandle, useState, type Ref } from "react";
+import { Add, CheckCircleOutlined, Storefront, WarehouseOutlined } from "@mui/icons-material";
+import PosDropdown from "../../components/common/PosDropdown";
+import { requestMessage, retailRequest } from "../../retailApi";
+import type { SettingsEditor } from "./settingsEditor";
+
+type WarehouseProfile = { storageType: string; caretaker: string; address: string; phone: string };
+type Warehouse = { id: string; name: string; code: string } & Partial<WarehouseProfile>;
+type WarehouseBranch = { id: string; name: string; code: string; warehouse: Warehouse | null; warehouses: Warehouse[] };
+type WarehouseDraft = { id?: string; branchId: string; name: string; code: string } & WarehouseProfile;
+type Caretaker = { active: boolean; user: { username: string; fullName: string; active: boolean }; roleAssignment_membershipId_list: { branchId: string | null }[] };
+const emptyProfile: WarehouseProfile = { storageType: "GENERAL", caretaker: "", address: "", phone: "" };
+
+export default function WarehouseManagement({ editorRef, onDirtyChange, refreshVersion, token, language }: {
+  editorRef: Ref<SettingsEditor>; onDirtyChange: (dirty: boolean) => void; refreshVersion: number;
+  token: string; language: "EN" | "SI";
+}) {
+  const t = (english: string, sinhala: string) => language === "SI" ? sinhala : english;
+  const [branches, setBranches] = useState<WarehouseBranch[]>();
+  const [draft, setDraft] = useState<WarehouseDraft>();
+  const [savedDraft, setSavedDraft] = useState<WarehouseDraft>();
+  const [pendingDefaults, setPendingDefaults] = useState<Record<string, string>>({});
+  const [caretakers, setCaretakers] = useState<Caretaker[]>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    void retailRequest<WarehouseBranch[]>("/branches", token).then(data => {
+      if (active) setBranches(data);
+    }).catch(failure => { if (active) setError(requestMessage(failure)); });
+    return () => { active = false; };
+  }, [token, attempt, refreshVersion]);
+
+  useEffect(() => {
+    let active = true;
+    void retailRequest<Caretaker[]>("/employees", token).then(data => {
+      if (active) setCaretakers(data);
+    }).catch(() => { if (active) setCaretakers(undefined); });
+    return () => { active = false; };
+  }, [token]);
+
+  const rows = (branches ?? []).flatMap(branch => branch.warehouses.map(warehouse => ({ branch, warehouse })));
+  const creating = Boolean(draft && !draft.id);
+  const total = branches?.reduce((sum, branch) => sum + branch.warehouses.length, 0) ?? 0;
+  const allocatedBranch = branches?.find(branch => branch.id === draft?.branchId);
+  const isDefault = Boolean(draft?.id && (pendingDefaults[draft.branchId] ?? allocatedBranch?.warehouse?.id) === draft.id);
+  const warehouseChanged = Boolean(draft && JSON.stringify(draft) !== JSON.stringify(savedDraft));
+  const dirty = warehouseChanged || Object.keys(pendingDefaults).length > 0;
+  useEffect(() => { onDirtyChange(dirty); }, [dirty, onDirtyChange]);
+
+  useImperativeHandle(editorRef, () => ({
+    validate() {
+      if (warehouseChanged && draft && (!draft.branchId || !draft.name.trim() || !/^[A-Za-z0-9_-]{1,40}$/.test(draft.code.trim()))) {
+        throw new Error(t("Warehouse Management: choose a branch and enter a name and valid code.", "ගබඩාව සඳහා ශාඛාවක් තෝරා නම සහ වලංගු කේතයක් ඇතුළත් කරන්න."));
+      }
+    },
+    async save() {
+      if (!dirty) return;
+      setBusy(true);
+      setError("");
+      try {
+        if (warehouseChanged && draft) {
+          const { id, branchId, name, code, storageType, caretaker, address, phone } = draft;
+          const warehouse = await retailRequest<Warehouse>(id ? `/warehouses/${id}` : "/warehouses", token,
+            { ...(id ? {} : { branchId }), name: name.trim(), code: code.trim(), storageType, caretaker,
+              address: address.trim(), phone: phone.trim() }, undefined, id ? "PATCH" : "POST");
+          const saved = { ...draft, ...warehouse, branchId };
+          setDraft(saved);
+          setSavedDraft(saved);
+        }
+        for (const [branchId, warehouseId] of Object.entries(pendingDefaults)) {
+          await retailRequest(`/warehouses/${warehouseId}/default`, token, undefined, undefined, "POST");
+          setPendingDefaults(previous => Object.fromEntries(Object.entries(previous).filter(([id]) => id !== branchId)));
+        }
+      } finally { setBusy(false); }
+    },
+  }));
+  const branchCaretakers = caretakers?.filter(person => person.active && person.user.active &&
+    person.roleAssignment_membershipId_list.some(role => role.branchId === null || role.branchId === draft?.branchId)) ?? [];
+
+  return <section className="st-panel st-branches st-branch-management st-warehouse-management">
+    <header className="st-branch-heading">
+      <div className="st-profile-heading"><WarehouseOutlined aria-hidden="true" /><div>
+        <h2>{t("Warehouse Management", "ගබඩා කළමනාකරණය")}</h2>
+        <p>{t("Manage warehouses and branch allocations", "ගබඩා සහ ශාඛා වෙන් කිරීම් කළමනාකරණය කරන්න")}</p>
+      </div></div>
+      {!creating && <button className="st-save" type="button" disabled={busy || warehouseChanged || !branches?.length} onClick={() => {
+        setError("");
+        setSavedDraft(undefined);
+        setDraft({ ...emptyProfile, branchId: branches?.length === 1 ? branches[0].id : "", name: "", code: "" });
+      }}><Add aria-hidden="true" />{t("New warehouse", "නව ගබඩාව")}</button>}
+    </header>
+    {error && <div className="st-warehouse-error"><p className="st-branch-error" role="alert">{error}</p>
+      {!branches && <button type="button" className="st-reset" onClick={() => { setError(""); setAttempt(value => value + 1); }}>{t("Retry", "නැවත උත්සාහ කරන්න")}</button>}
+    </div>}
+    {!branches && !error && <p role="status">{t("Loading warehouses…", "ගබඩා පූරණය වෙමින්…")}</p>}
+    {branches && !creating && <>
+      <div className="st-branch-overview st-branch-summary">
+        <div><WarehouseOutlined aria-hidden="true" /><span>{t("Total warehouses", "මුළු ගබඩා")}</span><strong>{total}</strong></div>
+        <div><CheckCircleOutlined aria-hidden="true" /><span>{t("Active warehouses", "සක්‍රිය ගබඩා")}</span><strong>{total}</strong></div>
+        <div><Storefront aria-hidden="true" /><span>{t("Shared warehouses", "හවුල් ගබඩා")}</span><strong>0</strong></div>
+      </div>
+      <section className="st-profile-card">
+        <h3><WarehouseOutlined aria-hidden="true" />{t("Registered warehouses", "ලියාපදිංචි ගබඩා")}</h3>
+        <div className="st-profile-fields st-warehouse-pickers">
+          <div>
+            <PosDropdown compactMenu aria-label={t("Registered warehouse", "ලියාපදිංචි ගබඩාව")}
+              value={draft?.id ?? ""} disabled={busy || warehouseChanged || !rows.length} onChange={event => {
+                const row = rows.find(({ warehouse }) => warehouse.id === event.target.value);
+                if (row) {
+                  const selected = { ...emptyProfile, ...row.warehouse, branchId: row.branch.id };
+                  setError(""); setDraft(selected); setSavedDraft(selected);
+                }
+              }}>
+              <option value="" disabled>{rows.length ? t("Select a warehouse", "ගබඩාවක් තෝරන්න") : t("No warehouses found", "ගබඩා හමු නොවීය")}</option>
+              {rows.map(({ branch, warehouse }) => <option key={warehouse.id} value={warehouse.id}>
+                {warehouse.name} · {warehouse.code} · {branch.name}
+              </option>)}
+            </PosDropdown>
+          </div>
+        </div>
+      </section>
+    </>}
+    {draft && <section className="st-profile-card">
+      <h3><WarehouseOutlined aria-hidden="true" />{draft.id ? t("Warehouse details", "ගබඩා විස්තර") : t("New warehouse", "නව ගබඩාව")}</h3>
+      <form className="st-profile-fields st-branch-form" onSubmit={event => event.preventDefault()}>
+        <label>{t("Warehouse name", "ගබඩාවේ නම")}<input required maxLength={150} disabled={busy}
+          value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} /></label>
+        <label>{t("Warehouse code", "ගබඩා කේතය")}<input required maxLength={40} pattern="[A-Za-z0-9_\x2D]{1,40}" disabled={busy}
+          value={draft.code} onChange={event => setDraft({ ...draft, code: event.target.value })} /></label>
+        <label>{t("Warehouse type", "ගබඩා වර්ගය")}
+          <PosDropdown compactMenu aria-label={t("Warehouse type", "ගබඩා වර්ගය")} value={draft.storageType} disabled={busy}
+            onChange={event => setDraft({ ...draft, storageType: event.target.value })}>
+            <option value="GENERAL">{t("General storage", "සාමාන්‍ය ගබඩා")}</option>
+            <option value="COLD">{t("Cold storage", "ශීත ගබඩා")}</option>
+            <option value="OTHER">{t("Other", "වෙනත්")}</option>
+          </PosDropdown>
+        </label>
+        <label>{t("Warehouse caretaker", "ගබඩා භාරකරු")}
+          <PosDropdown compactMenu aria-label={t("Warehouse caretaker", "ගබඩා භාරකරු")} value={draft.caretaker} disabled={busy || !caretakers || !draft.branchId}
+            onChange={event => setDraft({ ...draft, caretaker: event.target.value })}>
+            <option value="">{t("Unassigned", "වෙන් කර නැත")}</option>
+            {draft.caretaker && !branchCaretakers.some(person => person.user.username === draft.caretaker) &&
+              <option value={draft.caretaker} disabled>{draft.caretaker}</option>}
+            {branchCaretakers.map(({ user }) => <option value={user.username} key={user.username}>{user.fullName || user.username}</option>)}
+          </PosDropdown>
+        </label>
+        <label className="st-branch-full">{t("Warehouse address", "ගබඩා ලිපිනය")}<textarea disabled={busy} maxLength={500}
+          placeholder={t("Enter warehouse address", "ගබඩා ලිපිනය ඇතුළත් කරන්න")} value={draft.address}
+          onChange={event => setDraft({ ...draft, address: event.target.value })} /></label>
+        <label>{t("Contact number", "දුරකථන අංකය")}<input type="tel" disabled={busy} maxLength={50}
+          placeholder={t("Contact number", "දුරකථන අංකය")} value={draft.phone}
+          onChange={event => setDraft({ ...draft, phone: event.target.value })} /></label>
+        <label>{t("Status", "තත්ත්වය")}
+          <select value="active" disabled>
+            <option value="active">{t("Active", "සක්‍රිය")}</option>
+          </select>
+        </label>
+        <section className="st-branch-full st-warehouse-allocation">
+          <header><h4><Storefront aria-hidden="true" />{t("Branch allocation", "ශාඛාව වෙන් කිරීම")}</h4>
+            <small>{draft.branchId ? 1 : 0} {t("selected", "තෝරා ඇත")}</small>
+            <p>{t("Select the branch authorized to use this warehouse.", "මෙම ගබඩාව භාවිත කිරීමට අවසර ඇති ශාඛාව තෝරන්න.")}</p>
+          </header>
+          <label>{t("Allocated branch", "වෙන් කළ ශාඛාව")}
+            <PosDropdown compactMenu aria-label={t("Allocated branch", "වෙන් කළ ශාඛාව")} value={draft.branchId} disabled={busy || Boolean(draft.id)}
+              onChange={event => setDraft({ ...draft, branchId: event.target.value, caretaker: "" })}>
+              <option value="" disabled>{t("Choose branch", "ශාඛාව තෝරන්න")}</option>
+              {branches?.map(branch => <option key={branch.id} value={branch.id}>{branch.name} · {branch.code}</option>)}
+            </PosDropdown>
+          </label>
+        </section>
+        <div className="st-branch-full st-branch-buttons">
+          {draft.id && (isDefault ? <span className="st-warehouse-default">{t("Billing default", "පෙරනිමි බිල්පත් ගබඩාව")}</span> :
+            <button type="button" className="st-reset" disabled={busy} onClick={() => {
+              const { id, branchId } = draft;
+              if (id) setPendingDefaults(previous => ({ ...previous, [branchId]: id }));
+            }}>{t("Set as billing default", "පෙරනිමි බිල්පත් ගබඩාව කරන්න")}</button>)}
+          {creating && <button className="st-reset" type="button" disabled={busy} onClick={() => { setDraft(undefined); setError(""); }}>{t("Cancel", "අවලංගු කරන්න")}</button>}
+        </div>
+      </form>
+    </section>}
+  </section>;
+}

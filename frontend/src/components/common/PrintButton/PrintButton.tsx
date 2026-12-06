@@ -110,9 +110,6 @@ function PrintButton({
     setPrinting(true);
 
     try {
-      const { createRoot } = await import("react-dom/client");
-      const { flushSync } = await import("react-dom");
-
       const printWindow = window.open(
         "",
         "_blank",
@@ -124,6 +121,9 @@ function PrintButton({
           "Unable to open print window. Please allow pop-ups."
         );
       }
+
+      const { createRoot } = await import("react-dom/client");
+      const { flushSync } = await import("react-dom");
 
       const pageSize = getPageSize(
         selectedPaperSize,
@@ -220,6 +220,14 @@ function PrintButton({
           </div>
         );
       });
+
+      for (const source of document.querySelectorAll<HTMLStyleElement>("style[data-emotion]")) {
+        const printStyle = doc.createElement("style");
+        printStyle.textContent = source.sheet
+          ? Array.from(source.sheet.cssRules, rule => rule.cssText).join("\n")
+          : source.textContent;
+        doc.head.append(printStyle);
+      }
 
       await doc.fonts.ready;
 

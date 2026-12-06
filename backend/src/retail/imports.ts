@@ -20,6 +20,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   Length,
   validateSync,
 } from 'class-validator';
@@ -47,6 +48,7 @@ class ImportDto {
 
 class ImportProduct extends ProductCreate {
   @IsOptional() @IsUUID() updateVariantId?: string;
+  @IsOptional() @Matches(/^[A-Za-z0-9._-]{1,80}$/) previousBarcode?: string;
 }
 
 function readRow(data: object) {
@@ -113,6 +115,8 @@ export class RetailImports {
           description,
           brand,
           sinhalaName,
+          displayName,
+          previousBarcode,
           updateVariantId,
         } = row;
         const currentVariant = await tx.variant.findUnique({
@@ -174,6 +178,8 @@ export class RetailImports {
           description: description ?? null,
           brand: brand ?? null,
           sinhalaName: sinhalaName ?? null,
+          displayName: displayName ?? null,
+          previousBarcode: previousBarcode ?? null,
           updateVariantId: updateVariantId ?? null,
         };
         rows.push({ businessId, rowNumber, data, errors });

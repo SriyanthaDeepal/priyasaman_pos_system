@@ -77,7 +77,7 @@ const labels: Record<string,string> = {
   "Remove image": "ඡායාරූපය ඉවත් කරන්න",
   "Remove selected image": "තෝරාගත් ඡායාරූපය ඉවත් කරන්න",
   "Add Image": "ඡායාරූපයක් එක් කරන්න",
-  "Upload up to 5 images (maximum 2 MB each). Images are held in frontend state until backend storage is connected.": "ඡායාරූප 5ක් දක්වා එක් කළ හැකිය (එකක් උපරිම 2 MB). දත්ත ගබඩාව සම්බන්ධ කරන තෙක් ඒවා තාවකාලිකව පමණක් රඳවා තබා ගැනේ.",
+  "Upload up to 5 images (maximum 2 MB each).": "ඡායාරූප 5ක් දක්වා එක් කළ හැකිය (එකක් උපරිම 2 MB).",
   "Barcode (for Printing)": "මුද්‍රණය සඳහා බාර්කෝඩ්",
   "Barcode": "බාර්කෝඩ්",
   "Scan or generate barcode": "බාර්කෝඩ් එක ස්කෑන් කරන්න හෝ සාදන්න",

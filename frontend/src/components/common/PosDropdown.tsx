@@ -10,9 +10,10 @@ type Props = {
   "aria-label"?: string;
   className?: string;
   disabled?: boolean;
+  compactMenu?: boolean;
 };
 
-export default function PosDropdown({value,onChange,children,id,className,disabled,...props}:Props) {
+export default function PosDropdown({value,onChange,children,id,className,disabled,compactMenu,...props}:Props) {
   const root = useRef<HTMLDivElement>(null);
   const [color,setColor] = useState("#065f46");
   const options = Children.toArray(children).filter(isValidElement).map(node => {
@@ -32,7 +33,7 @@ export default function PosDropdown({value,onChange,children,id,className,disabl
         "& .MuiOutlinedInput-notchedOutline":{borderColor:"#d1dce5",borderWidth:1},
         "&:hover .MuiOutlinedInput-notchedOutline, &.Mui-focused .MuiOutlinedInput-notchedOutline":{borderColor:"var(--pos-primary, #065f46)",borderWidth:1},
         "& .MuiSelect-icon":{color:"var(--pos-primary, #065f46)"}}}
-      MenuProps={{slotProps:{paper:{sx:{borderRadius:"12px",mt:0.5,maxHeight:320,border:"1px solid #dbe5df",boxShadow:"0 8px 24px #14223820",scrollbarWidth:"none","&::-webkit-scrollbar":{display:"none"},"& .MuiMenu-list":{p:0.5},"& .MuiMenuItem-root":{minHeight:42,borderRadius:"8px",gap:2,fontSize:14,whiteSpace:"normal"},"& .MuiMenuItem-root.Mui-selected":{backgroundColor:`color-mix(in srgb, ${color} 13%, white)`,color,fontWeight:600},"& .MuiMenuItem-root:hover, & .MuiMenuItem-root.Mui-selected:hover, & .MuiMenuItem-root.Mui-focusVisible":{backgroundColor:`color-mix(in srgb, ${color} 9%, white)`}}}}}}
+      MenuProps={{slotProps:{paper:{sx:{borderRadius:"12px",mt:0.5,maxHeight:compactMenu ? "min(210px, 40dvh)" : 320,border:"1px solid #dbe5df",boxShadow:"0 8px 24px #14223820",scrollbarWidth:compactMenu ? "thin" : "none","& .MuiMenu-list":{p:0.5},"& .MuiMenuItem-root":{minHeight:compactMenu ? 34 : 42,borderRadius:"8px",gap:2,fontSize:14,whiteSpace:"normal"},"& .MuiMenuItem-root.Mui-selected":{backgroundColor:`color-mix(in srgb, ${color} 13%, white)`,color,fontWeight:600},"& .MuiMenuItem-root:hover, & .MuiMenuItem-root.Mui-selected:hover, & .MuiMenuItem-root.Mui-focusVisible":{backgroundColor:`color-mix(in srgb, ${color} 9%, white)`}}}}}}
     >
       {options.map((o,i)=><MenuItem key={i} value={o.value} disabled={o.disabled}>
         <Box component="span" sx={{flex:1,minWidth:0}}>{o.label}</Box>

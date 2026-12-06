@@ -59,6 +59,19 @@ export function matchesSinglish(query:string,name:string):boolean{
  return tokens.every(token=>words.some(word=>matchesWord(token,word)));
 }
 
+export function matchesProductSearch(
+  query: string,
+  product: { name: string; sinhalaName?: string; sku: string; barcode: string },
+): boolean {
+  const search = normalizeSinhala(query).trim();
+  if (!search) return true;
+  const names = `${product.name} ${product.sinhalaName ?? ''}`;
+  const searchable = normalizeSinhala(`${names} ${product.sku} ${product.barcode}`);
+  return search.split(/\s+/).every(token =>
+    searchable.includes(token) || matchesSinglish(token, names),
+  );
+}
+
 const vocabulary = new Set("කුරුඳු බණ්ඩක්කා බන්ඩක්කා ඇල ඇළ එළ එල සැමන් සෙමන් සේමන් අඹ අම්බ හකුරු සමහන් නාඩු කැකුළු කුකුළු ලූනු ලුණු සීනි පරිප්පු පොල්තෙල් පොල් හාල් සහල් බත් පාන් පිටි කිරි බිත්තර බටර් චීස් ඇපල් අල බතල කැරට් ලීක්ස් ගෝවා වට්ටක්කා වැටකොළු පතෝල කරවිල පිපිඤ්ඤා තක්කාලි මිරිස් ගම්මිරිස් ඉඟුරු සුදුලූනු දෙහි දොඩම් කෙසෙල් පැපොල් මිදි අන්නාසි රඹුටන් කොස් දෙල් පොළොස් මුං කඩල කව්පි උඳු තල තේ කෝපි වතුර සබන් මාළු මස් කරවල සෝයා යෝගට් පැණි මෑකරල් මඤ්ඤොක්කා ඇස්ට්‍රා ක්‍රම ප්‍රශ්න ග්‍රෑම් ශ්‍රී විද්‍යාව සත්‍ය වාක්‍ය ව්‍යාපාර සාමාන්‍ය කාර්ය මෑ මේ මී නෑ නේ කෑ කේ බෑ බේ කුඩු තෙල් කැබලි බීම ජෑම් අච්චාරු නැවුම් රතු සුදු කළු ලොකු පොඩි අලුත් පරණ".split(" ").map(normalizeSinhala));
 const preferences = new Map<string,string>();
 export function rememberSinglish(input:string,word:string){preferences.set(input.toLowerCase(),word);}

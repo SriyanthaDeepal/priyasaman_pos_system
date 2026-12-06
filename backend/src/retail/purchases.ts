@@ -4,6 +4,7 @@ import {
   ConflictException,
   Controller,
   Get,
+  Query,
   Headers,
   Injectable,
   NotFoundException,
@@ -36,7 +37,7 @@ import {
   type RetailIdentity,
 } from './auth.js';
 import { moveInventory } from './inventory.js';
-import { setRetailPrice } from './catalog.js';
+import { ListQuery, setRetailPrice } from './catalog.js';
 import { money, postJournal, RetailPosting } from './posting.js';
 
 const quantityPattern = /^\d{1,13}(\.\d{1,6})?$/;
@@ -48,6 +49,7 @@ class OrderItem {
 class OrderDto {
   @IsUUID() supplierId: string;
   @IsUUID() warehouseId: string;
+  @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) @IsDateString({ strict: true }) expectedDate?: string;
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(50)
@@ -86,27 +88,60 @@ export class RetailPurchases {
     private readonly posting: RetailPosting,
   ) {}
 
-  list(identity: RetailIdentity) {
+  list(identity: RetailIdentity, query: ListQuery = {}) {
     const { businessId, branchId } = identity;
     return this.db.transaction(async (tx) => {
       await requireTenantPermission(tx, identity, 'purchases.manage');
       return tx.purchaseOrder.findMany({
-        where: { businessId, document: { branchId, status: 'POSTED' } },
+        where: { businessId, id: query.after ? { lt: query.after } : undefined, document: { branchId, status: 'POSTED' } },
         include: {
           document: true,
+          supplier: { select: { name: true, paymentTerms: true } },
           purchaseOrderItem_orderId_list: {
-            include: { receiptItem_orderItemId_list: true },
+            include: {
+              variant: { select: { sku: true, displayName: true, product: { select: { name: true } } } },
+              productUnit: { select: { unit: { select: { code: true, name: true } } } },
+              receiptItem_orderItemId_list: {
+                where: { receipt: { document: { status: 'POSTED' } } },
+                include: {
+                  purchaseReturnItem_receiptItemId_list: { where: { return: { document: { status: 'POSTED' } } }, select: { quantity: true, amount: true } },
+                  receiptMatch_receiptItemId_list: {
+                    include: { invoiceItem: { include: { invoice: { include: {
+                      supplierAllocation_invoiceId_list: { include: { paymentLine: { include: { cheque_paymentLineId_list: true } } } },
+                      supplierInvoiceItem_invoiceId_list: { select: { receiptMatch_invoiceItemId_list: { select: {
+                        receiptItem: { select: { id: true, purchaseReturnItem_receiptItemId_list: { select: { amount: true } } } },
+                      } } } },
+                    } } } } },
+                  },
+                },
+              },
+            },
           },
         },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        orderBy: { id: 'desc' },
         take: 50,
       });
+    });
+  }
+
+  paymentAccounts(identity: RetailIdentity) {
+    const { businessId, branchId } = identity;
+    return this.db.transaction(async tx => {
+      await requireTenantPermission(tx, identity, 'purchases.manage');
+      const { currency } = await tx.business.findUniqueOrThrow({ where: { id: businessId }, select: { currency: true } });
+      const rows = await tx.financialAccount.findMany({
+        where: { businessId, currency, active: true, OR: [{ branchId }, { branchId: null }], ledgerAccount: { active: true, code: { in: ['1120', '1130'] } } },
+        select: { id: true, name: true, ledgerAccount: { select: { code: true } } }, orderBy: { name: 'asc' },
+      });
+      return rows.map(row => ({ id: row.id, name: row.name, type: row.ledgerAccount.code === '1120' ? 'cash' : 'bank' }));
     });
   }
 
   create(identity: RetailIdentity, key: string, input: OrderDto) {
     const { businessId, branchId } = identity;
     const { supplierId, warehouseId } = input;
+    if (new Set(input.items.map(item => item.productUnitId)).size !== input.items.length)
+      throw new BadRequestException('Duplicate purchase order item');
     return this.posting.post(
       identity,
       'purchases.manage',
@@ -115,6 +150,7 @@ export class RetailPurchases {
       {
         supplierId,
         warehouseId,
+        ...(input.expectedDate ? { expectedDate: input.expectedDate } : {}),
         items: input.items.map(({ productUnitId, quantity }) => ({
           productUnitId,
           quantity,
@@ -135,6 +171,7 @@ export class RetailPurchases {
             supplierId,
             warehouseId,
             documentId: document.id,
+            expectedDate: input.expectedDate ? new Date(input.expectedDate) : undefined,
           },
         });
         for (const item of input.items) {
@@ -386,8 +423,8 @@ export class RetailPurchasesController {
   constructor(private readonly purchases: RetailPurchases) {}
 
   @Get()
-  list(@Identity() identity: RetailIdentity) {
-    return this.purchases.list(identity);
+  list(@Identity() identity: RetailIdentity, @Query() query: ListQuery) {
+    return this.purchases.list(identity, query);
   }
 
   @Post()
@@ -397,6 +434,11 @@ export class RetailPurchasesController {
     @Body() body: OrderDto,
   ) {
     return this.purchases.create(identity, key, body);
+  }
+
+  @Get('payment-accounts')
+  paymentAccounts(@Identity() identity: RetailIdentity) {
+    return this.purchases.paymentAccounts(identity);
   }
 
   @Post(':id/receipts')

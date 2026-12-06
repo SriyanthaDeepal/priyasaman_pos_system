@@ -44,8 +44,10 @@ class HeldItemDto {
 }
 
 class HoldDto {
+  @IsOptional() @IsUUID() draftId?: string;
   @IsOptional() @IsUUID() customerId?: string;
   @IsOptional() @IsUUID() couponId?: string;
+  @IsOptional() @IsString() @Length(1, 80) couponCode?: string;
   @IsOptional() @Matches(/^\d{1,15}(\.\d{1,4})?$/) invoiceDiscount?: string;
   @IsOptional() @IsString() @Length(1, 500) notes?: string;
   @IsArray()
@@ -67,9 +69,14 @@ export function heldScope(identity: RetailIdentity) {
 }
 
 const include = {
-  heldBillItem_heldBillId_list: true,
+  heldBillItem_heldBillId_list: {
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    include: { variant: { select: { displayName: true, product: { select: { name: true } } } } },
+  },
   coupon: { select: { id: true, code: true } },
-};
+  customer: { select: { id: true, name: true } },
+  cashier: { select: { fullName: true } },
+} satisfies Prisma.HeldBillInclude;
 
 @Injectable()
 export class RetailHeldBills {
@@ -98,13 +105,18 @@ export class RetailHeldBills {
         }))
       )
         throw new NotFoundException('Customer unavailable');
-      if (
-        input.couponId &&
-        !(await tx.coupon.findFirst({
-          where: { id: input.couponId, businessId },
-        }))
-      ) {
-        throw new NotFoundException('Coupon unavailable');
+      let couponId = input.couponId;
+      if (couponId || input.couponCode) {
+        const coupons = await tx.coupon.findMany({
+          where: {
+            id: couponId,
+            businessId,
+            code: input.couponCode ? { equals: input.couponCode.trim(), mode: 'insensitive' } : undefined,
+          },
+          take: 2,
+        });
+        if (coupons.length !== 1) throw new NotFoundException('Coupon unavailable');
+        couponId = coupons[0].id;
       }
       const units = await tx.productUnit.findMany({
         where: {
@@ -114,7 +126,8 @@ export class RetailHeldBills {
         },
       });
       const byId = new Map(units.map((unit) => [unit.id, unit]));
-      const items = input.items.map((item) => {
+      const savedAt = Date.now();
+      const items = input.items.map((item, index) => {
         const unit = byId.get(item.productUnitId);
         if (!unit) throw new NotFoundException('Product unit unavailable');
         const quantity = new Prisma.Decimal(item.quantity);
@@ -132,29 +145,41 @@ export class RetailHeldBills {
           quantity,
           price: item.price,
           discount,
+          createdAt: new Date(savedAt + index),
         };
       });
       const header = {
         customerId: input.customerId ?? null,
         notes: input.notes ?? null,
-        couponId: input.couponId ?? null,
+        couponId: couponId ?? null,
         discount: money(input.invoiceDiscount ?? 0),
         couponDiscount: money(0),
       };
-      if (id) {
+      const billId = id ?? input.draftId;
+      if (billId) {
+        if (!id) {
+          const inserted = await tx.heldBill.createMany({
+            data: { id: billId, businessId, terminalId, cashierId, ...header, status: 'HELD' },
+            skipDuplicates: true,
+          });
+          if (inserted.count) {
+            await tx.heldBillItem.createMany({ data: items.map(item => ({ ...item, heldBillId: billId })) });
+            return tx.heldBill.findUniqueOrThrow({ where: { id: billId }, include });
+          }
+        }
         const updated = await tx.heldBill.updateMany({
-          where: { ...heldScope(identity), id },
+          where: { ...heldScope(identity), id: billId },
           data: header,
         });
         if (!updated.count)
           throw new NotFoundException('Held bill unavailable');
         await tx.heldBillItem.deleteMany({
-          where: { businessId, heldBillId: id },
+          where: { businessId, heldBillId: billId },
         });
         await tx.heldBillItem.createMany({
-          data: items.map((item) => ({ ...item, heldBillId: id })),
+          data: items.map((item) => ({ ...item, heldBillId: billId })),
         });
-        return tx.heldBill.findUniqueOrThrow({ where: { id }, include });
+        return tx.heldBill.findUniqueOrThrow({ where: { id: billId }, include });
       }
       return tx.heldBill.create({
         data: {

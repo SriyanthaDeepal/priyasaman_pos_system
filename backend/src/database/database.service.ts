@@ -9,7 +9,10 @@ export class DatabaseService implements OnModuleDestroy {
   get client(): PrismaClient {
     const url = process.env.DATABASE_URL;
     if (!url) throw new ServiceUnavailableException('Database not configured');
-    return this.instance ??= new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
+    // The adapter exchanges UTC timestamps. Business-date calculations use the tenant's timezone explicitly.
+    return this.instance ??= new PrismaClient({
+      adapter: new PrismaPg({ connectionString: url, options: '-c timezone=UTC' }),
+    });
   }
   async transaction<T>(work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
     return this.client.$transaction(work, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });

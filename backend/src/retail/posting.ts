@@ -14,6 +14,11 @@ type Transaction = Prisma.TransactionClient;
 type Decimal = Prisma.Decimal;
 type DecimalValue = ConstructorParameters<typeof Prisma.Decimal>[0];
 const decimal = (value: DecimalValue) => new Prisma.Decimal(value);
+const registerRequired = new Set([
+  'SALE', 'SALES_RETURN', 'SALE_CANCEL', 'EXCHANGE', 'PAYMENT', 'EXPENSE',
+  'FUND_TRANSFER', 'OWNER_DRAWING', 'SUPPLIER_INVOICE', 'PURCHASE_RETURN',
+  'CHEQUE_CLEAR', 'CHEQUE_RETURN',
+]);
 export const money = (value: DecimalValue) =>
   decimal(value).toDecimalPlaces(4, Prisma.Decimal.ROUND_HALF_UP);
 
@@ -95,6 +100,23 @@ export class RetailPosting {
           throw new ConflictException('Idempotency key already used');
         }
         return read(tx, existing);
+      }
+      if (registerRequired.has(type)) {
+        const drawer = await tx.cashSession.findFirst({
+          where: {
+            businessId, openedBy: userId, status: 'OPEN',
+            register: { businessId, branchId, terminalId, active: true, account: { active: true } },
+          },
+          select: { id: true },
+          orderBy: { id: 'asc' },
+        });
+        const locked = drawer && await tx.cashSession.updateMany({
+          where: { id: drawer.id, status: 'OPEN' }, data: { status: 'OPEN' },
+        });
+        if (!locked?.count) throw new ConflictException({
+          code: 'REGISTER_REQUIRED',
+          message: 'Open your cash register before continuing.',
+        });
       }
       const business = await tx.business.findUniqueOrThrow({
         where: { id: businessId },

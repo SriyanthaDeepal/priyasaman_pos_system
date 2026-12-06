@@ -1,3 +1,5 @@
+import type { CatalogItem } from "../../retailApi";
+
 export type Category =
   | "Groceries"
   | "Vegetables"
@@ -11,18 +13,41 @@ export type Category =
 export type Unit = "pcs" | "kg" | "L";
 
 export type Product = {
-  id: number;
+  id: number | string;
   name: string;
   sinhalaName?: string;
+  brand?: string;
+  thumbnailId?: string;
   category: Category;
   price: number;
   stock: number;
+  reorderLevel?: number;
   unit: Unit;
   emoji: string;
   color: string;
   barcode: string;
   sku: string;
 };
+
+export function toCatalogProduct(item: CatalogItem): Product {
+  const categories: Category[] = ["Groceries", "Vegetables", "Fruits", "Beverages", "Household", "Personal Care", "Snacks"];
+  return {
+    thumbnailId: item.thumbnailId,
+    brand: item.brand?.trim() || undefined,
+    id: item.id,
+    name: item.name,
+    sinhalaName: item.sinhalaName,
+    sku: item.sku,
+    category: categories.find(category => category === item.category) ?? "Others",
+    unit: item.unit === "KG" ? "kg" : item.unit === "L" ? "L" : "pcs",
+    stock: Number(item.stock),
+    reorderLevel: Number(item.reorderLevel ?? 0),
+    price: Number(item.price),
+    barcode: item.barcodes[0] ?? "",
+    emoji: "📦",
+    color: "#fff6e9",
+  };
+}
 
 
 export const products: Product[] = [

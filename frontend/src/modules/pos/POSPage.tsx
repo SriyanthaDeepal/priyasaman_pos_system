@@ -1,16 +1,17 @@
 import SinglishSuggestions from "../../components/common/SinglishSuggestions";
 
 import {
+  useEffectEvent,
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
-import type { ChangeEvent } from "react";
 
 import {
   Alert,
+  Autocomplete,
   Box,
   Button,
   Dialog,
@@ -19,11 +20,13 @@ import {
   DialogTitle,
   IconButton,
   MenuItem,
+  Select,
   TextField,
   Typography,
 } from "@mui/material";
 
 import {
+  ArrowDropDown,
   Close,
   CreditCard,
   DeleteOutlined,
@@ -37,16 +40,23 @@ import {
 } from "@mui/icons-material";
 
 import "./pos.css";
-import { products } from "./productCatalog";
-import { matchesSinglish } from "./singlishSearch";
+import { products as demoProducts } from "./productCatalog";
+import { matchesProductSearch, matchesSinglish } from "./singlishSearch";
 import type { Product } from "./productCatalog";
+import ProductThumbnail from "../products/ProductThumbnail";
 import SinhalaTouchKeyboard from "./SinhalaTouchKeyboard";
 import PaymentCheckout from "./PaymentCheckout";
+import type { CheckoutMethod, MixedPaymentDraft, PaymentSetup } from "./PaymentCheckout";
+import { saleInvoice } from "../sales/saleBarcode";
+import { heldBillLabel, newRequestKey, requestMessage, RetailRequestError, retailPages, retailRequest } from "../../retailApi";
+import type { CartRequest, Catalog, CheckoutRequest, CustomerChoice, HeldBill, PostedSale, Quote, Register } from "../../retailApi";
 import AppSnackbar from "../../components/common/AppSnackbar";
 
 type CartItem = {
   product: Product;
   quantity: number;
+  discount?: number;
+  weightUnit?: "g" | "kg";
 };
 
 type ModalType =
@@ -64,12 +74,13 @@ type HeldSale = {
   discount: number;
   couponDiscount: number;
   coupon: string;
+  appliedCoupon?: string;
   customer: string;
 };
 
 type DiscountMode = "amount" | "percent";
 
-const PRODUCTS_PER_PAGE = 12;
+const PRODUCTS_PER_PAGE = 9;
 
 // Demo configuration only. Use your actual tax rules
 // when the backend and billing configuration are added.
@@ -115,10 +126,7 @@ const roundMoney = (value: number) =>
   Math.round((value + Number.EPSILON) * 100) / 100;
 
 const cloneCart = (items: CartItem[]): CartItem[] =>
-  items.map((item) => ({
-    product: item.product,
-    quantity: item.quantity,
-  }));
+  items.map((item) => ({ ...item }));
 
 const modalTitle: Record<
   Exclude<ModalType, null>,
@@ -220,7 +228,14 @@ const translations: Record<string,string> = {
   "Card terminal approval recorded in this demo. No backend sale or payment record was created.": "පරීක්ෂණ කාඩ් ගෙවීම තහවුරු කළා. සැබෑ ගනුදෙනුවක් සටහන් වී නැත.",
   "Demo cash checkout completed. No real payment, receipt, or backend sale was recorded.": "පරීක්ෂණ මුදල් ගෙවීම අවසන්. සැබෑ ගෙවීමක් හෝ බිලක් සටහන් වී නැත."
 };
-export default function POSPage({ language = "EN", active = true, billingRef }: { language?: "EN" | "SI"; active?: boolean; billingRef?: {current:{hasBill:()=>boolean;hold:()=>void;discard:()=>void}|null} }) {
+export default function POSPage({ language = "EN", active = true, billingRef, catalogProducts, thumbnailToken, catalog, terminalId, onSalePosted, requestedHeldBillId, onRecallHandled }: {
+  language?: "EN" | "SI"; active?: boolean;
+  billingRef?: { current: { hasBill: () => boolean; hold: () => Promise<boolean>; discard: () => Promise<boolean>; paymentPending: () => boolean } | null };
+  catalogProducts?: Product[]; thumbnailToken?: string; catalog?: Catalog; terminalId?: string;
+  onSalePosted?: (sale: PostedSale, showReceipt: boolean) => void;
+  requestedHeldBillId?: string; onRecallHandled?: () => void;
+}) {
+  const products = catalogProducts ?? demoProducts;
   const si = language === "SI";
   const t = (value: string) => si ? translations[value] ?? value : value;
   const formatMoney = (value:number) => si ? money(value).replace("Rs.", "රු.") : money(value);
@@ -231,7 +246,7 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
   const [touchTarget, setTouchTarget] = useState<"search" | "customer" | null>(null);
   const [currentPage, setCurrentPage] = useState(0);
 
-  const [cart, setCart] = useState<CartItem[]>([
+  const [cart, setCart] = useState<CartItem[]>(catalogProducts ? [] : [
     { product: products[0], quantity: 1 },
     { product: products[1], quantity: 2 },
     { product: products[4], quantity: 1 },
@@ -247,6 +262,7 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
   };
 
   const [coupon, setCoupon] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<string>();
   const [couponDiscount, setCouponDiscount] = useState(0);
 
   const [discountMode, setDiscountMode] =
@@ -261,14 +277,56 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
   const [barcodeInput, setBarcodeInput] = useState("");
 
   const [heldSales, setHeldSales] = useState<HeldSale[]>([]);
+  const [savedBills, setSavedBills] = useState<HeldBill[]>([]);
+  const [heldListState, setHeldListState] = useState<{ loading: boolean; error?: string }>({ loading: true });
+  const [heldBillId, setHeldBillId] = useState<string>();
+  const [selectedCustomer, setSelectedCustomer] = useState<CustomerChoice>();
+  const [customerDirectory, setCustomerDirectory] = useState<{ rows: CustomerChoice[]; error?: string }>();
+  useEffect(() => {
+    if (modal !== "customer" || !thumbnailToken) return;
+    let current = true;
+    void retailPages<CustomerChoice>("/pos/customers", thumbnailToken).then(
+      rows => { if (current) setCustomerDirectory({ rows }); },
+      error => { if (current) setCustomerDirectory({ rows: [], error: requestMessage(error) }); },
+    );
+    return () => { current = false; };
+  }, [modal, thumbnailToken]);
+  const chooseCustomer = (choice?: CustomerChoice) => {
+    setSelectedCustomer(choice);
+    setCustomer(choice?.name ?? "Walk-in Customer");
+    setTouchTarget(null);
+    setModal(null);
+    if (mixedDraft && choice) void startCheckout(choice);
+  };
+  const draftId = useRef<string | null>(null);
 
   const [invoiceNumber, setInvoiceNumber] =
     useState(9842);
 
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [mixedDraft, setMixedDraft] = useState<MixedPaymentDraft>();
+  const [checkoutQuote, setCheckoutQuote] = useState<{ cart: CartRequest; quote: Quote; registers: Register[] }>();
+  const [paymentError, setPaymentError] = useState("");
+  const [paymentBusy, setPaymentBusy] = useState(false);
+  const [retryPending, setRetryPending] = useState(false);
+  const paymentLock = useRef(false);
+  const checkoutAttempt = useRef<{ key: string; body: CheckoutRequest } | null>(null);
+  const registerAttempt = useRef<{ key: string; registerId: string; openingAmount: string } | null>(null);
 
   const searchRef = useRef<HTMLInputElement>(null);
   const customerRef = useRef<HTMLInputElement>(null);
+  const quantityInputs = useRef(new Map<Product["id"], HTMLInputElement>());
+  const pendingQuantityFocus = useRef<Product["id"] | null>(null);
+  const canPay = cart.length > 0 && cart.every(item => item.quantity > 0);
+
+  useEffect(() => {
+    if (modal || pendingQuantityFocus.current === null) return;
+    const input = quantityInputs.current.get(pendingQuantityFocus.current);
+    if (input) {
+      pendingQuantityFocus.current = null;
+      input.focus();
+    }
+  }, [cart, modal]);
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -278,17 +336,9 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
         activeCategory === "All Products" ||
         product.category === activeCategory;
 
-      const matchesSearch =
-        !query ||
-        product.name.toLowerCase().includes(query) ||
-        product.sinhalaName?.toLowerCase().includes(query) ||
-        product.barcode.includes(query) ||
-        product.sku.toLowerCase().includes(query) ||
-        (si && !!product.sinhalaName && matchesSinglish(query, product.sinhalaName));
-
-      return matchesCategory && matchesSearch;
+      return matchesCategory && matchesProductSearch(query, product);
     });
-  }, [activeCategory, search, si]);
+  }, [activeCategory, search, products]);
 
   const pageCount = Math.max(
     1,
@@ -322,26 +372,26 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
     : `Insufficient stock. Available: ${formatQuantity(product.stock)} ${product.unit}.`;
 
   const addProduct = (product: Product): boolean => {
-    const existing = cart.find(item => item.product.id === product.id);
-    const increment = product.unit === "pcs" ? 1 : 0.25;
-    const nextQuantity = Math.round(((existing?.quantity ?? 0) + increment) * 1000) / 1000;
-    if (nextQuantity > product.stock) {
+    if (product.stock <= 0) {
       setNotice(stockWarning(product), "warning");
       return false;
     }
-    setCart(previous => {
-      const current = previous.find(item => item.product.id === product.id);
-      const quantity = Math.round(((current?.quantity ?? 0) + increment) * 1000) / 1000;
-      if (quantity > product.stock) return previous;
-      return current
-        ? previous.map(item => item.product.id === product.id ? {...item, quantity} : item)
-        : [...previous, {product, quantity}];
-    });
+    pendingQuantityFocus.current = product.id;
+    if (cart.some(item => item.product.id === product.id)) {
+      if (!modal) {
+        quantityInputs.current.get(product.id)?.focus();
+        pendingQuantityFocus.current = null;
+      }
+    } else {
+      setCart(previous => previous.some(item => item.product.id === product.id)
+        ? previous
+        : [...previous, { product, quantity: 0 }]);
+    }
     return true;
   };
 
   const updateQuantity = (
-    productId: number,
+    productId: Product["id"],
     value: number
   ) => {
     if (!Number.isFinite(value)) return;
@@ -364,19 +414,18 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
             ? Math.round(value * 1000) / 1000
             : Math.round(value);
 
+          const bounded = Math.min(Math.max(0, quantity), item.product.stock);
           return {
             ...item,
-            quantity: Math.min(
-              Math.max(0, quantity),
-              item.product.stock
-            ),
+            quantity: bounded,
+            discount: item.discount ? Math.min(item.discount, roundMoney(item.product.price * bounded)) : undefined,
           };
         })
-        .filter((item) => item.quantity > 0)
+        .filter((item) => item.product.id !== productId || item.quantity > 0)
     );
   };
 
-  const removeProduct = (productId: number) => {
+  const removeProduct = (productId: Product["id"]) => {
     setCart((previous) =>
       previous.filter(
         (item) => item.product.id !== productId
@@ -385,17 +434,43 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
   };
 
   const resetBill = () => {
+    setMixedDraft(undefined);
+    pendingQuantityFocus.current = null;
     setCart([]);
     setManualDiscount(0);
     setCouponDiscount(0);
     setCoupon("");
+    setAppliedCoupon(undefined);
     setCustomer("Walk-in Customer");
+    setCheckoutQuote(undefined);
+    setRetryPending(false);
+    checkoutAttempt.current = null;
+    registerAttempt.current = null;
+    draftId.current = null;
+    setHeldBillId(undefined);
+    setSelectedCustomer(undefined);
   };
 
-  const clearSale = () => {
-    resetBill();
-    setModal(null);
-    setNotice("Current bill cleared.");
+  const clearSale = async () => {
+    if (paymentLock.current) return false;
+    paymentLock.current = true;
+    setPaymentBusy(true);
+    try {
+      const id = heldBillId ?? draftId.current;
+      if (id && thumbnailToken) await discardHeldBill(id);
+      resetBill();
+      setModal(null);
+      setCheckoutOpen(false);
+      setTouchTarget(null);
+      setNotice("Current bill cleared.");
+      return true;
+    } catch (error) {
+      setNotice(requestMessage(error), "warning");
+      return false;
+    } finally {
+      paymentLock.current = false;
+      setPaymentBusy(false);
+    }
   };
 
   const subtotal = useMemo(
@@ -412,7 +487,7 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
 
   const discount = Math.min(
     subtotal,
-    manualDiscount + couponDiscount
+    manualDiscount + couponDiscount + cart.reduce((sum, item) => sum + (item.discount ?? 0), 0)
   );
 
   const taxableAmount = Math.max(
@@ -420,7 +495,8 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
     subtotal - discount
   );
 
-  const tax = roundMoney(taxableAmount * TAX_RATE);
+  const liveCheckout = Boolean(thumbnailToken && catalogProducts);
+  const tax = liveCheckout ? 0 : roundMoney(taxableAmount * TAX_RATE);
   const grandTotal = roundMoney(taxableAmount + tax);
 
 
@@ -430,7 +506,10 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
       return;
     }
 
-    if (coupon.trim().toUpperCase() === "SAVE100") {
+    if (thumbnailToken && catalogProducts) {
+      setAppliedCoupon(coupon.trim());
+      setNotice(si ? "කූපනය ගෙවීමේදී පරීක්ෂා කරනු ඇත." : "The coupon will be verified at checkout.");
+    } else if (coupon.trim().toUpperCase() === "SAVE100") {
       setCouponDiscount(100);
       setNotice("Demo coupon SAVE100 applied.");
     } else {
@@ -469,11 +548,76 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
     setNotice("Bill discount updated.");
   };
 
-  const holdSale = () => {
+  const resolveCustomer = async (token: string) => {
+    if (customer === "Walk-in Customer") return undefined;
+    if (selectedCustomer?.name === customer) return selectedCustomer.id;
+    const matches = await retailRequest<{ id: string; name: string }[]>(`/pos/customers?search=${encodeURIComponent(customer)}`, token);
+    const exact = matches.filter(row => row.name.toLowerCase() === customer.trim().toLowerCase());
+    if (exact.length !== 1) throw new Error("Select a uniquely named customer from the backend, or use Walk-in Customer.");
+    return exact[0].id;
+  };
+
+  const discardHeldBill = async (id: string) => {
+    try {
+      await retailRequest<void>(`/held-bills/${id}/discard`, thumbnailToken, {});
+    } catch (error) {
+      if (!(error instanceof RetailRequestError && error.status === 404)) throw error;
+    }
+    setSavedBills(previous => previous.filter(row => row.id !== id));
+  };
+
+  const holdSale = async () => {
+    if (paymentLock.current) return false;
     if (cart.length === 0) {
       setNotice("There are no items to hold.", "warning");
       setModal(null);
-      return;
+      return false;
+    }
+    if (thumbnailToken && catalogProducts) {
+      if (!canPay) {
+        setNotice(si ? "බිල රඳවා තැබීමට පෙර සියලු ප්‍රමාණ ඇතුළත් කරන්න." : "Enter a quantity for every item before holding the bill.", "warning");
+        return false;
+      }
+      paymentLock.current = true;
+      setPaymentBusy(true);
+      const hadUnconfirmedDraft = draftId.current !== null;
+      try {
+        const customerId = await resolveCustomer(thumbnailToken);
+        if (!heldBillId && !draftId.current) draftId.current = crypto.randomUUID();
+        await retailRequest<HeldBill>(
+          heldBillId ? `/held-bills/${heldBillId}` : "/held-bills",
+          thumbnailToken,
+          {
+            draftId: heldBillId ? undefined : draftId.current,
+            customerId,
+            invoiceDiscount: manualDiscount.toFixed(2),
+            couponCode: appliedCoupon,
+            items: cart.map(({ product, quantity, discount }) => ({
+              productUnitId: String(product.id),
+              price: product.price.toFixed(4),
+              quantity: String(quantity),
+              discount: discount ? discount.toFixed(4) : undefined,
+            })),
+          },
+          undefined,
+          heldBillId ? "PATCH" : "POST",
+        );
+        resetBill();
+        setModal(null);
+        setCheckoutOpen(false);
+        setTouchTarget(null);
+        setNotice(t("Sale placed on hold."));
+        return true;
+      } catch (error) {
+        if (!hadUnconfirmedDraft && error instanceof RetailRequestError && error.status >= 400 && error.status < 500 && error.status !== 408) {
+          draftId.current = null;
+        }
+        setNotice(requestMessage(error), "warning");
+        return false;
+      } finally {
+        paymentLock.current = false;
+        setPaymentBusy(false);
+      }
     }
 
     const id = `HOLD-${Date.now()}`;
@@ -485,6 +629,7 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
         discount: manualDiscount,
         couponDiscount,
         coupon,
+        appliedCoupon,
         customer,
       },
       ...previous,
@@ -492,8 +637,75 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
 
     resetBill();
     setModal(null);
+    setCheckoutOpen(false);
+    setTouchTarget(null);
     setNotice("Sale placed on hold.");
+    return true;
   };
+
+  const recallSavedBill = async (id: string) => {
+    if (!thumbnailToken || paymentLock.current) return;
+    if (cart.length) {
+      setNotice("Clear or hold the current bill before recalling another sale.", "warning");
+      return;
+    }
+    paymentLock.current = true;
+    setPaymentBusy(true);
+    try {
+      const bill = await retailRequest<HeldBill>(`/held-bills/${id}`, thumbnailToken);
+      const items = bill.heldBillItem_heldBillId_list.map(line => {
+        const product = products.find(row => row.id === line.productUnitId);
+        if (!product) throw new Error(`Product unavailable: ${line.variant.product.name}. The bill remains on hold.`);
+        return { product, quantity: Number(line.quantity), discount: Number(line.discount) };
+      });
+      setHeldBillId(bill.id);
+      setSelectedCustomer(bill.customer ?? undefined);
+      setCart(items);
+      setManualDiscount(Number(bill.discount));
+      setCouponDiscount(Number(bill.couponDiscount));
+      setCoupon(bill.coupon?.code ?? "");
+      setAppliedCoupon(bill.coupon?.code);
+      setCustomer(bill.customer?.name ?? "Walk-in Customer");
+      setModal(null);
+      const priceChanged = items.some((item, index) => item.product.price !== Number(bill.heldBillItem_heldBillId_list[index].price));
+      setNotice(priceChanged
+        ? (si ? "මිල වෙනස් වී ඇත. ගෙවීමට පෙර බිල පරීක්ෂා කරන්න." : "The held bill was recalled with current prices. Review it before payment.")
+        : t("Held sale recalled."), priceChanged ? "warning" : "success");
+    } catch (error) {
+      setNotice(requestMessage(error), "warning");
+    } finally {
+      paymentLock.current = false;
+      setPaymentBusy(false);
+    }
+  };
+
+  const recallFromSales = useEffectEvent((id: string) => {
+    onRecallHandled?.();
+    void recallSavedBill(id);
+  });
+  useEffect(() => {
+    if (!active || !thumbnailToken || !catalog || !requestedHeldBillId) return;
+    const timer = window.setTimeout(() => recallFromSales(requestedHeldBillId), 0);
+    return () => window.clearTimeout(timer);
+  }, [active, thumbnailToken, catalog, requestedHeldBillId]);
+
+  useEffect(() => {
+    if (modal !== "recall" || !thumbnailToken) return;
+    let current = true;
+    const load = async () => {
+      setHeldListState({ loading: true });
+      try {
+        const rows = await retailRequest<HeldBill[]>("/held-bills", thumbnailToken);
+        if (!current) return;
+        setSavedBills(rows);
+        setHeldListState({ loading: false });
+      } catch (error) {
+        if (current) setHeldListState({ loading: false, error: requestMessage(error) });
+      }
+    };
+    void load();
+    return () => { current = false; };
+  }, [modal, thumbnailToken]);
 
   const recallSale = (sale: HeldSale) => {
     if (cart.length > 0) {
@@ -508,6 +720,7 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
     setCustomer(sale.customer);
     setCouponDiscount(sale.couponDiscount);
     setCoupon(sale.coupon);
+    setAppliedCoupon(sale.appliedCoupon);
 
     setHeldSales((previous) =>
       previous.filter((item) => item.id !== sale.id)
@@ -537,13 +750,140 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
     setNotice(si ? `${product.sinhalaName || product.name} බිලට එක් කළා.` : `${product.name} added to bill.`);
   };
 
-  const completePayment = (_received: number, _notes: string, _printReceipt: boolean, method: "cash" | "card" | "mobile") => {
-    if (cart.length === 0) return;
-    // Frontend-only demo. No payment or sale is recorded in the backend.
-    setInvoiceNumber((previous) => previous + 1);
-    resetBill();
-    setCheckoutOpen(false);
-    setNotice(method === "mobile" ? "Mobile payment manually confirmed in this demo. No bank verification or backend sale was recorded." : method === "card" ? "Card terminal approval recorded in this demo. No backend sale or payment record was created." : "Demo cash checkout completed. No real payment, receipt, or backend sale was recorded.");
+  const startCheckout = async (choice?: CustomerChoice) => {
+    if (!canPay || checkoutOpen || paymentLock.current) return;
+    setTouchTarget(null);
+    if (!thumbnailToken || !catalogProducts) {
+      setCheckoutOpen(true);
+      return;
+    }
+    if (!catalog) {
+      setNotice("The product catalog is still loading.", "warning");
+      return;
+    }
+    if (draftId.current && !heldBillId) {
+      setNotice("Retry holding the bill or discard it before starting payment.", "warning");
+      return;
+    }
+    paymentLock.current = true;
+    setPaymentBusy(true);
+    setPaymentError("");
+    try {
+      const request: CartRequest = {
+        warehouseId: catalog.warehouseId,
+        invoiceDiscount: manualDiscount > 0 ? manualDiscount.toFixed(2) : undefined,
+        couponCode: appliedCoupon,
+        items: cart.map(({ product, quantity, discount }) => ({
+          productUnitId: String(product.id),
+          expectedPrice: product.price.toFixed(4),
+          quantity: String(quantity),
+          discount: discount ? discount.toFixed(4) : undefined,
+        })),
+      };
+      request.customerId = choice?.id ?? await resolveCustomer(thumbnailToken);
+      const [quote, registers] = await Promise.all([
+        retailRequest<Quote>("/pos/quote", thumbnailToken, request),
+        retailRequest<Register[]>("/cash-registers", thumbnailToken),
+      ]);
+      if (quote.items.some(item => item.priceChanged)) throw new Error("A price changed. Reload the catalog and review the bill.");
+      if (quote.unavailable.length) throw new Error("One or more items have insufficient stock.");
+      setCheckoutQuote({ cart: request, quote, registers });
+      setCheckoutOpen(true);
+    } catch (error) {
+      setNotice(requestMessage(error), "warning");
+    } finally {
+      paymentLock.current = false;
+      setPaymentBusy(false);
+    }
+  };
+
+  const createRegister = async (name: string) => {
+    if (!terminalId || !thumbnailToken || paymentLock.current || !checkoutQuote) return;
+    paymentLock.current = true;
+    setPaymentBusy(true);
+    setPaymentError("");
+    try {
+      let registers = await retailRequest<Register[]>("/cash-registers", thumbnailToken);
+      if (!registers.length) {
+        const created = await retailRequest<{ id: string; name: string }>("/cash-registers", thumbnailToken, { terminalId, name });
+        registers = [{ ...created, cashSession_registerId_list: [] }];
+      }
+      setCheckoutQuote(previous => previous && ({ ...previous, registers }));
+    } catch (error) {
+      setPaymentError(requestMessage(error));
+    } finally {
+      paymentLock.current = false;
+      setPaymentBusy(false);
+    }
+  };
+
+  const completePayment = async (received: number, notes: string, printReceipt: boolean, method: CheckoutMethod, setup: PaymentSetup) => {
+    if (!canPay || paymentLock.current) return;
+    if (!thumbnailToken || !catalogProducts) {
+      setInvoiceNumber(previous => previous + 1);
+      resetBill();
+      setCheckoutOpen(false);
+      setNotice("Demo checkout completed.");
+      return;
+    }
+    if (!checkoutQuote) return;
+    paymentLock.current = true;
+    setPaymentBusy(true);
+    setPaymentError("");
+    try {
+      if (!checkoutAttempt.current) {
+        const register = checkoutQuote.registers.find(row => row.id === setup.registerId);
+        let cashSessionId = register?.cashSession_registerId_list[0]?.id;
+        const amount = checkoutQuote.quote.totals.total;
+        const payments: CheckoutRequest["payments"] = method === "mixed" ? setup.mixedPayments ?? []
+          : method === "credit" || Number(amount) === 0 ? [] : [{
+            method: method === "cash" ? "CASH" : method === "card" ? "CARD" : "MOBILE",
+            amount,
+            tendered: method === "cash" ? received.toFixed(2) : undefined,
+            accountId: method === "cash" ? undefined : setup.accountId,
+          }];
+        if (method === "mixed" && payments.length < (setup.creditRemainder ? 1 : 2)) throw new Error("Enter the amounts received for this mixed payment.");
+        if (payments.some(line => line.method !== "CASH" && !line.accountId)) throw new Error("Select the account receiving this payment.");
+        if (register && !cashSessionId) {
+          if (!/^\d{1,15}(\.\d{1,4})?$/.test(setup.openingAmount)) throw new Error("Enter the register opening cash amount.");
+          const prior = registerAttempt.current;
+          const opening = prior?.registerId === register.id && prior.openingAmount === setup.openingAmount
+            ? prior : { key: newRequestKey(), registerId: register.id, openingAmount: setup.openingAmount };
+          registerAttempt.current = opening;
+          const session = await retailRequest<{ id: string }>("/cash-registers/sessions", thumbnailToken, { registerId: opening.registerId, openingAmount: opening.openingAmount }, opening.key);
+          cashSessionId = session.id;
+          const sessionId = session.id;
+          setCheckoutQuote(previous => previous && ({
+            ...previous,
+            registers: previous.registers.map(row => row.id === register.id ? { ...row, cashSession_registerId_list: [{ id: sessionId }] } : row),
+          }));
+        }
+        if (payments.some(line => line.method === "CASH") && !cashSessionId) throw new Error("Select an open register or enter its opening cash.");
+        const body: CheckoutRequest = {
+          ...checkoutQuote.cart,
+          heldBillId,
+          credit: method === "credit" || setup.creditRemainder || undefined,
+          cashSessionId,
+          notes: notes.trim().slice(0, 500) || undefined,
+          payments,
+        };
+        checkoutAttempt.current = { key: newRequestKey(), body };
+      }
+      const { body, key } = checkoutAttempt.current;
+      const sale = await retailRequest<PostedSale>("/pos/checkout", thumbnailToken, body, key);
+      resetBill();
+      setCheckoutOpen(false);
+      setNotice(`${saleInvoice(sale.document)} · ${si ? "විකිණීම සුරකින ලදී." : "Sale recorded."}`);
+      onSalePosted?.(sale, printReceipt);
+    } catch (error) {
+      if (error instanceof RetailRequestError && error.status >= 400 && error.status < 500 && error.status !== 408) checkoutAttempt.current = null;
+      const retry = checkoutAttempt.current !== null;
+      setRetryPending(retry);
+      setPaymentError(retry ? "Payment status could not be confirmed. Retry to check the same sale." : requestMessage(error));
+    } finally {
+      paymentLock.current = false;
+      setPaymentBusy(false);
+    }
   };
 
   const focusSearch = useCallback(() => {
@@ -552,12 +892,13 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
 
   useEffect(() => {
     if(!billingRef)return;
-    billingRef.current={hasBill:()=>cart.length>0,hold:()=>{holdSale();setCheckoutOpen(false);setTouchTarget(null);},discard:()=>{resetBill();setModal(null);setCheckoutOpen(false);setTouchTarget(null);}};
+    billingRef.current={hasBill:()=>cart.length>0,paymentPending:()=>paymentLock.current||checkoutAttempt.current!==null,hold:holdSale,discard:clearSale};
     return ()=>{billingRef.current=null;};
   });
   useEffect(() => {
-    if(!active)return;
+    if (!active || checkoutOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (paymentLock.current) return;
       if (
         event.altKey ||
         event.ctrlKey ||
@@ -574,7 +915,12 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
         F6: () => setModal("discount"),
         F7: () => setModal("clear"),
         F8: () => setModal("customer"),
-        F9: () => { if (cart.length > 0) { setTouchTarget(null); setCheckoutOpen(true); } },
+        F9: () => {
+          const focusedInput = [...quantityInputs.current.values()].find(input => input === document.activeElement);
+          if (focusedInput) {
+            focusedInput.blur();
+          } else void startCheckout();
+        },
       };
 
       const action = actions[event.key];
@@ -593,36 +939,59 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
         handleKeyDown
       );
     };
-  }, [focusSearch, active, cart.length]);
+  });
 
   if (!active) return null;
 
   if (checkoutOpen) {
+    const totals = checkoutQuote?.quote.totals;
     return (
       <PaymentCheckout
+        thumbnailToken={thumbnailToken}
         language={language}
         items={cart.map(({ product, quantity }) => ({
           id: product.id,
           name: si ? product.sinhalaName || product.name : product.name,
           emoji: product.emoji,
+          thumbnailId: product.thumbnailId,
           quantity,
           price: product.price,
           unit: product.unit,
         }))}
-        invoice={`INV-${String(invoiceNumber).padStart(6, "0")}`}
-        subtotal={subtotal}
-        discount={discount}
-        tax={tax}
-        total={grandTotal}
+        invoice={heldBillId ? heldBillLabel(heldBillId) : checkoutQuote ? (si ? "නව බිල" : "New sale") : `INV-${String(invoiceNumber).padStart(6, "0")}`}
+        subtotal={totals ? Number(totals.subtotal) : subtotal}
+        discount={totals ? Number(totals.discount) : discount}
+        tax={totals ? Number(totals.tax) : tax}
+        total={totals ? Number(totals.total) : grandTotal}
         customer={customer}
-        onBack={() => setCheckoutOpen(false)}
+        registers={checkoutQuote?.registers}
+        onCreateRegister={terminalId ? createRegister : undefined}
+        paymentAccounts={catalog?.paymentAccounts}
+        creditCustomer={checkoutQuote?.quote.customer}
+        mixedDraft={mixedDraft}
+        onChooseCreditCustomer={checkoutQuote ? draft => {
+          if (paymentLock.current || checkoutAttempt.current) return;
+          setMixedDraft(draft);
+          setCheckoutOpen(false);
+          setCustomerInput("");
+          setModal("customer");
+        } : undefined}
+        busy={paymentBusy}
+        retryPending={retryPending}
+        paymentError={paymentError}
+        onBack={() => {
+          if (!paymentLock.current && !checkoutAttempt.current) {
+            setMixedDraft(undefined);
+            setCheckoutOpen(false);
+          }
+        }}
         onComplete={completePayment}
       />
     );
   }
 
   return (
-    <div className="pos-page">
+    <div className="pos-page" inert={paymentBusy}>
       <div className="pos-topline">
         <div className="pos-title-wrap">
           <ShoppingCartOutlined className="pos-title-icon" />
@@ -776,13 +1145,13 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
                           background: product.color,
                         }}
                       >
-                        {product.emoji}
+                        <ProductThumbnail id={product.thumbnailId} token={thumbnailToken} fallback={product.emoji} />
                       </div>
 
                       <div className="pos-product-name">
-                        {product.name}
-                        {product.sinhalaName && <small style={{ display: "block", color: "#246a36", marginTop: 3 }}>{product.sinhalaName}</small>}
+                        {si ? product.sinhalaName || product.name : product.name}
                       </div>
+                      {product.brand && <div className="pos-product-brand">{product.brand}</div>}
 
                       <div className="pos-product-price">
                         {formatMoney(product.price)}
@@ -793,10 +1162,12 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
 
                       <div
                         className={`pos-stock ${
-                          product.stock <= 20 ? "low" : ""
+                          product.stock <= 0 ? "out" : product.stock <= (product.reorderLevel ?? 0) ? "low" : ""
                         }`}
                       >
-                        {si ? `තව ${formatQuantity(product.stock)} ${product.unit === "pcs" ? "ක්" : t(product.unit)} තියෙනවා` : `Stock: ${formatQuantity(product.stock)} ${product.unit}`}
+                        {si
+                          ? `තව ${product.unit === "pcs" ? "ඒකක" : t(product.unit)} ${formatQuantity(product.stock)} තියෙනවා`
+                          : `Stock: ${formatQuantity(product.stock)} ${product.unit}`}
                       </div>
                     </button>
                   ))
@@ -859,11 +1230,13 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
             </div>
 
             <span className="pos-invoice">
-              {t("Bill No:")} INV-
-              {String(invoiceNumber).padStart(6, "0")}
+              {heldBillId ? heldBillLabel(heldBillId) : liveCheckout ? (si ? "නව බිල" : "New bill") : `${t("Bill No:")} INV-${String(invoiceNumber).padStart(6, "0")}`}
             </span>
           </div>
 
+          {customer !== "Walk-in Customer" && <div className="pos-bill-customer" title={customer}>
+            {si ? "පාරිභෝගිකයා" : "Customer"} · {customer}
+          </div>}
           <div className="pos-cart-table-wrap">
             <table className="pos-cart-table">
               <thead>
@@ -890,8 +1263,10 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
                 ) : (
                   cart.map((item, index) => {
                     const { product, quantity } = item;
-                    const lineTotal =
-                      product.price * quantity;
+                    const entryUnit = item.weightUnit ?? product.unit;
+                    const inGrams = entryUnit === "g";
+                    const entryQuantity = (inGrams ? Math.round(quantity * 1000) : quantity) || "";
+                    const lineTotal = product.price * quantity - (item.discount ?? 0);
 
                     return (
                       <tr key={product.id}>
@@ -899,16 +1274,24 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
 
                         <td>
                           <div className="pos-cart-product">
-                            <span>{product.emoji}</span>
+                            <span><ProductThumbnail id={product.thumbnailId} token={thumbnailToken} fallback={product.emoji}
+                              style={{ width: 32, height: 32, objectFit: 'contain' }} /></span>
 
                             <div>
                               <strong>{si ? product.sinhalaName || product.name : product.name}</strong>
-                              <small>{si ? `${t(product.unit)} එකකට` : `Per ${product.unit}`}</small>
                             </div>
                           </div>
                         </td>
 
-                        <td><span className="pos-accounting-amount"><span>{si ? "රු." : "Rs."}</span><span>{product.price.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></span></td>
+                        <td>
+                          <span className="pos-accounting-amount">
+                            <span>{si ? "රු." : "Rs."}</span>
+                            <span>
+                              {product.price.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              {product.unit !== "pcs" && <small className="pos-price-unit"> / {t(product.unit)}</small>}
+                            </span>
+                          </span>
+                        </td>
 
                         <td>
                           <div className="pos-quantity-cell">
@@ -916,6 +1299,7 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
                               <div className="pos-qty">
                                 <button
                                   aria-label={`Decrease ${product.name}`}
+                                  disabled={quantity === 0}
                                   onClick={() =>
                                     updateQuantity(
                                       product.id,
@@ -928,15 +1312,20 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
 
                                 <input
                                   key={`${product.id}-${quantity}`}
+                                  ref={input => {
+                                    if (input) quantityInputs.current.set(product.id, input);
+                                    else quantityInputs.current.delete(product.id);
+                                  }}
                                   aria-label={si ? `${product.sinhalaName || product.name} ප්‍රමාණය` : `${product.name} quantity`}
                                   type="text"
                                   inputMode="numeric"
-                                  defaultValue={quantity}
+                                  defaultValue={quantity || ""}
                                   onFocus={event => event.currentTarget.select()}
                                   onBlur={event => {
                                     const raw = event.currentTarget.value.trim();
                                     const value = Number(raw);
-                                    event.currentTarget.value = String(quantity);
+                                    event.currentTarget.value = quantity ? String(quantity) : "";
+                                    if (!raw && quantity === 0) return;
                                     if (!/^\d+$/.test(raw) || !Number.isSafeInteger(value) || value < 1) {
                                       setNotice(si ? "වලංගු ධන පූර්ණ සංඛ්‍යාවක් ඇතුළත් කරන්න." : "Enter a valid whole quantity greater than zero.", "warning");
                                       return;
@@ -948,7 +1337,7 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
                                       event.preventDefault();
                                       event.currentTarget.blur();
                                     } else if (event.key === "Escape") {
-                                      event.currentTarget.value = String(quantity);
+                                      event.currentTarget.value = quantity ? String(quantity) : "";
                                       event.currentTarget.blur();
                                     }
                                   }}
@@ -973,29 +1362,92 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
                             ) : (
                               <div className="pos-measured-qty">
                                 <input
-                                  aria-label={`${product.name} quantity in ${product.unit}`}
+                                  key={`${product.id}-${quantity}-${entryUnit}`}
+                                  ref={input => {
+                                    if (input) quantityInputs.current.set(product.id, input);
+                                    else quantityInputs.current.delete(product.id);
+                                  }}
+                                  aria-label={`${product.name} quantity in ${t(entryUnit)}`}
                                   type="number"
-                                  min="0.001"
-                                  max={product.stock}
-                                  step="0.001"
-                                  value={quantity}
-                                  onChange={(
-                                    event: ChangeEvent<HTMLInputElement>
-                                  ) => {
-                                    const value = Number(
-                                      event.target.value
-                                    );
-
-                                    if (Number.isFinite(value)) {
-                                      updateQuantity(
-                                        product.id,
-                                        value
+                                  inputMode={inGrams ? "numeric" : "decimal"}
+                                  min={inGrams ? 1 : 0.001}
+                                  step={inGrams ? 1 : 0.001}
+                                  defaultValue={entryQuantity}
+                                  onFocus={event => event.currentTarget.select()}
+                                  onBlur={event => {
+                                    const input = event.currentTarget;
+                                    const value = input.valueAsNumber;
+                                    const invalid = input.validity.badInput || input.validity.rangeUnderflow || input.validity.stepMismatch;
+                                    input.value = String(entryQuantity);
+                                    if (invalid) {
+                                      setNotice(
+                                        si ? "වලංගු ප්‍රමාණයක් ඇතුළත් කරන්න." : inGrams
+                                          ? "Enter a whole number of grams greater than zero."
+                                          : "Enter a valid quantity greater than zero, with up to three decimal places.",
+                                        "warning"
                                       );
+                                    } else if (Number.isFinite(value)) {
+                                      updateQuantity(product.id, inGrams ? value / 1000 : value);
+                                    }
+                                  }}
+                                  onKeyDown={event => {
+                                    if (event.key === "Enter") {
+                                      event.preventDefault();
+                                      event.currentTarget.blur();
+                                    } else if (event.key === "Escape") {
+                                      event.currentTarget.value = String(entryQuantity);
+                                      event.currentTarget.blur();
                                     }
                                   }}
                                 />
 
-                                <span>{t(product.unit)}</span>
+                                {product.unit === "kg" ? (
+                                  <Select
+                                    className="pos-weight-unit"
+                                    variant="standard"
+                                    disableUnderline
+                                    inputProps={{ "aria-label": si ? "බර ඒකකය" : "Weight unit" }}
+                                    value={entryUnit}
+                                    renderValue={value => (
+                                      <span className="pos-weight-unit-label">
+                                        {t(value)}
+                                        <ArrowDropDown aria-hidden="true" />
+                                      </span>
+                                    )}
+                                    sx={{
+                                      "&& .MuiSelect-select": { padding: "2px 4px", minWidth: 0 },
+                                      "& .MuiSelect-icon": { display: "none" },
+                                    }}
+                                    MenuProps={{
+                                      slotProps: {
+                                        paper: {
+                                          sx: {
+                                            mt: 0.5,
+                                            border: "1px solid #cde4d3",
+                                            borderRadius: 2,
+                                            "& .MuiMenuItem-root": { fontSize: 14, minHeight: 36 },
+                                            "& .MuiMenuItem-root.Mui-selected": {
+                                              backgroundColor: "#e2f6e7",
+                                              color: "#005b19",
+                                              fontWeight: 700,
+                                            },
+                                          },
+                                        },
+                                      },
+                                    }}
+                                    onChange={event => {
+                                      const weightUnit = event.target.value === "g" ? "g" : "kg";
+                                      setCart(previous => previous.map(line =>
+                                        line.product.id === product.id ? { ...line, weightUnit } : line
+                                      ));
+                                    }}
+                                  >
+                                    <MenuItem value="kg">{si ? "කිලෝග්‍රෑම් (kg)" : "Kilograms (kg)"}</MenuItem>
+                                    <MenuItem value="g">{si ? "ග්‍රෑම් (g)" : "Grams (g)"}</MenuItem>
+                                  </Select>
+                                ) : (
+                                  <span>{t(product.unit)}</span>
+                                )}
                               </div>
                             )}
                           </div>
@@ -1030,9 +1482,10 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
 
               <input
                 value={coupon}
-                onChange={(event) =>
-                  setCoupon(event.target.value)
-                }
+                onChange={(event) => {
+                  setCoupon(event.target.value);
+                  setAppliedCoupon(undefined);
+                }}
                 placeholder={t("Enter coupon code...")}
               />
             </label>
@@ -1052,23 +1505,20 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
             </div>
 
             <div>
-              <span>{si ? "බදු" : "Tax"} (VAT {TAX_RATE * 100}%)</span>
-              <strong>{formatMoney(tax)}</strong>
+              <span>{liveCheckout ? (si ? "බදු" : "Tax") : `${si ? "බදු" : "Tax"} (VAT ${TAX_RATE * 100}%)`}</span>
+              <strong>{liveCheckout && cart.length ? (si ? "ගෙවීමේදී" : "At checkout") : formatMoney(tax)}</strong>
             </div>
           </div>
 
           <div className="pos-grand-total">
-            <strong>{t("Total Amount")}</strong>
+            <strong>{liveCheckout && cart.length ? (si ? "ඇස්තමේන්තුගත මුළු මුදල" : "Estimated total") : t("Total Amount")}</strong>
             <strong>{formatMoney(grandTotal)}</strong>
           </div>
 
           <button
             className="pos-pay-button"
-            disabled={cart.length === 0}
-            onClick={() => {
-              setTouchTarget(null);
-              setCheckoutOpen(true);
-            }}
+            disabled={!canPay || paymentBusy}
+            onClick={() => void startCheckout()}
           >
             <CreditCard />
             {t("Proceed to Payment (F9)")}
@@ -1089,12 +1539,13 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
       {/* DIALOGS */}
       <Dialog
         open={modal !== null}
-        onClose={() => setModal(null)}
+        onClose={() => { if (!paymentLock.current) setModal(null); }}
         fullWidth
         maxWidth="xs"
         slotProps={{
           paper: {
             sx: { borderRadius: 3 },
+            className: "pos-dialog",
           },
         }}
       >
@@ -1152,6 +1603,7 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
 
               <Button
                 variant="contained"
+                disabled={paymentBusy}
                 onClick={holdSale}
               >
                 {t("Hold Sale")}
@@ -1161,7 +1613,18 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
 
           {modal === "recall" && (
             <Box sx={{ display: "grid", gap: 1 }}>
-              {heldSales.length === 0 ? (
+              {thumbnailToken ? (
+                heldListState.loading ? <Typography role="status">{si ? "බිල්පත් පූරණය වෙමින් පවතී…" : "Loading held bills…"}</Typography>
+                  : heldListState.error ? <Alert severity="error">{heldListState.error}</Alert>
+                  : savedBills.length === 0 ? <Alert severity="info">{t("No held sales available.")}</Alert>
+                  : savedBills.map(bill => (
+                    <Button key={bill.id} variant="outlined" disabled={paymentBusy}
+                      onClick={() => void recallSavedBill(bill.id)}>
+                      {heldBillLabel(bill.id)} · {bill.heldBillItem_heldBillId_list.length} {t("items")}
+                      {bill.customer ? ` · ${bill.customer.name}` : ""}
+                    </Button>
+                  ))
+              ) : heldSales.length === 0 ? (
                 <Alert severity="info">
                   {t("No held sales available.")}
                 </Alert>
@@ -1238,7 +1701,37 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
 
           {modal === "customer" && (
             <Box sx={{ display: "grid", gap: 2 }}>
-              <TextField
+              {thumbnailToken ? <Autocomplete<CustomerChoice>
+                options={customerDirectory ? [{ id: "", name: t("Walk-in Customer") }, ...customerDirectory.rows] : []}
+                value={selectedCustomer ?? null}
+                inputValue={customerInput}
+                openOnFocus
+                loading={!customerDirectory}
+                loadingText={si ? "පාරිභෝගිකයන් පූරණය වෙමින් පවතී…" : "Loading customers…"}
+                noOptionsText={si ? "ගැළපෙන පාරිභෝගිකයන් නැත." : "No matching customers"}
+                onInputChange={(_, value, reason) => {
+                  if (reason === "input" || reason === "clear") setCustomerInput(value);
+                }}
+                onChange={(_, choice, reason) => {
+                  if (reason === "selectOption" && choice) chooseCustomer(choice.id ? choice : undefined);
+                }}
+                getOptionLabel={row => row.name}
+                getOptionKey={row => row.id}
+                isOptionEqualToValue={(row, value) => row.id === value.id}
+                filterOptions={(rows, { inputValue }) => {
+                  const query = inputValue.trim().toLowerCase();
+                  return rows.filter(row => `${row.name} ${row.code ?? ""} ${row.phone ?? ""}`.toLowerCase().includes(query)
+                    || matchesSinglish(query, row.name)).slice(0, 51);
+                }}
+                slotProps={{ paper: { className: "pos-customer-options" } }}
+                renderOption={({ key, ...optionProps }, row) => <li key={key} {...optionProps}>
+                  <div><strong>{row.name}</strong>
+                    {row.id && <small>{[row.code, row.phone].filter(Boolean).join(" · ")}</small>}
+                  </div>
+                </li>}
+                renderInput={params => <TextField {...params} autoFocus inputRef={customerRef}
+                  label={si ? "නම, දුරකථන අංකය හෝ කේතය" : "Name, phone or customer code"} />}
+              /> : <TextField
                 fullWidth
                 label={t("Customer Name")}
                 inputRef={customerRef}
@@ -1246,7 +1739,7 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
                 onChange={(event) =>
                   setCustomerInput(event.target.value)
                 }
-              />
+              />}
 
               <SinglishSuggestions enabled={si} value={customerInput} onChange={setCustomerInput}/>
               <Button variant="outlined" onClick={() => setTouchTarget(current => current === "customer" ? null : "customer")}>{t("⌨ Sinhala Touch Keyboard")}</Button>
@@ -1259,7 +1752,7 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
                 />
               )}
 
-              <Button
+              {thumbnailToken ? customerDirectory?.error && <Alert severity="error">{customerDirectory.error}</Alert> : <Button
                 variant="contained"
                 onClick={() => {
                   setCustomer(
@@ -1270,7 +1763,7 @@ export default function POSPage({ language = "EN", active = true, billingRef }: 
                 }}
               >
                 {t("Save Customer")}
-              </Button>
+              </Button>}
             </Box>
           )}
 

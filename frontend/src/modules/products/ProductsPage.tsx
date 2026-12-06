@@ -11,9 +11,11 @@ import { matchesSinglish } from "../pos/singlishSearch";
 import SinhalaTouchKeyboard from "../pos/SinhalaTouchKeyboard";
 import BulkProductsPage from "./BulkProductsPage";
 import type { InventoryProduct } from "../inventory/InventoryPage";
+import type { ProductOptions } from "./productApi";
+import ProductThumbnail from './ProductThumbnail';
 import "./ProductsPage.css";
 
-type Props = { language?: "EN" | "SI"; openNewOnMount?: boolean; products: InventoryProduct[]; setProducts: Dispatch<SetStateAction<InventoryProduct[]>>; onNotice: (message: string) => void };
+type Props = { language?: "EN" | "SI"; openNewOnMount?: boolean; products: InventoryProduct[]; setProducts: Dispatch<SetStateAction<InventoryProduct[]>>; onNotice: (message: string) => void; persist?: (rows: InventoryProduct[], original?: string, grouped?: boolean) => Promise<void>; reference?: ProductOptions; thumbnailToken?: string; loadImages?: (familyId: string) => Promise<string[]> };
 const blank:InventoryProduct = {id:"",name:"",category:"Groceries",barcode:"",unit:"Pack",stock:0,buy:0,sell:0,reorder:10,emoji:"📦",brand:"",description:"",maxStock:0,active:true,images:[]};
 const isValidEan13=(value:string):boolean=>{if(!/^\d{13}$/.test(value))return false;let sum=0;for(let i=0;i<12;i++)sum+=Number(value[i])*(i%2===0?1:3);return (10-sum%10)%10===Number(value[12]);};
 const makeInternalEan13=(used:Set<string>):string=>{for(let attempt=0;attempt<1000;attempt++){const bytes=new Uint32Array(1);crypto.getRandomValues(bytes);const first12="20"+String(bytes[0]).padStart(10,"0").slice(-10);let sum=0;for(let i=0;i<12;i++)sum+=Number(first12[i])*(i%2===0?1:3);const code=first12+String((10-sum%10)%10);if(!used.has(code))return code;}throw new Error("Unable to generate a unique barcode.");};
@@ -23,14 +25,14 @@ const nextSku=(products:InventoryProduct[],reserved:string[]=[])=>"PRD-"+String(
 const offerId=()=>Math.random().toString(36).slice(2,10);
 
 
-export default function ProductsPage({products,setProducts,onNotice,openNewOnMount=false,language="EN"}:Props) {
+export default function ProductsPage({products,setProducts,onNotice,openNewOnMount=false,language="EN",persist,reference,loadImages,thumbnailToken}:Props) {
  const t=(value:string)=>productText(language,value);
  const money=(n:number)=>(language==="SI"?"රු. ":"Rs. ")+n.toLocaleString("en-LK",{minimumFractionDigits:2,maximumFractionDigits:2});
 
   const [bulkOpen,setBulkOpen]=useState(false);
   const [search,setSearch]=useState("");
   const [category,setCategory]=useState("All Products");
-  const [editing,setEditing]=useState<InventoryProduct|null>(openNewOnMount ? {...blank} : null);
+  const [editing,setEditing]=useState<InventoryProduct|null>(()=>openNewOnMount ? { ...blank, id: nextSku(products) } : null);
   const [originalId,setOriginalId]=useState<string|null>(null);
   const [variants,setVariants]=useState<InventoryProduct[]>([]);
   const [selectedImage,setSelectedImage]=useState(0);
@@ -40,7 +42,7 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
   const searchRef=useRef<HTMLInputElement>(null);
   const [formError,setFormError]=useState("");
   const fileRef=useRef<HTMLInputElement|null>(null);
-  const supplierNames=useMemo(()=>Array.from(new Set(products.flatMap(p=>(p.supplierOffers||[]).map(o=>o.supplier.trim())).filter(Boolean))).sort((a,b)=>a.localeCompare(b)),[products]);
+  const supplierNames=useMemo(()=>Array.from(new Set([...(reference?.suppliers ?? []), ...products.flatMap(p=>(p.supplierOffers||[]).map(o=>o.supplier.trim()))].filter(Boolean))).sort((a,b)=>a.localeCompare(b)),[products, reference]);
   const selectedSupplier=editing?.supplierOffers?.find(o=>o.preferred)?.supplier||"";
   const selectSupplier=(name:string)=>{
     setEditing(p=>{
@@ -52,12 +54,24 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
     });
   };
   const known=useMemo(()=>products.flatMap(p=>[p.name,p.brand||"",p.description||"",p.variantName||""]),[products]);
-  const filtered=useMemo(()=>products.filter(p=>(category==="All Products"||p.category===category)&&([p.name,p.id,p.barcode,p.category,p.brand].join(" ").toLowerCase().includes(search.trim().toLowerCase())||(language==="SI"&&matchesSinglish(search,p.name)))),[products,search,category,language]);
-  const openEditor=(p?:InventoryProduct)=>{
+  const filtered=useMemo(()=>products.filter(p=>(category==="All Products"||p.category===category)&&([p.name,p.id,p.barcode,p.category,p.brand].join(" ").toLowerCase().includes(search.trim().toLowerCase())||matchesSinglish(search,p.name))),[products,search,category]);
+  const imageRequest = useRef(0);
+  const openEditor=async(p?:InventoryProduct)=>{
+    const request = ++imageRequest.current;
     const family=p?.familyId||p?.id;
+    if (p?.familyId && loadImages) {
+      try {
+        const images = await loadImages(p.familyId);
+        if (request !== imageRequest.current) return;
+        p = { ...p, images };
+      } catch (error) {
+        if (request === imageRequest.current) onNotice(error instanceof Error ? error.message : 'Images could not be loaded.');
+        return;
+      }
+    }
     const siblings=p?products.filter(x=>(x.familyId||x.id)===family):[];
     const draft=p?{...p,images:[...(p.images||[])],supplierOffers:(p.supplierOffers||[]).map(x=>({...x}))}:{...blank,id:nextSku(products),variantName:"Default",familyId:"",supplierOffers:[]};
-    setOriginalId(p?.id??null);setVariants(siblings.filter(x=>x.id!==p?.id).map(x=>({...x,supplierOffers:(x.supplierOffers||[]).map(o=>({...o}))})));
+    setOriginalId(p?.id??null);setVariants(siblings.filter(x=>x.id!==p?.id).map(x=>({...x,images:p?.images,supplierOffers:(x.supplierOffers||[]).map(o=>({...o}))})));
     setEditing(draft);setSelectedImage(0);setFormError("");
   };
   const update=<K extends keyof InventoryProduct>(field:K,value:InventoryProduct[K])=>setEditing(p=>p?{...p,[field]:value}:p);
@@ -75,8 +89,9 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
     setEditing({...editing,id,familyId:family,variantName:"New Variant",barcode:"",stock:0,reorder:10,maxStock:0,supplierOffers:[],images:[...(editing.images||[])]});
     setSelectedImage(0);setFormError("");
   };
-  const save=()=>{
-    if(!editing)return;
+  const saving = useRef(false);
+  const save=async()=>{
+    if(!editing || saving.current)return;
     const all=[...variants,editing];
     if(all.some(p=>!p.name.trim()||!p.id.trim()||!p.category||!p.unit||![p.buy,p.sell,p.stock,p.reorder].every(n=>Number.isFinite(n)&&n>=0)||p.maxStock!==undefined&&(!Number.isFinite(p.maxStock)||p.maxStock<0))){setFormError(t("Complete all required fields with valid non-negative numbers."));return;}
     const ids=all.map(p=>p.id),codes=all.map(p=>p.barcode.trim()).filter(Boolean);
@@ -86,7 +101,14 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
     if(all.some(p=>products.some(existing=>existing.id===p.id&&!previous.some(old=>old.id===existing.id)))){setFormError(t("A product SKU already exists."));return;}
     if(all.some(p=>p.barcode&&products.some(existing=>existing.barcode===p.barcode&&!previous.some(old=>old.id===existing.id)))){setFormError(t("A barcode is already assigned to another product."));return;}
     const saved=all.map(p=>({...p,familyId:family,name:editing.name,category:editing.category,brand:editing.brand,description:editing.description,active:editing.active}));
-    setProducts(old=>[...old.filter(p=>!previous.some(x=>x.id===p.id)),...saved]);
+    saving.current = true;
+    try {
+      if (persist) await persist(saved, originalId ?? undefined, true);
+      else setProducts(old=>[...old.filter(p=>!previous.some(x=>x.id===p.id)),...saved]);
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'Product could not be saved.');
+      return;
+    } finally { saving.current = false; }
     setEditing(null);setVariants([]);setFormError("");onNotice(t(originalId?"Product variants updated.":"Product and variants added."));
   };
   const uploadImages=(event:ChangeEvent<HTMLInputElement>)=>{
@@ -97,12 +119,12 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
     files.slice(0,available).forEach(file=>{
       if(file.size>2*1024*1024){setFormError(t("Each image must be smaller than 2 MB."));return;}
       const reader=new FileReader();
-      reader.onload=()=>{if(typeof reader.result==="string")setEditing(p=>p?{...p,images:[...(p.images||[]),reader.result as string]}:p);};
+      reader.onload=()=>{if(typeof reader.result==="string")setEditing(p=>p?{...p,imagesChanged:true,images:[...(p.images||[]),reader.result as string]}:p);};
       reader.readAsDataURL(file);
     });
     event.target.value="";
   };
-  const removeImage=(index:number)=>{setEditing(p=>p?{...p,images:(p.images||[]).filter((_,i)=>i!==index)}:p);setSelectedImage(0);};
+  const removeImage=(index:number)=>{setEditing(p=>p?{...p,imagesChanged:true,images:(p.images||[]).filter((_,i)=>i!==index)}:p);setSelectedImage(0);};
   const printBarcode=()=>{
     if(!editing?.barcode.trim())return;
     const svg=document.querySelector(".products-barcode-print svg");
@@ -113,12 +135,12 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
     popup.document.close();popup.focus();popup.print();
   };
   useEffect(()=>{if(!editing)return;const listener=(e:KeyboardEvent)=>{if(e.key==="F10"){e.preventDefault();save();}};window.addEventListener("keydown",listener);return()=>window.removeEventListener("keydown",listener);});
-  if(bulkOpen)return <BulkProductsPage language={language} products={products} setProducts={setProducts} onNotice={onNotice} onBack={()=>setBulkOpen(false)}/>;
+  if(bulkOpen)return <BulkProductsPage language={language} products={products} setProducts={setProducts} persist={persist} reference={reference} onNotice={onNotice} onBack={()=>setBulkOpen(false)}/>;
   return <div className={`products-page ${editing ? "products-page--editing" : "products-page--listing"}`}>
     <header className="products-heading"><div className="products-heading-title"><Inventory2Outlined sx={{color:"#f58a00",fontSize:36}}/><div><h1>{t(editing?"Add / Edit Product":"Products")}</h1><p>{t(editing?"Product details, variants, suppliers and barcode management.":"Find, review, add and edit products in your inventory.")}</p></div></div><div className="products-header-actions">{editing?<><label className="products-header-active"><Switch checked={editing.active===true} onChange={e=>update("active",e.target.checked)} color="success" size="small" slotProps={{input:{"aria-label":t("Product active status")}}}/> {t(editing.active===true?"Active":"Inactive")}</label><button className="products-secondary" onClick={()=>setEditing(null)}><ArrowBack/> {t("Back to Products")}</button><button className="products-secondary" onClick={()=>setEditing(null)}>{t("Cancel")}</button><button className="products-primary" onClick={save}><SaveOutlined/> {t("Save Product (F10)")}</button></>:<><button className="products-secondary" onClick={()=>{setSearchKeyboardOpen(false);setBulkOpen(true)}}><LayersOutlined/> {t("Bulk Add Products")}</button><button className="products-primary" onClick={()=>openEditor()}><Add/> {t("Add Product")}</button></>}</div></header>
     {!editing?<section className="products-panel products-list-panel">
       <div className="products-search-controls"><label className="products-search"><Search/><input ref={searchRef} aria-label={t("Search existing products")} placeholder={t("Search existing products by name, SKU or barcode...")} value={search} onChange={e=>setSearch(e.target.value)}/></label><button type="button" className="products-secondary products-search-action" aria-label={t("Toggle Sinhala touch keyboard")} aria-pressed={searchKeyboardOpen} onClick={()=>setSearchKeyboardOpen(v=>!v)}><KeyboardOutlined/> සිංහල</button><button type="button" className="products-secondary products-search-action" onClick={()=>{setScanForSearch(true);setScannerOpen(true);}}><QrCodeScannerOutlined/> {t("Scan Product")}</button><PosDropdown aria-label={t("Filter product category")} value={category} onChange={e=>setCategory(e.target.value)}>{["All Products",...new Set(products.map(p=>p.category))].map(c=><option key={c} value={c}>{t(c)}</option>)}</PosDropdown></div>{searchKeyboardOpen&&<div className="products-keyboard-container"><SinhalaTouchKeyboard value={search} onChange={setSearch} onClose={()=>setSearchKeyboardOpen(false)} inputRef={searchRef}/></div>}
-      <div className="products-table-wrap"><table><thead><tr><th>{t("Product")}</th><th>{t("SKU / Barcode")}</th><th>{t("Category")}</th><th>{t("Stock")}</th><th>{t("Buying Price")}</th><th>{t("Selling Price")}</th><th>{t("Status")}</th><th>{t("Action")}</th></tr></thead><tbody>{filtered.map(p=><tr key={p.id}><td><span className="products-product">{p.images?.[0]?<img src={p.images[0]} alt="" />:<span>{p.emoji}</span>}<strong>{p.name}</strong></span></td><td><strong>{p.id}</strong><small>{t(p.barcode||"No barcode")}</small></td><td>{t(p.category)}</td><td>{p.stock} {t(p.unit)}</td><td>{money(p.buy)}</td><td>{money(p.sell)}</td><td><span className={"products-status "+(!p.active?"out":p.stock===0?"out":p.stock<=p.reorder?"low":"in")}>{t(!p.active?"Inactive":p.stock===0?"Out of Stock":p.stock<=p.reorder?"Low Stock":"In Stock")}</span></td><td><button className="products-edit" onClick={()=>openEditor(p)} aria-label={language==="SI"?p.name+" වෙනස් කරන්න":"Edit "+p.name}><EditOutlined fontSize="small"/> {t("Edit")}</button></td></tr>)}</tbody></table>{filtered.length===0&&<p className="products-empty">{t("No products match your search.")}</p>}</div><footer className="products-count">{language==="SI"?`භාණ්ඩ ${products.length} න් ${filtered.length}ක් පෙන්වයි`:`Showing ${filtered.length} of ${products.length} products`}</footer>
+      <div className="products-table-wrap"><table><thead><tr><th>{t("Product")}</th><th>{t("SKU / Barcode")}</th><th>{t("Category")}</th><th>{t("Stock")}</th><th>{t("Buying Price")}</th><th>{t("Selling Price")}</th><th>{t("Status")}</th><th>{t("Action")}</th></tr></thead><tbody>{filtered.map(p=><tr key={p.id}><td><span className="products-product">{p.images?.[0]?<img src={p.images[0]} alt="" />:<ProductThumbnail id={p.thumbnailId} token={thumbnailToken} fallback={p.emoji} />}<strong>{p.name}</strong></span></td><td><strong>{p.id}</strong><small>{t(p.barcode||"No barcode")}</small></td><td>{t(p.category)}</td><td>{p.stock} {t(p.unit)}</td><td>{money(p.buy)}</td><td>{money(p.sell)}</td><td><span className={"products-status "+(!p.active?"out":p.stock===0?"out":p.stock<=p.reorder?"low":"in")}>{t(!p.active?"Inactive":p.stock===0?"Out of Stock":p.stock<=p.reorder?"Low Stock":"In Stock")}</span></td><td><button className="products-edit" onClick={()=>openEditor(p)} aria-label={language==="SI"?p.name+" වෙනස් කරන්න":"Edit "+p.name}><EditOutlined fontSize="small"/> {t("Edit")}</button></td></tr>)}</tbody></table>{filtered.length===0&&<p className="products-empty">{t("No products match your search.")}</p>}</div><footer className="products-count">{language==="SI"?`භාණ්ඩ ${products.length} න් ${filtered.length}ක් පෙන්වයි`:`Showing ${filtered.length} of ${products.length} products`}</footer>
     </section>:<><div className="products-editor">
       <div className="products-editor-left">
       <section className="products-panel products-info"><h2><InfoOutlined/> {t("Product Information")}</h2>
@@ -148,7 +170,7 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
         <label>{t("Maximum Stock (Optional)")}<div className="products-unit-input"><input type="number" min="0" value={editing.maxStock||0} onChange={e=>update("maxStock",Number(e.target.value))}/><span>{t(editing.unit)}</span></div></label>
       </section>
 
-    </div><div className="products-editor-right"><section className="products-panel"><h2><ImageOutlined/> {t("Product Image")}</h2><div className="products-preview">{editing.images?.length?<img src={editing.images[Math.min(selectedImage,editing.images.length-1)]} alt={editing.name||"Product preview"}/>:<div className="products-preview-placeholder"><span>{editing.emoji}</span><strong>{t(editing.name||"New Product")}</strong><small>{t("No image uploaded")}</small></div>}{editing.images?.length?<div className="products-image-actions"><button type="button" title={t("Replace image")} aria-label={t("Replace selected image")} onClick={()=>fileRef.current?.click()}><EditOutlined/></button><button type="button" title={t("Remove image")} aria-label={t("Remove selected image")} onClick={()=>removeImage(selectedImage)}><DeleteOutlined/></button></div>:null}</div><div className="products-thumbnails">{(editing.images||[]).map((src,i)=><button type="button" className={selectedImage===i?"active":""} key={i} onClick={()=>setSelectedImage(i)}><img src={src} alt={language==="SI"?"භාණ්ඩ ඡායාරූපය "+(i+1):"Product image "+(i+1)}/></button>)}{(editing.images||[]).length<5&&<button type="button" className="products-add-image" onClick={()=>fileRef.current?.click()}><Add/> {t("Add Image")}</button>}</div><input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={uploadImages}/><p className="products-note">{t("Upload up to 5 images (maximum 2 MB each). Images are held in frontend state until backend storage is connected.")}</p></section><section className="products-panel"><h2><QrCodeScannerOutlined/> {t("Barcode (for Printing)")}</h2><div className="products-barcode-entry"><input aria-label={t("Barcode")} value={editing.barcode} onChange={e=>update("barcode",e.target.value)} placeholder={t("Scan or generate barcode")}/><button type="button" className="products-soft-green" onClick={()=>{setScanForSearch(false);setScannerOpen(true);}}><QrCodeScannerOutlined/> {t("Scan")}</button><button type="button" className="products-soft-green" onClick={()=>{const used=new Set(products.filter(p=>p.id!==editing.id).map(p=>p.barcode.trim()).filter(Boolean));try{update("barcode",makeInternalEan13(used));}catch{setFormError(t("Unable to generate a unique barcode."));}}}><Add/> {t("Generate")}</button></div><div className="products-barcode-print">{editing.barcode.trim()?<BarcodeDisplay value={editing.barcode.trim()} format={isValidEan13(editing.barcode.trim())?"EAN13":"CODE128"} height={55} width={1.5} fontSize={13} showDownload={false}/>:<p className="products-note">{t("Enter a barcode to preview and print it.")}</p>}<button type="button" className="products-soft-green" disabled={!editing.barcode.trim()} onClick={printBarcode}><LocalPrintshopOutlined/> {t("Print Barcode")}</button></div></section></div>
+    </div><div className="products-editor-right"><section className="products-panel"><h2><ImageOutlined/> {t("Product Image")}</h2><div className="products-preview">{editing.images?.length?<img src={editing.images[Math.min(selectedImage,editing.images.length-1)]} alt={editing.name||"Product preview"}/>:<div className="products-preview-placeholder"><span>{editing.emoji}</span><strong>{t(editing.name||"New Product")}</strong><small>{t("No image uploaded")}</small></div>}{editing.images?.length?<div className="products-image-actions"><button type="button" title={t("Replace image")} aria-label={t("Replace selected image")} onClick={()=>fileRef.current?.click()}><EditOutlined/></button><button type="button" title={t("Remove image")} aria-label={t("Remove selected image")} onClick={()=>removeImage(selectedImage)}><DeleteOutlined/></button></div>:null}</div><div className="products-thumbnails">{(editing.images||[]).map((src,i)=><button type="button" className={selectedImage===i?"active":""} key={i} onClick={()=>setSelectedImage(i)}><img src={src} alt={language==="SI"?"භාණ්ඩ ඡායාරූපය "+(i+1):"Product image "+(i+1)}/></button>)}{(editing.images||[]).length<5&&<button type="button" className="products-add-image" onClick={()=>fileRef.current?.click()}><Add/> {t("Add Image")}</button>}</div><input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={uploadImages}/><p className="products-note">{t("Upload up to 5 images (maximum 2 MB each).")}</p></section><section className="products-panel"><h2><QrCodeScannerOutlined/> {t("Barcode (for Printing)")}</h2><div className="products-barcode-entry"><input aria-label={t("Barcode")} value={editing.barcode} onChange={e=>update("barcode",e.target.value)} placeholder={t("Scan or generate barcode")}/><button type="button" className="products-soft-green" onClick={()=>{setScanForSearch(false);setScannerOpen(true);}}><QrCodeScannerOutlined/> {t("Scan")}</button><button type="button" className="products-soft-green" onClick={()=>{const used=new Set(products.filter(p=>p.id!==editing.id).map(p=>p.barcode.trim()).filter(Boolean));try{update("barcode",makeInternalEan13(used));}catch{setFormError(t("Unable to generate a unique barcode."));}}}><Add/> {t("Generate")}</button></div><div className="products-barcode-print">{editing.barcode.trim()?<BarcodeDisplay value={editing.barcode.trim()} format={isValidEan13(editing.barcode.trim())?"EAN13":"CODE128"} height={55} width={1.5} fontSize={13} showDownload={false}/>:<p className="products-note">{t("Enter a barcode to preview and print it.")}</p>}<button type="button" className="products-soft-green" disabled={!editing.barcode.trim()} onClick={printBarcode}><LocalPrintshopOutlined/> {t("Print Barcode")}</button></div></section></div>
     </div>{formError&&<p className="products-form-error" role="alert">{formError}</p>}</>}
 
     <Dialog open={scannerOpen} onClose={()=>{setScannerOpen(false);setScanForSearch(false);}} maxWidth="sm" fullWidth><DialogTitle sx={{display:"flex",alignItems:"center",justifyContent:"space-between"}}><span><CameraAltOutlined sx={{verticalAlign:"middle",mr:1}}/>{t(scanForSearch?"Scan Product to Search":"Scan Product Barcode")}</span><IconButton onClick={()=>setScannerOpen(false)} aria-label={t("Close scanner")}>×</IconButton></DialogTitle><DialogContent><BarcodeScanner compact language={language} label={t("Barcode")} placeholder={t("Scan or enter barcode")} submitLabel={t("Use Barcode")} onScan={code=>{if(scanForSearch){setSearch(code);setSearchKeyboardOpen(false);}else{update("barcode",code);}setScannerOpen(false);setScanForSearch(false);}}/></DialogContent></Dialog>

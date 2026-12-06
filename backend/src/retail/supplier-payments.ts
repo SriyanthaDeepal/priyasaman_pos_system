@@ -36,7 +36,7 @@ import { money, postJournal, RetailPosting } from './posting.js';
 
 class ChequeDto {
   @IsString() @Length(1, 100) number: string;
-  @IsString() @Length(1, 150) bankName: string;
+  @IsOptional() @IsString() @Length(1, 150) bankName?: string;
   @Matches(/^\d{4}-\d{2}-\d{2}$/) @IsDateString({ strict: true }) date: string;
 }
 
@@ -88,7 +88,7 @@ export class RetailSupplierPayments {
           cheque: line.cheque
             ? {
                 number: line.cheque.number,
-                bankName: line.cheque.bankName,
+                bankName: line.cheque.bankName ?? null,
                 date: line.cheque.date,
               }
             : null,
@@ -193,12 +193,17 @@ export class RetailSupplierPayments {
             },
           });
           if (tender.cheque) {
+            const bank = await tx.bankAccount.findFirst({
+              where: { businessId, accountId: account.id },
+              select: { bankName: true },
+              orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+            });
             await tx.cheque.create({
               data: {
                 businessId,
                 paymentLineId: line.id,
                 number: tender.cheque.number,
-                bankName: tender.cheque.bankName,
+                bankName: bank?.bankName.trim() || tender.cheque.bankName?.trim() || account.name,
                 chequeDate: new Date(tender.cheque.date),
                 status: 'PENDING',
               },

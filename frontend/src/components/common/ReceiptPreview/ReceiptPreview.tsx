@@ -1,5 +1,6 @@
+import BusinessDocumentHeader from "../BusinessDocumentHeader";
 
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 import JsBarcode from "jsbarcode";
 
@@ -25,6 +26,7 @@ import {
 
 export interface ReceiptPreviewProps {
   data: ReceiptData;
+  language?: "EN" | "SI";
 
   paperSize?: ReceiptPaperSize;
   currencySymbol?: string;
@@ -38,14 +40,53 @@ export interface ReceiptPreviewProps {
   className?: string;
 }
 
+const sinhalaLabels: Record<string, string> = {
+  "SALES RECEIPT": "විකුණුම් බිල්පත",
+  Receipt: "බිල් අංකය",
+  "Receipt barcode": "බිල්පතේ තීරු කේතය",
+  Date: "දිනය",
+  Cashier: "මුදල් අයකැමි",
+  Customer: "පාරිභෝගිකයා",
+  Tel: "දුරකථන අංකය",
+  "Tax Reg": "බදු ලියාපදිංචි අංකය",
+  SKU: "භාණ්ඩ කේතය",
+  Discount: "වට්ටම",
+  Subtotal: "උප එකතුව",
+  "Item Discounts": "භාණ්ඩ වට්ටම්",
+  "Bill Discount": "බිල්පත් වට්ටම",
+  Tax: "බදු",
+  "Tax (Not Applied)": "බදු (අදාළ නැත)",
+  Included: "ඇතුළත්",
+  TOTAL: "මුළු එකතුව",
+  "Exchange Credit": "භාණ්ඩ මාරුවේ බැර මුදල",
+  "Returned Items": "ආපසු දුන් භාණ්ඩ",
+  "Returned": "ආපසු භාරගත්",
+  "Replacement Items": "මාරුවට ලබා දුන් භාණ්ඩ",
+  PAYMENTS: "ගෙවීම්",
+  Cash: "මුදල්",
+  Card: "කාඩ්පත",
+  "Bank Transfer": "බැංකු මාරුව",
+  "QR Payment": "QR ගෙවීම",
+  Ref: "යොමු අංකය",
+  "Amount Received": "ලැබුණු මුදල",
+  "Balance Due": "ගෙවීමට ඇති ශේෂය",
+  "Excess Amount": "වැඩිපුර ලැබුණු මුදල",
+  "Cash Change": "ඉතිරි මුදල",
+  "Thank you for shopping!": "ඔබගේ මිලදී ගැනීමට ස්තූතියි!",
+};
+
 function ReceiptBarcode({
   value,
+  label,
+  ariaLabel,
 }: {
   value: string;
+  label: string;
+  ariaLabel: string;
 }) {
   const barcodeRef = useRef<SVGSVGElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!barcodeRef.current || !value.trim()) {
       return;
     }
@@ -56,7 +97,7 @@ function ReceiptBarcode({
         width: 1.4,
         height: 42,
         displayValue: false,
-        margin: 0,
+        margin: 14,
         background: "#ffffff",
         lineColor: "#000000",
       });
@@ -79,7 +120,8 @@ function ReceiptBarcode({
     >
       <svg
         ref={barcodeRef}
-        aria-label={`Receipt barcode ${value}`}
+        role="img"
+        aria-label={ariaLabel}
         style={{
           maxWidth: "100%",
           height: "auto",
@@ -93,7 +135,7 @@ function ReceiptBarcode({
           overflowWrap: "anywhere",
         }}
       >
-        {value}
+        {label}
       </Typography>
     </Box>
   );
@@ -101,6 +143,7 @@ function ReceiptBarcode({
 
 function ReceiptPreview({
   data,
+  language = "EN",
   paperSize = "80mm",
   currencySymbol = "Rs.",
   showLogo = true,
@@ -110,7 +153,12 @@ function ReceiptPreview({
   showPaymentReferences = true,
   className,
 }: ReceiptPreviewProps) {
-  const totals = calculateReceiptTotals(data);
+  const t = (label: string) => language === "SI" ? sinhalaLabels[label] ?? label : label;
+  const quantityLabel = (quantity: number, unit?: string) => {
+    if (!unit) return String(quantity);
+    return language === "SI" ? `${unit} ${quantity}` : `${quantity} ${unit}`;
+  };
+  const totals = data.postedTotals ?? calculateReceiptTotals(data);
 
   const isA4 = paperSize === "a4";
 
@@ -153,7 +201,7 @@ function ReceiptPreview({
           fontWeight: bold ? 700 : 400,
         }}
       >
-        {label}
+        {t(label)}
       </Typography>
 
       <Typography
@@ -172,6 +220,7 @@ function ReceiptPreview({
   return (
     <Paper
       className={className}
+      lang={language === "SI" ? "si" : "en"}
       elevation={0}
       square
       sx={{
@@ -183,7 +232,7 @@ function ReceiptPreview({
         bgcolor: "#ffffff",
         color: "#000000",
         fontFamily:
-          '"Courier New", monospace',
+          language === "SI" ? '"Noto Sans Sinhala", "Nirmala UI", sans-serif' : '"Courier New", monospace',
         overflowWrap: "anywhere",
         "& .MuiTypography-root": {
           fontFamily: "inherit",
@@ -192,53 +241,7 @@ function ReceiptPreview({
       }}
     >
       <Box sx={{ textAlign: "center" }}>
-        {showLogo && data.business.logoUrl && (
-          <Box
-            component="img"
-            src={data.business.logoUrl}
-            alt={`${data.business.name} logo`}
-            sx={{
-              maxWidth: isA4 ? 110 : 70,
-              maxHeight: isA4 ? 110 : 65,
-              objectFit: "contain",
-              mb: 1,
-            }}
-          />
-        )}
-
-        <Typography
-          sx={{
-            fontSize: isA4 ? "22px" : "15px",
-            fontWeight: 800,
-          }}
-        >
-          {data.business.name}
-        </Typography>
-
-        {data.business.address && (
-          <Typography sx={{ fontSize }}>
-            {data.business.address}
-          </Typography>
-        )}
-
-        {data.business.phone && (
-          <Typography sx={{ fontSize }}>
-            Tel: {data.business.phone}
-          </Typography>
-        )}
-
-        {data.business.email && (
-          <Typography sx={{ fontSize }}>
-            {data.business.email}
-          </Typography>
-        )}
-
-        {data.business.taxRegistrationNumber && (
-          <Typography sx={{ fontSize }}>
-            Tax Reg:{" "}
-            {data.business.taxRegistrationNumber}
-          </Typography>
-        )}
+        <BusinessDocumentHeader business={data.business} language={language} compact={!isA4} showLogo={showLogo} />
 
         <Typography
           sx={{
@@ -247,7 +250,7 @@ function ReceiptPreview({
             mt: 1,
           }}
         >
-          SALES RECEIPT
+          {t("SALES RECEIPT")}
         </Typography>
       </Box>
 
@@ -261,22 +264,22 @@ function ReceiptPreview({
 
       <Box sx={{ mb: 1 }}>
         <Typography sx={{ fontSize }}>
-          Receipt: {data.receiptNumber}
+          {t("Receipt")}: {data.receiptNumber}
         </Typography>
 
         <Typography sx={{ fontSize }}>
-          Date: {formatReceiptDate(data.issuedAt)}
+          {t("Date")}: {formatReceiptDate(data.issuedAt, language)}
         </Typography>
 
         {data.cashier && (
           <Typography sx={{ fontSize }}>
-            Cashier: {data.cashier}
+            {t("Cashier")}: {data.cashier}
           </Typography>
         )}
 
         {showCustomer && data.customerName && (
           <Typography sx={{ fontSize }}>
-            Customer: {data.customerName}
+            {t("Customer")}: {data.customerName}
           </Typography>
         )}
       </Box>
@@ -289,7 +292,27 @@ function ReceiptPreview({
         }}
       />
 
+      {Boolean(data.returnedItems?.length) && <Box sx={{ mb: 1.5 }}>
+        <Typography sx={{ fontSize, fontWeight: 700, mb: 0.5 }}>{t("Returned Items")}</Typography>
+        {data.returnedItems?.map(item => (
+          <Box key={item.id} sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto auto", alignItems: "center", gap: 1, py: 0.6, borderBottom: "1px solid #e1e5e9", breakInside: "avoid" }}>
+            <Box>
+              <Typography sx={{ fontSize }}>{item.name}</Typography>
+              <Box sx={{ color: "#b42318", fontSize: `calc(${fontSize} - 1px)`, fontWeight: 700 }}>
+                {t("Returned")} {item.quantity} / {item.originalQuantity}
+              </Box>
+            </Box>
+            <Typography sx={{ fontSize, whiteSpace: "nowrap" }}>{quantityLabel(item.originalQuantity, item.unitLabel)}</Typography>
+            <Box sx={{ textAlign: "right", whiteSpace: "nowrap" }}>
+              <Typography sx={{ fontSize }}>{money(item.originalTotal)}</Typography>
+              <Box component="s" sx={{ color: "#667085", fontSize: `calc(${fontSize} - 1px)` }}>− {money(item.returnAmount)}</Box>
+            </Box>
+          </Box>
+        ))}
+      </Box>}
+
       <Box>
+        {Boolean(data.returnedItems?.length) && <Typography sx={{ fontSize, fontWeight: 700, mb: 0.5 }}>{t("Replacement Items")}</Typography>}
         {data.items.map((item) => {
           const lineTotal = roundReceiptMoney(
             Math.max(0, item.quantity) *
@@ -332,7 +355,7 @@ function ReceiptPreview({
                     color: "#444 !important",
                   }}
                 >
-                  SKU: {item.sku}
+                  {t("SKU")}: {item.sku}
                 </Typography>
               )}
 
@@ -344,7 +367,7 @@ function ReceiptPreview({
                 }}
               >
                 <Typography sx={{ fontSize }}>
-                  {item.quantity} ×{" "}
+                  {quantityLabel(item.quantity, item.unitLabel)} ×{" "}
                   {money(item.unitPrice)}
                 </Typography>
 
@@ -354,7 +377,7 @@ function ReceiptPreview({
                     textAlign: "right",
                   }}
                 >
-                  {money(netLine)}
+                  {money(item.postedTotal ?? netLine)}
                 </Typography>
               </Box>
 
@@ -365,7 +388,7 @@ function ReceiptPreview({
                       fontSize: "9px",
                     }}
                   >
-                    Discount: -{money(discount)}
+                    {t("Discount")}: -{money(discount)}
                   </Typography>
                 )}
             </Box>
@@ -396,11 +419,13 @@ function ReceiptPreview({
         )}
 
       {row(
-        data.taxMode === "none"
+        data.postedTotals
+          ? "Tax"
+          : data.taxMode === "none"
           ? "Tax (Not Applied)"
-          : `Tax (${data.taxRate}%)${
+          : `${t("Tax")} (${data.taxRate}%)${
               data.taxMode === "inclusive"
-                ? " Included"
+                ? ` ${t("Included")}`
                 : ""
             }`,
         totals.taxAmount
@@ -414,6 +439,7 @@ function ReceiptPreview({
       />
 
       {row("TOTAL", totals.total, true)}
+      {Boolean(data.exchangeCredit) && row("Exchange Credit", -Number(data.exchangeCredit))}
 
       <Divider
         sx={{
@@ -430,7 +456,7 @@ function ReceiptPreview({
           mb: 1,
         }}
       >
-        PAYMENTS
+        {t("PAYMENTS")}
       </Typography>
 
       {data.payments.map((payment) => (
@@ -453,7 +479,7 @@ function ReceiptPreview({
                   overflowWrap: "anywhere",
                 }}
               >
-                Ref: {payment.reference}
+                {t("Ref")}: {payment.reference}
               </Typography>
             )}
         </Box>
@@ -492,7 +518,9 @@ function ReceiptPreview({
 
       {showBarcode && (
         <ReceiptBarcode
-          value={data.receiptNumber}
+          value={data.barcodeValue ?? data.receiptNumber}
+          label={data.receiptNumber}
+          ariaLabel={`${t("Receipt barcode")} ${data.receiptNumber}`}
         />
       )}
 
@@ -508,7 +536,7 @@ function ReceiptPreview({
             fontWeight: 700,
           }}
         >
-          Thank you for shopping!
+          {t("Thank you for shopping!")}
         </Typography>
 
         {data.footerMessage && (

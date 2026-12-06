@@ -187,12 +187,16 @@ export async function moveInventory(
     });
     totalCost = value;
   }
-  return { unitCost, totalCost, allocations };
+  return { unitCost, totalCost, allocations, quantityBefore: current?.quantity ?? new Prisma.Decimal(0) };
 }
 
 class StockQuery {
   @IsUUID() warehouseId: string;
   @IsOptional() @IsUUID() after?: string;
+}
+
+class MovementQuery extends StockQuery {
+  @IsOptional() @IsUUID() variantId?: string;
 }
 
 class AdjustmentDto {
@@ -235,7 +239,7 @@ export class RetailInventory {
     });
   }
 
-  movements(identity: RetailIdentity, warehouseId: string, after?: string) {
+  movements(identity: RetailIdentity, warehouseId: string, after?: string, variantId?: string) {
     const { businessId, branchId } = identity;
     return this.db.transaction(async (tx) => {
       await requireTenantPermission(tx, identity, 'inventory.manage');
@@ -243,6 +247,7 @@ export class RetailInventory {
         where: {
           businessId,
           warehouseId,
+          variantId,
           warehouse: { businessId, branchId },
           id: after ? { gt: after } : undefined,
           document: { status: 'POSTED' },
@@ -310,7 +315,9 @@ export class RetailInventory {
   adjust(identity: RetailIdentity, key: string, body: AdjustmentDto) {
     const quantity = new Prisma.Decimal(body.quantity);
     const cost = new Prisma.Decimal(body.unitCost);
-    const { warehouseId, variantId, reason, batchId } = body;
+    const { warehouseId, variantId, batchId } = body;
+    const reason = body.reason.trim();
+    if (!reason) throw new BadRequestException('Enter a stock adjustment reason');
     if (quantity.lt(0) && !cost.isZero()) {
       throw new BadRequestException('Deductions use the recorded average cost');
     }
@@ -348,6 +355,16 @@ export class RetailInventory {
             adjustmentId: adjustment.id,
             variantId,
             quantity,
+          },
+        });
+        await tx.auditLog.create({
+          data: {
+            businessId, userId: identity.userId, documentId, action: 'inventory.adjustment',
+            details: {
+              warehouseId, variantId, reason,
+              before: movement.quantityBefore.toFixed(),
+              after: movement.quantityBefore.plus(quantity).toFixed(),
+            },
           },
         });
         if (!movement.totalCost.isZero()) {
@@ -398,8 +415,8 @@ export class RetailInventoryController {
   }
 
   @Get('movements')
-  movements(@Identity() identity: RetailIdentity, @Query() query: StockQuery) {
-    return this.inventory.movements(identity, query.warehouseId, query.after);
+  movements(@Identity() identity: RetailIdentity, @Query() query: MovementQuery) {
+    return this.inventory.movements(identity, query.warehouseId, query.after, query.variantId);
   }
 
   @Patch('levels')

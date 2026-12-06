@@ -210,3 +210,100 @@
   pointer-events:auto;
   box-shadow:0 7px 28px #09271330;
 }
+
+.inv-movement-scroll { max-height: min(44dvh, 380px); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.inv-movement-scroll th { position: sticky; top: 0; z-index: 1; }
+.inv-catalog .inv-table tr:focus-visible { outline: 2px solid #08783a; outline-offset: -2px; }
+
+.inv-lines .inv-qty { display: inline-flex; width: max-content; }
+.inv-lines .inv-qty button { flex: none; width: 27px; padding: 5px 0; }
+.inv-lines .inv-qty input { flex: 0 0 55px; width: 55px; min-width: 0; padding: 4px; }
+.inv-lines .inv-qty:focus-within { border-color: #08783a; }
+.inv-table td small.inv-green-text { color: #08783a; }
+.inv-decrease-text, .inv-table td small.inv-decrease-text { color: #a62b1e; }
+
+
+.inv-editing-product { margin: 0 0 10px; color: #08682c; }
+
+.inv-summary-stock-range { display: block; margin-top: 2px; color: #475973; font-size: 0.85em; font-weight: 500; }
+
+.inv-stock-workspace {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1.8fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: clamp(0.5rem, 1cqi, 1rem);
+}
+
+.inv-stock-workspace .inv-form-top {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(min-content, 1.15fr) minmax(min-content, 1fr);
+  min-block-size: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  margin-bottom: 0;
+}
+
+.inv-adjustment-fields { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.inv-adjustment-fields :disabled { cursor: default; }
+.inv-adjustment-fields .inv-choice-row button:disabled { opacity: 0.6; }
+.inv-stock-workspace .inv-summary { display: flex; flex-direction: column; }
+.inv-stock-workspace .inv-summary h2 { flex-shrink: 0; }
+.inv-stock-workspace .inv-summary-line { flex: 1 0 auto; }
+
+.inv-stock-workspace .inv-lines { min-width: 0; }
+.inv-stock-workspace .inv-lines-head { flex-wrap: wrap; }
+.inv-stock-workspace .inv-lines-head h2 { flex: 1 0 100%; }
+.inv-stock-workspace .inv-lines .inv-table { min-width: 620px; }
+.inv-stock-workspace .inv-remark { min-width: 88px; padding-inline: 6px; }
+.inv-stock-workspace .inv-lines .inv-table-scroll::-webkit-scrollbar { display: revert; }
+
+@container (max-width: 1050px) {
+  .inv-stock-workspace { grid-template: auto auto / minmax(0, 1fr); }
+  .inv-stock-workspace .inv-form-top { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; overflow: visible; }
+}
+
+@container (max-width: 700px) {
+  .inv-stock-workspace .inv-form-top,
+  .inv-stock-workspace .inv-form-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.inventory-stock-editor {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  container-type: size;
+  overflow-y: auto;
+}
+
+.inventory-stock-editor .inv-heading { flex-shrink: 0; }
+.inventory-stock-editor .inv-heading-actions { justify-content: flex-end; }
+.inventory-stock-editor .inv-primary:disabled { opacity: 0.55; cursor: default; }
+.inventory-stock-editor .inv-stock-workspace { flex: 1 1 0; min-block-size: 0; }
+.inv-stock-workspace > .inv-lines {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+}
+.inv-stock-workspace .inv-lines-head { flex-shrink: 0; }
+.inv-stock-workspace .inv-table-scroll { flex: 1 1 0; min-height: 0; overflow: auto; }
+.inv-stock-workspace .inv-table thead { position: sticky; top: 0; z-index: 1; }
+
+@container (max-width: 1050px) {
+  .inventory-stock-editor .inv-stock-workspace { flex: 1 0 auto; }
+  .inv-stock-workspace > .inv-lines { min-block-size: max(13rem, 40cqb); }
+}
+
+@container (max-height: 48rem) {
+  .inventory-stock-editor .inv-heading { margin-bottom: 0.5rem; }
+  .inv-stock-workspace .inv-panel { padding: 0.6rem; }
+  .inv-stock-workspace .inv-panel h2 { margin-bottom: 0.55rem; padding: 0.55rem; }
+  .inv-stock-workspace .inv-form-grid { gap: 0.4rem 0.65rem; }
+  .inv-stock-workspace .inv-form label { margin-block: 0.35rem; }
+  .inv-stock-workspace .inv-form input,
+  .inv-stock-workspace .inv-form .pos-dropdown,
+  .inv-stock-workspace .inv-form textarea { min-height: 2.25rem; padding-block: 0.45rem; }
+  .inv-stock-workspace .inv-choice-row button { padding-block: 0.45rem; }
+  .inv-stock-workspace .inv-summary-line { padding-block: 0.45rem; }
+}

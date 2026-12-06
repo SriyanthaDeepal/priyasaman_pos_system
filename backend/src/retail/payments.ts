@@ -11,13 +11,17 @@ import {
   UsePipes,
 } from '@nestjs/common';
 import {
+  ArrayMinSize,
+  IsArray,
   IsIn,
   IsOptional,
   IsString,
   IsUUID,
   Length,
   Matches,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import {
   Identity,
   RetailAuthGuard,
@@ -26,13 +30,29 @@ import {
 } from './auth.js';
 import { money, postJournal, RetailPosting } from './posting.js';
 
-class CustomerPaymentDto {
-  @IsUUID() saleId: string;
-  @Matches(/^\d{1,15}(\.\d{1,4})?$/) amount: string;
+class CustomerPaymentDetails {
   @IsIn(['CASH', 'CARD', 'BANK_TRANSFER', 'MOBILE']) method: string;
   @IsOptional() @IsUUID() cashSessionId?: string;
   @IsOptional() @IsUUID() accountId?: string;
   @IsOptional() @IsString() @Length(1, 100) reference?: string;
+}
+
+class CustomerPaymentAllocation {
+  @IsUUID() saleId: string;
+  @Matches(/^\d{1,15}(\.\d{1,4})?$/) amount: string;
+}
+
+class CustomerPaymentDto extends CustomerPaymentDetails {
+  @IsUUID() saleId: string;
+  @Matches(/^\d{1,15}(\.\d{1,4})?$/) amount: string;
+}
+
+class CustomerBatchPaymentDto extends CustomerPaymentDetails {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ValidateNested({ each: true })
+  @Type(() => CustomerPaymentAllocation)
+  allocations: CustomerPaymentAllocation[];
 }
 
 @Injectable()
@@ -44,10 +64,39 @@ export class RetailPayments {
     key: string,
     input: CustomerPaymentDto,
   ) {
+    return this.postCustomerPayment(identity, key, input, [input], true);
+  }
+
+  customerBatchPayment(
+    identity: RetailIdentity,
+    key: string,
+    input: CustomerBatchPaymentDto,
+  ) {
+    return this.postCustomerPayment(identity, key, input, input.allocations);
+  }
+
+  private postCustomerPayment(
+    identity: RetailIdentity,
+    key: string,
+    input: CustomerPaymentDetails,
+    requested: CustomerPaymentAllocation[],
+    single = false,
+  ) {
     const { businessId, branchId, terminalId, userId } = identity;
-    const amount = money(input.amount);
-    if (amount.lte(0))
-      throw new BadRequestException('Payment must be positive');
+    const allocations = requested.map((row) => ({
+      saleId: row.saleId.toLowerCase(),
+      amount: money(row.amount),
+    }));
+    if (!allocations.length || allocations.some((row) => row.amount.lte(0)))
+      throw new BadRequestException('Each payment allocation must be positive');
+    if (
+      new Set(allocations.map((row) => row.saleId)).size !== allocations.length
+    )
+      throw new BadRequestException('Each bill can only be selected once');
+    const amount = allocations.reduce(
+      (total, row) => total.plus(row.amount),
+      money(0),
+    );
     return this.posting.post(
       identity,
       'customers.manage',
@@ -55,7 +104,14 @@ export class RetailPayments {
       key,
       {
         party: 'customer',
-        saleId: input.saleId,
+        ...(single
+          ? { saleId: requested[0].saleId }
+          : {
+              allocations: allocations.map((row) => ({
+                saleId: row.saleId,
+                amount: row.amount.toFixed(),
+              })),
+            }),
         amount: amount.toFixed(),
         method: input.method,
         cashSessionId: input.cashSessionId ?? null,
@@ -63,52 +119,65 @@ export class RetailPayments {
         reference: input.reference ?? null,
       },
       async (tx, document) => {
-        const sale = await tx.sale.findFirst({
+        const sales = await tx.sale.findMany({
           where: {
-            id: input.saleId,
+            id: { in: allocations.map((row) => row.saleId) },
             businessId,
             document: { businessId, branchId, status: 'POSTED' },
           },
         });
-        if (!sale?.customerId)
+        const customerId = sales[0]?.customerId;
+        if (!customerId || sales.length !== allocations.length)
           throw new NotFoundException('Customer credit sale unavailable');
-        const customerId = sale.customerId;
+        if (sales.some((sale) => sale.customerId !== customerId))
+          throw new BadRequestException('Select bills for the same customer');
         const receivable = await tx.ledgerAccount.findUniqueOrThrow({
           where: { businessId_code: { businessId, code: '1200' } },
         });
-        const original = await tx.journalLine.aggregate({
-          where: {
-            businessId,
-            customerId,
-            accountId: receivable.id,
-            entry: { documentId: sale.documentId, status: 'POSTED' },
-          },
-          _sum: { debit: true },
-        });
-        const paid = await tx.customerAllocation.aggregate({
-          where: {
-            businessId,
-            saleId: sale.id,
-            paymentLine: { status: 'COMPLETED' },
-          },
-          _sum: { amount: true },
-        });
-        const credits = await tx.journalLine.aggregate({
-          where: {
-            businessId,
-            customerId,
-            accountId: receivable.id,
-            entry: {
-              status: 'POSTED',
-              document: {
-                salesReturn_documentId_list: {
-                  some: { businessId, saleId: sale.id },
+        const salesById = new Map(sales.map((sale) => [sale.id, sale]));
+        for (const allocation of allocations) {
+          const sale = salesById.get(allocation.saleId)!;
+          const original = await tx.journalLine.aggregate({
+            where: {
+              businessId,
+              customerId,
+              accountId: receivable.id,
+              entry: { documentId: sale.documentId, status: 'POSTED' },
+            },
+            _sum: { debit: true },
+          });
+          const paid = await tx.customerAllocation.aggregate({
+            where: {
+              businessId,
+              saleId: sale.id,
+              paymentLine: { status: 'COMPLETED' },
+            },
+            _sum: { amount: true },
+          });
+          const credits = await tx.journalLine.aggregate({
+            where: {
+              businessId,
+              customerId,
+              accountId: receivable.id,
+              entry: {
+                status: 'POSTED',
+                document: {
+                  salesReturn_documentId_list: {
+                    some: { businessId, saleId: sale.id },
+                  },
                 },
               },
             },
-          },
-          _sum: { credit: true },
-        });
+            _sum: { credit: true },
+          });
+          const outstanding = money(original._sum.debit ?? 0)
+            .minus(paid._sum.amount ?? 0)
+            .minus(credits._sum.credit ?? 0);
+          if (allocation.amount.gt(outstanding))
+            throw new ConflictException(
+              'Payment exceeds a selected bill’s outstanding balance',
+            );
+        }
         const accountBalance = await tx.journalLine.aggregate({
           where: {
             businessId,
@@ -118,13 +187,10 @@ export class RetailPayments {
           },
           _sum: { debit: true, credit: true },
         });
-        const outstanding = money(original._sum.debit ?? 0)
-          .minus(paid._sum.amount ?? 0)
-          .minus(credits._sum.credit ?? 0);
         const net = money(accountBalance._sum.debit ?? 0).minus(
           accountBalance._sum.credit ?? 0,
         );
-        if (amount.gt(outstanding) || amount.gt(net))
+        if (amount.gt(net))
           throw new ConflictException(
             'Payment exceeds outstanding receivables',
           );
@@ -190,13 +256,13 @@ export class RetailPayments {
             status: 'COMPLETED',
           },
         });
-        await tx.customerAllocation.create({
-          data: {
+        await tx.customerAllocation.createMany({
+          data: allocations.map((allocation) => ({
             businessId,
-            saleId: sale.id,
+            saleId: allocation.saleId,
             paymentLineId: paymentLine.id,
-            amount,
-          },
+            amount: allocation.amount,
+          })),
         });
         const [cashJournal] = await postJournal(
           tx,
@@ -240,5 +306,14 @@ export class RetailPaymentsController {
     @Body() body: CustomerPaymentDto,
   ) {
     return this.payments.customerPayment(identity, key, body);
+  }
+
+  @Post('customers/batch')
+  customerBatchPayment(
+    @Identity() identity: RetailIdentity,
+    @Headers('idempotency-key') key: string,
+    @Body() body: CustomerBatchPaymentDto,
+  ) {
+    return this.payments.customerBatchPayment(identity, key, body);
   }
 }

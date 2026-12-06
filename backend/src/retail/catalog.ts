@@ -25,6 +25,7 @@ import { randomUUID } from 'node:crypto';
 import { DatabaseService } from '../database/database.service.js';
 import { requireTenantPermission } from '../database/tenant-authorization.js';
 import { Prisma } from '../generated/prisma/client.js';
+import { productThumbnail } from './product-details.js';
 import {
   Identity,
   RetailAuthGuard,
@@ -56,12 +57,17 @@ export class ProductCreate {
   @IsUUID() priceListId: string;
   @IsOptional() @IsUUID() categoryId?: string;
   @Matches(/^\d{1,15}(\.\d{1,4})?$/) price: string;
+  @IsOptional() @IsString() @Length(1, 150) displayName?: string;
 }
 
 const catalogDetails = {
+  images: productThumbnail,
   productTranslation_productId_list: true,
   variant_productId_list: {
     include: {
+      productSupplier_variantId_list: {
+        include: { supplier: { select: { name: true } } },
+      },
       productUnit_variantId_list: {
         include: {
           barcode_productUnitId_list: true,
@@ -238,6 +244,7 @@ export class RetailCatalog {
       sku,
       price,
       sinhalaName,
+      displayName,
     } = input;
     const baseUnit = await tx.unit.findFirst({
       where: { id: baseUnitId, businessId },
@@ -255,7 +262,7 @@ export class RetailCatalog {
       data: { businessId, name, brand, description, categoryId },
     });
     const variant = await tx.variant.create({
-      data: { businessId, productId: product.id, baseUnitId, sku },
+      data: { businessId, productId: product.id, baseUnitId, sku, displayName },
     });
     const unit = await tx.productUnit.create({
       data: {
@@ -352,7 +359,7 @@ export class RetailCatalog {
     tx: Prisma.TransactionClient,
     identity: RetailIdentity,
     variantId: string,
-    input: ProductCreate,
+    input: ProductCreate & { previousBarcode?: string },
   ) {
     const { businessId, userId } = identity;
     const unit = await tx.productUnit.findFirst({
@@ -384,7 +391,26 @@ export class RetailCatalog {
           data: { businessId, productUnitId: unit.id, value: input.barcode },
         });
     }
+    if (input.previousBarcode && input.previousBarcode !== input.barcode) {
+      const removed = await tx.barcode.deleteMany({
+        where: {
+          businessId,
+          productUnitId: unit.id,
+          value: input.previousBarcode,
+        },
+      });
+      if (!removed.count)
+        throw new ConflictException(
+          'The original barcode changed. Reload the product before saving.',
+        );
+    }
     const { productId } = unit.variant;
+    if (input.displayName != null) {
+      await tx.variant.update({
+        where: { id: variantId, businessId },
+        data: { displayName: input.displayName },
+      });
+    }
     await tx.product.update({
       where: { id: productId, businessId },
       data: {

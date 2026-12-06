@@ -61,15 +61,14 @@ class ReturnDto {
   items: ReturnLine[];
 }
 
-export async function recordReturn(
+export async function findReturnSale(
   tx: Prisma.TransactionClient,
-  document: BusinessDocument,
-  input: { saleId: string; reason: string; items: ReturnLine[] },
+  { businessId, branchId }: { businessId: string; branchId: string },
+  saleId: string,
 ) {
-  const { businessId, branchId } = document;
   const sale = await tx.sale.findFirst({
     where: {
-      id: input.saleId,
+      id: saleId,
       businessId,
       document: { branchId, status: 'POSTED' },
     },
@@ -80,6 +79,56 @@ export async function recordReturn(
     },
   });
   if (!sale) throw new NotFoundException('Original sale unavailable');
+  return sale;
+}
+
+export function returnPortion(
+  sale: Awaited<ReturnType<typeof findReturnSale>>,
+  input: ReturnLine,
+) {
+  const line = sale.saleItem_saleId_list.find((item) => item.id === input.saleItemId);
+  if (!line) throw new NotFoundException('Original sale item unavailable');
+  const quantity = new Prisma.Decimal(input.quantity);
+  const prior = line.returnItem_saleItemId_list.reduce(
+    (sum, item) => sum.plus(item.quantity),
+    money(0),
+  );
+  const after = prior.plus(quantity);
+  if (quantity.lte(0) || after.gt(line.quantity))
+    throw new ConflictException('Return exceeds original quantity');
+  const portion = (value: Prisma.Decimal) =>
+    money(value.times(after).div(line.quantity)).minus(
+      money(value.times(prior).div(line.quantity)),
+    );
+  return { line, quantity, portion };
+}
+
+export async function recordReturn(
+  tx: Prisma.TransactionClient,
+  document: BusinessDocument,
+  input: { saleId: string; reason: string; items: ReturnLine[] },
+) {
+  const { businessId } = document;
+  const sale = await findReturnSale(tx, document, input.saleId);
+  if (document.documentType === 'SALE_CANCEL') {
+    const exchange = await tx.exchange.findFirst({
+      where: { businessId, replacementSaleId: sale.id },
+      select: { id: true },
+    });
+    if (exchange) {
+      throw new ConflictException('An exchange invoice cannot be voided separately from the original return. Use Return / Refund for replacement items being returned.');
+    }
+  }
+  if (
+    document.documentType === 'SALE_CANCEL' &&
+    (input.items.length !== sale.saleItem_saleId_list.length ||
+      sale.saleItem_saleId_list.some((line) =>
+        line.returnItem_saleItemId_list.length ||
+        !input.items.some((item) => item.saleItemId === line.id && line.quantity.eq(item.quantity)),
+      ))
+  ) {
+    throw new ConflictException('Cancellation requires the full original bill with no prior returns');
+  }
   const items = [];
   let restoredCost = money(0);
   let tax = money(0);
@@ -87,22 +136,7 @@ export async function recordReturn(
   for (const inputLine of [...input.items].sort((a, b) =>
     a.saleItemId.localeCompare(b.saleItemId),
   )) {
-    const line = sale.saleItem_saleId_list.find(
-      (item) => item.id === inputLine.saleItemId,
-    );
-    if (!line) throw new NotFoundException('Original sale item unavailable');
-    const quantity = new Prisma.Decimal(inputLine.quantity);
-    const prior = line.returnItem_saleItemId_list.reduce(
-      (sum, item) => sum.plus(item.quantity),
-      money(0),
-    );
-    const after = prior.plus(quantity);
-    if (quantity.lte(0) || after.gt(line.quantity))
-      throw new ConflictException('Return exceeds original quantity');
-    const portion = (value: Prisma.Decimal) =>
-      money(value.times(after).div(line.quantity)).minus(
-        money(value.times(prior).div(line.quantity)),
-      );
+    const { line, quantity, portion } = returnPortion(sale, inputLine);
     const refund = portion(line.total);
     total = total.plus(refund);
     tax = tax.plus(portion(line.tax));
@@ -122,12 +156,14 @@ export async function recordReturn(
         },
         _sum: { quantityDelta: true },
       });
-      const batchId = inputLine.batchId ?? null;
-      if (sold.length || batchId) {
-        const prior = await tx.stockMovement.aggregate({
+      const batches = sold.length || inputLine.batchId
+        ? sold.filter(row => !inputLine.batchId || row.batchId === inputLine.batchId)
+        : [{ batchId: null, _sum: { quantityDelta: baseQuantity.negated() } }];
+      const prior = sold.length
+        ? await tx.stockMovement.groupBy({
+          by: ['batchId'],
           where: {
             ...movementScope,
-            batchId,
             movementType: 'SALE_RETURN',
             OR: [
               { documentId: document.id },
@@ -141,43 +177,34 @@ export async function recordReturn(
             ],
           },
           _sum: { quantityDelta: true },
-        });
-        const soldQuantity =
-          sold
-            .find((row) => row.batchId === batchId)
-            ?._sum.quantityDelta?.negated() ?? money(0);
-        if (
-          soldQuantity.minus(prior._sum.quantityDelta ?? 0).lt(baseQuantity)
-        ) {
-          throw new ConflictException(
-            'Select an original batch with enough quantity to restock',
-          );
-        }
-        if (
-          batchId &&
-          (await tx.stockBatch.findFirst({
-            where: {
-              id: batchId,
-              businessId,
-              expiryDate: { lt: document.businessDate },
-            },
-          }))
-        )
-          throw new ConflictException(
-            'Expired stock cannot be restocked for sale',
-          );
+        }) : [];
+      const returnedByBatch = new Map(prior.map(row => [row.batchId, row._sum.quantityDelta]));
+      const expired = new Set((await tx.stockBatch.findMany({
+        where: {
+          businessId,
+          id: { in: batches.flatMap(row => row.batchId ? [row.batchId] : []) },
+          expiryDate: { lt: document.businessDate },
+        },
+        select: { id: true },
+      })).map(row => row.id));
+      let remaining = baseQuantity;
+      for (const batch of batches.sort((a, b) => (a.batchId ?? '').localeCompare(b.batchId ?? ''))) {
+        if (batch.batchId && expired.has(batch.batchId)) continue;
+        const available = (batch._sum.quantityDelta?.negated() ?? money(0))
+          .minus(returnedByBatch.get(batch.batchId) ?? 0);
+        const quantityToRestock = Prisma.Decimal.min(remaining, available);
+        if (quantityToRestock.lte(0)) continue;
+        const movement = await moveInventory(
+          tx, document, sale.warehouseId, line.variantId, quantityToRestock,
+          'SALE_RETURN', line.unitCost, batch.batchId ?? undefined,
+        );
+        restoredCost = restoredCost.plus(movement.totalCost);
+        remaining = remaining.minus(quantityToRestock);
+        if (remaining.isZero()) break;
       }
-      const movement = await moveInventory(
-        tx,
-        document,
-        sale.warehouseId,
-        line.variantId,
-        baseQuantity,
-        'SALE_RETURN',
-        line.unitCost,
-        inputLine.batchId ?? undefined,
-      );
-      restoredCost = restoredCost.plus(movement.totalCost);
+      if (remaining.gt(0)) {
+        throw new ConflictException('Not enough unexpired quantity from the original sale to restock. Review the item condition.');
+      }
     }
     items.push({
       businessId,
@@ -206,7 +233,7 @@ export async function recordReturn(
 export class RetailReturns {
   constructor(private readonly posting: RetailPosting) {}
 
-  post(identity: RetailIdentity, key: string, input: ReturnDto) {
+  post(identity: RetailIdentity, key: string, input: ReturnDto, cancel = false) {
     const { businessId, branchId, terminalId, userId } = identity;
     if (
       new Set(input.items.map((item) => item.saleItemId)).size !==
@@ -217,7 +244,7 @@ export class RetailReturns {
     return this.posting.post(
       identity,
       'returns.manage',
-      'SALES_RETURN',
+      cancel ? 'SALE_CANCEL' : 'SALES_RETURN',
       key,
       {
         saleId: input.saleId,
@@ -397,5 +424,14 @@ export class RetailReturnsController {
     @Body() body: ReturnDto,
   ) {
     return this.returns.post(identity, key, body);
+  }
+
+  @Post('cancel')
+  cancel(
+    @Identity() identity: RetailIdentity,
+    @Headers('idempotency-key') key: string,
+    @Body() body: ReturnDto,
+  ) {
+    return this.returns.post(identity, key, body, true);
   }
 }

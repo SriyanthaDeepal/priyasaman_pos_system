@@ -151,7 +151,8 @@ export function calculateReceiptTotals(
 }
 
 export function formatReceiptDate(
-  value: string | Date
+  value: string | Date,
+  language: "EN" | "SI" = "EN",
 ): string {
   const date =
     value instanceof Date
@@ -159,10 +160,11 @@ export function formatReceiptDate(
       : new Date(value);
 
   if (Number.isNaN(date.getTime())) {
-    return "Invalid date";
+    return language === "SI" ? "වලංගු නොවන දිනයක්" : "Invalid date";
   }
 
-  return new Intl.DateTimeFormat("en-LK", {
+  return new Intl.DateTimeFormat(language === "SI" ? "si-LK" : "en-LK", {
+    timeZone: "Asia/Colombo",
     year: "numeric",
     month: "short",
     day: "2-digit",

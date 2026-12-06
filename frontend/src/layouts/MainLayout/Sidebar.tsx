@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import {
   Box,
@@ -72,6 +72,7 @@ export type SidebarPage =
 interface SidebarProps {
   language: "EN" | "SI";
   branding: POSBranding;
+  businessLogo?: string;
   activePage: SidebarPage;
   onNavigate: (page: SidebarPage) => void;
   mobileOpen?: boolean;
@@ -137,12 +138,52 @@ const inventoryPages: readonly SidebarPage[] = [
 function Sidebar({
   language,
   branding,
+  businessLogo,
   activePage,
   onNavigate,
   mobileOpen = false,
   onMobileClose,
 }: SidebarProps) {
   const t = (value: string) => language === "SI" ? (translations[value] ?? value) : value;
+  const [failedLogo, setFailedLogo] = useState<string>();
+  const visibleLogo = businessLogo && businessLogo !== failedLogo ? businessLogo : undefined;
+  const brandNameRef = useRef<HTMLParagraphElement>(null);
+  const shortBrandName = branding.displayName.trim().split(/\s+/).length <= 2;
+
+  useLayoutEffect(() => {
+    const name = brandNameRef.current;
+    if (!name || !shortBrandName) return;
+
+    const fitName = () => {
+      const available = name.clientWidth;
+      if (!available) return;
+      name.style.removeProperty("font-size");
+      name.style.removeProperty("white-space");
+      const preferredSize = parseFloat(getComputedStyle(name).fontSize);
+      const text = document.createRange();
+      text.selectNodeContents(name);
+      let size = preferredSize;
+      while (size > 8 && text.getBoundingClientRect().width > available) {
+        size -= 0.5;
+        name.style.fontSize = `${size}px`;
+      }
+      if (text.getBoundingClientRect().width > available) {
+        name.style.removeProperty("font-size");
+        name.style.whiteSpace = "normal";
+      }
+    };
+
+    fitName();
+    const observer = new ResizeObserver(fitName);
+    observer.observe(name.parentElement!);
+    document.fonts.addEventListener("loadingdone", fitName);
+    return () => {
+      observer.disconnect();
+      document.fonts.removeEventListener("loadingdone", fitName);
+      name.style.removeProperty("font-size");
+      name.style.removeProperty("white-space");
+    };
+  }, [branding.displayName, shortBrandName, visibleLogo]);
   /*
    * Only Inventory expansion is stored locally.
    * The selected page comes from MainLayout.
@@ -223,14 +264,20 @@ function Sidebar({
             BRAND
            ===================================== */}
 
-        <Box className="ps-sidebar-brand">
+        <Box className={`ps-sidebar-brand${visibleLogo ? " ps-sidebar-brand-custom" : ""}`}>
           <Box className="ps-sidebar-brand-top">
+            {visibleLogo ? (
+              <img className="ps-sidebar-business-logo" src={visibleLogo}
+                alt={branding.displayName} onError={() => setFailedLogo(visibleLogo)} />
+            ) : <>
             <BrandIconComponent
               className="ps-sidebar-brand-icon"
             />
 
             <Box className="ps-sidebar-brand-text">
-              <Typography className="ps-sidebar-brand-name" sx={{ fontSize: branding.displayName.length > 26 ? "12px !important" : branding.displayName.length > 19 ? "15px !important" : branding.displayName.length > 14 ? "17px !important" : "20px !important" }}>
+              <Typography component="p" ref={brandNameRef}
+                className={`ps-sidebar-brand-name${shortBrandName ? " ps-sidebar-brand-name-short" : ""}`} title={branding.displayName}
+                lang={/[\u0d80-\u0dff]/.test(branding.displayName) ? "si" : "en"}>
                 {branding.displayName}
               </Typography>
 
@@ -238,9 +285,10 @@ function Sidebar({
                 {t("Point of Sale System")}
               </Typography>
             </Box>
+            </>}
           </Box>
 
-          <Box className="ps-sidebar-brand-curve" />
+          {!visibleLogo && <Box className="ps-sidebar-brand-curve" />}
 
           <IconButton
             className="ps-sidebar-close"

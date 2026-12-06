@@ -6,17 +6,73 @@ import { BarChart, CalendarMonth, AccessTime, KeyboardArrowDown, CheckCircle, Cl
 import "./SalesPage.css";
 import BoundedTimePicker from "./BoundedTimePicker";
 import BarcodeScanner from "../../components/common/BarcodeScanner/BarcodeScanner";
+import { heldBillLabel, requestMessage, retailRequest, type HeldBill, type PostedSale } from "../../retailApi";
+import type { ExchangeSale } from "./ReturnExchangePage";
+import { parseSaleInvoice, saleIdFromBarcode, saleInvoice } from "./saleBarcode";
 
-type SaleStatus = "Completed" | "Returned" | "Voided" | "Held";
-type Method = "Cash" | "Card" | "Online Transfer" | "QR Payment" | "Credit" | "Mixed Payment" | "Gift Voucher";
-type Sale = { date: string; invoice: string; time: string; customer: string; cashier: string; items: { name: string; qty: number; price: number }[]; method: Method; status: SaleStatus; received: number; };
-const localDate=(d:Date)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-const daysAgo=(days:number)=>{const d=new Date();d.setDate(d.getDate()-days);return localDate(d)};
+type SaleStatus = "Completed" | "Pending" | "Returned" | "Voided" | "Held";
+type Method = "Cash" | "Card" | "Online Transfer" | "QR Payment" | "Credit" | "Mixed Payment" | "Gift Voucher" | "Exchange" | "Unpaid";
+
+type Sale = ExchangeSale & { source?: PostedSale; heldBillId?: string; heldTotal?: number; occurredAt?: string; isExchange?: boolean; date: string; method: Method; status: SaleStatus; received: number; posted?: { subtotal: number; discount: number; tax: number; total: number; change: number }; };
+type SalesSummary = { netSales: string; transactionCount: number; averageSaleValue: string; returnCount: number };
+
+function toSale(row: PostedSale): Sale {
+  const returns = row.salesReturn_saleId_list ?? [];
+  const returnedQuantities = new Map<string, number>();
+  for (const line of returns.flatMap(entry => entry.returnItem_returnId_list)) {
+    returnedQuantities.set(line.saleItemId, (returnedQuantities.get(line.saleItemId) ?? 0) + Number(line.quantity));
+  }
+  const payments = row.salePayment_saleId_list.flatMap(link => link.payment.paymentLine_paymentId_list);
+  const methods = new Set(payments.map(payment => payment.method));
+  const paidAmount = payments.reduce((sum, payment) => sum + Number(payment.amount), 0);
+  const partlyOnCredit = row.document.documentType === "SALE" && paidAmount > 0 && Number((Number(row.total) - paidAmount).toFixed(4)) > 0;
+  const method: Method = methods.size > 1 || partlyOnCredit ? "Mixed Payment"
+    : methods.has("CASH") ? "Cash" : methods.has("CARD") ? "Card"
+    : methods.has("MOBILE") ? (row.notes?.includes("Online transfer") ? "Online Transfer" : "QR Payment")
+    : methods.has("BANK_TRANSFER") ? "Online Transfer"
+    : methods.has("DIGITAL") ? "QR Payment"
+    : methods.has("GIFT_VOUCHER") ? "Gift Voucher"
+    : row.document.documentType === "EXCHANGE" ? "Exchange" : "Credit";
+  return {
+    id: row.id,
+    warehouseId: row.warehouseId,
+    occurredAt: row.document.createdAt,
+    source: row,
+    customerId: row.customer?.id,
+    isExchange: row.document.documentType === "EXCHANGE",
+    date: row.document.businessDate.slice(0, 10),
+    time: new Date(row.document.createdAt).toLocaleTimeString("en-US", { timeZone: "Asia/Colombo", hour: "2-digit", minute: "2-digit" }),
+    invoice: saleInvoice(row.document),
+    cashier: row.cashier?.fullName ?? "—",
+    customer: row.customer?.name ?? "Walk-in Customer",
+    method,
+    status: returns.some(entry => entry.document.documentType === "SALE_CANCEL") ? "Voided"
+      : Number(row.outstanding) > 0 ? "Pending" : returns.length ? "Returned" : "Completed",
+    received: payments.reduce((sum, line) => sum + Number(line.tendered ?? line.amount), 0),
+    items: row.saleItem_saleId_list.map(item => ({
+      saleItemId: item.id, name: item.nameSnapshot, barcode: item.barcodeSnapshot ?? undefined,
+      qty: Number(item.quantity), price: Number(item.unitPrice), total: Number(item.total),
+      returned: Math.round((returnedQuantities.get(item.id) ?? 0) * 1e6) / 1e6,
+    })),
+    posted: {
+      subtotal: Number(row.subtotal), discount: Number(row.discount), tax: Number(row.tax), total: Number(row.total),
+      change: payments.reduce((sum, line) => sum + Number(line.change ?? 0), 0),
+    },
+  };
+}
+const businessDay = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Colombo", year: "numeric", month: "2-digit", day: "2-digit" });
+const isoDate = (date: Date) => date.toISOString().slice(0, 10);
+const daysAgo = (days: number) => {
+  const date = new Date(`${businessDay.format(new Date())}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() - days);
+  return isoDate(date);
+};
 const periodBounds=(period:string,from:string,to:string)=>{
-  const now=new Date(),today=localDate(now);
   if(period==="custom")return [from,to];
-  if(period==="week"){now.setDate(now.getDate()-((now.getDay()+6)%7));return [localDate(now),today]}
-  if(period==="month"){now.setDate(1);return [localDate(now),today]}
+  const today = daysAgo(0);
+  const now = new Date(`${today}T00:00:00Z`);
+  if(period==="week"){now.setUTCDate(now.getUTCDate()-((now.getUTCDay()+6)%7));return [isoDate(now),today]}
+  if(period==="month"){now.setUTCDate(1);return [isoDate(now),today]}
   return [today,today];
 };
 const demoSales: Sale[] = [
@@ -32,8 +88,31 @@ const demoSales: Sale[] = [
   {date:daysAgo(35),invoice:"INV-009833",time:"07:11 AM",customer:"Nimali Perera",cashier:"Admin User",method:"Card",status:"Voided",received:0,items:[{name:"Grocery items",qty:2,price:500}]}
 ];
 const money=(n:number)=>"Rs. "+n.toLocaleString("en-LK",{minimumFractionDigits:2,maximumFractionDigits:2});
-const subtotal=(sale:Sale)=>sale.items.reduce((sum,item)=>sum+item.qty*item.price,0);
-const total=(sale:Sale)=>Math.round(subtotal(sale)*1.15*100)/100;
+const subtotal=(sale:Sale)=>sale.posted?.subtotal ?? sale.items.reduce((sum,item)=>sum+item.qty*item.price,0);
+const total=(sale:Sale)=>sale.posted?.total ?? sale.heldTotal ?? Math.round(subtotal(sale)*1.15*100)/100;
+
+function toHeldSale(bill: HeldBill): Sale {
+  const created = new Date(bill.createdAt);
+  const items = bill.heldBillItem_heldBillId_list.map(item => {
+    const name = item.variant.product.name;
+    const variant = item.variant.displayName?.trim();
+    const qty = Number(item.quantity);
+    const price = Number(item.price);
+    return {
+      name: variant && !["default", name.toLowerCase()].includes(variant.toLowerCase()) ? `${name} ${variant}` : name,
+      qty, price, total: qty * price - Number(item.discount),
+    };
+  });
+  return {
+    heldBillId: bill.id,
+    heldTotal: Math.max(0, items.reduce((sum, item) => sum + item.total, 0) - Number(bill.discount) - Number(bill.couponDiscount)),
+    occurredAt: bill.createdAt,
+    date: businessDay.format(created),
+    time: created.toLocaleTimeString("en-US", { timeZone: "Asia/Colombo", hour: "2-digit", minute: "2-digit" }),
+    invoice: heldBillLabel(bill.id), customer: bill.customer?.name ?? "Walk-in Customer", cashier: bill.cashier.fullName,
+    method: "Unpaid", status: "Held", received: 0, items,
+  };
+}
 const translations:Record<string,string>={
   "Sales Management": "විකුණුම් කළමනාකරණය",
   "View, search and manage sales transactions.": "විකුණුම් ගනුදෙනු බලන්න, සොයන්න සහ කළමනාකරණය කරන්න.",
@@ -51,6 +130,7 @@ const translations:Record<string,string>={
   "Demo returns": "පරීක්ෂණ ආපසු භාර ගැනීම්",
   "All Sales": "සියලු විකුණුම්",
   "Completed": "අවසන් කළ",
+  "Pending": "ගෙවීමට ඇත",
   "Held": "නවතා ඇති",
   "Returned": "ආපසු භාරගත්",
   "Voided": "අවලංගු කළ",
@@ -68,6 +148,8 @@ const translations:Record<string,string>={
   "Credit": "ණයට ලබා දීම",
   "Mixed Payment": "ක්‍රම කිහිපයකින් ගෙවීම",
   "Gift Voucher": "තෑගි වවුචරය",
+  "Exchange": "භාණ්ඩ මාරුව",
+  "Unpaid": "ගෙවා නැත",
   "Invoice No.": "බිල් අංකය",
   "Date & Time": "දිනය හා වේලාව",
   "Customer": "පාරිභෝගිකයා",
@@ -129,7 +211,7 @@ const translations:Record<string,string>={
   "Email receipt": "බිල ඊමේල් කිරීම",
   "Duplicate sale": "බිල පිටපත් කිරීම"
 };
-export default function SalesPage({onNewSale,onReturnRefund,initialScanOpen=false,returnedInvoices=[],language="EN"}:{language?:"EN"|"SI";onNewSale:()=>void;initialScanOpen?:boolean;returnedInvoices?:string[];onReturnRefund:(sale: { invoice:string;customer:string;cashier:string;method:string;time:string;items:{name:string;qty:number;price:number}[];status:string })=>void}){
+export default function SalesPage({onNewSale,onReturnRefund,onShowReceipt,onRecallHeld,initialScanOpen=false,returnedInvoices=[],language="EN",token,lastSaleId}:{language?:"EN"|"SI";token?:string;lastSaleId?:string;onNewSale:()=>void;initialScanOpen?:boolean;returnedInvoices?:string[];onReturnRefund:(sale: ExchangeSale, cancellation?: boolean)=>void;onShowReceipt?:(sale: PostedSale)=>void;onRecallHeld?:(id: string)=>void}){
   const si=language==="SI";
   const t=(v:string)=>si?(translations[v]??v):v;
   const formatMoney=(n:number)=>si?money(n).replace("Rs.","රු."):money(n);
@@ -161,22 +243,109 @@ export default function SalesPage({onNewSale,onReturnRefund,initialScanOpen=fals
   const [selected,setSelected]=useState("INV-009842");
   const [notice,setNotice]=useState("");
   const [scanOpen,setScanOpen]=useState(initialScanOpen);
-  const [sales,setSales]=useState(()=>demoSales.map(s=>returnedInvoices.includes(s.invoice)?{...s,status:"Returned" as SaleStatus}:s));
+  const [sales,setSales]=useState<Sale[]>(()=>token ? [] : demoSales.map(s=>returnedInvoices.includes(s.invoice)?{...s,status:"Returned" as SaleStatus}:s));
+  const [loadState, setLoadState] = useState<{ pending: boolean; error?: string }>({ pending: Boolean(token) });
+  const [heldResponse, setHeldResponse] = useState<{ bills: Sale[]; error?: string }>({ bills: [] });
+  useEffect(() => {
+    if (!token) return;
+    let current = true;
+    void retailRequest<HeldBill[]>("/held-bills", token).then(
+      bills => { if (current) setHeldResponse({ bills: bills.map(toHeldSale) }); },
+      error => { if (current) setHeldResponse({ bills: [], error: requestMessage(error) }); },
+    );
+    return () => { current = false; };
+  }, [token, lastSaleId]);
+  const [from, to] = periodBounds(date,dateFrom,dateTo);
+  const summaryQuery = new URLSearchParams({ from, to });
+  if (timeFrom) summaryQuery.set("timeFrom", timeFrom);
+  if (timeTo) summaryQuery.set("timeTo", timeTo);
+  const summaryPath = `/sales/summary?${summaryQuery}`;
+  const summaryKey = `${token}:${summaryPath}:${lastSaleId ?? ""}`;
+  const [summaryResponse, setSummaryResponse] = useState<{ key: string; summary?: SalesSummary; error?: string }>();
+  const currentSummary = summaryResponse?.key === summaryKey ? summaryResponse : undefined;
+  useEffect(() => {
+    if (!token) return;
+    let current = true;
+    void retailRequest<SalesSummary>(summaryPath, token).then(
+      summary => { if (current) setSummaryResponse({ key: summaryKey, summary }); },
+      error => { if (current) setSummaryResponse({ key: summaryKey, error: requestMessage(error) }); },
+    );
+    return () => { current = false; };
+  }, [token, summaryPath, summaryKey]);
+  useEffect(() => {
+    if (!token) return;
+    let current = true;
+    const load = async () => {
+      setLoadState({ pending: true });
+      try {
+        const all: PostedSale[] = [];
+        const params = new URLSearchParams({ from, to });
+        while (current) {
+          const batch = await retailRequest<PostedSale[]>(`/sales?${params}`, token);
+          all.push(...batch);
+          if (batch.length < 50) break;
+          params.set("after", batch[batch.length - 1].id);
+        }
+        if (!current) return;
+        all.sort((left, right) => right.document.createdAt.localeCompare(left.document.createdAt));
+        setSales(all.map(toSale));
+        setLoadState({ pending: false });
+      } catch (error) {
+        if (current) {
+          setSales([]);
+          setLoadState({ pending: false, error: requestMessage(error) });
+        }
+      }
+    };
+    void load();
+    return () => { current = false; };
+  }, [token, from, to, lastSaleId]);
   const toMinutes=(value:string)=>{ const [clock,period]=value.split(" "); const [hour,minute]=clock.split(":").map(Number); return (hour%12+(period==="PM"?12:0))*60+minute; };
   const periodSales=useMemo(()=>{
     const [start,end]=periodBounds(date,dateFrom,dateTo);
-    return sales.filter(s=>s.date>=start&&s.date<=end&&(!timeFrom||toMinutes(s.time)>=Number(timeFrom.slice(0,2))*60+Number(timeFrom.slice(3)))&&(!timeTo||toMinutes(s.time)<=Number(timeTo.slice(0,2))*60+Number(timeTo.slice(3))));
-  },[sales,date,dateFrom,dateTo,timeFrom,timeTo]);
-  const filtered=useMemo(()=>periodSales.filter(s=>true&&((s.invoice+" "+s.customer+" "+s.cashier).toLowerCase().includes(search.toLowerCase())||(language==="SI"&&matchesSinglish(search,s.customer+" "+s.cashier)))&&(cashier==="All Cashiers"||s.cashier===cashier)&&(method==="All Payment Methods"||s.method===method)&&(status==="All Sales"||s.status===status)),[periodSales,search,cashier,method,status,language]);
+    return [...sales, ...heldResponse.bills]
+      .filter(s=>s.date>=start&&s.date<=end&&(!timeFrom||toMinutes(s.time)>=Number(timeFrom.slice(0,2))*60+Number(timeFrom.slice(3)))&&(!timeTo||toMinutes(s.time)<=Number(timeTo.slice(0,2))*60+Number(timeTo.slice(3))))
+      .sort((left, right) => (right.occurredAt ?? "").localeCompare(left.occurredAt ?? ""));
+  },[sales,heldResponse.bills,date,dateFrom,dateTo,timeFrom,timeTo]);
+  const filtered = useMemo(() => {
+    const requestedDocument = parseSaleInvoice(search);
+    const invoice = requestedDocument && saleInvoice(requestedDocument);
+    const query = search.trim().toLowerCase();
+    return periodSales.filter(sale => (
+      sale.invoice === invoice ||
+      `${sale.invoice} ${sale.customer} ${sale.cashier}`.toLowerCase().includes(query) ||
+      (language === "SI" && matchesSinglish(search, `${sale.customer} ${sale.cashier}`))
+    ) && (cashier === "All Cashiers" || sale.cashier === cashier)
+      && (method === "All Payment Methods" || sale.method === method)
+      && (status === "All Sales" || sale.status === status));
+  }, [periodSales, search, cashier, method, status, language]);
   const pages=Math.max(1,Math.ceil(filtered.length/perPage));
   const rows=filtered.slice((Math.min(page,pages)-1)*perPage,Math.min(page,pages)*perPage);
   const active=filtered.find(s=>s.invoice===selected)??rows[0]??null;
-  const completed=periodSales.filter(s=>s.status==="Completed");
-  const salesTotal=completed.reduce((sum,s)=>sum+total(s),0);
-  const findScannedInvoice=(barcode:string)=>{
+  const canVoid = active?.status === "Completed" || (active?.status === "Pending" && !active.source?.salesReturn_saleId_list?.length);
+  const canReturn = active && (active.status === "Completed" ||
+    (active.status === "Pending" && active.items.some(item => item.qty > (item.returned ?? 0))) ||
+    (active.id && active.status === "Returned" && active.items.some(item => item.qty > (item.returned ?? 0))));
+  const completed = periodSales.filter(row => row.status === "Completed");
+  const salesTotal = completed.reduce((sum, row) => sum + total(row), 0);
+  const summaryMoney = (value: string | undefined, demo: number) =>
+    token ? (value === undefined ? "—" : formatMoney(Number(value))) : formatMoney(demo);
+  const summaryCount = (value: number | undefined, demo: number) =>
+    token ? value?.toLocaleString() ?? "—" : demo.toLocaleString();
+  const findScannedInvoice=async (barcode:string)=>{
     const invoice=barcode.trim().toUpperCase();
-    const match=sales.find(s=>s.invoice.toUpperCase()===invoice);
-    if(!match) throw new Error(si?"බිල හමු නොවීය. බාර්කෝඩ් එක හෝ බිල් අංකය පරීක්ෂා කරන්න.":"Invoice not found in the available demonstration sales. Check the barcode or invoice number.");
+    const saleId = saleIdFromBarcode(invoice);
+    const requestedDocument = parseSaleInvoice(invoice);
+    const displayInvoice = requestedDocument ? saleInvoice(requestedDocument) : invoice;
+    let match = sales.find(row => row.invoice.toUpperCase() === displayInvoice);
+    if (token && saleId) {
+      match = toSale(await retailRequest<PostedSale>(`/sales/${saleId}/receipt`, token));
+    } else if (!match && token && requestedDocument) {
+      const remoteSales = await retailRequest<PostedSale[]>(`/sales?search=${encodeURIComponent(requestedDocument.number)}`, token);
+      const result = remoteSales.find(row => row.document.documentType === requestedDocument.documentType);
+      if (result) match = toSale(result);
+    }
+    if(!match) throw new Error(si?"බිල හමු නොවීය. බාර්කෝඩ් එක හෝ බිල් අංකය පරීක්ෂා කරන්න.":"Invoice not found. Check the barcode or invoice number.");
     setSearch("");
     setCashier("All Cashiers");
     setMethod("All Payment Methods");
@@ -186,37 +355,43 @@ export default function SalesPage({onNewSale,onReturnRefund,initialScanOpen=fals
     setDateTo(match.date);
     setTimeFrom("");
     setTimeTo("");
-    setPage(Math.floor(sales.filter(s=>s.date===match.date).findIndex(s=>s.invoice===match.invoice)/perPage)+1);
+    const matchedSale = match;
+    const index = sales.filter(row => row.date === matchedSale.date).findIndex(row => row.invoice === matchedSale.invoice);
+    setPage(Math.max(1, Math.floor(index / perPage) + 1));
+    setSales(previous => index >= 0
+      ? previous.map(row => row.id === matchedSale.id && row.invoice === matchedSale.invoice ? matchedSale : row)
+      : [matchedSale, ...previous]);
     setSelected(match.invoice);
     setScanOpen(false);
     setNotice(si?match.invoice+" බිල තෝරා ඇත. ආපසු භාර ගැනීමට පෙර බිල් විස්තර පරීක්ෂා කරන්න.":match.invoice+" selected. Review Sale Details before starting a return or refund.");
   };
-  const notify=(action:string)=>setNotice(si?t(action)+": මෙම පහසුකම තවම ක්‍රියාත්මක කර නැත. දැනට පරීක්ෂණ දත්ත භාවිතා වේ.":action+" is not connected to the backend yet. This page currently uses demonstration data.");
+  const notify=(action:string)=>setNotice(si?t(action)+": මෙම පහසුකම තවම ක්‍රියාත්මක කර නැත. දැනට පරීක්ෂණ දත්ත භාවිතා වේ.":action+" is not available here yet.");
   const changeStatus=(next:SaleStatus)=>{if(!active)return;setSales(prev=>prev.map(s=>s.invoice===active.invoice?{...s,status:next}:s));setNotice(si?active.invoice+" — "+t(next)+". සැබෑ ගනුදෙනු දත්ත වෙනස් වී නැත.":active.invoice+" marked "+next.toLowerCase()+" in this demo only. No backend records were changed.");};
   return <div className="sales-page">
     <div className="sales-heading"><div><h1><BarChart/> {t("Sales Management")}</h1><p>{t("View, search and manage sales transactions.")}</p></div><div className="sales-heading-actions"><div className="sales-date-picker" ref={datePickerRef}><button type="button" className="sales-date-trigger" aria-expanded={dateMenuOpen} aria-haspopup="dialog" onClick={()=>dateMenuOpen?closeDatePicker():openDatePicker()}><CalendarMonth/><span>{t(date==="today"?"Today":date==="week"?"This Week":date==="month"?"This Month":"Custom Date")}{timeFrom||timeTo?(si?" · වේලාව අනුව":" · Time filter"):""}</span><KeyboardArrowDown/></button>{dateMenuOpen&&<div className="sales-date-menu" role="dialog" aria-label={t("Filter sales by date and time")}><div className="sales-date-menu-title">{t("Date & Time Filter")}</div><div className="sales-date-presets">{[["today","Today"],["week","This Week"],["month","This Month"],["custom","Custom"]].map(([value,label])=><button type="button" key={value} className={draftDate===value?"selected":""} onClick={()=>{setDraftDate(value);if(value!=="custom"){setDate(value);setTimeFrom("");setTimeTo("");setPage(1);closeDatePicker()}}}>{t(label)}</button>)}</div><div className="sales-time-title"><CalendarMonth/> {t("Specific date or date range")}</div><div className="sales-time-fields"><label>{t("From date")}<input type="date" value={draftDateFrom} onChange={e=>{setDraftDateFrom(e.target.value);setDraftDate("custom");}}/></label><label>{t("To date")}<input type="date" min={draftDateFrom||undefined} value={draftDateTo} onChange={e=>{setDraftDateTo(e.target.value);setDraftDate("custom");}}/></label></div><div className="sales-time-title"><AccessTime/> {t("Specific time range (optional)")}</div><div className="sales-time-fields"><BoundedTimePicker language={language} label={t("From")} value={draftTimeFrom} onChange={v=>{setDraftTimeFrom(v);}}/><BoundedTimePicker language={language} label={t("To")} value={draftTimeTo} onChange={v=>{setDraftTimeTo(v);}}/></div>{(draftDate==="custom" && draftDateFrom && draftDateTo && draftDateTo<draftDateFrom)||(draftTimeFrom && draftTimeTo && draftTimeTo<draftTimeFrom)?<p className="sales-date-error" role="alert">{t("End date/time must not be earlier than start date/time.")}</p>:null}<div className="sales-date-menu-actions"><button type="button" onClick={()=>{setDraftTimeFrom("");setDraftTimeTo("");setDraftDateFrom(daysAgo(0));setDraftDateTo(daysAgo(0));setDraftDate("today");setDate("today");setTimeFrom("");setTimeTo("");setPage(1);closeDatePicker()}}>{t("Reset")}</button><button type="button" disabled={invalidDraftDate} onClick={applyDatePicker}>{t("Apply")}</button></div></div>}</div><button className="sales-new" onClick={onNewSale}><PointOfSale/> {t("New Sale (F2)")}</button></div></div>
     <div className="sales-workspace"><div className="sales-left">
       <div className="sales-stats">
-        <div className="sales-stat green"><PointOfSale/><div><span>{t(date==="today"?"Today's Sales":"Period Sales")}</span><strong>{formatMoney(salesTotal)}</strong><small>{t("Demo sales total")}</small></div></div>
-        <div className="sales-stat blue"><ReceiptLong/><div><span>{t("Total Transactions")}</span><strong>{periodSales.length}</strong><small>{t("Sample transactions")}</small></div></div>
-        <div className="sales-stat purple"><Description/><div><span>{t("Average Bill Value")}</span><strong>{formatMoney(completed.length?salesTotal/completed.length:0)}</strong><small>{t("Completed sales")}</small></div></div>
-        <div className="sales-stat orange"><Replay/><div><span>{t("Returns / Refunds")}</span><strong>{periodSales.filter(s=>s.status==="Returned").length}</strong><small>{t("Demo returns")}</small></div></div>
+        <div className="sales-stat green"><PointOfSale/><div><span>{t(date==="today"?"Today's Sales":"Period Sales")}</span><strong>{summaryMoney(currentSummary?.summary?.netSales, salesTotal)}</strong><small>{token ? (si ? "ශුද්ධ විකුණුම්" : "Net sales") : t("Demo sales total")}</small></div></div>
+        <div className="sales-stat blue"><ReceiptLong/><div><span>{t("Total Transactions")}</span><strong>{summaryCount(currentSummary?.summary?.transactionCount, periodSales.length)}</strong><small>{token ? (si ? "අයිතම ඉතිරි බිල්පත්" : "Bills with remaining items") : t("Sample transactions")}</small></div></div>
+        <div className="sales-stat purple"><Description/><div><span>{t("Average Bill Value")}</span><strong>{summaryMoney(currentSummary?.summary?.averageSaleValue, completed.length ? salesTotal / completed.length : 0)}</strong><small>{token ? (si ? "ආපසු භාර ගැනීම් අඩු කළ වටිනාකම" : "After returns") : t("Completed sales")}</small></div></div>
+        <div className="sales-stat orange"><Replay/><div><span>{t("Returns / Refunds")}</span><strong>{summaryCount(currentSummary?.summary?.returnCount, periodSales.filter(row => row.status === "Returned").length)}</strong><small>{t(token ? "Returns / Refunds" : "Demo returns")}</small></div></div>
       </div>
+      {currentSummary?.error && <p className="sales-empty" role="alert">{currentSummary.error}</p>}
       <section className="sales-panel sales-transactions"><h2><ReceiptLong/> {t("Sales Transactions")} ({filtered.length})</h2>
-        <div className="sales-filters"><label className="sales-search"><Search/><input value={search} onChange={e=>{setSearch(e.target.value);setPage(1)}} placeholder={t("Search by invoice no, customer or cashier...")} /></label><PosDropdown aria-label={t("Cashier")} value={cashier} onChange={e=>{setCashier(e.target.value);setPage(1)}}>{["All Cashiers","Admin User","Cashier 01","Cashier 02"].map(v=><option key={v} value={v}>{t(v)}</option>)}</PosDropdown><button type="button" className="sales-scan-invoice" onClick={()=>setScanOpen(true)}><QrCodeScanner/> {t("Scan Invoice")}</button></div>
+        <div className="sales-filters"><label className="sales-search"><Search/><input value={search} onChange={e=>{setSearch(e.target.value);setPage(1)}} placeholder={t("Search by invoice no, customer or cashier...")} /></label><PosDropdown aria-label={t("Cashier")} value={cashier} onChange={e=>{setCashier(e.target.value);setPage(1)}}>{["All Cashiers",...new Set(sales.map(s=>s.cashier))].map(v=><option key={v} value={v}>{t(v)}</option>)}</PosDropdown><button type="button" className="sales-scan-invoice" onClick={()=>setScanOpen(true)}><QrCodeScanner/> {t("Scan Invoice")}</button></div>
         <div className="sales-filter-actions">
-          <div className="sales-tabs">{["All Sales","Completed","Held","Returned","Voided"].map(v=><button key={v} className={status===v?"active":""} onClick={()=>{setStatus(v);setPage(1)}}>{t(v)}</button>)}</div>
+          <div className="sales-tabs">{["All Sales","Completed","Pending","Held","Returned","Voided"].map(v=><button key={v} className={status===v?"active":""} onClick={()=>{setStatus(v);setPage(1)}}>{t(v)}{v === "Held" && token ? ` (${periodSales.filter(row => row.status === "Held").length})` : ""}</button>)}</div>
           <button type="button" className={"sales-payment-trigger"+(method!=="All Payment Methods"?" selected":"")} aria-haspopup="menu" aria-expanded={Boolean(paymentAnchor)} aria-controls={paymentAnchor?"sales-payment-menu":undefined} onClick={e=>setPaymentAnchor(e.currentTarget)}><FilterList/>{t(method==="All Payment Methods"?"All Payments":method)}<KeyboardArrowDown/></button>
           <Menu id="sales-payment-menu" anchorEl={paymentAnchor} open={Boolean(paymentAnchor)} onClose={()=>setPaymentAnchor(null)} anchorOrigin={{vertical:"bottom",horizontal:"right"}} transformOrigin={{vertical:"top",horizontal:"right"}} slotProps={{paper:{sx:{mt:.5,borderRadius:2,minWidth:215,maxHeight:"min(420px,70vh)",boxShadow:"0 8px 24px rgba(15,35,50,.16)"}},list:{dense:true}}}>
-            {([["All Payment Methods",<FilterList/>],["Cash",<Payments/>],["Card",<CreditCard/>],["QR Payment",<QrCode2/>],["Online Transfer",<AccountBalance/>],["Credit",<AccountBalanceWallet/>],["Mixed Payment",<SwapHoriz/>],["Gift Voucher",<CardGiftcard/>]] as const).map(([name,icon])=><MenuItem key={name} selected={method===name} onClick={()=>{setMethod(name);setPage(1);setPaymentAnchor(null)}} sx={{gap:1.2,fontSize:13,fontWeight:method===name?750:500,py:1,"&.Mui-selected":{backgroundColor:"#e0f8e7",color:"#086b2a"},"&.Mui-focusVisible":{outline:"none"}}}>{icon}<span style={{flex:1}}>{t(name==="All Payment Methods"?"All Payments":name)}</span>{method===name&&<CheckCircle sx={{fontSize:16,color:"#13853a"}}/>}</MenuItem>)}
+            {([["All Payment Methods",<FilterList/>],["Cash",<Payments/>],["Card",<CreditCard/>],["QR Payment",<QrCode2/>],["Online Transfer",<AccountBalance/>],["Credit",<AccountBalanceWallet/>],["Mixed Payment",<SwapHoriz/>],["Exchange",<SwapHoriz/>],["Gift Voucher",<CardGiftcard/>]] as const).map(([name,icon])=><MenuItem key={name} selected={method===name} onClick={()=>{setMethod(name);setPage(1);setPaymentAnchor(null)}} sx={{gap:1.2,fontSize:13,fontWeight:method===name?750:500,py:1,"&.Mui-selected":{backgroundColor:"#e0f8e7",color:"#086b2a"},"&.Mui-focusVisible":{outline:"none"}}}>{icon}<span style={{flex:1}}>{t(name==="All Payment Methods"?"All Payments":name)}</span>{method===name&&<CheckCircle sx={{fontSize:16,color:"#13853a"}}/>}</MenuItem>)}
           </Menu>
         </div>
-        <div className="sales-table-wrap"><table className="sales-table"><thead><tr><th>{t("Invoice No.")}</th><th>{t("Date & Time")}</th><th>{t("Customer")}</th><th>{t("Items")}</th><th>{t("Total Amount")}</th><th>{t("Payment")}</th><th>{t("Status")}</th></tr></thead><tbody>{rows.map(s=><tr key={s.invoice} className={active?.invoice===s.invoice?"selected":""} onClick={()=>setSelected(s.invoice)}><td><button className="sales-invoice" onClick={()=>setSelected(s.invoice)}>{s.invoice}</button></td><td>{new Date(s.date+"T00:00:00").toLocaleDateString(si?"si-LK":"en-LK",{month:"short",day:"numeric",year:"numeric"})} {formatTime(s.time)}</td><td><PersonOutlined/> {t(s.customer)}</td><td>{s.items.reduce((sum,item)=>sum+item.qty,0)}</td><td><strong>{formatMoney(total(s))}</strong></td><td><span className={"sales-pill method-"+s.method.toLowerCase().replace(/ /g,"-")}>{s.method==="Cash"?<Payments/>:s.method==="Card"?<CreditCard/>:s.method==="QR Payment"?<QrCode2/>:s.method==="Online Transfer"?<AccountBalance/>:s.method==="Credit"?<AccountBalanceWallet/>:s.method==="Mixed Payment"?<SwapHoriz/>:<CardGiftcard/>}{t(s.method)}</span></td><td><span className={"sales-status status-"+s.status.toLowerCase()}>{s.status==="Completed"?<CheckCircle/>:s.status==="Returned"?<Replay/>:null}{t(s.status)}</span></td></tr>)}</tbody></table>{rows.length===0&&<p className="sales-empty">{t("No matching sales found.")}</p>}</div>
+        <div className="sales-table-wrap"><table className="sales-table"><thead><tr><th>{t("Invoice No.")}</th><th>{t("Date & Time")}</th><th>{t("Customer")}</th><th>{t("Items")}</th><th>{t("Total Amount")}</th><th>{t("Payment")}</th><th>{t("Status")}</th></tr></thead><tbody>{rows.map(s=><tr key={s.invoice} className={active?.invoice===s.invoice?"selected":""} onClick={()=>setSelected(s.invoice)}><td><button className="sales-invoice" onClick={()=>setSelected(s.invoice)}>{s.invoice}</button></td><td>{new Date(s.date+"T00:00:00").toLocaleDateString(si?"si-LK":"en-LK",{month:"short",day:"numeric",year:"numeric"})} {formatTime(s.time)}</td><td><PersonOutlined/> {t(s.customer)}</td><td>{s.items.reduce((sum,item)=>sum+item.qty,0)}</td><td><strong>{formatMoney(total(s))}</strong></td><td><span className={"sales-pill method-"+s.method.toLowerCase().replace(/ /g,"-")}>{s.method==="Unpaid"?<ReceiptLong/>:s.method==="Cash"?<Payments/>:s.method==="Card"?<CreditCard/>:s.method==="QR Payment"?<QrCode2/>:s.method==="Online Transfer"?<AccountBalance/>:s.method==="Credit"?<AccountBalanceWallet/>:(s.method==="Mixed Payment"||s.method==="Exchange")?<SwapHoriz/>:<CardGiftcard/>}{t(s.method)}</span></td><td><span className={"sales-status status-"+s.status.toLowerCase()}>{s.status==="Completed"?<CheckCircle/>:s.status==="Pending"?<AccessTime/>:s.status==="Returned"?<Replay/>:null}{t(s.status)}</span></td></tr>)}</tbody></table>{status === "Held" && heldResponse.error ? <p className="sales-empty" role="alert">{heldResponse.error}</p> : loadState.error ? <p className="sales-empty" role="alert">{loadState.error}</p> : loadState.pending ? <p className="sales-empty" role="status">{si?"විකිණීම් පූරණය වෙමින් පවතී…":"Loading sales…"}</p> : rows.length===0&&<p className="sales-empty">{t("No matching sales found.")}</p>}</div>
         <div className="sales-pagination"><span>{si?"පෙන්වයි":"Showing"} {rows.length?((Math.min(page,pages)-1)*perPage+1):0}–{Math.min(Math.min(page,pages)*perPage,filtered.length)} {si?" / ":" of "}{filtered.length} {si?"විකුණුම්":"sales"}</span><div><button disabled={page<=1} onClick={()=>setPage(v=>v-1)}>‹</button><strong>{Math.min(page,pages)} / {pages}</strong><button disabled={page>=pages} onClick={()=>setPage(v=>v+1)}>›</button></div><label>{t("Rows per page:")} <PosDropdown value={perPage} onChange={e=>{setPerPage(Number(e.target.value));setPage(1)}}><option>8</option><option>10</option><option>20</option></PosDropdown></label></div>
       </section>
     </div>
-    <aside className="sales-right"><section className="sales-panel sales-details"><div className="sales-details-title"><h2><Description/> {t("Sale Details")}</h2>{active&&<span className={"sales-status status-"+active.status.toLowerCase()}>{t(active.status)}</span>}</div>{active?<><div className="sales-meta"><span>{t("Invoice No.")}</span><strong>{active.invoice}</strong><span>{t("Date & Time")}</span><strong>{new Date(active.date+"T00:00:00").toLocaleDateString(si?"si-LK":"en-LK",{month:"short",day:"numeric",year:"numeric"})} {formatTime(active.time)}</strong><span>{t("Cashier")}</span><strong>{t(active.cashier)}</strong><span>{t("Customer")}</span><strong>{t(active.customer)}</strong><span>{t("Payment")}</span><strong>{t(active.method)}</strong></div><div className="sales-detail-table"><table><thead><tr><th>#</th><th>{t("Item")}</th><th>{t("Qty")}</th><th>{t("Price")}</th><th>{t("Total")}</th></tr></thead><tbody>{active.items.map((item,i)=><tr key={i}><td>{i+1}</td><td>{t(item.name)}</td><td>{item.qty}</td><td>{formatMoney(item.price)}</td><td>{formatMoney(item.qty*item.price)}</td></tr>)}</tbody></table></div><div className="sales-totals"><div><span>{t("Subtotal")}</span><strong>{formatMoney(subtotal(active))}</strong></div><div><span>{t("Discount")}</span><strong>{formatMoney(0)}</strong></div><div><span>{t("Tax (demo 15%)")}</span><strong>{formatMoney(total(active)-subtotal(active))}</strong></div><div className="sales-grand"><strong>{t("Total Amount")}</strong><strong>{formatMoney(total(active))}</strong></div><div><span>{t("Amount Received")}</span><strong>{formatMoney(active.received)}</strong></div><div><span>{t("Change Given")}</span><strong>{formatMoney(active.method==="Cash"?Math.max(0,active.received-total(active)):0)}</strong></div></div></>:<p>{t("Select a transaction.")}</p>}</section>
-      <div className="sales-actions"><button onClick={()=>notify("Print")}><LocalPrintshop/> {t("Print (F2)")}</button><button onClick={()=>notify("PDF export")}><Description/> PDF</button><button onClick={()=>notify("Email receipt")}><Email/> {t("Email")}</button><button onClick={()=>{if(active)onReturnRefund(active)}} disabled={!active||active.status!=="Completed"}><Replay/> {t("Return / Refund")}</button><button onClick={()=>notify("Duplicate sale")}><Description/> {t("Duplicate Sale")}</button><button className="danger" onClick={()=>changeStatus("Voided")} disabled={!active||active.status!=="Completed"}><Close/> {t("Void Sale")}</button></div>
+    <aside className="sales-right"><section className="sales-panel sales-details"><div className="sales-details-title"><h2><Description/> {t("Sale Details")}</h2>{active&&<span className={"sales-status status-"+active.status.toLowerCase()}>{t(active.status)}</span>}</div>{active?<><div className="sales-meta"><span>{t("Invoice No.")}</span><strong>{active.invoice}</strong><span>{t("Date & Time")}</span><strong>{new Date(active.date+"T00:00:00").toLocaleDateString(si?"si-LK":"en-LK",{month:"short",day:"numeric",year:"numeric"})} {formatTime(active.time)}</strong><span>{t("Cashier")}</span><strong>{t(active.cashier)}</strong><span>{t("Customer")}</span><strong>{t(active.customer)}</strong><span>{t("Payment")}</span><strong>{t(active.method)}</strong></div><div className="sales-detail-table"><table><thead><tr><th>#</th><th>{t("Item")}</th><th>{t("Qty")}</th><th>{t("Price")}</th><th>{t("Total")}</th></tr></thead><tbody>{active.items.map((item,i)=><tr key={i}><td>{i+1}</td><td>{t(item.name)}</td><td>{item.qty}</td><td>{formatMoney(item.price)}</td><td>{formatMoney(item.total??item.qty*item.price)}</td></tr>)}</tbody></table></div><div className="sales-totals"><div><span>{t("Subtotal")}</span><strong>{formatMoney(subtotal(active))}</strong></div><div><span>{t("Discount")}</span><strong>{formatMoney(active.posted?.discount??(active.heldBillId ? Math.max(0, subtotal(active)-total(active)) : 0))}</strong></div><div><span>{active.posted?(si?"බදු":"Tax"):active.heldBillId?(si?"ගෙවීමේදී බදු ගණනය වේ":"Tax at checkout"):t("Tax (demo 15%)")}</span><strong>{formatMoney(active.posted?.tax??(active.heldBillId ? 0 : total(active)-subtotal(active)))}</strong></div><div className="sales-grand"><strong>{t("Total Amount")}</strong><strong>{formatMoney(total(active))}</strong></div><div><span>{t("Amount Received")}</span><strong>{formatMoney(active.received)}</strong></div><div><span>{t("Change Given")}</span><strong>{formatMoney(active.posted?.change??(active.method==="Cash"?Math.max(0,active.received-total(active)):0))}</strong></div></div></>:<p>{t("Select a transaction.")}</p>}</section>
+      <div className="sales-actions">{active?.heldBillId ? <button onClick={() => active.heldBillId && onRecallHeld?.(active.heldBillId)}><Replay/> {si ? "බිල නැවත අරඹන්න" : "Resume bill"}</button> : <button disabled={Boolean(token) && !active?.source} onClick={()=>{if(active?.source && onShowReceipt)onShowReceipt(active.source);else notify("Print")}}><LocalPrintshop/> {token ? (si ? "බිල්පත" : "Receipt") : t("Print (F2)")}</button>}<button onClick={()=>notify("PDF export")}><Description/> PDF</button><button onClick={()=>notify("Email receipt")}><Email/> {t("Email")}</button><button onClick={()=>{if(active)onReturnRefund(active)}} disabled={!canReturn}><Replay/> {t("Return / Refund")}</button><button onClick={()=>notify("Duplicate sale")}><Description/> {t("Duplicate Sale")}</button><button className="danger" onClick={()=>{if(active?.isExchange) setNotice(si ? "මාරු බිල වෙනම අවලංගු කළ නොහැක. භාණ්ඩ ආපසු භාර ගැනීමට Return / Refund භාවිත කරන්න." : "An exchange bill cannot be voided on its own. Use Return / Refund if the replacement items are coming back."); else if(active?.id)onReturnRefund(active,true);else changeStatus("Voided")}} disabled={!canVoid}><Close/> {t("Void Sale")}</button></div>
     </aside></div>
     <Dialog open={scanOpen} onClose={()=>setScanOpen(false)} fullWidth maxWidth="sm" aria-labelledby="sales-scan-dialog-title" slotProps={{paper:{sx:{borderRadius:2.5}}}}>
       <DialogTitle id="sales-scan-dialog-title" sx={{display:"flex",alignItems:"center",justifyContent:"space-between",fontWeight:750,gap:1.5,pb:2}}><span style={{display:"flex",alignItems:"center",gap:10}}><QrCodeScanner color="primary"/>{t("Scan Invoice")}</span><IconButton aria-label={t("Close invoice scanner")} onClick={()=>setScanOpen(false)}><Close/></IconButton></DialogTitle>

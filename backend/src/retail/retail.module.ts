@@ -6,6 +6,8 @@ import { RetailPosting } from './posting.js';
 import { RetailCatalog, RetailCatalogController } from './catalog.js';
 import { RetailCheckout, RetailCheckoutController } from './checkout.js';
 import { RetailCash, RetailCashController } from './cash.js';
+import { RetailDayEnd, RetailDayEndController } from './day-end.js';
+import { RetailReportDetails, RetailReportDetailsController } from './report-details.js';
 import { RetailHeldBills, RetailHeldBillsController } from './held-bills.js';
 import {
   RetailContacts,
@@ -63,6 +65,8 @@ import {
     RetailCatalogController,
     RetailCheckoutController,
     RetailCashController,
+    RetailDayEndController,
+    RetailReportDetailsController,
     RetailHeldBillsController,
     RetailCustomersController,
     RetailSuppliersController,
@@ -92,6 +96,8 @@ import {
     RetailCatalog,
     RetailCheckout,
     RetailCash,
+    RetailDayEnd,
+    RetailReportDetails,
     RetailHeldBills,
     RetailContacts,
     RetailReadModels,

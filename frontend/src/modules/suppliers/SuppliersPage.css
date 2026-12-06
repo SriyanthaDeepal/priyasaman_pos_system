@@ -258,3 +258,9 @@
   .sup-list-panel .sup-table-scroll{flex:0 1 auto;max-height:45dvh}
   .sup-detail-panel{overflow:visible}
 }
+.sup-history-scroll { margin-block: 14px; max-height: 55dvh; overflow: auto; scrollbar-width: thin; }
+.sup-history-scroll table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; }
+.sup-history-scroll th, .sup-history-scroll td { padding: 9px 8px; border-bottom: 1px solid #e7edf3; }
+.sup-history-scroll th { position: sticky; top: 0; background: #ecf5ef; color: #155a35; }
+.sup-history-scroll td:last-child, .sup-history-scroll th:last-child { text-align: right; white-space: nowrap; }
+.sup-history-scroll p { padding: 12px 6px; color: #475973; }

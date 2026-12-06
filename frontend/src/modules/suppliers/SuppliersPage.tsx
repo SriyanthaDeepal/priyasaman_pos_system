@@ -1,19 +1,27 @@
 import PosDropdown from "../../components/common/PosDropdown";
 import SinglishSuggestions from "../../components/common/SinglishSuggestions";
 import { matchesSinglish } from "../pos/singlishSearch";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Add, DownloadOutlined, UploadOutlined, GroupsOutlined, ShoppingCartOutlined, AccessTimeOutlined, PaidOutlined, WarningAmberOutlined, Search,  EditOutlined, PersonOutlined, PhoneOutlined, EmailOutlined, PlaceOutlined, BarChartOutlined, ReceiptLongOutlined, CreditCardOutlined, ArrowBackIosNew, ArrowForwardIos, Close } from "@mui/icons-material";
 import "./SuppliersPage.css";
+import { newRequestKey, requestMessage } from "../../retailApi";
+import { importSuppliers, loadSupplierPayments, loadSupplierPurchases, loadSuppliers, saveSupplier, type SupplierInput, type SupplierPurchase, type SupplierRecord } from "./supplierApi";
 
-type Supplier = {id:string;name:string;category:string;contact:string;phone:string;email:string;address:string;active:boolean};
-const seed:Supplier[]=[
-{id:"SUP-0001",name:"Lanka Traders",category:"Groceries",contact:"Mr. Nishan Perera",phone:"077 123 4567",email:"nishan@lankatraders.lk",address:"No. 120, Negombo Rd, Ja-Ela, Sri Lanka",active:true},
-{id:"SUP-0002",name:"Ceylon Groceries",category:"Groceries",contact:"Ms. Priya Silva",phone:"071 234 5678",email:"priya@ceylongroceries.lk",address:"Colombo, Sri Lanka",active:true},
-{id:"SUP-0003",name:"Island Distributors",category:"Household",contact:"Mr. Ruwan Fernando",phone:"077 345 6789",email:"ruwan@islanddist.lk",address:"Gampaha, Sri Lanka",active:true},
-{id:"SUP-0004",name:"Green Mart Suppliers",category:"Beverages",contact:"Ms. Sanduni Jayasinghe",phone:"071 456 7890",email:"sanduni@greenmart.lk",address:"Colombo, Sri Lanka",active:true},
-{id:"SUP-0005",name:"Agri Supplies (Pvt) Ltd",category:"Groceries",contact:"Mr. Amal Wijesinghe",phone:"077 567 8901",email:"amal@agrisupplies.lk",address:"Kandy, Sri Lanka",active:true}
-];
-type Props={language?:"EN"|"SI";onNotice:(message:string)=>void};
+type Supplier = { id: string; code: string; name: string; category: string; contact: string; phone: string; email: string; address: string; active: boolean; pendingOrders: number; totalPurchases: number; balance: number };
+const empty: Supplier = { id: "", code: "", name: "", category: "", contact: "", phone: "", email: "", address: "", active: true, pendingOrders: 0, totalPurchases: 0, balance: 0 };
+const supplierCode = () => `SUP-${newRequestKey().slice(0, 12).toUpperCase()}`;
+const fromRecord = (row: SupplierRecord): Supplier => ({
+  id: row.id, code: row.code, name: row.name, category: row.category ?? "", contact: row.contactPerson ?? "",
+  phone: row.phone ?? "", email: row.email ?? "", address: row.address ?? "", active: row.active,
+  pendingOrders: row.pendingOrders, totalPurchases: Number(row.totalPurchases), balance: Number(row.balance),
+});
+const toInput = (row: Supplier): SupplierInput => ({
+  code: row.code || supplierCode(), name: row.name.trim(), category: row.category.trim() || null,
+  contactPerson: row.contact.trim() || null, phone: row.phone.trim() || null, email: row.email.trim() || null,
+  address: row.address.trim() || null, active: row.active,
+});
+
+type Props={token: string; language?:"EN"|"SI";onNotice:(message:string)=>void};
 const supplierLabels: Record<string,string> = {
   "Suppliers Management": "සැපයුම්කරුවන් කළමනාකරණය",
   "Manage supplier information, contacts, and purchase history.": "සැපයුම්කරුවන්ගේ විස්තර සහ මිලදී ගැනීම් කළමනාකරණය කරන්න.",
@@ -59,43 +67,208 @@ const supplierLabels: Record<string,string> = {
   "Cancel": "අවලංගු කරන්න",
   "Save Supplier": "විස්තර සුරකින්න",
   "Close": "වසන්න",
-  "Detailed supplier-specific transactions will appear here when supplier records are connected to purchase orders and payments.": "සැපයුම්කරුවන්ගේ වාර්තා ඇණවුම් සහ ගෙවීම් සමඟ සම්බන්ධ කළ පසු ගනුදෙනු විස්තර මෙහි පෙන්වනු ඇත.",
+  "Category": "කාණ්ඩය",
+  "Date": "දිනය",
+  "Document": "ලේඛනය",
+  "Amount": "මුදල",
+  "Payment No.": "ගෙවීම් අංකය",
+  "Method": "ගෙවීමේ ක්‍රමය",
+  "Cash": "මුදල්",
+  "Bank transfer": "බැංකු මාරුව",
+  "Cheque": "චෙක්පත",
+  "Pending": "තහවුරු වීමට ඇත",
+  "Completed": "අවසන් කළ",
+  "Returned": "ආපසු හරවන ලදී",
+  "Posted": "සටහන් කළ",
+  "Purchase Order": "මිලදී ගැනීමේ ඇණවුම",
+  "Supplier Invoice": "සැපයුම්කරුගේ බිල්පත",
+  "Awaiting Stock": "තොග ලැබීමට ඇත",
+  "Received": "ලැබී ඇත",
+  "Loading suppliers…": "සැපයුම්කරුවන් පූරණය වෙමින් පවතී…",
+  "Loading history…": "ඉතිහාසය පූරණය වෙමින් පවතී…",
+  "No purchase history recorded.": "මිලදී ගැනීම් සටහන් වී නැත.",
+  "No payment history recorded.": "ගෙවීම් සටහන් වී නැත.",
   "Supplier name is required.": "සැපයුම්කරුගේ නම ඇතුළත් කරන්න.",
   "Supplier updated.": "සැපයුම්කරුගේ විස්තර යාවත්කාලීන කරන ලදී.",
   "Supplier added.": "සැපයුම්කරු එක් කරන ලදී.",
-  "Unable to read supplier CSV.": "සැපයුම්කරුවන්ගේ CSV ගොනුව කියවිය නොහැක."
+  "Choose a CSV with a Supplier Name column and at least one supplier.": "Supplier Name තීරුව සහ අවම වශයෙන් එක් සැපයුම්කරුවෙකු සහිත CSV ගොනුවක් තෝරන්න.",
+  "Import up to 500 suppliers per file.": "එක් ගොනුවකින් සැපයුම්කරුවන් 500 දෙනෙකු දක්වා එක් කරන්න."
 };
-export default function SuppliersPage({onNotice,language="EN"}:Props){
-const tr=(v:string)=>language==='SI'?(supplierLabels[v]??v):v;
-const money=(n:number)=>(language==='SI'?'රු. ':'Rs. ')+n.toLocaleString('en-LK',{minimumFractionDigits:2,maximumFractionDigits:2});
-const [suppliers,setSuppliers]=useState<Supplier[]>(seed);
-const [selectedId,setSelectedId]=useState("SUP-0001");
-const [filter,setFilter]=useState("All Suppliers");
-const [query,setQuery]=useState("");
+export default function SuppliersPage({ token, onNotice, language = "EN" }: Props) {
+const tr = (value: string) => language === "SI" ? supplierLabels[value] ?? value : value;
+const money = (value: number) => (language === "SI" ? "රු. " : "Rs. ") + value.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const dateFormat = new Intl.DateTimeFormat(language === "SI" ? "si-LK" : "en-LK", { dateStyle: "medium", timeZone: "UTC" });
+const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+const [selectedId, setSelectedId] = useState("");
+const [filter, setFilter] = useState("All Suppliers");
+const [query, setQuery] = useState("");
+const [page, setPage] = useState(1);
+const [perPage, setPerPage] = useState(10);
+const [dialog, setDialog] = useState(false);
+const [draft, setDraft] = useState<Supplier>(empty);
+const editing = Boolean(draft.id);
+const [period, setPeriod] = useState("Last 6 Months");
+const [history, setHistory] = useState<"Purchase History" | "Payment History" | null>(null);
+const [purchaseHistory, setPurchaseHistory] = useState<{ id: string; rows?: SupplierPurchase[]; error?: string }>();
+const [paymentHistory, setPaymentHistory] = useState<{ id: string; rows?: Awaited<ReturnType<typeof loadSupplierPayments>>; error?: string }>();
+const [listError, setListError] = useState("");
+const [loaded, setLoaded] = useState(false);
+const [revision, setRevision] = useState(0);
+const [busy, setBusy] = useState(false);
+const writeLock = useRef(false);
+const selected = suppliers.find(row => row.id === selectedId) ?? suppliers[0];
+const supplierId = selected?.id;
+const purchases = purchaseHistory?.id === supplierId ? purchaseHistory : undefined;
+const payments = paymentHistory?.id === supplierId ? paymentHistory : undefined;
+const totalsReady = loaded && !listError;
 
-const [page,setPage]=useState(1);
-const [perPage,setPerPage]=useState(10);
-const [dialog,setDialog]=useState(false);
-const [editing,setEditing]=useState<string|null>(null);
-const empty:Supplier={id:"",name:"",category:"Groceries",contact:"",phone:"",email:"",address:"",active:true};
-const [draft,setDraft]=useState<Supplier>(empty);
-const [period,setPeriod]=useState("Last 6 Months");
-const [history,setHistory]=useState<"Purchase History"|"Payment History"|null>(null);
-const selected=suppliers.find(s=>s.id===selectedId)??suppliers[0];
+useEffect(() => {
+  let current = true;
+  void loadSuppliers(token).then(rows => {
+    if (!current) return;
+    setSuppliers(rows.map(fromRecord).sort((a, b) => a.name.localeCompare(b.name)));
+    setListError("");
+    setLoaded(true);
+  }, error => { if (current) setListError(requestMessage(error)); });
+  return () => { current = false; };
+}, [token, revision]);
+useEffect(() => {
+  if (!supplierId) return;
+  let current = true;
+  void loadSupplierPurchases(token, supplierId).then(rows => {
+    if (current) setPurchaseHistory({ id: supplierId, rows: rows.sort((a, b) => b.date.localeCompare(a.date) || b.number.localeCompare(a.number, undefined, { numeric: true })) });
+  }, error => { if (current) setPurchaseHistory({ id: supplierId, error: requestMessage(error) }); });
+  return () => { current = false; };
+}, [token, supplierId]);
+useEffect(() => {
+  if (history !== "Payment History" || !supplierId) return;
+  let current = true;
+  void loadSupplierPayments(token, supplierId).then(rows => {
+    if (current) setPaymentHistory({ id: supplierId, rows: rows.sort((a, b) => b.date.localeCompare(a.date) || b.number.localeCompare(a.number, undefined, { numeric: true })) });
+  }, error => { if (current) setPaymentHistory({ id: supplierId, error: requestMessage(error) }); });
+  return () => { current = false; };
+}, [token, supplierId, history]);
 
-const filtered=useMemo(()=>suppliers.filter(s=>(filter==="All Suppliers"||(filter==="Active"&&s.active)||(filter==="Inactive"&&!s.active)||(filter==="With Pending Orders"&&s.id==="SUP-0001")||(filter==="With Outstanding Payments"&&s.id==="SUP-0001"))&&[s.name,s.contact,s.email,s.phone].some(x=>x.toLowerCase().includes(query.toLowerCase())||(language==="SI"&&matchesSinglish(query,x)))),[suppliers,filter,query,language]);
-const pages=Math.max(1,Math.ceil(filtered.length/perPage));
-const rows=filtered.slice((Math.min(page,pages)-1)*perPage,Math.min(page,pages)*perPage);
-const edit=(s?:Supplier)=>{setEditing(s?.id??null);setDraft(s?{...s}:empty);setDialog(true)};
-const save=()=>{if(!draft.name.trim()){onNotice(tr("Supplier name is required."));return}const id=editing??"SUP-"+String(Math.max(0,...suppliers.map(s=>Number(s.id.split("-")[1])||0))+1).padStart(4,"0");setSuppliers(old=>editing?old.map(s=>s.id===editing?{...draft,id}:s):[...old,{...draft,id}]);setSelectedId(id);setDialog(false);onNotice(tr(editing?"Supplier updated.":"Supplier added."))};
-const exportCsv=()=>{const header=["Supplier ID","Supplier Name","Contact Person","Phone","Email","Address","Status"];const csv=[header,...suppliers.map(s=>[s.id,s.name,s.category,s.contact,s.phone,s.email,s.address,s.active?"Active":"Inactive"])].map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="suppliers.csv";a.click();URL.revokeObjectURL(url)};
-const importCsv=(file:File)=>{file.text().then(text=>{const lines=text.replace(/\r/g,"").split("\n").filter(Boolean);const parse=(line:string)=>Array.from(line.matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^,]*))/g),m=>(m[1]??m[2]??"").replaceAll('""','"'));const imported=lines.slice(1).map(parse).filter(c=>c.length>=8&&c[1]).map((c,i)=>({id:"SUP-"+String(1000+i).padStart(4,"0"),name:c[1],category:c[2],contact:c[3],phone:c[4],email:c[5],address:c[6],active:c[7]?.toLowerCase()!=="inactive"}));setSuppliers(old=>[...old,...imported]);onNotice(language==="SI"?`සැපයුම්කරුවන් ${imported.length}ක් එක් කරන ලදී.`:imported.length+" suppliers imported.");}).catch(()=>onNotice(tr("Unable to read supplier CSV.")))};
+const filtered = useMemo(() => suppliers.filter(s => (
+  filter === "All Suppliers" || (filter === "Active" && s.active) || (filter === "Inactive" && !s.active)
+  || (filter === "With Pending Orders" && s.pendingOrders > 0) || (filter === "With Outstanding Payments" && s.balance > 0)
+) && [s.code, s.name, s.contact, s.email, s.phone].some(value =>
+  value.toLowerCase().includes(query.trim().toLowerCase()) || (language === "SI" && matchesSinglish(query, value))
+)), [suppliers, filter, query, language]);
+const pages = Math.max(1, Math.ceil(filtered.length / perPage));
+const rows = filtered.slice((Math.min(page, pages) - 1) * perPage, Math.min(page, pages) * perPage);
+const periodMonths = Number(period.split(" ")[1]);
+const periodPurchases = purchases?.rows?.filter(row => {
+  const cutoff = new Date();
+  cutoff.setUTCDate(1);
+  cutoff.setUTCMonth(cutoff.getUTCMonth() - periodMonths + 1);
+  return row.date >= cutoff.toISOString().slice(0, 10);
+});
+const edit = (row?: Supplier) => {
+  setDraft(row ? { ...row } : { ...empty, code: supplierCode() });
+  setDialog(true);
+};
+useEffect(() => {
+  const addOnKey = (event: KeyboardEvent) => {
+    if (event.key === "F2" && !dialog && !history && !busy) {
+      event.preventDefault();
+      setDraft({ ...empty, code: supplierCode() });
+      setDialog(true);
+    }
+  };
+  window.addEventListener("keydown", addOnKey);
+  return () => window.removeEventListener("keydown", addOnKey);
+}, [dialog, history, busy]);
+
+const save = async () => {
+  if (writeLock.current) return;
+  if (!draft.name.trim()) { onNotice(tr("Supplier name is required.")); return; }
+  writeLock.current = true;
+  setBusy(true);
+  try {
+    const saved = await saveSupplier(token, toInput(draft), draft.id || undefined);
+    const record = fromRecord({ ...saved, balance: String(draft.balance), totalPurchases: String(draft.totalPurchases), pendingOrders: draft.pendingOrders });
+    setSuppliers(old => [...old.filter(row => row.id !== saved.id), record].sort((a, b) => a.name.localeCompare(b.name)));
+    setSelectedId(saved.id);
+    setFilter("All Suppliers");
+    setQuery("");
+    setPage(1);
+    setDialog(false);
+    setRevision(value => value + 1);
+    onNotice(tr(editing ? "Supplier updated." : "Supplier added."));
+  } catch (error) { onNotice(requestMessage(error)); }
+  finally { writeLock.current = false; setBusy(false); }
+};
+
+const exportCsv = () => {
+  const header = ["Supplier ID", "Supplier Name", "Category", "Contact Person", "Phone", "Email", "Address", "Status"];
+  const csv = [header, ...suppliers.map(s => [s.code, s.name, s.category, s.contact, s.phone, s.email, s.address, s.active ? "Active" : "Inactive"])]
+    .map(row => row.map(value => `"${value.replaceAll('"', '""')}"`).join(",")).join("\r\n");
+  const url = URL.createObjectURL(new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "suppliers.csv";
+  link.click();
+  URL.revokeObjectURL(url);
+};
+const importCsv = async (file: File) => {
+  if (writeLock.current) return;
+  writeLock.current = true;
+  setBusy(true);
+  try {
+    const { read, utils } = await import("xlsx");
+    const workbook = read(await file.arrayBuffer(), { type: "array", raw: true });
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    const [headers = [], ...entries] = sheet ? utils.sheet_to_json<string[]>(sheet, { header: 1, defval: "", blankrows: false, raw: true }) : [];
+    const headings = headers.map(value => String(value).replace(/^\uFEFF/, "").trim().toLowerCase());
+    const nameColumn = headings.indexOf("supplier name");
+    if (nameColumn < 0 || !entries.length) throw new Error(tr("Choose a CSV with a Supplier Name column and at least one supplier."));
+    if (entries.length > 500) throw new Error(tr("Import up to 500 suppliers per file."));
+    const input = entries.map((entry, index) => {
+      const columns = headings.length === 7 && entry.length === 8 ? [...headings.slice(0, 2), "category", ...headings.slice(2)] : headings;
+      const readField = (heading: string) => String(entry[columns.indexOf(heading)] ?? "").trim();
+      const name = readField("supplier name");
+      if (!name) throw new Error(`Row ${index + 2}: ${tr("Supplier name is required.")}`);
+      return toInput({
+        ...empty, code: readField("supplier id"), name, category: readField("category"), contact: readField("contact person"),
+        phone: readField("phone"), email: readField("email"), address: readField("address"), active: readField("status").toLowerCase() !== "inactive",
+      });
+    });
+    const result = await importSuppliers(token, input);
+    setRevision(value => value + 1);
+    onNotice(language === "SI" ? `සැපයුම්කරුවන් ${result.count}ක් එක් කරන ලදී.` : `${result.count} suppliers imported.`);
+  } catch (error) { onNotice(requestMessage(error)); }
+  finally { writeLock.current = false; setBusy(false); }
+};
 return <div className="sup-page">
-<header className="sup-header"><div className="sup-title"><GroupsOutlined/><div><h1>{tr("Suppliers Management")}</h1><p>{tr("Manage supplier information, contacts, and purchase history.")}</p></div></div><div className="sup-header-actions"><label className="sup-button"><DownloadOutlined/> {tr("Import Suppliers")}<input hidden type="file" accept=".csv,text/csv" onChange={e=>{const f=e.target.files?.[0];if(f)importCsv(f);e.target.value=""}}/></label><button className="sup-button" onClick={exportCsv}><UploadOutlined/> {tr("Export")}</button><button className="sup-button sup-primary" onClick={()=>edit()}><Add/> {tr("Add Supplier (F2)")}</button></div></header>
-<div className="sup-kpis">{[{label:"Total Suppliers",value:suppliers.length,icon:<GroupsOutlined/>,color:"green"},{label:"Active Suppliers",value:suppliers.filter(s=>s.active).length,icon:<ShoppingCartOutlined/>,color:"blue"},{label:"Pending Orders",value:"8",icon:<AccessTimeOutlined/>,color:"orange"},{label:"Total Purchase Value",value:money(5846200),icon:<PaidOutlined/>,color:"purple"},{label:"Outstanding Payments",value:money(320000),icon:<WarningAmberOutlined/>,color:"red"}].map(k=><div className={"sup-kpi "+k.color} key={k.label}><span className="sup-kpi-icon">{k.icon}</span><div><small>{tr(k.label)}</small><strong>{k.value}</strong></div></div>)}</div>
-<div className="sup-content"><section className="sup-list-panel"><div className="sup-tabs">{["All Suppliers","Active","Inactive","With Pending Orders","With Outstanding Payments"].map(t=><button key={t} className={filter===t?"active":""} onClick={()=>{setFilter(t);setPage(1)}}>{tr(t)}</button>)}</div><div className="sup-searchbar"><div className="sup-search"><Search/><input value={query} onChange={e=>{setQuery(e.target.value);setPage(1)}} placeholder={tr("Search by supplier name, contact, or email...")}/></div></div><div className="sup-table-scroll"><table><thead><tr>{["#","Supplier Name","Contact Person","Phone","Email","Status"].map(x=><th key={x}>{tr(x)}</th>)}</tr></thead><tbody>{rows.map((s,i)=><tr key={s.id} className={selectedId===s.id?"selected":""} onClick={()=>setSelectedId(s.id)}><td>{(Math.min(page,pages)-1)*perPage+i+1}</td><td><span className="sup-name">{s.name}</span></td><td>{s.contact}</td><td><PhoneOutlined fontSize="inherit"/> {s.phone}</td><td><EmailOutlined fontSize="inherit"/> {s.email}</td><td><span className={"sup-status "+(s.active?"yes":"no")}>{tr(s.active?"✓ Active":"Inactive")}</span></td></tr>)}</tbody></table>{rows.length===0&&<p className="sup-empty">{tr("No suppliers match your filters.")}</p>}</div><footer className="sup-pagination"><span>{language==="SI"?`සැපයුම්කරුවන් ${filtered.length} න් ${filtered.length?(Math.min(page,pages)-1)*perPage+1:0} – ${Math.min(page*perPage,filtered.length)} පෙන්වයි`:`Showing ${filtered.length?(Math.min(page,pages)-1)*perPage+1:0} – ${Math.min(page*perPage,filtered.length)} of ${filtered.length} suppliers`}</span><div className="sup-pages"><button disabled={page===1} onClick={()=>setPage(p=>p-1)}><ArrowBackIosNew fontSize="small"/></button>{Array.from({length:Math.min(pages,5)},(_,i)=><button className={page===i+1?"active":""} key={i} onClick={()=>setPage(i+1)}>{i+1}</button>)}<button disabled={page>=pages} onClick={()=>setPage(p=>p+1)}><ArrowForwardIos fontSize="small"/></button></div><label>{tr("Rows per page:")} <PosDropdown value={perPage} onChange={e=>{setPerPage(Number(e.target.value));setPage(1)}}><option>5</option><option>10</option><option>20</option></PosDropdown></label></footer></section>
-<aside className="sup-detail-panel">{selected?<><div className="sup-detail-head"><h2><PersonOutlined/> {tr("Supplier Details")}</h2><button onClick={()=>edit(selected)}><EditOutlined/> {tr("Edit")}</button></div><div className="sup-detail-main"><div className="sup-identity"><span className="sup-avatar"><PersonOutlined/></span><div><h3>{selected.name}</h3><small>{tr("Supplier ID:")} {selected.id}</small></div><span className={"sup-status "+(selected.active?"yes":"no")}>{tr(selected.active?"✓ Active":"Inactive")}</span></div><div className="sup-facts">{[[<PersonOutlined/>,"Contact Person",selected.contact],[<PhoneOutlined/>,"Phone",selected.phone],[<EmailOutlined/>,"Email",selected.email],[<PlaceOutlined/>,"Address",selected.address]].map((r,i)=><div key={i}><span className="sup-fact-icon">{r[0]}</span><b>{tr(String(r[1]))}</b><span>:</span><span>{r[2]}</span></div>)}</div></div><div className="sup-summary-head"><h2><BarChartOutlined/> {tr("Purchase Summary")}</h2><PosDropdown value={period} onChange={e=>setPeriod(e.target.value)}><option value="Last 6 Months">{tr("Last 6 Months")}</option><option value="Last 3 Months">{tr("Last 3 Months")}</option><option value="Last 12 Months">{tr("Last 12 Months")}</option></PosDropdown></div><div className="sup-summary-cards"><div className="blue"><ShoppingCartOutlined/><small>{tr("Total Orders")}</small><strong>{selected.id==="SUP-0001"?"18":"—"}</strong></div><div className="green"><PaidOutlined/><small>{tr("Total Value")}</small><strong>{selected.id==="SUP-0001"?money(2456000):"—"}</strong></div><div className="orange"><AccessTimeOutlined/><small>{tr("Outstanding")}</small><strong>{selected.id==="SUP-0001"?money(75000):"—"}</strong></div></div><div className="sup-history-actions"><button onClick={()=>setHistory("Purchase History")}><ReceiptLongOutlined/> {tr("Purchase History")}</button><button onClick={()=>setHistory("Payment History")}><CreditCardOutlined/> {tr("Payment History")}</button></div></>:<p>{tr("Select a supplier to view details.")}</p>}</aside></div>
-{dialog&&<div className="sup-dialog-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setDialog(false)}}><div className="sup-dialog" role="dialog" aria-modal="true"><header><h2>{tr(editing?"Edit Supplier":"Add Supplier")}</h2><button onClick={()=>setDialog(false)}><Close/></button></header><div className="sup-dialog-fields">{([["name","Supplier Name"],["contact","Contact Person"],["phone","Phone"],["email","Email"],["address","Address"]] as const).map(([key,label])=><label key={key}>{tr(label)}<input value={draft[key]} onChange={e=>setDraft(s=>({...s,[key]:e.target.value}))}/>{(key==="name"||key==="contact"||key==="address")&&<SinglishSuggestions enabled={language==="SI"} value={draft[key]} known={suppliers.flatMap(s=>[s.name,s.contact])} onChange={v=>setDraft(d=>({...d,[key]:v}))}/>}</label>)}<label className="sup-check"><input type="checkbox" checked={draft.active} onChange={e=>setDraft(s=>({...s,active:e.target.checked}))}/> {tr("Active Supplier")}</label></div><footer><button onClick={()=>setDialog(false)}>{tr("Cancel")}</button><button className="sup-primary" onClick={save}>{tr("Save Supplier")}</button></footer></div></div>}
-{history&&<div className="sup-dialog-backdrop" onMouseDown={()=>setHistory(null)}><div className="sup-dialog" role="dialog" aria-modal="true" onMouseDown={e=>e.stopPropagation()}><header><h2>{tr(history)} — {selected?.name}</h2><button onClick={()=>setHistory(null)}><Close/></button></header><p className="sup-history-note">{tr("Detailed supplier-specific transactions will appear here when supplier records are connected to purchase orders and payments.")}</p><footer><button onClick={()=>setHistory(null)}>{tr("Close")}</button></footer></div></div>}
+<header className="sup-header"><div className="sup-title"><GroupsOutlined/><div><h1>{tr("Suppliers Management")}</h1><p>{tr("Manage supplier information, contacts, and purchase history.")}</p></div></div><div className="sup-header-actions"><label className="sup-button"><DownloadOutlined/> {tr("Import Suppliers")}<input hidden disabled={busy} type="file" accept=".csv,text/csv" onChange={e=>{const f=e.target.files?.[0];if(f)void importCsv(f);e.target.value=""}}/></label><button className="sup-button" disabled={!totalsReady || !suppliers.length} onClick={exportCsv}><UploadOutlined/> {tr("Export")}</button><button className="sup-button sup-primary" disabled={busy} onClick={()=>edit()}><Add/> {tr("Add Supplier (F2)")}</button></div></header>
+<div className="sup-kpis">{[{label:"Total Suppliers",value:suppliers.length,icon:<GroupsOutlined/>,color:"green"},{label:"Active Suppliers",value:suppliers.filter(s=>s.active).length,icon:<ShoppingCartOutlined/>,color:"blue"},{label:"Pending Orders",value:totalsReady ? suppliers.reduce((sum,s)=>sum+s.pendingOrders,0) : "—",icon:<AccessTimeOutlined/>,color:"orange"},{label:"Total Purchase Value",value:totalsReady ? money(suppliers.reduce((sum,s)=>sum+s.totalPurchases,0)) : "—",icon:<PaidOutlined/>,color:"purple"},{label:"Outstanding Payments",value:totalsReady ? money(suppliers.reduce((sum,s)=>sum+Math.max(0,s.balance),0)) : "—",icon:<WarningAmberOutlined/>,color:"red"}].map(k=><div className={"sup-kpi "+k.color} key={k.label}><span className="sup-kpi-icon">{k.icon}</span><div><small>{tr(k.label)}</small><strong>{k.value}</strong></div></div>)}</div>
+<div className="sup-content"><section className="sup-list-panel"><div className="sup-tabs">{["All Suppliers","Active","Inactive","With Pending Orders","With Outstanding Payments"].map(t=><button key={t} className={filter===t?"active":""} onClick={()=>{setFilter(t);setPage(1)}}>{tr(t)}</button>)}</div><div className="sup-searchbar"><div className="sup-search"><Search/><input value={query} onChange={e=>{setQuery(e.target.value);setPage(1)}} placeholder={tr("Search by supplier name, contact, or email...")}/></div></div><div className="sup-table-scroll"><table><thead><tr>{["#","Supplier Name","Contact Person","Phone","Email","Status"].map(x=><th key={x}>{tr(x)}</th>)}</tr></thead><tbody>{rows.map((s,i)=><tr key={s.id} className={selectedId===s.id?"selected":""} onClick={()=>setSelectedId(s.id)}><td>{(Math.min(page,pages)-1)*perPage+i+1}</td><td><span className="sup-name">{s.name}</span></td><td>{s.contact}</td><td><PhoneOutlined fontSize="inherit"/> {s.phone}</td><td><EmailOutlined fontSize="inherit"/> {s.email}</td><td><span className={"sup-status "+(s.active?"yes":"no")}>{tr(s.active?"✓ Active":"Inactive")}</span></td></tr>)}</tbody></table>{listError ? <p className="sup-empty" role="alert">{listError}</p> : !loaded ? <p className="sup-empty" role="status">{tr("Loading suppliers…")}</p> : rows.length===0 && <p className="sup-empty">{tr("No suppliers match your filters.")}</p>}</div><footer className="sup-pagination"><span>{language==="SI"?`සැපයුම්කරුවන් ${filtered.length} න් ${filtered.length?(Math.min(page,pages)-1)*perPage+1:0} – ${Math.min(page*perPage,filtered.length)} පෙන්වයි`:`Showing ${filtered.length?(Math.min(page,pages)-1)*perPage+1:0} – ${Math.min(page*perPage,filtered.length)} of ${filtered.length} suppliers`}</span><div className="sup-pages"><button disabled={page===1} onClick={()=>setPage(p=>p-1)}><ArrowBackIosNew fontSize="small"/></button>{Array.from({length:Math.min(pages,5)},(_,i)=><button className={page===i+1?"active":""} key={i} onClick={()=>setPage(i+1)}>{i+1}</button>)}<button disabled={page>=pages} onClick={()=>setPage(p=>p+1)}><ArrowForwardIos fontSize="small"/></button></div><label>{tr("Rows per page:")} <PosDropdown value={perPage} onChange={e=>{setPerPage(Number(e.target.value));setPage(1)}}><option>5</option><option>10</option><option>20</option></PosDropdown></label></footer></section>
+<aside className="sup-detail-panel">{selected?<><div className="sup-detail-head"><h2><PersonOutlined/> {tr("Supplier Details")}</h2><button disabled={busy} onClick={()=>edit(selected)}><EditOutlined/> {tr("Edit")}</button></div><div className="sup-detail-main"><div className="sup-identity"><span className="sup-avatar"><PersonOutlined/></span><div><h3>{selected.name}</h3><small>{tr("Supplier ID:")} {selected.code}</small></div><span className={"sup-status "+(selected.active?"yes":"no")}>{tr(selected.active?"✓ Active":"Inactive")}</span></div><div className="sup-facts">{[[<PersonOutlined/>,"Contact Person",selected.contact],[<PhoneOutlined/>,"Phone",selected.phone],[<EmailOutlined/>,"Email",selected.email],[<PlaceOutlined/>,"Address",selected.address],[<GroupsOutlined/>,"Category",selected.category]].map((r,i)=><div key={i}><span className="sup-fact-icon">{r[0]}</span><b>{tr(String(r[1]))}</b><span>:</span><span>{r[2]}</span></div>)}</div></div><div className="sup-summary-head"><h2><BarChartOutlined/> {tr("Purchase Summary")}</h2><PosDropdown value={period} onChange={e=>setPeriod(e.target.value)}><option value="Last 6 Months">{tr("Last 6 Months")}</option><option value="Last 3 Months">{tr("Last 3 Months")}</option><option value="Last 12 Months">{tr("Last 12 Months")}</option></PosDropdown></div><div className="sup-summary-cards"><div className="blue"><ShoppingCartOutlined/><small>{tr("Total Orders")}</small><strong>{periodPurchases ? periodPurchases.filter(row=>row.kind==="ORDER").length : "—"}</strong></div><div className="green"><PaidOutlined/><small>{tr("Total Value")}</small><strong>{periodPurchases ? money(periodPurchases.reduce((sum,row)=>sum+Number(row.total ?? 0),0)) : "—"}</strong></div><div className="orange"><AccessTimeOutlined/><small>{tr("Outstanding")}</small><strong>{money(selected.balance)}</strong></div></div><div className="sup-history-actions"><button onClick={()=>setHistory("Purchase History")}><ReceiptLongOutlined/> {tr("Purchase History")}</button><button onClick={()=>setHistory("Payment History")}><CreditCardOutlined/> {tr("Payment History")}</button></div></>:<p>{tr("Select a supplier to view details.")}</p>}</aside></div>
+{dialog&&<div className="sup-dialog-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)setDialog(false)}}><div className="sup-dialog" role="dialog" aria-modal="true"><header><h2>{tr(editing?"Edit Supplier":"Add Supplier")}</h2><button disabled={busy} onClick={()=>setDialog(false)}><Close/></button></header><div className="sup-dialog-fields">{([["name","Supplier Name"],["category","Category"],["contact","Contact Person"],["phone","Phone"],["email","Email"],["address","Address"]] as const).map(([key,label])=><label key={key}>{tr(label)}<input disabled={busy} value={draft[key]} onChange={e=>setDraft(s=>({...s,[key]:e.target.value}))}/>{(key==="name"||key==="contact"||key==="address")&&<SinglishSuggestions enabled={language==="SI"} value={draft[key]} known={suppliers.flatMap(s=>[s.name,s.contact])} onChange={v=>setDraft(d=>({...d,[key]:v}))}/>}</label>)}<label className="sup-check"><input type="checkbox" disabled={busy} checked={draft.active} onChange={e=>setDraft(s=>({...s,active:e.target.checked}))}/> {tr("Active Supplier")}</label></div><footer><button disabled={busy} onClick={()=>setDialog(false)}>{tr("Cancel")}</button><button className="sup-primary" disabled={busy} onClick={()=>void save()}>{tr("Save Supplier")}</button></footer></div></div>}
+{history && selected && <div className="sup-dialog-backdrop" onMouseDown={event => { if(event.target===event.currentTarget)setHistory(null); }}>
+  <div className="sup-dialog" role="dialog" aria-modal="true" aria-labelledby="supplier-history-title">
+    <header><h2 id="supplier-history-title">{tr(history)} · {selected.name}</h2><button aria-label={tr("Close")} onClick={()=>setHistory(null)}><Close/></button></header>
+    <div className="sup-history-scroll" role="region" aria-labelledby="supplier-history-title" tabIndex={0}>
+      {history === "Purchase History" ? purchases?.error ? <p role="alert">{purchases.error}</p>
+        : !purchases?.rows ? <p role="status">{tr("Loading history…")}</p>
+        : purchases.rows.length ? <table><thead><tr><th scope="col">{tr("Date")}</th><th scope="col">{tr("Document")}</th><th scope="col">{tr("Status")}</th><th scope="col">{tr("Amount")}</th></tr></thead>
+          <tbody>{purchases.rows.map(row => <tr key={row.id}><td>{dateFormat.format(new Date(row.date))}</td>
+            <td>{tr(row.kind === "INVOICE" ? "Supplier Invoice" : "Purchase Order")} · {row.number}</td>
+            <td>{tr(row.kind === "INVOICE" ? "Posted" : row.pending ? "Awaiting Stock" : "Received")}</td>
+            <td>{row.total === null ? "—" : money(Number(row.total))}</td></tr>)}</tbody></table>
+        : <p>{tr("No purchase history recorded.")}</p>
+      : payments?.error ? <p role="alert">{payments.error}</p>
+        : !payments?.rows ? <p role="status">{tr("Loading history…")}</p>
+        : payments.rows.length ? <table><thead><tr><th scope="col">{tr("Date")}</th><th scope="col">{tr("Payment No.")}</th><th scope="col">{tr("Method")}</th><th scope="col">{tr("Status")}</th><th scope="col">{tr("Amount")}</th></tr></thead>
+          <tbody>{payments.rows.map(row => <tr key={row.id}><td>{dateFormat.format(new Date(row.date))}</td><td>{row.number}</td>
+            <td>{tr(({ CASH: "Cash", BANK_TRANSFER: "Bank transfer", CHEQUE: "Cheque" } as Record<string, string>)[row.method] ?? row.method)}</td>
+            <td>{tr(({ PENDING: "Pending", COMPLETED: "Completed", RETURNED: "Returned" } as Record<string, string>)[row.status] ?? row.status)}</td>
+            <td>{money(Number(row.amount))}</td></tr>)}</tbody></table>
+        : <p>{tr("No payment history recorded.")}</p>}
+    </div>
+    <footer><button onClick={()=>setHistory(null)}>{tr("Close")}</button></footer>
+  </div>
+</div>}
 </div>
 }

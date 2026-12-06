@@ -1,0 +1,108 @@
+.pos-login {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(ellipse at 50% 38%, #ffffffed 5%, #f3faf6b0 59%, #def1e6a8 100%),
+    url("/pos-login-grocery.png") center / cover no-repeat,
+    #e5f4eb;
+  color: #17382b;
+}
+
+.pos-login::before,
+.pos-login::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  pointer-events: none;
+  width: 64vw;
+  height: 31vw;
+  border-radius: 50%;
+  background: #00633b;
+  box-shadow: 0 1.8vw #008949, 0 3.3vw #a9e4c9, 0 5.5vw #e3f3ed;
+}
+
+.pos-login::before { top: -27vw; left: -15vw; transform: rotate(-28deg); }
+.pos-login::after { bottom: -27vw; right: -16vw; transform: rotate(151deg); }
+
+.pos-login-header {
+  display: flex;
+  justify-content: flex-end;
+  padding: .8rem clamp(1rem, 3vw, 2rem) 0;
+}
+
+.pos-login-header .pos-login-language { min-width: 8.25rem; }
+.pos-login-language svg:not(.MuiSelect-icon) { vertical-align: middle; margin-inline-end: .28rem; }
+.pos-login-body { flex: 1 0 auto; display: grid; place-items: center; padding: .8rem clamp(.8rem, 4vw, 3rem) 1.8rem; }
+
+.pos-login-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: min(100%, 36rem);
+  padding: clamp(1.45rem, 3.4vw, 2.85rem);
+  padding-bottom: clamp(4.25rem, 5.2vw, 5.5rem);
+  background: linear-gradient(145deg, #fff, #f8fbf9);
+  border: 1px solid #fff;
+  border-radius: clamp(1.35rem, 3vw, 2.5rem);
+  box-shadow: 0 18px 55px #164d3b2d;
+}
+.pos-login-card::before,
+.pos-login-card::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  width: 12rem;
+  height: 4.4rem;
+  border-radius: 50%;
+  background: #008b43;
+  box-shadow: 0 .6rem #ffc038;
+}
+.pos-login-card::before { top: -2.15rem; left: -2.15rem; transform: rotate(-28deg); }
+.pos-login-card::after { bottom: -2.1rem; right: -2rem; transform: rotate(153deg); }
+
+.pos-login-brand { display: grid; justify-items: center; color: #075a34; text-align: center; overflow-wrap: anywhere; }
+.pos-login-brand img {
+  display: block;
+  width: min(80%, 19rem);
+  height: clamp(4rem, 11dvh, 7rem);
+  object-fit: contain;
+}
+.pos-login-brand strong { font-size: clamp(1.45rem, 3vw, 2rem); }
+.pos-login-card h1 { margin: .9rem 0 .2rem; color: #075a34; font-size: clamp(1.45rem, 3vw, 2rem); text-align: center; }
+.pos-login-subtitle { margin: 0 0 1.4rem; color: #4a5d55; text-align: center; }
+.pos-login-card form { display: grid; gap: .85rem; }
+.pos-login-card .MuiOutlinedInput-root { border-radius: .8rem; background: #fff; }
+.pos-login-card .MuiOutlinedInput-input:autofill {
+  box-shadow: 0 0 0 100px #fff inset;
+  -webkit-text-fill-color: currentColor;
+}
+.pos-login-card .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline { border-color: #008849; }
+.pos-login-card .MuiInputLabel-root.Mui-focused { color: #00663b; }
+.pos-login-terminal > span, .pos-login-remember { display: flex; align-items: center; gap: .5rem; }
+.pos-login-terminal > span { margin-bottom: .35rem; font-weight: 650; }
+.pos-login-terminal .pos-dropdown { width: 100% !important; }
+.pos-login-remember input { width: 1rem; height: 1rem; margin: 0; accent-color: #007444; }
+.pos-login-card form > button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .6rem;
+  min-height: 3.35rem;
+  padding: .7rem 1rem;
+  border: 0;
+  border-radius: .8rem;
+  background: linear-gradient(170deg, #087647, #00492e);
+  color: white;
+  font: inherit;
+  font-size: 1.12rem;
+  font-weight: 750;
+  box-shadow: 0 .35rem 1rem #17553c22;
+  cursor: pointer;
+}
+.pos-login-card form > button:disabled { opacity: .65; cursor: wait; }

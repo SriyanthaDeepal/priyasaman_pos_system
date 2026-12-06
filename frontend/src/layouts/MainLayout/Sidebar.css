@@ -59,7 +59,7 @@
   flex-shrink: 0;
 
   min-height: 112px;
-  padding: 20px 13px 16px;
+  padding: 20px 13px 32px;
 }
 
 .ps-sidebar-brand-top {
@@ -90,7 +90,7 @@
 }
 
 .ps-sidebar-brand-subtitle.MuiTypography-root {
-  margin-top: 5px;
+  margin-top: 11px;
   color: #f0fff5;
   font-size: 11px;
   text-align: center;
@@ -438,10 +438,6 @@
   }
 }
 
-/* Branding names shrink responsively and never overlap sidebar controls. */
-.ps-sidebar-brand-text{min-width:0;flex:1}
-.ps-sidebar-brand-name.MuiTypography-root{white-space:normal;overflow-wrap:anywhere;text-align:center;max-width:100%;}
-
 /* Adaptive brand lockup: icon and name share available sidebar width. */
 .ps-sidebar-brand-top{
   width:100%;
@@ -449,27 +445,52 @@
   display:flex;
   align-items:center;
   justify-content:center;
-  gap:clamp(6px, .7vw, 12px);
+  gap:6px;
 }
 .ps-sidebar-brand-icon.MuiSvgIcon-root{
   flex:0 0 auto;
   width:clamp(29px, 3vw, 39px);
   height:clamp(29px, 3vw, 39px);
 }
+.ps-sidebar-brand.ps-sidebar-brand-custom {
+  display: grid;
+  place-items: center;
+  padding: .7rem 1rem;
+}
+.ps-sidebar-business-logo {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: clamp(3.5rem, 7vw, 5.25rem);
+  object-fit: contain;
+  filter:
+    drop-shadow(1px 0 0 #fff)
+    drop-shadow(-1px 0 0 #fff)
+    drop-shadow(0 1px 0 #fff)
+    drop-shadow(0 -1px 0 #fff);
+}
 .ps-sidebar-brand-text{
-  flex:0 1 auto;
+  flex:1 1 0;
   min-width:0;
-  max-width:calc(100% - 45px);
   display:flex;
   flex-direction:column;
   align-items:center;
 }
 .ps-sidebar-brand-name.MuiTypography-root{
-  max-width:100%;
+  width:100%;
+  white-space:normal;
   overflow-wrap:anywhere;
-  word-break:normal;
   text-align:center;
-  line-height:1.15;
+  font-size:15px;
+  line-height:1.22;
+}
+.ps-sidebar-brand-name.MuiTypography-root:lang(si){
+  font-size:19px;
+  letter-spacing:normal;
+  line-height:1.28;
+}
+.ps-sidebar-brand-name-short.MuiTypography-root{
+  white-space:nowrap;
 }
 .ps-sidebar-brand-subtitle.MuiTypography-root{
   max-width:100%;

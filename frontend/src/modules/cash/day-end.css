@@ -1,0 +1,114 @@
+.day-end-toolbar,
+.day-end-toolbar label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.day-end-toolbar input {
+  font: inherit;
+  color: inherit;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #cbd9e6;
+  border-radius: 0.5rem;
+  background: white;
+}
+
+.day-end-status {
+  margin-inline-start: auto;
+  color: #076438;
+}
+
+.day-end-section {
+  min-width: 0;
+  padding: 0.75rem;
+  margin-block: 0.75rem;
+  border: 1px solid #d6e2e9;
+  border-radius: 0.75rem;
+}
+
+.day-end-section h3 {
+  color: #064d2d;
+  background: #eaf7ef;
+  padding: 0.6rem;
+  border-radius: 0.4rem;
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+}
+
+.day-end-counter {
+  border-bottom: 1px solid #e2e9ed;
+}
+
+.day-end-counter summary {
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: minmax(8rem, 1.3fr) repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+  padding: 0.7rem 0.4rem;
+  align-items: center;
+}
+
+.day-end-counter summary:hover,
+.day-end-counter summary:focus-visible {
+  background: #f1f8f4;
+}
+
+.day-end-counter small,
+.day-end-counter strong {
+  display: block;
+}
+
+.day-end-counter small {
+  color: #496078;
+}
+
+.day-end-counter .day-end-counter-name {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.day-end-counter[open] .day-end-counter-name svg { transform: rotate(180deg); }
+
+.day-end-short { color: #a32121; }
+.day-end-over { color: #076438; }
+
+.day-end-movements {
+  background: #f5f8fa;
+  padding: 0.65rem;
+  margin-bottom: 0.5rem;
+  border-radius: 0.4rem;
+}
+
+.day-end-sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.7rem;
+}
+
+.day-end-sections .day-end-section,
+.day-end-section dl,
+.day-end-section dd {
+  margin: 0;
+}
+
+.day-end-section dl > div,
+.day-end-movements > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid #e2e9ed;
+}
+
+.day-end-section dd { font-weight: 700; white-space: nowrap; }
+.day-end-footer { flex-wrap: wrap; row-gap: 0.5rem; }
+.day-end .MuiAlert-root { margin-top: 0.75rem; }
+
+@media (max-width: 650px) {
+  .day-end-counter summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .day-end-counter summary > span:first-child { grid-column: 1 / -1; }
+  .day-end-status { margin-inline-start: 0; }
+}

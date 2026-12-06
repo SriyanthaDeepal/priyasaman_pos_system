@@ -23,6 +23,8 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { Prisma } from '../generated/prisma/client.js';
+import { DatabaseService } from '../database/database.service.js';
+import { requireTenantPermission } from '../database/tenant-authorization.js';
 import {
   Identity,
   RetailAuthGuard,
@@ -32,23 +34,16 @@ import {
 import { CartLine, priceRetailCart, saleDetails } from './checkout.js';
 import { moveInventory } from './inventory.js';
 import {
+  businessDate,
   money,
   postJournal,
   RetailPosting,
   type PostingLine,
 } from './posting.js';
-import { recordReturn, ReturnLine } from './returns.js';
+import { findReturnSale, recordReturn, ReturnLine, returnPortion } from './returns.js';
 
-class ExchangeDto {
+class ExchangeItemsDto {
   @IsUUID() saleId: string;
-  @IsString() @Length(1, 300) reason: string;
-  @IsOptional()
-  @IsIn(['CASH', 'BANK_TRANSFER', 'DIGITAL', 'CARD', 'CUSTOMER_CREDIT'])
-  method?: string;
-  @Matches(/^\d{1,15}(\.\d{1,4})?$/) settlementAmount: string;
-  @IsOptional() @IsUUID() accountId?: string;
-  @IsOptional() @IsUUID() cashSessionId?: string;
-  @IsOptional() @IsString() @Length(1, 100) reference?: string;
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(50)
@@ -63,19 +58,50 @@ class ExchangeDto {
   replacements: CartLine[];
 }
 
+class ExchangeDto extends ExchangeItemsDto {
+  @IsString() @Length(1, 300) reason: string;
+  @IsOptional()
+  @IsIn(['CASH', 'BANK_TRANSFER', 'DIGITAL', 'CARD', 'CUSTOMER_CREDIT'])
+  method?: string;
+  @Matches(/^\d{1,15}(\.\d{1,4})?$/) settlementAmount: string;
+  @IsOptional() @IsUUID() accountId?: string;
+  @IsOptional() @IsUUID() cashSessionId?: string;
+  @IsOptional() @IsString() @Length(1, 100) reference?: string;
+}
+
 @Injectable()
 export class RetailExchanges {
-  constructor(private readonly posting: RetailPosting) {}
+  constructor(private readonly posting: RetailPosting, private readonly db: DatabaseService) {}
+
+  quote(identity: RetailIdentity, input: ExchangeItemsDto) {
+    this.validateReturnItems(input.items);
+    return this.db.transaction(async (tx) => {
+      await requireTenantPermission(tx, identity, 'returns.manage');
+      const sale = await findReturnSale(tx, identity, input.saleId);
+      const { businessId } = identity;
+      const business = await tx.business.findUniqueOrThrow({ where: { id: businessId } });
+      const settings = await tx.businessSetting.findUnique({ where: { businessId } });
+      const now = new Date();
+      const { totals } = await priceRetailCart(
+        tx, identity, input.replacements, businessDate(business.timezone, now), now, settings?.preferences,
+      );
+      const returned = input.items.reduce((total, item) => {
+        const { line, portion } = returnPortion(sale, item);
+        return total.plus(portion(line.total));
+      }, money(0));
+      return { returned, replacementTotal: totals.total, difference: totals.total.minus(returned) };
+    });
+  }
+
+  private validateReturnItems(items: ReturnLine[]) {
+    if (new Set(items.map(item => item.saleItemId)).size !== items.length)
+      throw new BadRequestException('Duplicate return item');
+  }
 
   post(identity: RetailIdentity, key: string, input: ExchangeDto) {
     const { businessId, branchId, terminalId, userId } = identity;
     const now = new Date();
-    if (
-      new Set(input.items.map((item) => item.saleItemId)).size !==
-      input.items.length
-    ) {
-      throw new BadRequestException('Duplicate return item');
-    }
+    this.validateReturnItems(input.items);
     return this.posting.post(
       identity,
       'returns.manage',
@@ -353,6 +379,11 @@ export class RetailExchanges {
 @UsePipes(retailValidation)
 export class RetailExchangesController {
   constructor(private readonly exchanges: RetailExchanges) {}
+
+  @Post('quote')
+  quote(@Identity() identity: RetailIdentity, @Body() body: ExchangeItemsDto) {
+    return this.exchanges.quote(identity, body);
+  }
 
   @Post()
   create(

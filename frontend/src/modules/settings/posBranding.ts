@@ -10,5 +10,6 @@ export const brandIcons: { id: BrandIcon; label: string }[] = [
 ];
 export const iconForBusinessType = (type: string): BrandIcon => ({
   "Grocery / Supermarket": "cart", "Fashion / Clothing": "shirt", "Bakery": "bakery",
+  "Retail Store": "cart", "Wholesale": "store",
   "Restaurant": "restaurant", "Pharmacy": "pharmacy", "Electronics": "electronics", "Other": "store"
 } as Record<string, BrandIcon>)[type] ?? "store";

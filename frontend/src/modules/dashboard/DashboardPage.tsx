@@ -1,5 +1,5 @@
 
-import { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import {
@@ -24,6 +24,8 @@ import {
 } from "@mui/icons-material";
 
 import "./dashboard.css";
+import { requestMessage, retailRequest, type RetailSession } from "../../retailApi";
+import ProductThumbnail from "../products/ProductThumbnail";
 
 const LanguageContext = createContext<"EN" | "SI">("EN");
 const translations: Record<string,string> = {
@@ -58,6 +60,7 @@ const translations: Record<string,string> = {
   "View Reports": "වාර්තා බලන්න",
   "Today's Summary": "අද දවසේ සාරාංශය",
   "Gross Sales": "දළ විකුණුම්",
+  "Net Sales": "ශුද්ධ විකුණුම්",
   "Gross Profit": "දළ ලාභය",
   "Profit Margin": "ලාභ ප්‍රතිශතය",
   "Avg. Sale Value": "බිලක සාමාන්‍ය වටිනාකම",
@@ -85,7 +88,9 @@ const translations: Record<string,string> = {
   "Dismiss message": "පණිවිඩය වසන්න",
   "Open Sales": "විකුණුම් බලන්න",
   "Open Products": "භාණ්ඩ බලන්න",
-  "Open Customers": "පාරිභෝගිකයින් බලන්න"
+  "Open Customers": "පාරිභෝගිකයින් බලන්න",
+  "No activity for this period.": "මෙම කාලය තුළ ගනුදෙනු නැත.",
+  "No category sales for this period.": "මෙම කාලය තුළ වර්ග අනුව විකුණුම් නැත."
 };
 function useTranslation() { const language = useContext(LanguageContext); return (value: string) => language === "SI" ? translations[value] ?? value : value; }
 function useFormatting() { const si = useContext(LanguageContext) === "SI"; return { money: (v:number) => si ? money(v).replace("Rs.", "රු.") : money(v), compactMoney: (v:number) => si ? compactMoney(v).replace("Rs.", "රු.").replace(/K$/, " දහස").replace(/M$/, " මිලියන") : compactMoney(v), hour: (v:string) => si ? v.replace(/(\d+) AM/, "පෙ.ව. $1").replace(/(\d+) PM/, "ප.ව. $1") : v, si }; }
@@ -96,75 +101,52 @@ type Tone = "green" | "orange" | "blue" | "purple";
 
 interface DashboardPageProps {
   language?: "EN" | "SI";
-  userName?: string;
+  session?: RetailSession;
+  lastSaleId?: string;
   onNavigate?: (path: string) => void;
 }
 
-const categories = [
-  { name: "Groceries", share: 36.8, color: "#4acc2c" },
-  { name: "Beverages", share: 18.4, color: "#0789f8" },
-  { name: "Household", share: 14.2, color: "#ff8500" },
-  { name: "Personal Care", share: 11.6, color: "#963df0" },
-  { name: "Snacks", share: 10.4, color: "#f75b89" },
-  { name: "Others", share: 8.6, color: "#a3acba" },
-] as const;
-
-const lowStock = [
-  {
-    id: "PRD-00456",
-    name: "Sunflower Oil (1 L)",
-    quantity: 3,
-    image: "🧴",
-  },
-  {
-    id: "PRD-00127",
-    name: "Basmati Rice (5 kg)",
-    quantity: 5,
-    image: "🍚",
-  },
-  {
-    id: "PRD-00389",
-    name: "Toothpaste (120 g)",
-    quantity: 6,
-    image: "🪥",
-  },
-] as const;
-
-const hours = [
-  "8 AM", "9 AM", "10 AM", "11 AM", "12 PM",
-  "1 PM", "2 PM", "3 PM", "4 PM", "5 PM",
-  "6 PM", "7 PM", "8 PM",
-];
-
-const chartData: Record<Metric, number[]> = {
-  sales: [
-    28000, 73000, 54000, 100000, 125000,
-    138000, 190000, 127000, 132000,
-    187000, 217000, 201000, 245680,
-  ],
-  transactions: [
-    14, 30, 23, 44, 55, 64, 94,
-    62, 68, 105, 126, 117, 156,
-  ],
-  profit: [
-    5000, 15000, 12000, 22000, 28000,
-    33000, 46000, 31000, 34000,
-    48000, 57000, 53000, 63340,
-  ],
+type DashboardSummary = {
+  transactionCount: number;
+  saleLineCount: number;
+  newCustomerCount: number;
+  netSales: string;
+  averageSaleValue: string;
+  grossProfit: string;
+  salesRevenue: string;
+  salesTrend: { date: string; transactions: number; sales: string }[];
+  salesByOriginalTime: { bucket: string; sales: string }[];
+  profitTrend: { date: string; profit: string }[];
+  hourlyTrend: { hour: string; transactions: number; sales: string; profit: string }[];
+  categorySales: { id: string | null; name: string | null; sales: string }[];
 };
 
+type StockAlert = {
+  id: string;
+  thumbnailId?: string;
+  productName: string;
+  variantName: string | null;
+  sku: string;
+  warehouseName: string;
+  available: string;
+  reorderLevel: string | null;
+};
+
+const categoryColors = ["#4acc2c", "#0789f8", "#ff8500", "#963df0", "#f75b89", "#a3acba"];
+
+function reportRange(period: Period, range: { start: string; end: string } | null) {
+  if (period === "custom" && range) return range;
+  const end = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Colombo", dateStyle: "short" }).format(new Date());
+  const start = new Date(end + "T00:00:00Z");
+  if (period === "week") start.setUTCDate(start.getUTCDate() - (start.getUTCDay() + 6) % 7);
+  if (period === "month") start.setUTCDate(1);
+  return { start: start.toISOString().slice(0, 10), end };
+}
 const periodOptions: Record<Period, string> = {
   today: "Today",
   week: "This Week",
   month: "This Month",
   custom: "Custom Range",
-};
-
-const periodFactors: Record<Period, number> = {
-  today: 1,
-  week: (new Date().getDay()+6)%7+1,
-  month: new Date().getDate(),
-  custom: 1,
 };
 
 function money(value: number): string {
@@ -221,7 +203,7 @@ function Panel({
 function StatCard({
   label,
   value,
-  change,
+
   icon,
   tone,
   onClick,
@@ -229,7 +211,7 @@ function StatCard({
 }: {
   label: string;
   value: string;
-  change: string;
+
   icon: ReactNode;
   tone: Tone;
   onClick: () => void;
@@ -243,10 +225,6 @@ function StatCard({
         <div className="pd-stat-body">
           <span className="pd-stat-label">{label}</span>
           <strong className="pd-stat-value">{value}</strong>
-          <div className="pd-stat-change">
-            <strong>▲ {change}</strong>
-            <span>{t("vs yesterday")}</span>
-          </div>
         </div>
       </div>
     </button>
@@ -255,229 +233,102 @@ function StatCard({
 
 function SalesChart({
   metric,
-  factor,
+  series,
 }: {
   metric: Metric;
-  factor: number;
+  series: { date: string; value: number }[];
 }) {
   const t = useTranslation();
-  const { money, compactMoney, hour, si } = useFormatting();
-  const gradientId = useId().replace(/:/g, "");
+  const { money, si } = useFormatting();
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
 
-  const values = chartData[metric].map(
-    (value) => value * factor,
-  );
+  if (!series.length) return <p className="pd-analytics-empty" role="status">{t("No activity for this period.")}</p>;
 
-  const baseMaximum =
-    metric === "transactions"
-      ? 180
-      : metric === "profit"
-        ? 80000
-        : 300000;
+  const values = series.map(point => point.value);
+  const highest = Math.max(0, ...values);
+  const lowest = Math.min(0, ...values);
+  const roughStep = highest === lowest ? 1 : Math.max((highest - lowest) / 6, metric === "transactions" ? 1 : 0.01);
+  const magnitude = 10 ** Math.floor(Math.log10(roughStep));
+  const tickStep = magnitude * ([1, 2, 5, 10].find(step => step >= roughStep / magnitude) ?? 10);
+  const topTick = highest === lowest ? 1 : Math.ceil(highest / tickStep);
+  const bottomTick = Math.floor(lowest / tickStep);
+  const ticks = Array.from({ length: topTick - bottomTick + 1 }, (_, index) => (topTick - index) * tickStep);
+  const max = topTick * tickStep;
+  const min = bottomTick * tickStep;
 
-  const maxValue = baseMaximum * factor;
+  const hourly = series[0].date.includes("T");
+  const times = series.map(point => Date.parse(point.date + (hourly ? "Z" : "T00:00:00Z")));
+  const bucket = hourly ? 3_600_000 : 86_400_000;
+  const timeSpan = times[times.length - 1] - times[0] + bucket;
+  const locale = si ? "si-LK" : "en-LK";
+  const dateFormat = new Intl.DateTimeFormat(locale, hourly
+    ? { hour: "numeric", minute: "2-digit", timeZone: "UTC" }
+    : { day: "numeric", month: "short", timeZone: "UTC" });
+  const axisFormat = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 2 });
+  const currency = si ? "රු." : "Rs.";
+  const chartName = metric === "sales" ? t("Net Sales") : t(metric === "profit" ? "Profit" : "Transactions");
 
   const width = 900;
   const height = 370;
-  const left = 92;
+  const left = 98;
   const right = 24;
   const top = 25;
-  const bottom = 48;
-
+  const plotHeight = 297;
   const plotWidth = width - left - right;
-  const plotHeight = height - top - bottom;
-
-  const points = values.map((value, index) => ({
-    x: left + (index / (values.length - 1)) * plotWidth,
-    y: top + plotHeight - (value / maxValue) * plotHeight,
-    value,
+  const yFor = (value: number) => top + (max - value) / (max - min) * plotHeight;
+  const zeroY = yFor(0);
+  const slotWidth = plotWidth * bucket / timeSpan;
+  const barWidth = Math.min(90, slotWidth * 0.64);
+  const points = series.map((point, index) => ({
+    ...point,
+    x: left + (times[index] - times[0]) / timeSpan * plotWidth + slotWidth / 2,
+    y: yFor(point.value),
+    label: dateFormat.format(times[index]),
   }));
-
-  const linePath = points
-    .map(
-      (point, index) =>
-        `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`,
-    )
-    .join(" ");
-
-  const areaPath = [
-    linePath,
-    `L ${points[points.length - 1].x} ${top + plotHeight}`,
-    `L ${points[0].x} ${top + plotHeight}`,
-    "Z",
-  ].join(" ");
-
-  const axisLabel = (value: number): string => {
-    if (metric === "transactions") {
-      return Math.round(value).toLocaleString();
+  const labelPositions = new Set<number>();
+  let lastLabelX = -Infinity;
+  for (const point of points) {
+    if (point.x - lastLabelX >= 95) {
+      labelPositions.add(point.x);
+      lastLabelX = point.x;
     }
-    if (value === 0) return si ? "රු. 0" : "Rs. 0";
-    if (value >= 1_000_000) {
-      return si ? `රු. ${(value / 1_000_000).toFixed(1)} මි.` : `Rs. ${(value / 1_000_000).toFixed(1)}M`;
-    }
-    return si ? `රු. ${Math.round(value / 1000)} ද.` : `Rs. ${Math.round(value / 1000)}K`;
-  };
+  }
 
-  const activePoint =
-    hoverIndex === null ? null : points[hoverIndex];
-
-  const tooltipX = activePoint
-    ? Math.max(110, Math.min(activePoint.x, width - 110))
-    : 0;
-
-  const tooltipY = activePoint
-    ? Math.max(2, activePoint.y - 80)
-    : 0;
+  const active = hoverIndex === null ? undefined : points[hoverIndex];
+  const tooltipX = active ? Math.max(110, Math.min(active.x, width - 110)) : 0;
+  const tooltipY = active ? Math.max(2, Math.min(active.y, zeroY) - 70) : 0;
+  const amount = (value: number) => metric === "transactions" ? value.toLocaleString(locale) : money(value);
 
   return (
     <div className="pd-chart-container">
-      <svg
-        className="pd-chart-svg"
-        viewBox={`0 0 ${width} ${height}`}
-        role="img"
-        aria-label={si ? `${t(metric.charAt(0).toUpperCase()+metric.slice(1))} ප්‍රස්තාරය` : `Overview chart for ${metric}`}
-        onMouseLeave={() => setHoverIndex(null)}
-      >
-        <defs>
-          <linearGradient
-            id={gradientId}
-            x1="0"
-            y1="0"
-            x2="0"
-            y2="1"
-          >
-            <stop
-              offset="0%"
-              stopColor="#24cc56"
-              stopOpacity="0.48"
-            />
-            <stop
-              offset="100%"
-              stopColor="#24cc56"
-              stopOpacity="0.04"
-            />
-          </linearGradient>
-        </defs>
-
-        {Array.from({ length: 7 }, (_, index) => {
-          const y = top + (index / 6) * plotHeight;
-          return (
-            <g key={`y-${index}`}>
-              <line
-                x1={left}
-                x2={width - right}
-                y1={y}
-                y2={y}
-                stroke="#dfe7ee"
-              />
-              <text
-                x={left - 14}
-                y={y + 5}
-                textAnchor="end"
-                fontSize="15"
-                fontWeight="500"
-                fill="#475467"
-              >
-                {axisLabel(maxValue * (1 - index / 6))}
-              </text>
-            </g>
-          );
-        })}
-
-        {points.map((point, index) => (
-          <line
-            key={`x-${index}`}
-            x1={point.x}
-            x2={point.x}
-            y1={top}
-            y2={top + plotHeight}
-            stroke="#edf1f5"
-          />
-        ))}
-
-        <path d={areaPath} fill={`url(#${gradientId})`} />
-        <path
-          d={linePath}
-          fill="none"
-          stroke="#008e2d"
-          strokeWidth="4"
-          strokeLinejoin="round"
-          strokeLinecap="round"
-        />
-
-        {points.map((point, index) => (
-          <g key={`point-${index}`}>
-            <circle
-              cx={point.x}
-              cy={point.y}
-              r={hoverIndex === index ? 8 : 6}
-              fill="#ffffff"
-              stroke="#008e2d"
-              strokeWidth="3.5"
-              onMouseEnter={() => setHoverIndex(index)}
-              style={{ cursor: "pointer" }}
-            >
-              <title>
-                {`${hour(hours[index])}: ${
-                  metric === "transactions"
-                    ? Math.round(point.value)
-                    : money(point.value)
-                }`}
-              </title>
-            </circle>
-            <text
-              x={point.x}
-              y={height - 13}
-              textAnchor="middle"
-              fontSize="13"
-              fontWeight="500"
-              fill="#344054"
-            >
-              {hour(hours[index])}
+      <svg className="pd-chart-svg" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={chartName}
+        onPointerLeave={() => setHoverIndex(null)}>
+        {ticks.map(value => {
+          const y = yFor(value);
+          return <g key={value}>
+            <line x1={left} x2={width - right} y1={y} y2={y}
+              stroke={value === 0 ? "#64748b" : "#dfe7ee"} strokeWidth={value === 0 ? 2 : 1} />
+            <text x={left - 12} y={y + 5} textAnchor="end" fontSize="15" fill="#475467">
+              {metric === "transactions" ? axisFormat.format(value) : `${currency} ${axisFormat.format(value)}`}
             </text>
+          </g>;
+        })}
+        {points.map((point, index) => (
+          <g key={point.date}>
+            <rect x={point.x - barWidth / 2} y={Math.min(point.y, zeroY)} width={barWidth}
+              height={Math.max(1.5, Math.abs(point.y - zeroY))} rx={Math.min(4, barWidth / 2)}
+              fill={point.value < 0 ? "#b42318" : "#008e2d"} opacity={hoverIndex === index ? 1 : 0.84}
+              onPointerEnter={() => setHoverIndex(index)} onClick={() => setHoverIndex(index)}>
+              <title>{`${point.label}: ${amount(point.value)}`}</title>
+            </rect>
+            {labelPositions.has(point.x) && <text x={point.x} y={height - 13} textAnchor="middle" fontSize="13" fill="#344054">{point.label}</text>}
           </g>
         ))}
-
-        {activePoint && hoverIndex !== null && (
+        {active && (
           <g pointerEvents="none">
-            <line
-              x1={activePoint.x}
-              x2={activePoint.x}
-              y1={activePoint.y}
-              y2={top + plotHeight}
-              stroke="#008e2d"
-              strokeDasharray="5 5"
-            />
-            <rect
-              x={tooltipX - 100}
-              y={tooltipY}
-              width="200"
-              height="66"
-              rx="10"
-              fill="#006d27"
-            />
-            <text
-              x={tooltipX}
-              y={tooltipY + 24}
-              textAnchor="middle"
-              fontSize="15"
-              fill="#ffffff"
-            >
-              {hour(hours[hoverIndex])}
-            </text>
-            <text
-              x={tooltipX}
-              y={tooltipY + 49}
-              textAnchor="middle"
-              fontSize="18"
-              fontWeight="bold"
-              fill="#ffffff"
-            >
-              {metric === "transactions"
-                ? Math.round(activePoint.value).toLocaleString()
-                : compactMoney(activePoint.value)}
-            </text>
+            <rect x={tooltipX - 100} y={tooltipY} width="200" height="58" rx="8" fill="#1e293b" />
+            <text x={tooltipX} y={tooltipY + 22} textAnchor="middle" fontSize="14" fill="#fff">{active.label}</text>
+            <text x={tooltipX} y={tooltipY + 44} textAnchor="middle" fontSize="17" fontWeight="bold" fill="#fff">{amount(active.value)}</text>
           </g>
         )}
       </svg>
@@ -485,8 +336,17 @@ function SalesChart({
   );
 }
 
-function CategoryChart() {
+function CategoryChart({ rows }: { rows: DashboardSummary["categorySales"] }) {
   const t = useTranslation();
+  const positiveRows = rows.filter(row => Number(row.sales) > 0);
+  const total = positiveRows.reduce((sum, row) => sum + Number(row.sales), 0);
+  if (total <= 0) return <p className="pd-analytics-empty" role="status">{t("No category sales for this period.")}</p>;
+  const categories = positiveRows.map((row, index) => ({
+    id: row.id,
+    name: row.name ?? "Uncategorized",
+    share: Number(row.sales) * 100 / total,
+    color: categoryColors[index % categoryColors.length],
+  }));
   const gradient = categories
     .map((category, index) => {
       const start = categories
@@ -512,11 +372,11 @@ function CategoryChart() {
         <div className="pd-donut-center" aria-hidden="true" />
       </div>
 
-      <div className="pd-category-legend">
+      <div className="pd-category-legend" role="region" aria-label={t("Sales by Category")} tabIndex={categories.length > 3 ? 0 : undefined}>
         {categories.map((category) => (
           <div
             className="pd-legend-row"
-            key={category.name}
+            key={category.id ?? "uncategorized"}
           >
             <span
               className="pd-legend-dot"
@@ -525,7 +385,7 @@ function CategoryChart() {
             <span className="pd-legend-name">
               {t(category.name)}
             </span>
-            <strong>{category.share}%</strong>
+            <strong>{category.share.toFixed(1)}%</strong>
           </div>
         ))}
       </div>
@@ -574,7 +434,8 @@ function ViewAll({ onClick }: { onClick: () => void }) {
 export default function DashboardPage(props: DashboardPageProps) { return <LanguageContext.Provider value={props.language ?? "EN"}><DashboardContent {...props} /></LanguageContext.Provider>; }
 
 function DashboardContent({
-  userName = "Admin",
+  session,
+  lastSaleId,
   onNavigate,
 }: DashboardPageProps) {
   const t = useTranslation();
@@ -604,15 +465,51 @@ function DashboardContent({
   const [customEnd, setCustomEnd] = useState("");
   const [appliedRange, setAppliedRange] = useState<{ start: string; end: string } | null>(null);
 
-  const customDays = useMemo(() => {
-    if (!appliedRange) return 1;
-    const start = new Date(`${appliedRange.start}T00:00:00`).getTime();
-    const end = new Date(`${appliedRange.end}T00:00:00`).getTime();
-    return Math.max(1, Math.round((end - start) / 86_400_000) + 1);
-  }, [appliedRange]);
+  const token = session?.token;
+  const { start, end } = reportRange(period, appliedRange);
+  const summaryPath = period === "today" ? "/dashboard/summary" : `/reports/summary?${new URLSearchParams({ from: start, to: end })}`;
+  const [summary, setSummary] = useState<{ key: string; data?: DashboardSummary; error?: string }>();
+  const [alerts, setAlerts] = useState<{ key: string; data?: StockAlert[]; error?: string }>();
+  const [refresh, setRefresh] = useState(0);
+  const alertsKey = `${token}:${lastSaleId ?? ""}:${refresh}`;
+  const summaryKey = `${alertsKey}:${summaryPath}`;
 
-  // Placeholder scaling only: replace with real date-filtered API data later.
-  const selectedFactor = period === "custom" ? customDays : periodFactors[period];
+  useEffect(() => {
+    if (!token) return;
+    let current = true;
+    void retailRequest<DashboardSummary>(summaryPath, token).then(
+      data => { if (current) setSummary({ key: summaryKey, data }); },
+      error => { if (current) setSummary({ key: summaryKey, error: requestMessage(error) }); },
+    );
+    return () => { current = false; };
+  }, [token, summaryPath, summaryKey]);
+
+  useEffect(() => {
+    if (!token) return;
+    let current = true;
+    void retailRequest<{ stockAlerts: StockAlert[] }>("/dashboard/alerts", token).then(
+      ({ stockAlerts }) => { if (current) setAlerts({ key: alertsKey, data: stockAlerts }); },
+      error => { if (current) setAlerts({ key: alertsKey, error: requestMessage(error) }); },
+    );
+    return () => { current = false; };
+  }, [token, alertsKey]);
+
+  const summaryResult = summary?.key === summaryKey ? summary : undefined;
+  const alertResult = alerts?.key === alertsKey ? alerts : undefined;
+  const summaryError = summaryResult?.error;
+  const alertError = alertResult?.error;
+  const data = summaryResult?.data;
+  const netSales = Number(data?.netSales ?? 0);
+  const profit = Number(data?.grossProfit ?? 0);
+  const revenue = Number(data?.salesRevenue ?? 0);
+  const showMoney = (value: number) => data ? money(value) : "—";
+  const series = metric === "sales"
+    ? (data?.salesByOriginalTime ?? []).map(row => ({ date: row.bucket, value: Number(row.sales) })).reverse()
+    : period === "today"
+      ? (data?.hourlyTrend ?? []).map(row => ({ date: row.hour, value: Number(row[metric]) }))
+      : metric === "profit"
+        ? (data?.profitTrend ?? []).map(row => ({ date: row.date, value: Number(row.profit) })).reverse()
+        : (data?.salesTrend ?? []).map(row => ({ date: row.date, value: row.transactions })).reverse();
 
   const applyDateFilter = () => {
     if (draftPeriod === "custom") {
@@ -622,18 +519,6 @@ function DashboardContent({
     setPeriod(draftPeriod);
     closeCustomPicker();
   };
-
-  const data = useMemo(() => {
-    const factor = selectedFactor;
-    return {
-      sales: 245680 * factor,
-      transactions: Math.round(156 * factor),
-      items: Math.round(482 * factor),
-      customers: Math.round(12 * factor),
-      cost: 182340 * factor,
-      profit: 63340 * factor,
-    };
-  }, [selectedFactor]);
 
   const navigate = (path: string) => {
     if (onNavigate) {
@@ -654,7 +539,7 @@ function DashboardContent({
             <WbSunnyOutlined className="pd-sun-icon" />
             <div>
               <h1>
-                {t(greeting())}, {userName === "Admin" ? t(userName) : userName}!
+                {t(greeting())}{session?.fullName ? `, ${session.fullName}` : ""}!
               </h1>
               <p>
                 {t("Here's what's happening at Priyasaman POS today.")}
@@ -708,14 +593,21 @@ function DashboardContent({
           </div>
         )}
 
+        {token && (!summaryResult || !alertResult) && <p role="status">{si ? "තොරතුරු පූරණය වෙමින් පවතී…" : "Loading dashboard…"}</p>}
+        {(summaryError || alertError) && (
+          <div className="pd-notice" role="alert">
+            <span>{[...new Set([summaryError, alertError].filter(Boolean))].join(" · ")}</span>
+            <button type="button" onClick={() => setRefresh(previous => previous + 1)}>{si ? "නැවත උත්සාහ කරන්න" : "Retry"}</button>
+          </div>
+        )}
+
         {/* KPI CARDS */}
         <div className="pd-kpis">
           <StatCard
-            label={t("Today's Sales")}
+            label={t(period === "today" ? "Today's Sales" : "Total Sales")}
             onClick={() => navigate("/sales")}
             destination="Sales"
-            value={money(data.sales)}
-            change="+12.8%"
+            value={showMoney(netSales)}
             icon={<ShoppingCartOutlined />}
             tone="green"
           />
@@ -723,17 +615,15 @@ function DashboardContent({
             label={t("Transactions")}
             onClick={() => navigate("/sales")}
             destination="Sales"
-            value={data.transactions.toLocaleString()}
-            change="+8.3%"
+            value={data?.transactionCount.toLocaleString() ?? "—"}
             icon={<ReceiptLongOutlined />}
             tone="orange"
           />
           <StatCard
-            label={t("Items Sold")}
+            label={si ? "විකුණුම් අයිතම" : "Sale Lines"}
             onClick={() => navigate("/products")}
             destination="Products"
-            value={data.items.toLocaleString()}
-            change="+15.6%"
+            value={data?.saleLineCount.toLocaleString() ?? "—"}
             icon={<Inventory2Outlined />}
             tone="blue"
           />
@@ -741,8 +631,7 @@ function DashboardContent({
             label={t("New Customers")}
             onClick={() => navigate("/customers")}
             destination="Customers"
-            value={data.customers.toLocaleString()}
-            change="+33.3%"
+            value={data?.newCustomerCount.toLocaleString() ?? "—"}
             icon={<GroupsOutlined />}
             tone="purple"
           />
@@ -802,26 +691,26 @@ function DashboardContent({
         {/* ROW THREE: SUMMARY AND STOCK ALERTS */}
         <div className="pd-insights-row">
             <Panel
-              title={t("Today's Summary")}
+              title={period === "today" ? t("Today's Summary") : si ? "තෝරාගත් කාලයේ සාරාංශය" : "Selected Period Summary"}
               icon={<CalendarTodayOutlined />}
               className="pd-summary-panel"
             >
               <div className="pd-summary-list">
                 <div className="pd-summary-row">
                   <span className="pd-summary-icon pd-summary-icon-sales"><PaidOutlined /></span>
-                  <span className="pd-summary-details"><small>{t("Gross Sales")}</small><strong>{money(data.sales)}</strong></span>
+                  <span className="pd-summary-details"><small>{t("Net Sales")}</small><strong>{showMoney(netSales)}</strong></span>
                 </div>
                 <div className="pd-summary-row">
                   <span className="pd-summary-icon pd-summary-icon-profit"><TrendingUpOutlined /></span>
-                  <span className="pd-summary-details"><small>{t("Gross Profit")}</small><strong>{money(data.profit)}</strong></span>
+                  <span className="pd-summary-details"><small>{t("Gross Profit")}</small><strong>{showMoney(profit)}</strong></span>
                 </div>
                 <div className="pd-summary-row">
                   <span className="pd-summary-icon pd-summary-icon-margin"><PercentOutlined /></span>
-                  <span className="pd-summary-details"><small>{t("Profit Margin")}</small><strong>{data.sales > 0 ? ((data.profit / data.sales) * 100).toFixed(1) : "0.0"}%</strong></span>
+                  <span className="pd-summary-details"><small>{t("Profit Margin")}</small><strong>{data && revenue > 0 ? `${(profit / revenue * 100).toFixed(1)}%` : "—"}</strong></span>
                 </div>
                 <div className="pd-summary-row">
                   <span className="pd-summary-icon pd-summary-icon-average"><ReceiptLongOutlined /></span>
-                  <span className="pd-summary-details"><small>{t("Avg. Sale Value")}</small><strong>{money(data.transactions > 0 ? data.sales / data.transactions : 0)}</strong></span>
+                  <span className="pd-summary-details"><small>{t("Avg. Sale Value")}</small><strong>{showMoney(Number(data?.averageSaleValue ?? 0))}</strong></span>
                 </div>
               </div>
             </Panel>
@@ -837,28 +726,29 @@ function DashboardContent({
               />
             }
           >
-            <div className="pd-stock-list">
-              {lowStock.map((item) => (
+            <div className="pd-stock-list" role="region" aria-label={t("Low Stock Alerts")} tabIndex={0}>
+              {alertResult?.data?.length === 0 && <p>{si ? "අඩු තොග දැනුම්දීම් නැත." : "No low stock alerts."}</p>}
+              {alertResult?.data?.map((item) => (
                 <button
                   type="button"
                   key={item.id}
                   className="pd-stock-row"
                   onClick={() =>
-                    navigate(`/products/${item.id}`)
+                    navigate("/inventory/low-stock")
                   }
                 >
                   <span
                     className="pd-stock-image"
                     aria-hidden="true"
                   >
-                    {item.image}
+                    <ProductThumbnail id={item.thumbnailId} token={token} fallback="📦" />
                   </span>
                   <span className="pd-stock-info">
-                    <strong>{t(item.name)}</strong>
-                    <small>{item.id}</small>
+                    <strong>{item.productName}{item.variantName && !["default", item.productName.toLowerCase()].includes(item.variantName.toLowerCase()) ? ` ${item.variantName}` : ""}</strong>
+                    <small>{item.sku} · {item.warehouseName}</small>
                   </span>
-                  <span className="pd-stock-quantity">
-                    {si ? `තව ${item.quantity} ක් තියෙනවා` : `${item.quantity} left`}
+                  <span className={`pd-stock-quantity ${Number(item.available) <= 0 ? "out" : Number(item.available) <= Number(item.reorderLevel ?? 0) ? "low" : ""}`}>
+                    {Number(item.available).toLocaleString("en-LK", { maximumFractionDigits: 6 })} {si ? "ඉතිරි" : "left"}
                   </span>
                 </button>
               ))}
@@ -890,16 +780,16 @@ function DashboardContent({
                       aria-pressed={metric === item}
                       onClick={() => setMetric(item)}
                     >
-                      {t(item.charAt(0).toUpperCase() + item.slice(1))}
+                      {t(item === "sales" ? "Net Sales" : item === "transactions" ? "Transactions" : "Profit")}
                     </button>
                   ))}
                 </div>
               }
             >
-              <SalesChart
+              {data && <SalesChart
                 metric={metric}
-                factor={selectedFactor}
-              />
+                series={series}
+              />}
             </Panel>
 
             <Panel
@@ -907,7 +797,7 @@ function DashboardContent({
               icon={<LocalOfferOutlined />}
               className="pd-category-panel"
             >
-              <CategoryChart />
+              {data && <CategoryChart rows={data.categorySales} />}
             </Panel>
         </div>
       </div>

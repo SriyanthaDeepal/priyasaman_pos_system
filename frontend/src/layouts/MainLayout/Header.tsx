@@ -46,6 +46,7 @@ type SyncStatus = "synced" | "syncing" | "failed";
 const syncStates = { synced: { label: "Synced", color: "#2e7d32", background: "#dcf8e5" }, syncing: { label: "Syncing", color: "#a65d00", background: "#fff3dc" }, failed: { label: "Sync Failed", color: "#c62828", background: "#fde8e8" } } as const;
 
 interface HeaderProps {
+  onLogout?: () => void;
   syncStatus?: SyncStatus;
   language: "EN" | "SI";
   onLanguageChange: (value: "EN" | "SI") => void;
@@ -112,7 +113,7 @@ const connectionColors: Record<ConnectionState, string> = {
   unknown: "#6b7280",
 };
 
-function Header({ onMenuClick, connections, language, onLanguageChange, syncStatus = "synced" }: HeaderProps) {
+function Header({ onMenuClick, connections, language, onLanguageChange, onLogout, syncStatus = "synced" }: HeaderProps) {
   const t = (value: string) => language === "SI" ? (translations[value] ?? value) : value;
   const sync = syncStates[syncStatus];
   const connectionItems = [
@@ -870,7 +871,7 @@ function Header({ onMenuClick, connections, language, onLanguageChange, syncStat
             </MenuItem>
 
             <MenuItem
-              onClick={handleUserMenuClose}
+              onClick={() => { handleUserMenuClose(); onLogout?.(); }}
               sx={{
                 minHeight: 44,
                 px: 2,

@@ -5,6 +5,10 @@ export type TenantScope = Readonly<{ userId: string; businessId: string; branchI
 
 /** userId must come from authenticated server-side identity, never request body. */
 export async function requireTenantPermission(tx: Prisma.TransactionClient, scope: TenantScope, permission: string): Promise<void> {
+  if (!(await hasTenantPermission(tx, scope, permission))) throw new ForbiddenException('Permission denied');
+}
+
+export async function hasTenantPermission(tx: Prisma.TransactionClient, scope: TenantScope, permission: string): Promise<boolean> {
   const rows = await tx.$queryRaw<{ allowed: boolean }[]>`
     SELECT EXISTS (
       SELECT 1 FROM auth.memberships m
@@ -20,5 +24,5 @@ export async function requireTenantPermission(tx: Prisma.TransactionClient, scop
         SELECT 1 FROM core.branchs b WHERE b.id=${scope.branchId ?? null}::uuid AND b.business_id=m.business_id
       ))
     ) AS allowed`;
-  if (!rows[0]?.allowed) throw new ForbiddenException('Permission denied');
+  return rows[0]?.allowed === true;
 }

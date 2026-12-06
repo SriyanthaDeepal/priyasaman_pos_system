@@ -17,6 +17,7 @@ export interface ReceiptBusiness {
   address?: string;
   phone?: string;
   email?: string;
+  website?: string;
   logoUrl?: string;
   taxRegistrationNumber?: string;
 }
@@ -28,6 +29,8 @@ export interface ReceiptItem {
   unitPrice: number;
   discountAmount?: number;
   sku?: string;
+  postedTotal?: number;
+  unitLabel?: string;
 }
 
 export interface ReceiptPayment {
@@ -39,6 +42,7 @@ export interface ReceiptPayment {
 
 export interface ReceiptData {
   receiptNumber: string;
+  barcodeValue?: string;
   issuedAt: string | Date;
 
   business: ReceiptBusiness;
@@ -47,6 +51,11 @@ export interface ReceiptData {
   customerName?: string;
 
   items: ReceiptItem[];
+  returnedItems?: (Pick<ReceiptItem, "id" | "name" | "quantity" | "unitLabel"> & {
+    originalQuantity: number;
+    originalTotal: number;
+    returnAmount: number;
+  })[];
 
   billDiscount: number;
   taxRate: number;
@@ -55,6 +64,8 @@ export interface ReceiptData {
   payments: ReceiptPayment[];
 
   footerMessage?: string;
+  postedTotals?: ReceiptTotals;
+  exchangeCredit?: number;
 }
 
 export interface ReceiptTotals {
