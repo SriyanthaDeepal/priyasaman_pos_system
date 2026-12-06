@@ -1,3 +1,4 @@
+import AllocationCard from "./AllocationCard";
 import { ManagementEdit } from "./ManagementDirectory";
 import { useEffect, useImperativeHandle, useState, type FormEvent, type Ref } from "react";
 import { Add, ArrowBack, CheckCircleOutlined as CheckCircleOutline, Close, DesktopWindowsOutlined, SettingsOutlined, Storefront, WarehouseOutlined } from "@mui/icons-material";
@@ -48,6 +49,7 @@ export default function BranchManagement({ editorRef, onDirtyChange, refreshVers
   const [selectedId, setSelectedId] = useState<string>();
   const [creating, setCreating] = useState(false);
   const [draft, setDraft] = useState(blankBranch);
+  const [warehousePreview, setWarehousePreview] = useState<string[] | null>(null);
   const [hours, setHours] = useState(defaultHours);
   const [hoursDraft, setHoursDraft] = useState<DayHours[] | null>(null);
   const [hoursError, setHoursError] = useState("");
@@ -87,6 +89,7 @@ export default function BranchManagement({ editorRef, onDirtyChange, refreshVers
   }, [token, refreshVersion]);
 
   function selectBranch(branch: Branch) {
+    setWarehousePreview(null);
     setSelectedId(branch.id);
     setDraft(branchDraft(branch));
     setHours(branch.hours ?? defaultHours);
@@ -156,6 +159,9 @@ export default function BranchManagement({ editorRef, onDirtyChange, refreshVers
   }
 
   const selected = branches?.find(branch => branch.id === selectedId);
+  const actualWarehouses = creating ? [] : [...new Map([...(selected?.warehouses ?? []), ...(selected?.warehouse ? [selected.warehouse] : [])].map(item => [item.id,item])).values()];
+  const allWarehouses = [...new Map((branches ?? []).flatMap(branch => [...(branch.warehouses ?? []), ...(branch.warehouse ? [branch.warehouse] : [])]).map(item => [item.id,item])).values()];
+  const allocatedWarehouses = warehousePreview === null ? actualWarehouses : allWarehouses.filter(item => warehousePreview.includes(item.id));
   const current = branches?.find(branch => branch.terminal_branchId_list.some(terminal => terminal.id === terminalId));
   const targetTerminals = selected?.terminal_branchId_list.filter(terminal => terminal.active) ?? [];
   const locked = saving || switching;
@@ -208,7 +214,7 @@ export default function BranchManagement({ editorRef, onDirtyChange, refreshVers
         if (creating) { if (selected) selectBranch(selected); else { setCreating(false); setEditing(false); } }
         else setEditing(false);
       }}><ArrowBack aria-hidden="true" />{t("Back", "ආපසු")}</button> : <button className="st-save" type="button" disabled={!branches || locked || branchChanged} onClick={() => {
-        setDraft(blankBranch); setHours(defaultHours); setCreating(true); setEditing(true); setTab("Details"); setError("");
+        setWarehousePreview(null); setDraft(blankBranch); setHours(defaultHours); setCreating(true); setEditing(true); setTab("Details"); setError("");
       }}><Add aria-hidden="true" />{t("Add Branch", "ශාඛාව එක් කරන්න")}</button>}
     </header>
     {error && <p role="alert" className="st-branch-error">{error}</p>}
@@ -342,49 +348,23 @@ export default function BranchManagement({ editorRef, onDirtyChange, refreshVers
           <button type="button" disabled={visiblePage === lastPage} onClick={() => setPage(visiblePage + 1)} aria-label={t("Next page", "ඊළඟ පිටුව")}>›</button>
         </footer>
       </section>}
-      {editing && <section className="st-profile-card st-branch-edit-card">
-        <h3><WarehouseOutlined aria-hidden="true" />{t("Warehouse Configuration", "ගබඩා සැකසුම්")}</h3>
-        <div className="st-profile-fields">
-          <label>{t("Default billing warehouse", "පෙරනිමි බිල්පත් ගබඩාව")}
-            <PosDropdown compactMenu value={draft.warehouseId} aria-label={t("Default billing warehouse", "පෙරනිමි බිල්පත් ගබඩාව")}
-              disabled={creating || !selected?.warehouses?.length} onChange={event => setDraft({ ...draft, warehouseId: event.target.value })}>
-              <option value="" disabled>{t("No warehouse allocated", "ගබඩාවක් වෙන් කර නැත")}</option>
-              {selected?.warehouses?.map(warehouse => <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>)}
-            </PosDropdown>
-          </label>
-          <div className="st-linked-warehouses">
-            <div className="st-linked-warehouse-heading"><strong>{t("Allocated warehouses", "වෙන් කළ ගබඩා")}</strong><small>{creating ? 0 : selected?.warehouses?.length ?? 0}</small></div>
-            {!creating && selected?.warehouses?.length ? <ul>
-              {selected.warehouses.map(warehouse => <li key={warehouse.id}><WarehouseOutlined aria-hidden="true" /><span>{warehouse.name}</span>{warehouse.id === draft.warehouseId && <small className="st-linked-warehouse-default">{t("Default", "පෙරනිමි")}</small>}</li>)}
-            </ul> : <p>{creating ? t("Save this branch before allocating warehouses.", "ගබඩා වෙන් කිරීමට පෙර ශාඛාව සුරකින්න.") : t("No warehouses allocated.", "ගබඩා වෙන් කර නැත.")}</p>}
-          </div>
-          <small>{t("Warehouse allocations are managed in Warehouse Management.", "ගබඩා වෙන් කිරීම් ගබඩා කළමනාකරණයෙන් සිදු කරයි.")}</small>
-        </div>
-      </section>}
-      {editing && <section className="st-profile-card st-branch-edit-card">
-        <h3><DesktopWindowsOutlined aria-hidden="true" />{t("POS Terminals", "POS පර්යන්ත")}</h3>
-        <div className="st-profile-fields">
-          {(creating ? [] : selected?.terminal_branchId_list ?? []).map(terminal => {
-            const active = terminalChanges[terminal.id] ?? terminal.active;
-            return <div key={terminal.id} className="st-branch-terminal-row">
-              <DesktopWindowsOutlined aria-hidden="true" /><span>{terminal.code}{terminal.name === terminal.code ? "" : ` · ${terminal.name}`}</span>
-              <button className="st-reset" type="button" disabled={terminal.id === terminalId || locked}
-                aria-label={active ? t("Deactivate terminal", "පර්යන්තය අක්‍රිය කරන්න") : t("Activate terminal", "පර්යන්තය සක්‍රිය කරන්න")}
-                onClick={() => setTerminalChanges(previous => terminal.active === !active
-                  ? Object.fromEntries(Object.entries(previous).filter(([id]) => id !== terminal.id))
-                  : { ...previous, [terminal.id]: !active })}>
-                {active ? <Close aria-hidden="true" /> : <Add aria-hidden="true" />}
-              </button>
-            </div>;
-          })}
-          {!creating && assignments.filter(item => item.branchId === selectedId && item.kind === "terminal").map(item =>
-            <div key={item.id} className="st-branch-terminal-row"><span>{item.kind === "terminal" && item.code} · {t("Pending save", "සුරැකීමට ඇත")}</span>
-              <button type="button" className="st-reset" aria-label={t("Remove", "ඉවත් කරන්න")}
-                onClick={() => setAssignments(previous => previous.filter(entry => entry.id !== item.id))}><Close aria-hidden="true" /></button></div>)}
-          <button className="st-reset st-branch-add-terminal" type="button" disabled={creating || !selected || locked}
-            onClick={() => { setAddingError(""); setAdding("terminal"); }}><Add aria-hidden="true" />{t("Add terminal", "පර්යන්තය එක් කරන්න")}</button>
-        </div>
-      </section>}
+      {editing && <AllocationCard className="st-branch-edit-card" title={t("Warehouse Allocation","ගබඩා වෙන් කිරීම")} icon={<WarehouseOutlined aria-hidden="true"/>}
+        countLabel={t("allocated","වෙන් කර ඇත")} listLabel={t("Allocated warehouses","වෙන් කළ ගබඩා")} actionLabel={t("Action","ක්‍රියාව")} emptyLabel={t("No warehouses allocated.","ගබඩා වෙන් කර නැත.")}
+        addLabel={t("Add","එක් කරන්න")} removeLabel={t("Remove allocation","වෙන් කිරීම ඉවත් කරන්න")} placeholder={t("Select warehouse","ගබඩාව තෝරන්න")} disabled={locked}
+        options={allWarehouses} items={allocatedWarehouses.map(item=>({id:item.id,name:item.name,subtitle:item.id===draft.warehouseId?t("Billing default","පෙරනිමි බිල්පත් ගබඩාව"):t("Allocated warehouse","වෙන් කළ ගබඩාව"),highlighted:item.id===draft.warehouseId,protected:item.id===draft.warehouseId}))}
+        onAdd={id=>setWarehousePreview([...allocatedWarehouses.map(item=>item.id),id])}
+        onRemove={id=>setWarehousePreview(allocatedWarehouses.filter(item=>item.id!==id).map(item=>item.id))}
+        before={<label>{t("Default billing warehouse","පෙරනිමි බිල්පත් ගබඩාව")}<PosDropdown compactMenu value={draft.warehouseId} aria-label={t("Default billing warehouse","පෙරනිමි බිල්පත් ගබඩාව")} disabled={locked || creating || !actualWarehouses.length} onChange={event=>setDraft({...draft,warehouseId:event.target.value})}>
+          <option value="" disabled>{t("No warehouse allocated","ගබඩාවක් වෙන් කර නැත")}</option>
+          {actualWarehouses.filter(item=>allocatedWarehouses.some(w=>w.id===item.id)).map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
+        </PosDropdown></label>}
+        helper={t("The default warehouse is used for POS billing. Allocation changes are preview only.","පෙරනිමි ගබඩාව බිල්පත් සඳහා යොදා ගනී. වෙන් කිරීම් පෙරදසුනක් පමණි.")}/>}
+      {editing && <AllocationCard className="st-branch-edit-card" title={t("POS Terminals","POS පර්යන්ත")} icon={<DesktopWindowsOutlined aria-hidden="true"/>}
+        countLabel={t("terminals","පර්යන්ත")} listLabel={t("Registered terminals","ලියාපදිංචි පර්යන්ත")} actionLabel={t("Action","ක්‍රියාව")} emptyLabel={t("No terminals assigned.","පර්යන්ත වෙන් කර නැත.")}
+        addLabel={t("Add","එක් කරන්න")} removeLabel={t("Remove","ඉවත් කරන්න")} disabled={locked}
+        items={[...(creating?[]:selected?.terminal_branchId_list??[]).map(terminal=>{const active=terminalChanges[terminal.id]??terminal.active;return {id:terminal.id,name:terminal.code+(terminal.name===terminal.code?"":" · "+terminal.name),subtitle:active?t("Active","සක්‍රිය"):t("Inactive","අක්‍රිය"),protected:terminal.id===terminalId,actionLabel:active?t("Deactivate terminal","පර්යන්තය අක්‍රිය කරන්න"):t("Activate terminal","පර්යන්තය සක්‍රිය කරන්න"),actionIcon:active?<Close/>:<Add/>};}),...(!creating?assignments.filter(item=>item.branchId===selectedId&&item.kind==="terminal").map(item=>({id:item.id,name:item.kind==="terminal"?item.code:"",subtitle:t("Pending save","සුරැකීමට ඇත")})):[])]}
+        onRemove={id=>{const terminal=selected?.terminal_branchId_list.find(item=>item.id===id);if(!terminal){setAssignments(previous=>previous.filter(item=>item.id!==id));return;}const active=terminalChanges[id]??terminal.active;setTerminalChanges(previous=>terminal.active===!active?Object.fromEntries(Object.entries(previous).filter(([key])=>key!==id)):{...previous,[id]:!active});}}
+        footer={<button className="st-reset st-branch-add-terminal" type="button" disabled={creating||!selected||locked} onClick={()=>{setAddingError("");setAdding("terminal");}}><Add aria-hidden="true"/>{t("Add terminal","පර්යන්තය එක් කරන්න")}</button>}/>}
       </div>
     </>}
     <Dialog open={Boolean(hoursDraft)} fullWidth maxWidth="sm" aria-labelledby="branch-hours-title"
