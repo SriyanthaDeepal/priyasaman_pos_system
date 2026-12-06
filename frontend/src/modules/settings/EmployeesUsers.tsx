@@ -9,11 +9,12 @@ type Employee = {
   id: string; active: boolean;
   user: { id: string; username: string; fullName: string; active: boolean };
   roleAssignment_membershipId_list: { branchId: string | null; role: { code: string; name: string } }[];
-  profile?: Partial<{ phone: string; email: string; joinedDate: string; address: string; terminalId: string | null }>;
+  profile?: Partial<{ phone: string; email: string; joinedDate: string; address: string; nic: string; epfNumber: string; etfNumber: string; terminalId: string | null }>;
 };
 type Branch = { id: string; name: string; code: string; terminal_branchId_list: { id: string; name: string; code: string; active: boolean }[] };
 const emptyDraft = {
   fullName: "", phone: "", email: "", joinedDate: "", address: "", active: true,
+  nic: "", epfNumber: "", etfNumber: "",
   role: "CASHIER", branchId: "", terminalId: "", username: "", password: "",
 };
 const roles = [
@@ -31,6 +32,7 @@ function draftFor(employee: Employee): typeof emptyDraft {
   const profile = employee.profile;
   return { ...emptyDraft, fullName: employee.user.fullName, username: employee.user.username, active: employee.active,
     role: assignment?.role.code ?? "", branchId: assignment?.branchId ?? "", terminalId: profile?.terminalId ?? "",
+    nic: profile?.nic ?? "", epfNumber: profile?.epfNumber ?? "", etfNumber: profile?.etfNumber ?? "",
     phone: profile?.phone ?? "", email: profile?.email ?? "", joinedDate: profile?.joinedDate ?? "", address: profile?.address ?? "" };
 }
 
@@ -83,6 +85,7 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
       if (!dirty || !draft) return;
       const fail = (english: string, sinhala: string) => { throw new Error(t(`Employees & Users: ${english}`, `සේවකයන් සහ පරිශීලකයන්: ${sinhala}`)); };
       if (!draft.fullName.trim()) fail("Enter the employee's full name.", "සේවකයාගේ සම්පූර්ණ නම ඇතුළත් කරන්න.");
+      if (draft.nic.trim() && !/^(?:\d{9}[VX]|\d{12})$/i.test(draft.nic.trim())) fail("Enter a valid NIC format (9 digits and V/X, or 12 digits).", "වලංගු ජාතික හැඳුනුම්පත් අංකයක් ඇතුළත් කරන්න.");
       if (draft.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim())) fail("Enter a valid email address.", "වලංගු විද්‍යුත් ලිපිනයක් ඇතුළත් කරන්න.");
       if (assignmentChanged && (!draft.role || draft.role !== "ADMIN" && !draft.branchId)) fail("Select a role and branch.", "භූමිකාව සහ ශාඛාව තෝරන්න.");
       if (assignmentChanged && draft.role === "CASHIER" && !terminals.some(terminal => terminal.id === draft.terminalId)) {
@@ -161,8 +164,12 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
         </span>
       </h3>
       <div className="st-profile-fields st-branch-form">
-          <label>{t("Employee ID", "සේවක අංකය")}<input readOnly value={number} placeholder={t("Assigned when saved", "සුරකින විට ලබා දේ")} /></label>
-          <label>{t("Full name *", "සම්පූර්ණ නම *")}<input value={draft.fullName} maxLength={150} onChange={e => edit({ fullName: e.target.value })} /></label>
+          <label className="st-branch-full">{t("Employee ID", "සේවක අංකය")}<input readOnly value={number} placeholder={t("Assigned when saved", "සුරකින විට ලබා දේ")} /></label>
+          <label className="st-branch-full">{t("Full name *", "සම්පූර්ණ නම *")}<input value={draft.fullName} maxLength={150} onChange={e => edit({ fullName: e.target.value })} /></label>
+          <label className="st-branch-full">{t("NIC number", "ජාතික හැඳුනුම්පත් අංකය")}<input value={draft.nic} maxLength={12} placeholder={t("Enter NIC number", "හැඳුනුම්පත් අංකය ඇතුළත් කරන්න")} onChange={e => edit({ nic: e.target.value.toUpperCase() })} /></label>
+          <label>{t("EPF member number", "EPF සාමාජික අංකය")}<input readOnly={!selectedId} value={draft.epfNumber} maxLength={40} placeholder={t("Pending registration", "ලියාපදිංචිය අපේක්ෂිතයි")} onChange={e => edit({ epfNumber: e.target.value })} /></label>
+          <label>{t("ETF member number", "ETF සාමාජික අංකය")}<input readOnly={!selectedId} value={draft.etfNumber} maxLength={40} placeholder={t("Pending registration", "ලියාපදිංචිය අපේක්ෂිතයි")} onChange={e => edit({ etfNumber: e.target.value })} /></label>
+          <small className="st-branch-full st-employee-statutory-note">{t("NIC, EPF and ETF entries are not saved until backend support is added.", "පසුඅන්ත සහාය එක් කරන තුරු හැඳුනුම්පත්, EPF සහ ETF තොරතුරු සුරැකෙන්නේ නැත.")}</small>
           <label>{t("Contact number", "දුරකථන අංකය")}<input type="tel" value={draft.phone} maxLength={50} onChange={e => edit({ phone: e.target.value })} /></label>
           <label>{t("Email address", "විද්‍යුත් ලිපිනය")}<input type="email" value={draft.email} maxLength={254} onChange={e => edit({ email: e.target.value })} /></label>
           <label>{t("Joined date", "සේවයට එක් වූ දිනය")}<input type="date" value={draft.joinedDate} onChange={e => edit({ joinedDate: e.target.value })} /></label>
