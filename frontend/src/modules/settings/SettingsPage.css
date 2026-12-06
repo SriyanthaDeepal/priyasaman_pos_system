@@ -519,3 +519,39 @@
     .st-profile-panel .st-logo-actions { gap: var(--st-profile-gap); }
   }
 }
+
+/* Management views: same panel, table and action hierarchy as retail modules. */
+.st-branch-management {container-type:inline-size; background:transparent; padding:0; border:0; align-content:start;}
+.st-branch-management .st-branch-heading .st-profile-heading > svg {background:none;padding:0;color:var(--pos-accent,#f58a00);font-size:34px;}
+.st-branch-management .st-branch-heading > .st-save {background:var(--pos-button,#f58a00);border-radius:8px;}
+.st-management-split {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;align-items:stretch;min-width:0;}
+.st-management-split > * {min-width:0;min-height:320px;}
+.st-management-directory {display:flex;flex-direction:column;gap:10px;padding:12px;background:white;border:1px solid #dce6e1;border-radius:10px;min-width:0;}
+.st-management-directory h3 {margin:0;color:var(--pos-primary,#075838);font-size:15px;}
+.st-management-search {display:flex;align-items:center;gap:8px;border:1px solid #d1dce5;border-radius:8px;padding:0 9px;color:var(--pos-primary,#075838);}
+.st-management-search input {border:0;background:transparent;min-width:0;width:100%;padding:9px 0;font:inherit;outline-offset:2px;}
+.st-management-table {overflow:auto;scrollbar-width:none;flex:1;min-width:0;}
+.st-management-table table {width:100%;border-collapse:collapse;font-size:12px;text-align:left;}
+.st-management-table th {background:#edf3ef;padding:9px;color:#40594b;}
+.st-management-table td {padding:8px;border-bottom:1px solid #e8eeea;overflow-wrap:anywhere;}
+.st-management-table tr.selected {background:var(--pos-soft,#eaf6ee);}
+.st-management-table td button {text-align:left;border:0;background:transparent;color:inherit;cursor:pointer;padding:0;font:inherit;}
+.st-management-table td small {display:block;color:#64776b;margin-top:3px;}
+.st-management-table td span {display:inline-block;border-radius:12px;padding:4px 7px;font-size:11px;}
+.st-management-table .ready {background:#e1f2e7;color:#08713d;}
+.st-management-table .inactive {background:#fce8e7;color:#a43d36;}
+.st-management-directory footer {display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:12px;}
+.st-management-directory footer small {margin-right:auto;}
+.st-management-directory footer button {border:1px solid #dce6e1;background:white;border-radius:5px;padding:4px 9px;cursor:pointer;}
+.st-management-facts {display:grid;gap:8px;padding:14px;overflow-wrap:anywhere;}
+.st-management-facts p {margin:0;padding:7px 0;border-bottom:1px solid #edf1ee;font-size:13px;}
+.st-management-facts small {color:#64776b;}
+.st-management-edit {margin-inline-start:auto;}
+.st-management-empty {padding:14px;}
+.st-management-editor {min-width:0;}
+.st-management-editor .st-branch-form input:not([type=checkbox]):not([type=time]),.st-management-editor .pos-dropdown .MuiOutlinedInput-root {border-radius:8px;}
+.st-branch-management .st-branch-summary > div {grid-template-columns:auto minmax(0,1fr);gap:4px 10px;border-radius:9px;}
+.st-branch-management .st-branch-summary > div > svg {grid-row:span 2;font-size:26px;}
+.st-branch-management .st-branch-summary > div > strong {grid-column:2;justify-self:start;}
+.st-page .st-content:has(.st-branch-management) {scrollbar-width:none;scrollbar-gutter:auto;}
+@container (max-width:650px) {.st-management-split {grid-template-columns:1fr;}.st-management-split > * {min-height:0;}.st-management-directory {min-height:240px;}}

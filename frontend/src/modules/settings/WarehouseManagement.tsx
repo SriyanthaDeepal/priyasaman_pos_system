@@ -1,3 +1,4 @@
+import ManagementDirectory, { ManagementEdit } from "./ManagementDirectory";
 import { useEffect, useImperativeHandle, useState, type Ref } from "react";
 import { Add, CheckCircleOutlined, Storefront, WarehouseOutlined } from "@mui/icons-material";
 import PosDropdown from "../../components/common/PosDropdown";
@@ -16,6 +17,7 @@ export default function WarehouseManagement({ editorRef, onDirtyChange, refreshV
   token: string; language: "EN" | "SI";
 }) {
   const t = (english: string, sinhala: string) => language === "SI" ? sinhala : english;
+  const [editing, setEditing] = useState(false);
   const [branches, setBranches] = useState<WarehouseBranch[]>();
   const [draft, setDraft] = useState<WarehouseDraft>();
   const [savedDraft, setSavedDraft] = useState<WarehouseDraft>();
@@ -69,6 +71,7 @@ export default function WarehouseManagement({ editorRef, onDirtyChange, refreshV
           const saved = { ...draft, ...warehouse, branchId };
           setDraft(saved);
           setSavedDraft(saved);
+          setEditing(false);
         }
         for (const [branchId, warehouseId] of Object.entries(pendingDefaults)) {
           await retailRequest(`/warehouses/${warehouseId}/default`, token, undefined, undefined, "POST");
@@ -89,6 +92,7 @@ export default function WarehouseManagement({ editorRef, onDirtyChange, refreshV
       {!creating && <button className="st-save" type="button" disabled={busy || warehouseChanged || !branches?.length} onClick={() => {
         setError("");
         setSavedDraft(undefined);
+        setEditing(true);
         setDraft({ ...emptyProfile, branchId: branches?.length === 1 ? branches[0].id : "", name: "", code: "" });
       }}><Add aria-hidden="true" />{t("New warehouse", "නව ගබඩාව")}</button>}
     </header>
@@ -96,35 +100,19 @@ export default function WarehouseManagement({ editorRef, onDirtyChange, refreshV
       {!branches && <button type="button" className="st-reset" onClick={() => { setError(""); setAttempt(value => value + 1); }}>{t("Retry", "නැවත උත්සාහ කරන්න")}</button>}
     </div>}
     {!branches && !error && <p role="status">{t("Loading warehouses…", "ගබඩා පූරණය වෙමින්…")}</p>}
-    {branches && !creating && <>
+    {branches && !creating && !editing && <>
       <div className="st-branch-overview st-branch-summary">
         <div><WarehouseOutlined aria-hidden="true" /><span>{t("Total warehouses", "මුළු ගබඩා")}</span><strong>{total}</strong></div>
         <div><CheckCircleOutlined aria-hidden="true" /><span>{t("Active warehouses", "සක්‍රිය ගබඩා")}</span><strong>{total}</strong></div>
         <div><Storefront aria-hidden="true" /><span>{t("Shared warehouses", "හවුල් ගබඩා")}</span><strong>0</strong></div>
       </div>
-      <section className="st-profile-card">
-        <h3><WarehouseOutlined aria-hidden="true" />{t("Registered warehouses", "ලියාපදිංචි ගබඩා")}</h3>
-        <div className="st-profile-fields st-warehouse-pickers">
-          <div>
-            <PosDropdown compactMenu aria-label={t("Registered warehouse", "ලියාපදිංචි ගබඩාව")}
-              value={draft?.id ?? ""} disabled={busy || warehouseChanged || !rows.length} onChange={event => {
-                const row = rows.find(({ warehouse }) => warehouse.id === event.target.value);
-                if (row) {
-                  const selected = { ...emptyProfile, ...row.warehouse, branchId: row.branch.id };
-                  setError(""); setDraft(selected); setSavedDraft(selected);
-                }
-              }}>
-              <option value="" disabled>{rows.length ? t("Select a warehouse", "ගබඩාවක් තෝරන්න") : t("No warehouses found", "ගබඩා හමු නොවීය")}</option>
-              {rows.map(({ branch, warehouse }) => <option key={warehouse.id} value={warehouse.id}>
-                {warehouse.name} · {warehouse.code} · {branch.name}
-              </option>)}
-            </PosDropdown>
-          </div>
-        </div>
-      </section>
     </>}
-    {draft && <section className="st-profile-card">
+    <div className={editing || creating ? "st-management-editor" : "st-management-split"}>
+    {!editing && !creating && <section className="st-profile-card"><h3>{t("Warehouse details","ගබඩා විස්තර")}{draft && <ManagementEdit language={language} onClick={()=>setEditing(true)}/>}</h3><div className="st-management-facts">{draft ? <><strong>{draft.name}</strong><small>{draft.code}</small><p>{draft.storageType}</p><p>{draft.caretaker || "—"}</p><p>{draft.phone || "—"}</p><p>{draft.address || "—"}</p><p>{allocatedBranch?.name || "—"}</p></>:<p>{t("Select a warehouse.","ගබඩාවක් තෝරන්න.")}</p>}</div></section>}
+    {!editing && !creating && <ManagementDirectory language={language} title={t("Registered warehouses","ලියාපදිංචි ගබඩා")} selected={draft?.id} disabled={busy || warehouseChanged} onSelect={id=>{const row=rows.find(x=>x.warehouse.id===id);if(row){const next={...emptyProfile,...row.warehouse,branchId:row.branch.id};setDraft(next);setSavedDraft(next);setError("")}}} rows={rows.map(({branch,warehouse})=>({id:warehouse.id,name:warehouse.name,code:warehouse.code,detail:branch.name,active:true,status:t("Active","සක්‍රිය")}))}/>}
+    {draft && (editing || creating) && <section className="st-profile-card">
       <h3><WarehouseOutlined aria-hidden="true" />{draft.id ? t("Warehouse details", "ගබඩා විස්තර") : t("New warehouse", "නව ගබඩාව")}</h3>
+      {!creating && <button type="button" className="st-reset" disabled={busy || warehouseChanged} onClick={()=>setEditing(false)}>{t("Back to warehouses","ගබඩා වෙත")}</button>}
       <form className="st-profile-fields st-branch-form" onSubmit={event => event.preventDefault()}>
         <label>{t("Warehouse name", "ගබඩාවේ නම")}<input required maxLength={150} disabled={busy}
           value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} /></label>
@@ -177,9 +165,10 @@ export default function WarehouseManagement({ editorRef, onDirtyChange, refreshV
               const { id, branchId } = draft;
               if (id) setPendingDefaults(previous => ({ ...previous, [branchId]: id }));
             }}>{t("Set as billing default", "පෙරනිමි බිල්පත් ගබඩාව කරන්න")}</button>)}
-          {creating && <button className="st-reset" type="button" disabled={busy} onClick={() => { setDraft(undefined); setError(""); }}>{t("Cancel", "අවලංගු කරන්න")}</button>}
+          {creating && <button className="st-reset" type="button" disabled={busy} onClick={() => { setDraft(undefined); setEditing(false); setError(""); }}>{t("Cancel", "අවලංගු කරන්න")}</button>}
         </div>
       </form>
     </section>}
+    </div>
   </section>;
 }

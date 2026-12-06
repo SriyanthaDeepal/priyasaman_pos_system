@@ -1,6 +1,6 @@
+import ManagementDirectory, { ManagementEdit } from "./ManagementDirectory";
 import { useEffect, useImperativeHandle, useState, type Ref } from "react";
 import { Add, BadgeOutlined, CheckCircleOutlined, GroupsOutlined, PersonOffOutlined, PersonOutlineOutlined } from "@mui/icons-material";
-import { Autocomplete, TextField, createFilterOptions } from "@mui/material";
 import PosDropdown from "../../components/common/PosDropdown";
 import { requestMessage, retailRequest } from "../../retailApi";
 import type { SettingsEditor } from "./settingsEditor";
@@ -18,9 +18,6 @@ const emptyDraft = {
 };
 const tabs = ["Personal details", "Assignments", "System access"] as const;
 const roles = [["CASHIER", "Cashier", "මුදල් අයකැමි"], ["MANAGER", "Manager", "කළමනාකරු"], ["ADMIN", "Administrator", "පරිපාලක"]] as const;
-const filterEmployees = createFilterOptions<Employee>({
-  stringify: employee => `${employee.user.fullName} ${employee.user.username} EMP-${employee.id.slice(0, 8)}`,
-});
 
 function draftFor(employee: Employee): typeof emptyDraft {
   const assignment = employee.roleAssignment_membershipId_list[0];
@@ -35,12 +32,12 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
   editorRef: Ref<SettingsEditor>; onDirtyChange: (dirty: boolean) => void;
 }) {
   const t = (english: string, sinhala: string) => language === "SI" ? sinhala : english;
+  const [editing, setEditing] = useState(false);
   const [employees, setEmployees] = useState<Employee[]>();
   const [branches, setBranches] = useState<Branch[]>([]);
   const [userId, setUserId] = useState("");
   const [loadError, setLoadError] = useState("");
   const [retry, setRetry] = useState(0);
-  const [filter, setFilter] = useState<"all" | "active" | "inactive">("all");
   const [selectedId, setSelectedId] = useState("");
   const [draft, setDraft] = useState<typeof emptyDraft>();
   const [baseline, setBaseline] = useState<typeof emptyDraft>();
@@ -50,7 +47,6 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
   const selected = employees?.find(employee => employee.id === selectedId);
   const self = Boolean(selected && selected.user.id === userId);
   const activeCount = employees?.filter(isActive).length ?? 0;
-  const options = (employees ?? []).filter(employee => filter === "all" || isActive(employee) === (filter === "active"));
   const terminals = branches.find(branch => branch.id === draft?.branchId)?.terminal_branchId_list.filter(terminal => terminal.active) ?? [];
   const assignmentChanged = Boolean(draft && (!selectedId || draft.role !== baseline?.role ||
     draft.branchId !== baseline?.branchId || draft.terminalId !== baseline?.terminalId));
@@ -103,7 +99,7 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
         undefined, selectedId ? "PATCH" : "POST");
       setEmployees(previous => [...(previous ?? []).filter(employee => employee.id !== saved.id), saved]);
       const next = draftFor(saved);
-      setSelectedId(saved.id); setDraft(next); setBaseline(next);
+      setSelectedId(saved.id); setDraft(next); setBaseline(next); setEditing(false);
     },
   }));
 
@@ -120,42 +116,24 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
         <h2>{t("Employees & Users", "සේවකයන් සහ පරිශීලකයන්")}</h2>
       </div></div>
       <button type="button" className="st-save" disabled={!employees || dirty} onClick={() => {
-        setSelectedId(""); setDraft({ ...emptyDraft }); setBaseline(undefined); setTab("Personal details");
+        setEditing(true); setSelectedId(""); setDraft({ ...emptyDraft }); setBaseline(undefined); setTab("Personal details");
       }}><Add aria-hidden="true" />{t("New employee", "නව සේවකයා")}</button>
     </header>
     {loadError && <div className="st-warehouse-error"><p className="st-branch-error" role="alert">{loadError}</p>
       <button className="st-reset" type="button" onClick={() => setRetry(value => value + 1)}>{t("Retry", "නැවත උත්සාහ කරන්න")}</button></div>}
     {!employees && !loadError && <p role="status">{t("Loading employees…", "සේවකයන් පූරණය වෙමින්…")}</p>}
-    {employees && <>
+    {employees && !editing && <>
       <div className="st-branch-overview st-branch-summary st-employee-summary">
         <div><GroupsOutlined aria-hidden="true" /><span>{t("Total employees", "මුළු සේවකයන්")}</span><strong>{employees.length}</strong></div>
         <div><CheckCircleOutlined aria-hidden="true" /><span>{t("Active employees", "සක්‍රිය සේවකයන්")}</span><strong>{activeCount}</strong></div>
         <div><PersonOffOutlined aria-hidden="true" /><span>{t("Inactive employees", "අක්‍රිය සේවකයන්")}</span><strong>{employees.length - activeCount}</strong></div>
       </div>
-      <section className="st-profile-card">
-        <h3><BadgeOutlined aria-hidden="true" />{t("Employee directory", "සේවක නාමාවලිය")}</h3>
-        <div className="st-profile-fields st-employee-directory">
-          <div className="st-branch-tabs" role="group" aria-label={t("Employee status filter", "සේවක තත්ත්ව පෙරහන")}>
-            {(["all", "active", "inactive"] as const).map((value, index) => <button key={value} type="button" aria-pressed={filter === value}
-              onClick={() => setFilter(value)}>{[t("All employees", "සියලු සේවකයන්"), t("Active", "සක්‍රිය"), t("Inactive", "අක්‍රිය")][index]}</button>)}
-          </div>
-          <Autocomplete<Employee> size="small" fullWidth openOnFocus
-            options={options} value={selected ?? null} disabled={dirty} filterOptions={filterEmployees}
-            getOptionKey={employee => employee.id} isOptionEqualToValue={(employee, value) => employee.id === value.id}
-            getOptionLabel={employee => `${employee.user.fullName} · ${employee.user.username}`}
-            noOptionsText={t("No matching employees", "ගැළපෙන සේවකයන් නැත")}
-            onChange={(_, employee) => {
-              if (employee) selectEmployee(employee);
-              else { setSelectedId(""); setDraft(undefined); setBaseline(undefined); }
-            }}
-            renderInput={params => <TextField {...params} label={t("Employee", "සේවකයා")}
-              placeholder={t("Search by name, ID or username", "නම, අංකය හෝ පරිශීලක නාමය අනුව සොයන්න")} />}
-            slotProps={{ listbox: { sx: { maxHeight: "min(17rem, 45dvh)" } },
-              paper: { sx: { border: "1px solid #dce6e1", borderRadius: "12px" } } }} />
-        </div>
-      </section>
     </>}
-    {draft && <section className="st-profile-card st-employee-editor">
+    <div className={editing ? "st-management-editor" : "st-management-split"}>
+    {!editing && <section className="st-profile-card"><h3>{t("Employee details","සේවක විස්තර")}{selected && <ManagementEdit language={language} onClick={()=>setEditing(true)}/>}</h3><div className="st-management-facts">{selected && draft ? <><strong>{selected.user.fullName}</strong><small>{number}</small><p>{roleName(draft.role)}</p><p>{draft.username}</p><p>{draft.phone || "—"}</p><p>{draft.email || "—"}</p><p>{branches.find(b=>b.id===draft.branchId)?.name || "—"}</p><p>{terminals.find(x=>x.id===draft.terminalId)?.code || "—"}</p></>:<p>{t("Select an employee.","සේවකයෙකු තෝරන්න.")}</p>}</div></section>}
+    {!editing && <ManagementDirectory language={language} title={t("Employee directory","සේවක නාමාවලිය")} selected={selectedId} disabled={dirty} onSelect={id=>{const employee=employees?.find(x=>x.id===id);if(employee)selectEmployee(employee)}} rows={(employees??[]).map(x=>({id:x.id,name:x.user.fullName,code:x.user.username,detail:roleName(x.roleAssignment_membershipId_list[0]?.role.code??""),active:isActive(x),status:isActive(x)?t("Active","සක්‍රිය"):t("Inactive","අක්‍රිය")}))}/>}
+    {draft && editing && <section className="st-profile-card st-employee-editor">
+      <button type="button" className="st-reset" disabled={dirty && Boolean(selected)} onClick={()=>{if(!selected){setDraft(undefined);setBaseline(undefined)}setEditing(false)}}>{t("Back to employees","සේවකයන් වෙත")}</button>
       <header><PersonOutlineOutlined aria-hidden="true" /><div><strong>{selected?.user.fullName || t("New employee", "නව සේවකයා")}</strong>
         {number && <small>{number} · {roleName(draft.role)}</small>}</div>
         <span>{draft.active ? t("Active", "සක්‍රිය") : t("Inactive", "අක්‍රිය")}</span></header>
@@ -203,5 +181,6 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
         </>}
       </div>
     </section>}
+    </div>
   </section>;
 }
