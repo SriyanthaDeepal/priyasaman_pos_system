@@ -767,3 +767,19 @@
     padding-block: 5px;
   }
 }
+
+
+/* Shared Settings action bar: dock to the workspace edges while retaining
+   the existing content inset and the gap above the actions. */
+.st-page {
+  --st-workspace-inset: clamp(8px, 1.2vw, 18px);
+  padding-inline: var(--st-workspace-inset);
+  padding-bottom: 0;
+}
+.st-page .st-global-actions {
+  margin-inline: calc(-1 * var(--st-workspace-inset));
+  margin-bottom: 0;
+  border-radius: 0;
+  border-inline: 0;
+  border-bottom: 0;
+}
