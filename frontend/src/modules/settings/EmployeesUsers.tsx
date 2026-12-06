@@ -163,13 +163,12 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
           <CheckCircleOutlined aria-hidden="true" />{draft.active ? t("Active", "සක්‍රිය") : t("Inactive", "අක්‍රිය")}
         </span>
       </h3>
-      <div className="st-profile-fields st-branch-form">
+      <div className="st-profile-fields st-branch-form st-employee-personal-fields">
           <label className="st-branch-full">{t("Employee ID", "සේවක අංකය")}<input readOnly value={number} placeholder={t("Assigned when saved", "සුරකින විට ලබා දේ")} /></label>
           <label className="st-branch-full">{t("Full name *", "සම්පූර්ණ නම *")}<input value={draft.fullName} maxLength={150} onChange={e => edit({ fullName: e.target.value })} /></label>
           <label className="st-branch-full">{t("NIC number", "ජාතික හැඳුනුම්පත් අංකය")}<input value={draft.nic} maxLength={12} placeholder={t("Enter NIC number", "හැඳුනුම්පත් අංකය ඇතුළත් කරන්න")} onChange={e => edit({ nic: e.target.value.toUpperCase() })} /></label>
           <label>{t("EPF member number", "EPF සාමාජික අංකය")}<input readOnly={!selectedId} value={draft.epfNumber} maxLength={40} placeholder={t("Pending registration", "ලියාපදිංචිය අපේක්ෂිතයි")} onChange={e => edit({ epfNumber: e.target.value })} /></label>
           <label>{t("ETF member number", "ETF සාමාජික අංකය")}<input readOnly={!selectedId} value={draft.etfNumber} maxLength={40} placeholder={t("Pending registration", "ලියාපදිංචිය අපේක්ෂිතයි")} onChange={e => edit({ etfNumber: e.target.value })} /></label>
-          <small className="st-branch-full st-employee-statutory-note">{t("NIC, EPF and ETF entries are not saved until backend support is added.", "පසුඅන්ත සහාය එක් කරන තුරු හැඳුනුම්පත්, EPF සහ ETF තොරතුරු සුරැකෙන්නේ නැත.")}</small>
           <label>{t("Contact number", "දුරකථන අංකය")}<input type="tel" value={draft.phone} maxLength={50} onChange={e => edit({ phone: e.target.value })} /></label>
           <label>{t("Email address", "විද්‍යුත් ලිපිනය")}<input type="email" value={draft.email} maxLength={254} onChange={e => edit({ email: e.target.value })} /></label>
           <label>{t("Joined date", "සේවයට එක් වූ දිනය")}<input type="date" value={draft.joinedDate} onChange={e => edit({ joinedDate: e.target.value })} /></label>
