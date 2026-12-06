@@ -956,3 +956,32 @@
 .st-warehouse-editor .st-warehouse-employee-add { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
 .st-warehouse-editor .st-warehouse-employee-add > .pos-dropdown { flex:1 1 160px; min-width:0; }
 .st-warehouse-editor .st-warehouse-employee-add > button { flex-shrink:0; }
+
+
+/* Shared allocation card, matching the branch/warehouse editor design. */
+.st-allocation-card > h3 { display:flex; align-items:center; gap:8px; }
+.st-allocation-card .st-allocation-count { margin-inline-start:auto; font-size:12px; font-weight:400; color:#526174; white-space:nowrap; }
+.st-allocation-card .st-allocation-body { display:grid; align-content:start; gap:9px; }
+.st-allocation-body > label { display:grid; gap:5px; font-size:13px; }
+.st-allocation-add { display:flex; align-items:stretch; gap:8px; min-width:0; }
+.st-allocation-add > .pos-dropdown { flex:1 1 0; min-width:0; width:auto; }
+.st-allocation-add > button { flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; gap:4px; padding:5px 12px; }
+.st-allocation-list-header { display:flex; justify-content:space-between; gap:8px; padding:7px 9px; background:var(--pos-soft,#eaf2ed); color:var(--pos-primary,#075838); border-radius:6px; font-size:12px; }
+.st-allocation-list { display:grid; gap:7px; min-width:0; }
+.st-allocation-item { display:flex; align-items:center; gap:9px; min-width:0; border:1px solid #dce6e1; border-radius:8px; padding:9px 10px; }
+.st-allocation-item.highlighted { background:var(--pos-soft,#edf6f0); border-color:#a4c9b5; }
+.st-allocation-icon { display:flex; align-items:center; color:var(--pos-primary,#075838); flex-shrink:0; }
+.st-allocation-icon svg { font-size:20px; }
+.st-allocation-text { display:grid; gap:3px; flex:1; min-width:0; overflow-wrap:anywhere; font-size:13px; }
+.st-allocation-text small { color:#526174; font-size:12px; }
+.st-allocation-item.highlighted .st-allocation-text small { color:var(--pos-primary,#075838); }
+.st-allocation-item .st-allocation-remove { padding:4px; color:#b34444; border-color:transparent; background:transparent; flex-shrink:0; }
+.st-allocation-item .st-allocation-remove:disabled { color:#526174; }
+.st-allocation-item .st-allocation-remove svg { font-size:17px; }
+.st-allocation-helper { color:#526174; font-size:12px; line-height:1.4; }
+.st-branch-reference .st-management-editor:has(> .st-branch-edit-card) > .st-profile-card:first-child .st-branch-form { align-content:start; gap:clamp(8px,1.2dvh,14px); }
+.st-branch-reference .st-management-editor:has(> .st-branch-edit-card) > .st-profile-card:first-child .st-branch-form > .st-branch-schedule { align-self:end; }
+@container (min-width:800px) {
+  .st-branch-reference > .st-management-editor:has(> .st-branch-edit-card),
+  .st-warehouse-management > .st-warehouse-editor { grid-template-rows:minmax(max-content,3fr) minmax(max-content,2fr); }
+}
