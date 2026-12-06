@@ -233,7 +233,7 @@ export default function BranchManagement({ editorRef, onDirtyChange, refreshVers
             <CheckCircleOutline aria-hidden="true" />{isOperating(selected) ? t("Active branch", "සක්‍රිය ශාඛාව") : t("Inactive branch", "අක්‍රිය ශාඛාව")}
           </span>}
           {selected && !editing && !creating && <ManagementEdit language={language} onClick={() => { if (!branchChanged) selectBranch(selected); setTab("Details"); setEditing(true); }}/>}</h3>
-        {!selected && !creating && <p className="st-management-empty">{t("Select a branch from the directory.","නාමාවලියෙන් ශාඛාවක් තෝරන්න.")}</p>}
+        {!selected && !creating && <><div className="st-branch-identity"><Storefront aria-hidden="true"/><div><strong>{t("No branch selected", "ශාඛාවක් තෝරා නැත")}</strong><small>—</small><small>—</small></div></div><dl className="st-branch-facts st-record-facts">{[t("Branch code","ශාඛා කේතය"),t("Branch manager","ශාඛා කළමනාකරු"),t("Contact","සම්බන්ධතා"),t("Default warehouse","පෙරනිමි ගබඩාව"),t("Address","ලිපිනය")].map(label=><div key={label}><dt>{label}</dt><dd>—</dd></div>)}</dl></>}
         {selected && !editing && !creating && <div className="st-branch-identity"><Storefront aria-hidden="true" /><div>
           <strong>{selected.name}</strong><small>{selected.code}</small>
           <small className={isOperating(selected) ? "ready" : ""}>● {isOperating(selected) ? t("Active", "සක්‍රිය") : t("Inactive", "අක්‍රිය")}</small>

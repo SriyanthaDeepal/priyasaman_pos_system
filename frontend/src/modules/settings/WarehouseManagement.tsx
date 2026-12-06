@@ -122,7 +122,7 @@ export default function WarehouseManagement({ editorRef, onDirtyChange, refreshV
           [t("Contact number", "දුරකථන අංකය"), draft.phone],
           [t("Warehouse address", "ගබඩා ලිපිනය"), draft.address],
         ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "—"}</dd></div>)}</dl>
-      </> : <p className="st-management-empty">{t("Select a warehouse.", "ගබඩාවක් තෝරන්න.")}</p>}
+      </> : <><div className="st-branch-identity"><WarehouseOutlined aria-hidden="true"/><div><strong>{t("No warehouse selected", "ගබඩාවක් තෝරා නැත")}</strong><small>—</small><small>—</small></div></div><dl className="st-branch-facts st-record-facts">{[t("Branch allocation","ශාඛා වෙන් කිරීම"),t("Warehouse type","ගබඩා වර්ගය"),t("Warehouse caretaker","ගබඩා භාරකරු"),t("Contact number","දුරකථන අංකය"),t("Warehouse address","ගබඩා ලිපිනය")].map(label=><div key={label}><dt>{label}</dt><dd>—</dd></div>)}</dl></>}
     </section>}
     {!editing && !creating && <ManagementDirectory language={language} title={t("Registered warehouses","ලියාපදිංචි ගබඩා")} selected={draft?.id} disabled={busy || warehouseChanged} onSelect={id=>{const row=rows.find(x=>x.warehouse.id===id);if(row){const next={...emptyProfile,...row.warehouse,branchId:row.branch.id};setDraft(next);setSavedDraft(next);setError("")}}} rows={rows.map(({branch,warehouse})=>({id:warehouse.id,name:warehouse.name,code:warehouse.code,detail:branch.name,active:true,status:t("Active","සක්‍රිය")}))}/>}
     {draft && (editing || creating) && <section className="st-profile-card">

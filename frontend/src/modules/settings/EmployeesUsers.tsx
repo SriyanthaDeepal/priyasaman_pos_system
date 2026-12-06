@@ -155,7 +155,7 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
           [t("Contact number", "දුරකථන අංකය"), draft.phone],
           [t("Email address", "විද්‍යුත් ලිපිනය"), draft.email],
         ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "—"}</dd></div>)}</dl>
-      </> : <p className="st-management-empty">{t("Select an employee.", "සේවකයෙකු තෝරන්න.")}</p>}
+      </> : <><div className="st-branch-identity"><PersonOutlineOutlined aria-hidden="true"/><div><strong>{t("No employee selected", "සේවකයෙකු තෝරා නැත")}</strong><small>—</small><small>—</small></div></div><dl className="st-branch-facts st-record-facts">{[t("Role","භූමිකාව"),t("Branch","ශාඛාව"),t("POS terminal","POS පර්යන්තය"),t("Username","පරිශීලක නාමය"),t("Contact number","දුරකථන අංකය"),t("Email address","විද්‍යුත් ලිපිනය")].map(label=><div key={label}><dt>{label}</dt><dd>—</dd></div>)}</dl></>}
     </section>}
     {!editing && <ManagementDirectory language={language} title={t("Employee directory","සේවක නාමාවලිය")} selected={selectedId} disabled={dirty} onSelect={id=>{const employee=employees?.find(x=>x.id===id);if(employee)selectEmployee(employee)}} rows={(employees??[]).map(x=>({id:x.id,name:x.user.fullName,code:x.user.username,detail:roleName(x.roleAssignment_membershipId_list[0]?.role.code??""),active:isActive(x),status:isActive(x)?t("Active","සක්‍රිය"):t("Inactive","අක්‍රිය")}))}/>}
     {draft && editing && <section className="st-profile-card st-employee-editor">
