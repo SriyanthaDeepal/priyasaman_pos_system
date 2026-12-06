@@ -1293,21 +1293,27 @@
   .st-employees-editor > .st-profile-card > .st-branch-form::-webkit-scrollbar {display:none;}
 }
 
-/* Compact employee personal information: pair statutory and related fields
-   while preserving full-width identity, name, NIC and address fields. */
-.st-branch-reference.st-employees > .st-employees-editor > .st-information-card > .st-branch-form {
+/* Employee personal fields use an explicit grid, independent of the
+   shared information card's single-column flex form. Measure the card itself
+   for the narrow-screen fallback, rather than the entire settings workspace. */
+.st-branch-reference.st-employees > .st-management-editor.st-employees-editor > .st-profile-card.st-information-card {
+  container-type:inline-size;
+  container-name:employee-personal-card;
+}
+.st-branch-reference.st-employees > .st-management-editor.st-employees-editor > .st-profile-card.st-information-card:first-child > .st-profile-fields.st-branch-form.st-employee-personal-fields {
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-auto-rows:max-content;
   align-content:start;
+  align-items:start;
   column-gap:10px;
   row-gap:clamp(5px,0.85dvh,8px);
+  padding-bottom:14px;
 }
-.st-employees-editor > .st-information-card > .st-branch-form > label {min-width:0;}
-.st-employees-editor .st-employee-statutory-note {
-  display:block; margin:0; font-size:11px; line-height:1.3; color:#526174;
-}
-@container (max-width:480px) {
-  .st-branch-reference.st-employees > .st-employees-editor > .st-information-card > .st-branch-form {
+.st-employee-personal-fields > label {min-width:0; width:100%; box-sizing:border-box;}
+.st-employee-personal-fields > label.st-branch-full {grid-column:1 / -1;}
+@container employee-personal-card (max-width:340px) {
+  .st-branch-reference.st-employees > .st-management-editor.st-employees-editor > .st-profile-card.st-information-card:first-child > .st-profile-fields.st-branch-form.st-employee-personal-fields {
     grid-template-columns:minmax(0,1fr);
   }
 }
