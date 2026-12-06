@@ -291,11 +291,6 @@ export default function BranchManagement({ editorRef, onDirtyChange, refreshVers
                 <SettingsOutlined fontSize="small" aria-hidden="true" />{t("Configure", "සකසන්න")}
               </button>
             </div>
-            <div className="st-branch-full st-branch-buttons">
-              {creating && <button className="st-reset" type="button" disabled={saving} onClick={() => {
-                if (selected) selectBranch(selected); else setCreating(false);
-              }}>{t("Cancel", "අවලංගු කරන්න")}</button>}
-            </div>
           </form>}
           {tab === "Employees" && employees && !employeeError && <div className="st-branch-buttons">
             <button className="st-save" type="button" onClick={() => { setAddingError(""); setAddingRole("CASHIER"); setAdding("employee"); }}>
@@ -357,6 +352,12 @@ export default function BranchManagement({ editorRef, onDirtyChange, refreshVers
               {selected?.warehouses?.map(warehouse => <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>)}
             </PosDropdown>
           </label>
+          <div className="st-linked-warehouses">
+            <div className="st-linked-warehouse-heading"><strong>{t("Allocated warehouses", "වෙන් කළ ගබඩා")}</strong><small>{creating ? 0 : selected?.warehouses?.length ?? 0}</small></div>
+            {!creating && selected?.warehouses?.length ? <ul>
+              {selected.warehouses.map(warehouse => <li key={warehouse.id}><WarehouseOutlined aria-hidden="true" /><span>{warehouse.name}</span>{warehouse.id === draft.warehouseId && <small className="st-linked-warehouse-default">{t("Default", "පෙරනිමි")}</small>}</li>)}
+            </ul> : <p>{creating ? t("Save this branch before allocating warehouses.", "ගබඩා වෙන් කිරීමට පෙර ශාඛාව සුරකින්න.") : t("No warehouses allocated.", "ගබඩා වෙන් කර නැත.")}</p>}
+          </div>
           <small>{t("Warehouse allocations are managed in Warehouse Management.", "ගබඩා වෙන් කිරීම් ගබඩා කළමනාකරණයෙන් සිදු කරයි.")}</small>
         </div>
       </section>}
