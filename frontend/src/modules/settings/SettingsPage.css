@@ -1404,3 +1404,28 @@
   .st-security-policy-group {padding:8px;}
   .st-security .st-security-policy-group > .st-security-check {padding-block:4px;min-height:28px;}
 }
+
+/* Terminal hardware uses the same single-card workspace as security. */
+.st-hardware-selectors {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 12px;padding:clamp(9px,1.6dvh,14px) 0;border-bottom:1px solid #e2ebe5;flex-shrink:0;}
+.st-hardware-selectors > label {display:grid;gap:4px;min-width:0;font-size:12px;color:#535b56;font-weight:500;}
+.st-hardware-status {display:flex;align-items:center;gap:12px;padding:clamp(8px,1.4dvh,12px);border:1px solid #dce5e2;border-radius:9px;background:var(--pos-soft,#f4f8f5);}
+.st-hardware-status > svg {font-size:29px;color:var(--pos-primary,#075838);flex-shrink:0;}
+.st-hardware-status > div {display:grid;gap:4px;flex:1;min-width:0;}
+.st-hardware-status strong {font-size:13px;}
+.st-hardware-status small {font-size:11px;color:#526174;}
+.st-hardware .st-hardware-bottom {margin-top:auto;align-self:stretch;}
+.st-hardware .st-security-policy-group > .st-hardware-bottom {margin-top:10px;}
+.st-hardware .st-security-policy-group > .st-security-check:last-of-type {border-bottom:0;}
+.st-hardware-receipt-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}
+.st-hardware-receipt-grid > .st-security-policy-group {padding:12px;}
+.st-hardware-receipt-grid textarea {resize:vertical;width:100%;min-height:55px;border:1px solid #d7dfda;border-radius:7px;padding:7px;font:inherit;}
+.st-hardware-receipt-preview {display:flex;flex-direction:column;align-items:center;gap:10px;background:#edf0ee;border-radius:9px;padding:16px;min-width:0;}
+.st-hardware-paper {display:flex;flex-direction:column;gap:5px;width:100%;max-width:280px;padding:15px;background:white;color:#222;box-shadow:0 2px 8px #0001;font:12px/1.4 monospace;overflow-wrap:anywhere;}
+.st-hardware-paper > strong,.st-hardware-paper > span,.st-hardware-paper > small {text-align:center;}
+.st-hardware-paper > img {max-width:90px;max-height:60px;object-fit:contain;align-self:center;}
+.st-hardware-paper hr {width:100%;border:0;border-top:1px dashed #777;margin:5px 0;}
+.st-hardware-receipt-line {display:flex;justify-content:space-between;gap:8px;}
+.st-hardware-receipt-line > :last-child {white-space:nowrap;}
+@container security (max-width:600px) {.st-hardware-selectors {grid-template-columns:1fr;gap:7px;}.st-hardware-status {flex-wrap:wrap;}}
+@media (max-width:640px) {.st-hardware-receipt-grid {grid-template-columns:1fr;}}
+@media (max-height:650px) {.st-hardware-selectors {padding-block:7px;}.st-hardware-status {padding:7px;}}
