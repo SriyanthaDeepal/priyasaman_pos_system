@@ -118,11 +118,11 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
   const number = selected ? `EMP-${selected.id.slice(0, 8).toUpperCase()}` : "";
 
   return <section className="st-panel st-branches st-branch-management st-branch-reference st-employees">
-    <header className="st-branch-heading">
-      <div className="st-profile-heading"><GroupsOutlined aria-hidden="true" /><div>
+    <header className={editing ? "st-branch-heading" : "st-branch-heading st-overview-actions"}>
+      {(editing) && <div className="st-profile-heading"><GroupsOutlined aria-hidden="true" /><div>
         <h2>{editing ? selected ? t("Edit Employee", "සේවකයා සංස්කරණය කරන්න") : t("Add Employee", "සේවකයා එක් කරන්න") : t("Employees & Users", "සේවකයන් සහ පරිශීලකයන්")}</h2>
         <p>{t("Manage employees, branch assignments and system access.", "සේවකයන්, ශාඛා අනුයුක්ති හා පද්ධති ප්‍රවේශය කළමනාකරණය කරන්න.")}</p>
-      </div></div>
+      </div></div>}
       {editing ? <button type="button" className="st-reset st-branch-back" onClick={() => {
         if (!selected) { setDraft(undefined); setBaseline(undefined); }
         setEditing(false);
