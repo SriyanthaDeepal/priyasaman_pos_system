@@ -44,8 +44,8 @@ export type PeripheralConnections = {
   cashDrawer?: ConnectionState;
 };
 
-export type SyncStatus = "synced" | "syncing" | "pending" | "offline" | "failed" | "unknown";
-const syncStates = { synced: { label: "Synced", color: "#2e7d32", background: "#dcf8e5" }, syncing: { label: "Syncing", color: "#a65d00", background: "#fff3dc" }, failed: { label: "Sync Failed", color: "#c62828", background: "#fde8e8" }, pending: { label: "Pending Sync", color: "#a65d00", background: "#fff3dc" }, offline: { label: "Offline", color: "#626d78", background: "#e9ecef" }, unknown: { label: "Sync Unknown", color: "#626d78", background: "#e9ecef" } } as const;
+export type SyncStatus = "synced" | "syncing" | "offline" | "failed";
+const syncStates = { synced: { label: "Synced", color: "#2e7d32", background: "#dcf8e5" }, syncing: { label: "Syncing", color: "#a65d00", background: "#fff3dc" }, failed: { label: "Sync Failed", color: "#c62828", background: "#fde8e8" }, offline: { label: "Offline", color: "#626d78", background: "#e9ecef" } } as const;
 
 interface HeaderProps {
   session: RetailSession;
@@ -125,8 +125,8 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
   const t = (value: string) => language === "SI" ? (translations[value] ?? value) : value;
   const [online,setOnline]=useState(()=>navigator.onLine);
   useEffect(()=>{const update=()=>setOnline(navigator.onLine);window.addEventListener("online",update);window.addEventListener("offline",update);return()=>{window.removeEventListener("online",update);window.removeEventListener("offline",update);};},[]);
-  const effectiveSync:SyncStatus = !online ? "offline" : syncStatus ?? (retailPreviewEnabled ? "synced" : "unknown");
-  const sync = syncStates[effectiveSync];
+  const effectiveSync:SyncStatus | undefined = !online ? "offline" : syncStatus ?? (retailPreviewEnabled ? "synced" : undefined);
+  const sync = effectiveSync ? syncStates[effectiveSync] : undefined;
   const connectionItems = [
     { key: "localDatabase", label: "Local Database", icon: <StorageOutlinedIcon sx={{ fontSize: 19 }} />, state: connections?.localDatabase ?? "unknown" },
     { key: "receiptPrinter", label: "Receipt Printer", icon: <PrintOutlinedIcon sx={{ fontSize: 19 }} />, state: connections?.receiptPrinter ?? "unknown" },
@@ -494,7 +494,7 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
 
           {/* Sync Status */}
 
-          <Box role="status" aria-label={t(sync.label)} title={t(sync.label)}
+          {sync && <Box role="status" aria-label={t(sync.label)} title={t(sync.label)}
             sx={{
               display: {
                 xs: "flex",
@@ -525,7 +525,7 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
             >
               {t(sync.label)}
             </Typography>
-          </Box>
+          </Box>}
 
           {/* =====================================
               NOTIFICATIONS
@@ -703,7 +703,6 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
 const translations: Record<string, string> = {
   "Synced": "දත්ත යාවත්කාලීනයි",
   "Offline": "නොබැඳි",
-  "Sync Unknown": "සමමුහුර්ත තත්ත්වය නොදනී",
   "All": "සියල්ල",
   "Unread": "නොකියවූ",
   "Notification filter": "දැනුම්දීම් පෙරහන",
