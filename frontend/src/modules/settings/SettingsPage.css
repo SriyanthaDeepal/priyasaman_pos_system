@@ -1318,27 +1318,46 @@
   }
 }
 
-/* Security configuration prototype: reuse the management card language. */
-.st-page .st-security {display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;background:transparent;border:0;box-shadow:none;padding:0;}
-.st-security .st-branch-heading {flex-shrink:0;}
-.st-security-notice {margin:0;padding:9px 12px;border:1px solid #dce5e2;border-radius:8px;background:var(--pos-soft,#edf4ef);font-size:12px;color:#40554a;line-height:1.4;}
-.st-security-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:start;}
-.st-security-grid > .st-profile-card,.st-security-detail {min-width:0;border-radius:12px;}
-.st-security .st-profile-card > h3 {display:flex;align-items:center;gap:7px;font-size:14px;font-weight:600;line-height:1.35;margin-inline:12px;padding:14px 0;}
-.st-security .st-profile-card > h3 > svg {font-size:18px;color:var(--pos-primary,#075838);}
-.st-security-grid .st-profile-fields {display:flex;justify-content:flex-end;padding:12px;min-height:64px;}
-.st-security .st-reset {padding:7px 12px;border-radius:7px;font-size:12px;}
-.st-security-fields {display:grid;align-content:start;gap:10px;padding:12px;min-width:0;}
+/* Security workspace uses the same compact cards as the management editors. */
+.st-page .st-content:has(> div:not([hidden]) > .st-security) {min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;}
+.st-page .st-content:has(> div:not([hidden]) > .st-security)::-webkit-scrollbar {display:none;}
+.st-page .st-content > div:not([hidden]):has(> .st-security) {display:flex;flex-direction:column;flex:1 0 auto;min-width:0;min-height:0;}
+.st-page .st-security {display:flex;flex-direction:column;flex:1 0 auto;gap:clamp(8px,1.4dvh,14px);min-width:0;min-height:0;background:transparent;border:0;box-shadow:none;padding:0;container-type:inline-size;container-name:security;}
+.st-security .st-branch-heading {flex-shrink:0;flex-wrap:wrap;}
+.st-security .st-profile-heading > svg {color:var(--pos-accent,#ff9200);}
+.st-security-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:clamp(8px,1.4dvh,14px);flex:1 0 auto;min-width:0;}
+.st-security-grid > .st-profile-card,.st-security-detail {display:flex;flex-direction:column;min-width:0;min-height:0;border-radius:12px;}
+.st-page .st-security .st-profile-card > h3 {display:flex;align-items:center;gap:7px;font-size:14px;font-weight:600;line-height:1.35;margin:0 12px;padding:clamp(9px,1.6dvh,14px) 0;background:transparent;border-radius:0;border-bottom:1px solid #e2ebe5;flex-shrink:0;overflow-wrap:anywhere;}
+.st-security .st-profile-card > h3 > svg {font-size:16px;color:var(--pos-primary,#075838);flex-shrink:0;}
+.st-security-grid .st-profile-fields {display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:clamp(10px,1.6dvh,16px) 12px;flex:1 0 auto;min-width:0;}
+.st-security-grid .st-profile-fields > p {margin:0;color:#526174;font-size:12px;line-height:1.45;overflow-wrap:anywhere;}
+.st-security-grid .st-profile-fields > button {align-self:flex-end;margin-top:auto;}
+.st-security .st-reset {padding:6px 12px;border-radius:7px;font-size:12px;min-height:32px;max-width:100%;white-space:normal;}
+.st-security-detail {flex:1 0 auto;}
+.st-security-fields {display:grid;align-content:start;gap:clamp(7px,1.2dvh,12px);padding:12px;min-width:0;}
+.st-security-draft-status {font-size:11px;color:#526174;line-height:1.4;}
 .st-security-fields h4 {margin:8px 0 0;font-size:13px;}
-.st-security-field {display:grid;gap:4px;font-size:12px;font-weight:500;color:#535b56;}
-.st-security-field .pos-dropdown {width:100%;}
-.st-security-field input {border:1px solid #d7dfda;border-radius:7px;padding:7px 11px;min-height:36px;font-size:13px;width:100%;}
-.st-security-check {display:flex;align-items:center;gap:9px;font-size:13px;padding:7px 0;border-bottom:1px solid #edf0ee;}
+.st-security-field {display:grid;gap:4px;font-size:12px;font-weight:500;color:#535b56;min-width:0;}
+.st-security-field .pos-dropdown {width:100%;min-width:0;}
+.st-security-field input:not([type=checkbox]) {border:1px solid #d7dfda;border-radius:7px;padding:7px 11px;min-height:36px;font-size:13px;width:100%;}
+.st-security-check {display:flex;align-items:center;gap:9px;font-size:13px;padding:7px 0;border-bottom:1px solid #edf0ee;overflow-wrap:anywhere;}
 .st-security input[type=checkbox] {accent-color:var(--pos-primary,#075838);width:15px;height:15px;flex-shrink:0;}
-.st-security-table {overflow:auto;max-height: min(48dvh,440px);min-width:0;}
-.st-security-table table {border-collapse:collapse;width:100%;font-size:12px;}
+.st-security-table {overflow:auto;min-width:0;max-height:min(48dvh,440px);scrollbar-width:thin;}
+.st-security-table table {border-collapse:collapse;width:100%;min-width:460px;font-size:12px;}
 .st-security-table th,.st-security-table td {padding:7px 8px;border-bottom:1px solid #e6ece8;text-align:center;}
 .st-security-table th:first-child {text-align:start;}
 .st-security-table thead th {position:sticky;top:0;background:var(--pos-soft,#e9f0ec);color:var(--pos-primary,#075838);z-index:1;}
 .st-security-table tbody th {font-weight:500;}
-@container settings (max-width:760px) {.st-security-grid {grid-template-columns:minmax(0,1fr);}}
+@container settings (min-width:761px) {
+  .st-page .st-content > div:not([hidden]):has(> .st-security) {flex:1 1 0;}
+  .st-page .st-security {flex:1 1 0;}
+  .st-security-grid {flex:1 0 auto;}
+}
+@container security (max-width:520px) {
+  .st-security-grid {grid-template-columns:minmax(0,1fr);grid-auto-rows:auto;}
+}
+@media (max-height:650px) {
+  .st-security-grid .st-profile-fields {gap:7px;padding-block:8px;}
+  .st-security .st-profile-card > h3 {padding-block:8px;}
+  .st-security-table {max-height:40dvh;}
+}
