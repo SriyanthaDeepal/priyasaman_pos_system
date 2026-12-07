@@ -106,11 +106,11 @@ export default function WarehouseManagement({ editorRef, onDirtyChange, refreshV
     person.roleAssignment_membershipId_list.some(role => role.branchId === null || selectedBranchIds.includes(role.branchId))) ?? [];
 
   return <section className="st-panel st-branches st-branch-management st-branch-reference st-warehouse-management">
-    <header className="st-branch-heading">
-      <div className="st-profile-heading"><WarehouseOutlined aria-hidden="true" /><div>
+    <header className={editing ? "st-branch-heading" : "st-branch-heading st-overview-actions"}>
+      {(editing) && <div className="st-profile-heading"><WarehouseOutlined aria-hidden="true" /><div>
         <h2>{creating ? t("Add Warehouse", "ගබඩාව එක් කරන්න") : editing ? t("Edit Warehouse", "ගබඩාව සංස්කරණය කරන්න") : t("Warehouse Management", "ගබඩා කළමනාකරණය")}</h2>
         <p>{t("Manage warehouses and branch allocations", "ගබඩා සහ ශාඛා වෙන් කිරීම් කළමනාකරණය කරන්න")}</p>
-      </div></div>
+      </div></div>}
       {editing ? <button type="button" className="st-reset st-branch-back" disabled={busy} onClick={() => {
         if (creating) { setDraft(undefined); setSavedDraft(undefined); }
         setEditing(false);
