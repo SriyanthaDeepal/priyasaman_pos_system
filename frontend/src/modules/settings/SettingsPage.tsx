@@ -7,6 +7,7 @@ import "./SettingsPage.css";
 import BranchManagement from "./BranchManagement";
 import WarehouseManagement from "./WarehouseManagement";
 import EmployeesUsers from "./EmployeesUsers";
+import SecuritySettings from "./SecuritySettings";
 import { requestMessage, type LoginTerminal } from "../../retailApi";
 import type { SettingsEditor } from "./settingsEditor";
 import { businessTypes, iconForBusinessType } from "./posBranding";
@@ -27,6 +28,7 @@ const sections = [
   ["Branch Management", "Manage branches and assignments", "▤"],
   ["Warehouse Management", "Stock locations and billing defaults", "▤"],
   ["Employees & Users", "Staff assignments and system access", "♙"],
+  ["Security & Access Control", "Roles, permissions and account security", "♧"],
   ["Theme & Appearance", "Colors and interface customization", "◉"],
 ] as const;
 const validHex = (s: string) => /^#[0-9a-fA-F]{6}$/.test(s);
@@ -53,6 +55,8 @@ const settingsLabels: Record<string,string> = {
   "Employees & Users": "සේවකයන් සහ පරිශීලකයන්",
   "Staff assignments and system access": "සේවක අනුයුක්ත කිරීම් සහ පද්ධති ප්‍රවේශය",
   "Stock locations and billing defaults": "තොග ගබඩා සහ පෙරනිමි බිල්පත් ගබඩා",
+  "Security & Access Control": "ආරක්ෂාව සහ ප්‍රවේශ පාලනය",
+  "Roles, permissions and account security": "භූමිකා, අවසර සහ ගිණුම් ආරක්ෂාව",
   "Theme & Appearance": "වර්ණ සහ පෙනුම",
   "Colors and interface customization": "අතුරුමුහුණතේ වර්ණ සහ පෙනුම වෙනස් කිරීම",
   "Choose a Theme": "වර්ණ තේමාවක් තෝරන්න",
@@ -201,6 +205,7 @@ export default function SettingsPage({ language="EN", theme, onSave, onPreview, 
   const [branchVisited, setBranchVisited] = useState(false);
   const [warehouseVisited, setWarehouseVisited] = useState(false);
   const [employeesVisited, setEmployeesVisited] = useState(false);
+  const [securityVisited, setSecurityVisited] = useState(false);
   const localDirty = JSON.stringify(draft) !== JSON.stringify(theme) || JSON.stringify(brandDraft) !== JSON.stringify(branding) || JSON.stringify(businessDraft) !== JSON.stringify(savedBusiness);
   const dirty = localDirty || branchDirty || warehouseDirty || employeeDirty;
   useEffect(()=>{if(!dirty)return;const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue="";};window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn);},[dirty]);
@@ -248,6 +253,7 @@ export default function SettingsPage({ language="EN", theme, onSave, onPreview, 
         if (name === "Branch Management") setBranchVisited(true);
         if (name === "Warehouse Management") setWarehouseVisited(true);
         if (name === "Employees & Users") setEmployeesVisited(true);
+        if (name === "Security & Access Control") setSecurityVisited(true);
       }}><span className="st-nav-icon">{icon}</span><span className="st-nav-label"><strong>{tr(name)}</strong><small>{tr(description)}</small></span><span className="st-nav-arrow">›</span></button>)}</nav>
       <div className="st-content">
         {section === "Theme & Appearance" ? <>
@@ -371,6 +377,7 @@ export default function SettingsPage({ language="EN", theme, onSave, onPreview, 
           }} language={language} /></div>}
         {warehouseVisited && <div hidden={section !== "Warehouse Management"}><WarehouseManagement key={editorVersion}
           editorRef={warehouseEditor} onDirtyChange={setWarehouseDirty} refreshVersion={refreshVersion} token={token} language={language} /></div>}
+        {securityVisited && <div hidden={section !== "Security & Access Control"}><SecuritySettings key={editorVersion} language={language} /></div>}
         {employeesVisited && <div hidden={section !== "Employees & Users"}><EmployeesUsers key={editorVersion}
           editorRef={employeeEditor} onDirtyChange={setEmployeeDirty} refreshVersion={refreshVersion} token={token} language={language} /></div>}
 
