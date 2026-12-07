@@ -1385,3 +1385,15 @@
   .st-security-summary > div {padding-block:4px;}
   .st-security-grid .st-profile-fields > .st-security-card-action {min-height:30px;}
 }
+
+/* Overview navigation already identifies the section. Keep action-only
+   toolbars right-aligned and do not reserve space for removed titles. */
+.st-page .st-branch-heading.st-overview-actions {
+  justify-content:flex-end;
+  align-items:center;
+  gap:0;
+  min-height:0;
+  flex-shrink:0;
+}
+.st-page .st-branch-heading.st-overview-actions > .st-save {margin-inline-start:auto;}
+.st-page .st-profile-panel > .st-profile-grid {margin-top:0;}
