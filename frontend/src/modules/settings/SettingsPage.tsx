@@ -1,6 +1,6 @@
 import { businessProfileKey, loadBusinessProfile } from "./businessProfile";
 import { useEffect, useRef, useState } from "react";
-import { AccountBalanceOutlined, BadgeOutlined, DeleteOutlined, EmailOutlined, ImageOutlined, LanguageOutlined, PhoneOutlined, PlaceOutlined, Storefront, UploadFile } from "@mui/icons-material";
+import { AccountBalanceOutlined, BadgeOutlined, DeleteOutlined, EmailOutlined, ImageOutlined, LanguageOutlined, PhoneOutlined, PlaceOutlined, UploadFile } from "@mui/icons-material";
 import PosDropdown from "../../components/common/PosDropdown";
 import SinglishSuggestions from "../../components/common/SinglishSuggestions";
 import "./SettingsPage.css";
@@ -269,10 +269,7 @@ export default function SettingsPage({ language="EN", theme, onSave, onPreview, 
         </> : section === "Business Profile" ? <>
           
           <div className="st-panel st-profile-panel">
-            <header className="st-profile-heading"><Storefront aria-hidden="true" /><div>
-              <h2>{tr("Business Profile")}</h2>
-              <p>{tr("Store information and branding")}</p>
-            </div></header>
+            
             <div className="st-profile-grid">
             <section className="st-profile-card">
               <h3><BadgeOutlined aria-hidden="true" />{tr("Business Identity")}</h3>
