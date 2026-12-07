@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ShieldOutlined, LockOutlined, TimerOutlined, FactCheckOutlined, DevicesOutlined, HistoryOutlined } from "@mui/icons-material";
+import { ShieldOutlined, LockOutlined, TimerOutlined, FactCheckOutlined, DevicesOutlined, HistoryOutlined, KeyOutlined, PeopleOutlined } from "@mui/icons-material";
 import PosDropdown from "../../components/common/PosDropdown";
 
 const roles = ["Owner","Administrator","Branch Manager","Cashier","Inventory Officer","Warehouse Caretaker","Accountant","Sales Assistant"];
@@ -43,7 +43,7 @@ export default function SecuritySettings({language}:{language:"EN"|"SI"}) {
       </div>
       <div key={area} className="st-profile-fields st-security-fields">
     {area===0&&<><label className="st-security-field">{t("Employee role","සේවක භූමිකාව")}<PosDropdown compactMenu aria-label={t("Employee role","සේවක භූමිකාව")} value={role} onChange={e=>setRole(e.target.value)}>{roles.map(r=><option key={r} value={r}>{r}</option>)}</PosDropdown></label><div className="st-security-table"><table><thead><tr><th>{t("Interface","අතුරුමුහුණත")}</th>{actions.map(a=><th key={a}>{a}</th>)}</tr></thead><tbody>{modules.map(m=><tr key={m}><th>{m}</th>{row(m).map((v,i)=><td key={i}><input aria-label={m+" "+actions[i]} type="checkbox" checked={v} disabled={role==="Owner"||m==="Security Settings"||(i>0&&!row(m)[0])} onChange={e=>{const next=row(m).map((x,j)=>i===0&&!e.target.checked?false:i===j?e.target.checked:x);setPermissions(p=>({...p,[role+":"+m]:next}));}}/></td>)}</tr>)}</tbody></table></div><button type="button" className="st-reset st-security-reset-role" disabled={role==="Owner"} onClick={()=>setPermissions(p=>Object.fromEntries(Object.entries(p).filter(([k])=>!k.startsWith(role+":"))))}>{t("Reset role permissions","භූමිකා අවසර යළි සකසන්න")}</button></>}
-    {area===1&&<div className="st-security-policy-grid">
+    {area===1&&<div className="st-security-policy-grid st-password-layout">
       <section className="st-security-policy-group">
         <h4><LockOutlined aria-hidden="true"/>{t("Password Policy","මුරපද ප්‍රතිපත්තිය")}</h4>
         {select(t("Minimum password length","අවම මුරපද දිග"),length,setLength,["15","16","20","24"],t("characters","අක්ෂර"))}
@@ -51,13 +51,22 @@ export default function SecuritySettings({language}:{language:"EN"|"SI"}) {
         {check("reset",t("Require change after administrator reset","නැවත සැකසීමෙන් පසු මුරපදය වෙනස් කරන්න"))}
         {check("compromise",t("Require change after suspected compromise","අනාරක්ෂිත මුරපද වෙනස් කරන්න"))}
         {check("common",t("Block common and compromised passwords","අනාරක්ෂිත මුරපද අවහිර කරන්න"))}
-      </section>
-      <section className="st-security-policy-group">
-        <h4><ShieldOutlined aria-hidden="true"/>{t("Account Authentication","ගිණුම් සත්‍යාපනය")}</h4>
         {check("mfa",t("Require MFA for owners and administrators","හිමිකරු සහ පරිපාලක සඳහා MFA"))}
-        <div className="st-security-policy-action"><strong>{t("Change My Password","මගේ මුරපදය වෙනස් කරන්න")}</strong><button type="button" disabled className="st-reset">{t("Change password","මුරපදය වෙනස් කරන්න")}</button></div>
-        <div className="st-security-policy-action"><strong>{t("Employee Password Management","සේවක මුරපද කළමනාකරණය")}</strong><button type="button" disabled className="st-reset">{t("Reset employee password / require change","සේවක මුරපදය යළි සකසන්න")}</button></div>
       </section>
+      <div className="st-password-column">
+        <section className="st-security-policy-group st-password-account">
+          <h4><KeyOutlined aria-hidden="true"/>{t("My Account","මගේ ගිණුම")}</h4>
+          <button type="button" disabled className="st-reset st-password-action">{t("Change my password","මගේ මුරපදය වෙනස් කරන්න")}</button>
+        </section>
+        <section className="st-security-policy-group st-password-employees">
+          <h4><PeopleOutlined aria-hidden="true"/>{t("Employee Password Management","සේවක මුරපද කළමනාකරණය")}</h4>
+          <label className="st-security-field">{t("Employee","සේවකයා")}
+            <PosDropdown compactMenu disabled value="" aria-label={t("Employee","සේවකයා")}><option value="">{t("Select employee","සේවකයා තෝරන්න")}</option></PosDropdown>
+          </label>
+          <button type="button" disabled className="st-reset st-password-action">{t("Reset employee password","සේවක මුරපදය යළි සකසන්න")}</button>
+          <button type="button" disabled className="st-reset st-password-action">{t("Require password change","මුරපදය වෙනස් කිරීම අනිවාර්ය කරන්න")}</button>
+        </section>
+      </div>
     </div>}
     {area===2&&<div className="st-security-policy-grid">
       <section className="st-security-policy-group">
