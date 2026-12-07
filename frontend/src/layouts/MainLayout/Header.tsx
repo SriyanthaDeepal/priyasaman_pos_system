@@ -1,6 +1,9 @@
 
 import { useEffect, useState } from "react";
 import type { MouseEvent } from "react";
+import { PersonOutline, KeyOutlined, LockOutlined, LogoutOutlined, StorefrontOutlined, MonitorOutlined, ChevronRight } from "@mui/icons-material";
+import AccountDialogs, { type AccountView, type AccountIdentity } from "./AccountDialogs";
+import { retailRequest, type RetailSession } from "../../retailApi";
 
 import {
   AppBar,
@@ -46,6 +49,8 @@ type SyncStatus = "synced" | "syncing" | "failed";
 const syncStates = { synced: { label: "Synced", color: "#2e7d32", background: "#dcf8e5" }, syncing: { label: "Syncing", color: "#a65d00", background: "#fff3dc" }, failed: { label: "Sync Failed", color: "#c62828", background: "#fde8e8" } } as const;
 
 interface HeaderProps {
+  session: RetailSession;
+  primary: string;
   onLogout?: () => void;
   syncStatus?: SyncStatus;
   language: "EN" | "SI";
@@ -113,7 +118,7 @@ const connectionColors: Record<ConnectionState, string> = {
   unknown: "#6b7280",
 };
 
-function Header({ onMenuClick, connections, language, onLanguageChange, onLogout, syncStatus = "synced" }: HeaderProps) {
+function Header({ session, primary, onMenuClick, connections, language, onLanguageChange, onLogout, syncStatus = "synced" }: HeaderProps) {
   const t = (value: string) => language === "SI" ? (translations[value] ?? value) : value;
   const sync = syncStates[syncStatus];
   const connectionItems = [
@@ -122,7 +127,28 @@ function Header({ onMenuClick, connections, language, onLanguageChange, onLogout
     { key: "barcodeScanner", label: "Barcode Scanner", icon: <QrCodeScannerOutlinedIcon sx={{ fontSize: 19 }} />, state: connections?.barcodeScanner ?? "unknown" },
     { key: "cashDrawer", label: "Cash Drawer", icon: <PointOfSaleOutlinedIcon sx={{ fontSize: 19 }} />, state: connections?.cashDrawer ?? "unknown" },
   ] as const;
-  const [guideOpen, setGuideOpen] = useState(false);
+  const [accountView,setAccountView]=useState<AccountView|null>(null);
+  const [account,setAccount]=useState<{token:string;identity:AccountIdentity;branch:string;terminal:string}>();
+  useEffect(()=>{
+    let live=true;
+    void retailRequest<AccountIdentity & {branchId?:string;terminalId?:string}>("/auth/me",session.token).then(identity=>{
+      if(!live)return;
+      setAccount({token:session.token,identity,branch:identity.branchName??"",terminal:[identity.terminalCode,identity.terminalName].filter(Boolean).join(" · ")});
+      if(!identity.branchName||!identity.terminalName) void retailRequest<{id:string;name:string;terminal_branchId_list?:{id:string;code:string;name:string}[]}[]>("/branches",session.token).then(branches=>{
+        if(!live)return;
+        const branch=branches.find(b=>b.terminal_branchId_list?.some(x=>x.id===session.terminalId));
+        const terminal=branch?.terminal_branchId_list?.find(x=>x.id===session.terminalId);
+        setAccount(previous=>previous?.token===session.token?{...previous,branch:branch?.name??previous.branch,terminal:terminal?[terminal.code,terminal.name].filter(Boolean).join(" · "):previous.terminal}:previous);
+      }).catch(()=>{});
+    }).catch(()=>{});
+    return()=>{live=false;};
+  },[session.token,session.terminalId]);
+  const identity=account?.token===session.token?account.identity:undefined;
+  const name=identity?.fullName||session.fullName;
+  const role=identity?.roleName||(typeof identity?.role==="string"?identity.role:identity?.role?.name)||t("Employee");
+  const branch=account?.token===session.token?account.branch:"";
+  const terminal=account?.token===session.token?account.terminal:"";
+    const [guideOpen, setGuideOpen] = useState(false);
   const [currentTime, setCurrentTime] = useState(
     () => new Date()
   );
@@ -772,11 +798,11 @@ function Header({ onMenuClick, connections, language, onLanguageChange, onLogout
               sx={{
                 width: 36,
                 height: 36,
-                bgcolor: "#008b30",
+                bgcolor: primary,
                 flexShrink: 0,
               }}
             >
-              A
+              {name.charAt(0).toUpperCase()}
             </Avatar>
 
             <Box
@@ -796,14 +822,14 @@ function Header({ onMenuClick, connections, language, onLanguageChange, onLogout
                   whiteSpace: "nowrap",
                 }}
               >
-                {t("Admin User")}
+                {name}
               </Typography>
 
               <Typography
                 variant="caption"
                 color="text.secondary"
               >
-                {t("Administrator")}
+                {t(role)}
               </Typography>
             </Box>
 
@@ -822,70 +848,18 @@ function Header({ onMenuClick, connections, language, onLanguageChange, onLogout
               USER MENU — IMPROVED POSITIONING
              ===================================== */}
 
-          <Menu
-            anchorEl={userMenuAnchor}
-            open={Boolean(userMenuAnchor)}
-            onClose={handleUserMenuClose}
-            anchorOrigin={{
-              vertical: "bottom",
-              horizontal: "right",
-            }}
-            transformOrigin={{
-              vertical: "top",
-              horizontal: "right",
-            }}
-            slotProps={{
-              paper: {
-                sx: {
-                  mt: 1,
-                  minWidth: 180,
-                  maxWidth: "calc(100vw - 24px)",
-                  borderRadius: "12px",
-                  border: "1px solid #e5e7eb",
-                  boxShadow:
-                    "0 8px 24px rgba(16, 24, 40, 0.12)",
-                  overflow: "hidden",
-                },
-              },
-              list: {
-                sx: {
-                  py: 0.5,
-                },
-              },
-            }}
-          >
-            <MenuItem
-              onClick={handleUserMenuClose}
-              sx={{
-                minHeight: 44,
-                px: 2,
-                fontSize: 14,
-                fontWeight: 500,
-                color: "#142033",
-                "&:hover": {
-                  backgroundColor: "#E8F3EC",
-                },
-              }}
-            >
-              {t("Profile")}
-            </MenuItem>
-
-            <MenuItem
-              onClick={() => { handleUserMenuClose(); onLogout?.(); }}
-              sx={{
-                minHeight: 44,
-                px: 2,
-                fontSize: 14,
-                fontWeight: 500,
-                color: "#142033",
-                "&:hover": {
-                  backgroundColor: "#E8F3EC",
-                },
-              }}
-            >
-              {t("Logout")}
-            </MenuItem>
+          <Menu anchorEl={userMenuAnchor} open={Boolean(userMenuAnchor)} onClose={handleUserMenuClose}
+            anchorOrigin={{vertical:"bottom",horizontal:"right"}} transformOrigin={{vertical:"top",horizontal:"right"}}
+            slotProps={{paper:{sx:{mt:1,width:270,maxWidth:"calc(100vw - 24px)",borderRadius:3,border:"1px solid #e5e7eb",boxShadow:"0 8px 24px rgba(16,24,40,.12)"}},list:{sx:{p:1}}}}>
+            <Box component="li" role="presentation" sx={{listStyle:"none",px:1.5,py:1.2,borderBottom:"1px solid #e5e7eb",mb:.5}}>
+              <Box sx={{display:"flex",alignItems:"center",gap:1.2,mb:1}}><Avatar sx={{bgcolor:primary,width:40,height:40}}>{name.charAt(0).toUpperCase()}</Avatar><Box sx={{minWidth:0}}><Typography variant="body2" fontWeight={600} sx={{overflowWrap:"anywhere"}}>{name}</Typography><Typography variant="caption" color="text.secondary">{t(role)}</Typography></Box></Box>
+              <Box sx={{display:"flex",alignItems:"center",gap:1,py:.3,color:"#526174"}}><StorefrontOutlined sx={{fontSize:17}}/><Typography variant="caption">{branch||t("Branch unavailable")}</Typography></Box>
+              <Box sx={{display:"flex",alignItems:"center",gap:1,py:.3,color:"#526174"}}><MonitorOutlined sx={{fontSize:17}}/><Typography variant="caption">{terminal||t("Terminal unavailable")}</Typography></Box>
+            </Box>
+            {([{key:"profile",label:"My Profile",Icon:PersonOutline},{key:"password",label:"Change Password",Icon:KeyOutlined},{key:"lock",label:"Lock Screen",Icon:LockOutlined},{key:"logout",label:"Logout",Icon:LogoutOutlined}] as const).map(({key,label,Icon})=><MenuItem key={key} onClick={()=>{handleUserMenuClose();setAccountView(key);}} sx={{minHeight:42,borderRadius:1.5,gap:1.5,fontSize:14,color:key==="logout"?"error.main":"#142033",...(key==="logout"?{borderTop:"1px solid #e5e7eb",mt:.5}:{}),"&:hover":{bgcolor:`color-mix(in srgb, ${primary} 9%, white)`}}}><Icon sx={{fontSize:20,color:key==="logout"?"error.main":primary}}/><Box sx={{flex:1}}>{t(label)}</Box>{key!=="logout"&&<ChevronRight sx={{fontSize:16,color:"#829087"}}/>}</MenuItem>)}
           </Menu>
+          {accountView&&<AccountDialogs key={accountView} view={accountView} onClose={()=>setAccountView(null)} onLogout={()=>onLogout?.()} language={language} name={name} role={t(role)} identity={identity} branch={branch} terminal={terminal} primary={primary}/>}
+
         </Box>
       </Toolbar>
     </AppBar>
@@ -902,6 +876,12 @@ const translations: Record<string, string> = {
   "Admin User": "පරිපාලක",
   "Administrator": "පරිපාලක",
   "Profile": "පැතිකඩ",
+  "My Profile": "මගේ පැතිකඩ",
+  "Change Password": "මුරපදය වෙනස් කරන්න",
+  "Lock Screen": "තිරය අගුළු දමන්න",
+  "Employee": "සේවකයා",
+  "Branch unavailable": "ශාඛාව ලබා ගත නොහැක",
+  "Terminal unavailable": "පර්යන්තය ලබා ගත නොහැක",
   "Logout": "ඉවත් වන්න",
   "Local Database": "දේශීය දත්ත ගබඩාව",
   "Receipt Printer": "බිල්පත් මුද්‍රකය",
