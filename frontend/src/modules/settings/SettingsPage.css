@@ -1397,3 +1397,10 @@
 }
 .st-page .st-branch-heading.st-overview-actions > .st-save {margin-inline-start:auto;}
 .st-page .st-profile-panel > .st-profile-grid {margin-top:0;}
+
+/* Single detail heading with compact return action. */
+.st-page .st-security .st-profile-card > .st-security-detail-heading {justify-content:space-between;align-items:center;gap:8px;}
+.st-security-detail-heading > .st-branch-back {display:inline-flex;align-items:center;justify-content:center;gap:5px;flex-shrink:0;margin-inline-start:auto;min-height:30px;font-weight:400;}
+.st-security-detail-heading > .st-branch-back > svg {font-size:17px;}
+.st-security .st-security-fields > .st-security-draft-status {justify-self:end;}
+.st-security .st-security-fields > .st-security-check {display:flex;flex-direction:row;align-items:center;gap:8px;}
