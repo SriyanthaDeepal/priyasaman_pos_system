@@ -1480,15 +1480,32 @@
  .st-system .st-notification-role-grid > .st-security-check,.st-system .st-notification-delivery > .st-security-check {padding:5px 7px;min-height:30px;}
 }
 
-/* Notification cards follow their content rather than filling the viewport. */
-.st-page .st-content > div:not([hidden]):has(> .st-system .st-notification-layout),
-.st-page .st-system:has(.st-notification-layout) {flex:0 0 auto;min-height:0;height:auto;}
-.st-page .st-system:has(.st-notification-layout) > .st-security-detail {flex:0 0 auto;height:auto;min-height:0;overflow:visible;}
-.st-page .st-system:has(.st-notification-layout) > .st-security-detail > .st-security-fields {flex:0 0 auto;height:auto;min-height:0;overflow:visible;}
-.st-system .st-notification-layout > .st-security-policy-group,
-.st-system .st-notification-column > .st-security-policy-group {height:auto;min-height:0;align-self:start;}
+/* Notification controls stay compact on narrow/short displays. In a larger
+   workspace, the grid fills the remaining card height with aligned edges. */
 .st-system .st-notification-role-grid > .st-security-check,
 .st-system .st-notification-delivery > .st-security-check {padding:6px 8px;min-height:32px;}
+@container settings (min-width:761px) {
+ .st-page .st-system:has(.st-notification-layout) > .st-security-detail {flex:1 1 0;min-height:0;overflow:hidden;}
+ .st-page .st-system:has(.st-notification-layout) > .st-security-detail > .st-security-fields {flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;}
+}
+@container security (min-width:601px) {
+ .st-system .st-notification-layout {flex:1 0 auto;align-items:stretch;}
+ .st-system .st-notification-column {grid-template-rows:minmax(min-content, 2fr) minmax(min-content, 1fr);}
+ .st-system .st-notification-column > .st-security-policy-group {min-height:0;}
+ .st-system .st-notification-column > .st-security-policy-group:first-child > .st-security-check {flex:1 0 auto;min-height:32px;}
+ .st-system .st-notification-recipients > .st-notification-role-grid {flex:1 0 auto;grid-auto-rows:minmax(34px,1fr);}
+ .st-system .st-notification-delivery {flex:1 0 auto;align-items:stretch;}
+ .st-system .st-notification-delivery > .st-security-check {align-self:center;}
+}
+@container security (max-width:600px) {
+ .st-system .st-notification-layout {flex:0 0 auto;align-items:start;}
+ .st-system .st-notification-column {grid-template-rows:auto auto;}
+}
+@media (max-height:650px) {
+ .st-system .st-notification-layout {flex:0 0 auto;}
+ .st-system .st-notification-column {grid-template-rows:auto auto;}
+ .st-system .st-notification-column > .st-security-policy-group:first-child > .st-security-check {min-height:28px;}
+}
 /* Native checkbox semantics with a circular visual treatment. */
 .st-system .st-notification-layout input[type=checkbox] {
  appearance:none;-webkit-appearance:none;display:inline-grid;place-content:center;
