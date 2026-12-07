@@ -1375,3 +1375,32 @@
 .st-page .st-branch-heading.st-overview-actions > .st-save {margin-inline-start:auto;}
 .st-page .st-profile-panel > .st-profile-grid {margin-top:0;}
 
+/* Compact policy groups: use available width before increasing height. */
+.st-security-policy-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,1.3dvh,12px);align-items:stretch;min-width:0;}
+.st-security-policy-group {display:flex;flex-direction:column;gap:0;min-width:0;border:1px solid #dce5e2;border-radius:10px;padding:clamp(8px,1.4dvh,12px);background:#fff;}
+.st-security .st-security-policy-group > h4 {display:flex;align-items:center;gap:7px;margin:0 0 6px;padding:0 0 8px;border-bottom:1px solid #e2ebe5;font-size:13px;font-weight:600;line-height:1.35;}
+.st-security-policy-group > h4 > svg {font-size:17px;flex-shrink:0;color:var(--pos-primary,#075838);}
+.st-security .st-security-policy-group > .st-security-check {display:flex;flex-direction:row;align-items:center;gap:9px;min-height:32px;margin:0;padding:clamp(4px,.8dvh,7px) 0;border-bottom:1px solid #edf0ee;font-size:12px;line-height:1.4;cursor:pointer;}
+.st-security-policy-group > .st-security-check:last-child {border-bottom:0;}
+.st-security-policy-group .st-security-check > span {min-width:0;overflow-wrap:anywhere;}
+.st-security .st-security-policy-group .st-security-check > input[type=checkbox] {width:15px;height:15px;margin:0;flex:0 0 15px;}
+.st-security .st-security-policy-group > .st-security-field {display:grid;gap:4px;font-size:12px;font-weight:500;margin:4px 0 8px;min-width:0;}
+.st-security-policy-group .st-security-field .MuiSelect-select {padding-block:6px!important;}
+.st-security-policy-action {display:grid;gap:6px;padding:9px 0;border-bottom:1px solid #edf0ee;font-size:12px;}
+.st-security-policy-action:last-child {border-bottom:0;padding-bottom:0;}
+.st-security-policy-action > .st-reset {align-self:start;justify-self:start;}
+.st-security-discount-row {display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;min-width:0;}
+.st-security-discount-row > span:first-child {display:grid;gap:4px;min-width:0;font-weight:500;}
+.st-security-discount-row small {font-size:11px;color:#526174;font-weight:400;line-height:1.4;}
+.st-security-percent {display:flex;align-items:center;gap:6px;flex-shrink:0;}
+.st-security .st-security-percent > input {width:80px;min-width:0;min-height:34px;border:1px solid #d7dfda;border-radius:7px;padding:5px 8px;font:inherit;}
+@container security (max-width:600px) {
+  .st-security-policy-grid {grid-template-columns:minmax(0,1fr);}
+}
+@container security (max-width:340px) {
+  .st-security-discount-row {flex-wrap:wrap;}
+}
+@media (max-height:650px) {
+  .st-security-policy-group {padding:8px;}
+  .st-security .st-security-policy-group > .st-security-check {padding-block:4px;min-height:28px;}
+}
