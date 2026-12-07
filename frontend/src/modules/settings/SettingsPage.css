@@ -1449,3 +1449,33 @@
  .st-system-status > div {min-height:28px;padding-block:4px;}
  .st-system .st-security-policy-group > .st-security-check {min-height:26px;}
 }
+
+/* Balanced notification workspace; avoid stretching a short rule list
+   to the height of a long recipient list. */
+.st-system .st-notification-layout {grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch;}
+.st-notification-column {display:grid;grid-template-rows:auto 1fr;gap:clamp(8px,1.3dvh,12px);min-width:0;}
+.st-system .st-notification-column > .st-security-policy-group {min-height:0;}
+.st-system-inline-field {padding-top:6px;}
+.st-system-inline-field > .st-security-field {display:grid;gap:4px;font-size:12px;font-weight:500;min-width:0;}
+.st-system .st-notification-role-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 6px;font-size:12px;font-weight:500;color:#535b56;}
+.st-notification-role-heading > span:last-child {font-size:11px;color:var(--pos-primary,#075838);font-weight:600;}
+.st-notification-role-grid,.st-notification-delivery {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0;}
+.st-system .st-notification-role-grid > .st-security-check,.st-system .st-notification-delivery > .st-security-check {display:flex;align-items:center;gap:8px;border:1px solid #e2ebe5;border-radius:7px;padding:8px;min-height:36px;margin:0;font-size:12px;font-weight:400;line-height:1.35;cursor:pointer;transition:border-color .15s,background-color .15s;}
+.st-system .st-notification-role-grid > .st-security-check:has(input:checked),.st-system .st-notification-delivery > .st-security-check:has(input:checked) {background:var(--pos-soft,#edf4ef);border-color:var(--pos-primary,#075838);}
+.st-system .st-notification-role-grid > .st-security-check:hover,.st-system .st-notification-delivery > .st-security-check:hover {border-color:var(--pos-primary,#075838);}
+.st-system .st-notification-role-grid > .st-security-check > input,.st-system .st-notification-delivery > .st-security-check > input {margin:0;flex:0 0 15px;}
+.st-system .st-notification-role-grid > .st-security-check > span,.st-system .st-notification-delivery > .st-security-check > span {min-width:0;overflow-wrap:anywhere;}
+.st-system-database-grid .st-system-action,.st-system-sync-grid .st-system-action {margin-top:auto;align-self:stretch;}
+.st-system-backup-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-block:5px;}
+.st-system-backup-actions .st-system-action {margin:0;}
+.st-system-backup-grid .st-system-status {margin-top:auto;margin-bottom:0;}
+@container security (max-width:600px) {
+ .st-system .st-notification-layout {grid-template-columns:minmax(0,1fr);}
+ .st-notification-column {grid-template-rows:auto auto;}
+}
+@container security (max-width:360px) {
+ .st-notification-role-grid,.st-notification-delivery,.st-system-backup-actions {grid-template-columns:minmax(0,1fr);}
+}
+@media (max-height:650px) {
+ .st-system .st-notification-role-grid > .st-security-check,.st-system .st-notification-delivery > .st-security-check {padding:5px 7px;min-height:30px;}
+}
