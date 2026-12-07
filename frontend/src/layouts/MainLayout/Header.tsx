@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
 import type { MouseEvent } from "react";
-import { PersonOutline, KeyOutlined, LockOutlined, LogoutOutlined, StorefrontOutlined, MonitorOutlined, ChevronRight } from "@mui/icons-material";
+import { PersonOutlined, KeyOutlined, LockOutlined, LogoutOutlined, StorefrontOutlined, MonitorOutlined, ChevronRight } from "@mui/icons-material";
 import AccountDialogs, { type AccountView, type AccountIdentity } from "./AccountDialogs";
 import { retailRequest, type RetailSession } from "../../retailApi";
 
@@ -852,11 +852,11 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
             anchorOrigin={{vertical:"bottom",horizontal:"right"}} transformOrigin={{vertical:"top",horizontal:"right"}}
             slotProps={{paper:{sx:{mt:1,width:270,maxWidth:"calc(100vw - 24px)",borderRadius:3,border:"1px solid #e5e7eb",boxShadow:"0 8px 24px rgba(16,24,40,.12)"}},list:{sx:{p:1}}}}>
             <Box component="li" role="presentation" sx={{listStyle:"none",px:1.5,py:1.2,borderBottom:"1px solid #e5e7eb",mb:.5}}>
-              <Box sx={{display:"flex",alignItems:"center",gap:1.2,mb:1}}><Avatar sx={{bgcolor:primary,width:40,height:40}}>{name.charAt(0).toUpperCase()}</Avatar><Box sx={{minWidth:0}}><Typography variant="body2" fontWeight={600} sx={{overflowWrap:"anywhere"}}>{name}</Typography><Typography variant="caption" color="text.secondary">{t(role)}</Typography></Box></Box>
+              <Box sx={{display:"flex",alignItems:"center",gap:1.2,mb:1}}><Avatar sx={{bgcolor:primary,width:40,height:40}}>{name.charAt(0).toUpperCase()}</Avatar><Box sx={{minWidth:0}}><Typography variant="body2" sx={{fontWeight:600,overflowWrap:"anywhere"}}>{name}</Typography><Typography variant="caption" color="text.secondary">{t(role)}</Typography></Box></Box>
               <Box sx={{display:"flex",alignItems:"center",gap:1,py:.3,color:"#526174"}}><StorefrontOutlined sx={{fontSize:17}}/><Typography variant="caption">{branch||t("Branch unavailable")}</Typography></Box>
               <Box sx={{display:"flex",alignItems:"center",gap:1,py:.3,color:"#526174"}}><MonitorOutlined sx={{fontSize:17}}/><Typography variant="caption">{terminal||t("Terminal unavailable")}</Typography></Box>
             </Box>
-            {([{key:"profile",label:"My Profile",Icon:PersonOutline},{key:"password",label:"Change Password",Icon:KeyOutlined},{key:"lock",label:"Lock Screen",Icon:LockOutlined},{key:"logout",label:"Logout",Icon:LogoutOutlined}] as const).map(({key,label,Icon})=><MenuItem key={key} onClick={()=>{handleUserMenuClose();setAccountView(key);}} sx={{minHeight:42,borderRadius:1.5,gap:1.5,fontSize:14,color:key==="logout"?"error.main":"#142033",...(key==="logout"?{borderTop:"1px solid #e5e7eb",mt:.5}:{}),"&:hover":{bgcolor:`color-mix(in srgb, ${primary} 9%, white)`}}}><Icon sx={{fontSize:20,color:key==="logout"?"error.main":primary}}/><Box sx={{flex:1}}>{t(label)}</Box>{key!=="logout"&&<ChevronRight sx={{fontSize:16,color:"#829087"}}/>}</MenuItem>)}
+            {([{key:"profile",label:"My Profile",Icon:PersonOutlined},{key:"password",label:"Change Password",Icon:KeyOutlined},{key:"lock",label:"Lock Screen",Icon:LockOutlined},{key:"logout",label:"Logout",Icon:LogoutOutlined}] as const).map(({key,label,Icon})=><MenuItem key={key} onClick={()=>{handleUserMenuClose();setAccountView(key);}} sx={{minHeight:42,borderRadius:1.5,gap:1.5,fontSize:14,color:key==="logout"?"error.main":"#142033",...(key==="logout"?{borderTop:"1px solid #e5e7eb",mt:.5}:{}),"&:hover":{bgcolor:`color-mix(in srgb, ${primary} 9%, white)`}}}><Icon sx={{fontSize:20,color:key==="logout"?"error.main":primary}}/><Box sx={{flex:1}}>{t(label)}</Box>{key!=="logout"&&<ChevronRight sx={{fontSize:16,color:"#829087"}}/>}</MenuItem>)}
           </Menu>
           {accountView&&<AccountDialogs key={accountView} view={accountView} onClose={()=>setAccountView(null)} onLogout={()=>onLogout?.()} language={language} name={name} role={t(role)} identity={identity} branch={branch} terminal={terminal} primary={primary}/>}
 
