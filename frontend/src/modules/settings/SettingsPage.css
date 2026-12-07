@@ -1361,3 +1361,27 @@
   .st-security .st-profile-card > h3 {padding-block:8px;}
   .st-security-table {max-height:40dvh;}
 }
+
+/* Security overview: useful policy summaries without separate KPI cards. */
+.st-security-grid .st-profile-fields {gap:clamp(7px,1.1dvh,11px);}
+.st-security-grid .st-security-summary {display:grid;align-content:start;flex:1 0 auto;margin:0;min-width:0;}
+.st-security-summary > div {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:10px;align-items:center;padding:clamp(5px,0.9dvh,9px) 0;}
+.st-security-summary > div + div {border-top:1px solid #edf0ee;}
+.st-security-summary dt,.st-security-summary dd {margin:0;min-width:0;font-size:12px;line-height:1.35;overflow-wrap:anywhere;}
+.st-security-summary dt {color:#526174;}
+.st-security-summary dd {color:var(--pos-primary,#075838);font-weight:600;text-align:end;max-width:180px;}
+.st-security-grid .st-profile-fields > .st-security-card-action {align-self:stretch;display:flex;align-items:center;justify-content:center;position:relative;width:100%;margin-top:auto;color:var(--pos-primary,#075838);padding-inline:26px;min-height:34px;}
+.st-security-card-action > svg {position:absolute;inset-inline-end:8px;font-size:17px;}
+.st-security-card-action:hover {background:var(--pos-soft,#e9f0ec);border-color:var(--pos-primary,#075838);}
+.st-security-card-action:focus-visible {outline:2px solid var(--pos-primary,#075838);outline-offset:2px;}
+@container security (min-width:1450px) {
+  .st-security-grid {grid-template-columns:repeat(3,minmax(0,1fr));}
+}
+@container security (max-width:340px) {
+  .st-security-summary > div {grid-template-columns:minmax(0,1fr);gap:3px;}
+  .st-security-summary dd {text-align:start;max-width:none;}
+}
+@media (max-height:650px) {
+  .st-security-summary > div {padding-block:4px;}
+  .st-security-grid .st-profile-fields > .st-security-card-action {min-height:30px;}
+}
