@@ -9,6 +9,7 @@ import WarehouseManagement from "./WarehouseManagement";
 import EmployeesUsers from "./EmployeesUsers";
 import SecuritySettings from "./SecuritySettings";
 import HardwareSettings from "./HardwareSettings";
+import SystemPreferences from "./SystemPreferences";
 import { requestMessage, type LoginTerminal } from "../../retailApi";
 import type { SettingsEditor } from "./settingsEditor";
 import { businessTypes, iconForBusinessType } from "./posBranding";
@@ -31,6 +32,8 @@ const sections = [
   ["Employees & Users", "Staff assignments and system access", "♙"],
   ["Security & Access Control", "Roles, permissions and account security", "♧"],
   ["Devices & Hardware", "Printers, scanners and connected devices", "▣"],
+  ["Backup & Synchronization", "Data backup, recovery and synchronization", "▤"],
+  ["Notifications & Alerts", "Notification rules and recipients", "♧"],
   ["Theme & Appearance", "Colors and interface customization", "◉"],
 ] as const;
 const validHex = (s: string) => /^#[0-9a-fA-F]{6}$/.test(s);
@@ -61,6 +64,10 @@ const settingsLabels: Record<string,string> = {
   "Roles, permissions and account security": "භූමිකා, අවසර සහ ගිණුම් ආරක්ෂාව",
   "Devices & Hardware": "උපාංග සහ දෘඩාංග",
   "Printers, scanners and connected devices": "මුද්‍රණ යන්ත්‍ර, කියවන සහ සම්බන්ධිත උපාංග",
+  "Backup & Synchronization": "උපස්ථ සහ සමමුහුර්තකරණය",
+  "Data backup, recovery and synchronization": "දත්ත උපස්ථ, ප්‍රතිසාධනය සහ සමමුහුර්තකරණය",
+  "Notifications & Alerts": "දැනුම්දීම් සහ අනතුරු ඇඟවීම්",
+  "Notification rules and recipients": "දැනුම්දීම් නීති සහ ලබන්නන්",
   "Theme & Appearance": "වර්ණ සහ පෙනුම",
   "Colors and interface customization": "අතුරුමුහුණතේ වර්ණ සහ පෙනුම වෙනස් කිරීම",
   "Choose a Theme": "වර්ණ තේමාවක් තෝරන්න",
@@ -199,6 +206,12 @@ export default function SettingsPage({ language="EN", theme, onSave, onPreview, 
   const warehouseEditor = useRef<SettingsEditor>(null);
   const employeeEditor = useRef<SettingsEditor>(null);
   const hardwareEditor = useRef<SettingsEditor>(null);
+  const backupEditor = useRef<SettingsEditor>(null);
+  const notificationEditor = useRef<SettingsEditor>(null);
+  const [backupDirty,setBackupDirty] = useState(false);
+  const [notificationDirty,setNotificationDirty] = useState(false);
+  const [backupVisited,setBackupVisited] = useState(false);
+  const [notificationVisited,setNotificationVisited] = useState(false);
   const [hardwareDirty,setHardwareDirty] = useState(false);
   const [hardwareVisited,setHardwareVisited] = useState(false);
   const saveInProgress = useRef(false);
@@ -214,12 +227,12 @@ export default function SettingsPage({ language="EN", theme, onSave, onPreview, 
   const [employeesVisited, setEmployeesVisited] = useState(false);
   const [securityVisited, setSecurityVisited] = useState(false);
   const localDirty = JSON.stringify(draft) !== JSON.stringify(theme) || JSON.stringify(brandDraft) !== JSON.stringify(branding) || JSON.stringify(businessDraft) !== JSON.stringify(savedBusiness);
-  const dirty = localDirty || branchDirty || warehouseDirty || employeeDirty || hardwareDirty;
+  const dirty = localDirty || branchDirty || warehouseDirty || employeeDirty || hardwareDirty || backupDirty || notificationDirty;
   useEffect(()=>{if(!dirty)return;const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue="";};window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn);},[dirty]);
   const discardAll = () => {
     if (saveInProgress.current) return;
     logoRequest.current++; setLogoLoading(false); setLogoError(""); setDraft(theme); setAutoButton(theme.button === null); setAutoHeader(theme.header === null); onPreview(null); setBrandDraft(branding); onBrandingPreview(null); setBusinessDraft(savedBusiness); setSavedNotice(false);
-    setBranchDirty(false); setWarehouseDirty(false); setEmployeeDirty(false); setHardwareDirty(false); setEditorVersion(version => version + 1); setSaveError("");
+    setBranchDirty(false); setWarehouseDirty(false); setEmployeeDirty(false); setHardwareDirty(false); setBackupDirty(false); setNotificationDirty(false); setEditorVersion(version => version + 1); setSaveError("");
   };
   const saveAll = async () => {
     if (!validTheme || !validBrand || !dirty || logoLoading || saveInProgress.current) return;
@@ -232,10 +245,14 @@ export default function SettingsPage({ language="EN", theme, onSave, onPreview, 
       warehouseEditor.current?.validate();
       employeeEditor.current?.validate();
       hardwareEditor.current?.validate();
+      backupEditor.current?.validate();
+      notificationEditor.current?.validate();
       await branchEditor.current?.save();
       await warehouseEditor.current?.save();
       await employeeEditor.current?.save();
       await hardwareEditor.current?.save();
+      await backupEditor.current?.save();
+      await notificationEditor.current?.save();
       if (localDirty) {
         localStorage.setItem(businessProfileKey, JSON.stringify(businessDraft));
         setLogoError("");
@@ -264,6 +281,8 @@ export default function SettingsPage({ language="EN", theme, onSave, onPreview, 
         if (name === "Employees & Users") setEmployeesVisited(true);
         if (name === "Security & Access Control") setSecurityVisited(true);
         if (name === "Devices & Hardware") setHardwareVisited(true);
+        if (name === "Backup & Synchronization") setBackupVisited(true);
+        if (name === "Notifications & Alerts") setNotificationVisited(true);
       }}><span className="st-nav-icon">{icon}</span><span className="st-nav-label"><strong>{tr(name)}</strong><small>{tr(description)}</small></span><span className="st-nav-arrow">›</span></button>)}</nav>
       <div className="st-content">
         {section === "Theme & Appearance" ? <>
@@ -384,6 +403,8 @@ export default function SettingsPage({ language="EN", theme, onSave, onPreview, 
           }} language={language} /></div>}
         {warehouseVisited && <div hidden={section !== "Warehouse Management"}><WarehouseManagement key={editorVersion}
           editorRef={warehouseEditor} onDirtyChange={setWarehouseDirty} refreshVersion={refreshVersion} token={token} language={language} /></div>}
+        {backupVisited && <div hidden={section !== "Backup & Synchronization"}><SystemPreferences key={editorVersion} mode="backup" language={language} editorRef={backupEditor} onDirtyChange={setBackupDirty}/></div>}
+        {notificationVisited && <div hidden={section !== "Notifications & Alerts"}><SystemPreferences key={editorVersion} mode="notifications" language={language} editorRef={notificationEditor} onDirtyChange={setNotificationDirty}/></div>}
         {hardwareVisited && <div hidden={section !== "Devices & Hardware"}><HardwareSettings key={editorVersion} language={language} token={token} terminalId={terminalId} editorRef={hardwareEditor} onDirtyChange={setHardwareDirty}/></div>}
         {securityVisited && <div hidden={section !== "Security & Access Control"}><SecuritySettings key={editorVersion} language={language} /></div>}
         {employeesVisited && <div hidden={section !== "Employees & Users"}><EmployeesUsers key={editorVersion}
