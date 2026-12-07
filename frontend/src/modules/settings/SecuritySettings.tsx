@@ -61,7 +61,7 @@ export default function SecuritySettings({language}:{language:"EN"|"SI"}) {
         <section className="st-security-policy-group st-password-employees">
           <h4><PeopleOutlined aria-hidden="true"/>{t("Employee Password Management","සේවක මුරපද කළමනාකරණය")}</h4>
           <label className="st-security-field">{t("Employee","සේවකයා")}
-            <PosDropdown compactMenu disabled value="" aria-label={t("Employee","සේවකයා")}><option value="">{t("Select employee","සේවකයා තෝරන්න")}</option></PosDropdown>
+            <PosDropdown compactMenu disabled value="" onChange={() => {}} aria-label={t("Employee","සේවකයා")}><option value="">{t("Select employee","සේවකයා තෝරන්න")}</option></PosDropdown>
           </label>
           <button type="button" disabled className="st-reset st-password-action">{t("Reset employee password","සේවක මුරපදය යළි සකසන්න")}</button>
           <button type="button" disabled className="st-reset st-password-action">{t("Require password change","මුරපදය වෙනස් කිරීම අනිවාර්ය කරන්න")}</button>
