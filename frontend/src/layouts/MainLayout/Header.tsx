@@ -471,7 +471,7 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
                     height: 32,
                     color: "#364a52",
                     borderRadius: 1,
-                    "&:hover": { backgroundColor: "rgba(0,0,0,.05)" },
+
                   }}
                 >
                   {item.icon}
