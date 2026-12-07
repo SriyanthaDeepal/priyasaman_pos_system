@@ -633,6 +633,8 @@ export default function MainLayout({
           }}
         >
           <Header
+            session={session}
+            primary={appliedTheme.primary}
             language={language}
             onLogout={() => void logout()}
             onLanguageChange={changeLanguage}
