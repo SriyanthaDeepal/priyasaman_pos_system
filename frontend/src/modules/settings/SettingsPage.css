@@ -1569,3 +1569,21 @@
  .st-page .st-security:not(.st-system):not(.st-hardware) .st-security-fields > .st-security-policy-grid {flex:0 0 auto;}
  .st-page .st-security .st-security-table th,.st-page .st-security .st-security-table td {padding-block:4px;}
 }
+
+/* Password & Authentication: policy on the left, account actions on the right. */
+.st-password-column {display:grid;grid-template-rows:auto minmax(min-content,1fr);gap:clamp(8px,1.3dvh,12px);min-width:0;min-height:0;}
+.st-password-layout .st-password-action {width:100%;min-height:36px;margin-top:8px;}
+.st-password-layout .st-password-account {flex:0 0 auto;}
+.st-password-layout .st-password-employees {min-height:0;}
+.st-password-layout .st-password-employees > .st-security-field {margin-block:6px;}
+.st-password-layout .st-password-employees > .st-password-action + .st-password-action {margin-top:8px;}
+@container security (min-width:601px) {
+ .st-page .st-security .st-password-layout > .st-security-policy-group > .st-security-check {flex:1 0 auto;min-height:32px;}
+}
+@container security (max-width:600px) {
+ .st-password-column {grid-template-rows:auto auto;}
+}
+@media (max-height:650px) {
+ .st-password-column {grid-template-rows:auto auto;}
+ .st-password-layout .st-password-action {min-height:32px;margin-top:5px;}
+}
