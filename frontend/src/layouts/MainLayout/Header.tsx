@@ -1,9 +1,10 @@
 
 import { useEffect, useState } from "react";
 import type { MouseEvent } from "react";
-import { PersonOutlined, KeyOutlined, LockOutlined, LogoutOutlined, StorefrontOutlined, MonitorOutlined, ChevronRight } from "@mui/icons-material";
+import { PersonOutlined, KeyOutlined, LockOutlined, LogoutOutlined, StorefrontOutlined, MonitorOutlined, ChevronRight, Inventory2Outlined, BackupOutlined, CheckCircleOutlined } from "@mui/icons-material";
 import AccountDialogs, { type AccountView, type AccountIdentity } from "./AccountDialogs";
 import { retailRequest, type RetailSession } from "../../retailApi";
+import { retailPreviewEnabled } from "../../retailPreview";
 
 import {
   AppBar,
@@ -26,8 +27,6 @@ import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import SyncOutlinedIcon from "@mui/icons-material/SyncOutlined";
 import NotificationsNoneIcon from "@mui/icons-material/NotificationsNone";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
-import WarningAmberIcon from "@mui/icons-material/WarningAmber";
-import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import StorageOutlinedIcon from "@mui/icons-material/StorageOutlined";
 import PrintOutlinedIcon from "@mui/icons-material/PrintOutlined";
 import QrCodeScannerOutlinedIcon from "@mui/icons-material/QrCodeScannerOutlined";
@@ -45,8 +44,8 @@ export type PeripheralConnections = {
   cashDrawer?: ConnectionState;
 };
 
-type SyncStatus = "synced" | "syncing" | "failed";
-const syncStates = { synced: { label: "Synced", color: "#2e7d32", background: "#dcf8e5" }, syncing: { label: "Syncing", color: "#a65d00", background: "#fff3dc" }, failed: { label: "Sync Failed", color: "#c62828", background: "#fde8e8" } } as const;
+export type SyncStatus = "synced" | "syncing" | "pending" | "offline" | "failed" | "unknown";
+const syncStates = { synced: { label: "Synced", color: "#2e7d32", background: "#dcf8e5" }, syncing: { label: "Syncing", color: "#a65d00", background: "#fff3dc" }, failed: { label: "Sync Failed", color: "#c62828", background: "#fde8e8" }, pending: { label: "Pending Sync", color: "#a65d00", background: "#fff3dc" }, offline: { label: "Offline", color: "#626d78", background: "#e9ecef" }, unknown: { label: "Sync Unknown", color: "#626d78", background: "#e9ecef" } } as const;
 
 interface HeaderProps {
   session: RetailSession;
@@ -64,6 +63,7 @@ type Language = "EN" | "SI";
 interface NotificationItem {
   id: number;
   type: "warning" | "info";
+  category: "Inventory" | "System";
   title: string;
   message: string;
   time: string;
@@ -77,6 +77,7 @@ interface NotificationItem {
 const initialNotifications: NotificationItem[] = [
   {
     id: 1,
+    category: "Inventory",
     type: "warning",
     title: "Low Stock",
     message: "Premium Ceylon Tea has only 5 units remaining.",
@@ -85,14 +86,16 @@ const initialNotifications: NotificationItem[] = [
   },
   {
     id: 2,
+    category: "System",
     type: "info",
     title: "Backup Completed",
-    message: "POS data was successfully synchronized.",
+    message: "Database backup completed successfully.",
     time: "15 min ago",
     read: false,
   },
   {
     id: 3,
+    category: "System",
     type: "warning",
     title: "Pending Sync",
     message: "2 transactions are waiting to be synchronized.",
@@ -118,9 +121,12 @@ const connectionColors: Record<ConnectionState, string> = {
   unknown: "#6b7280",
 };
 
-function Header({ session, primary, onMenuClick, connections, language, onLanguageChange, onLogout, syncStatus = "synced" }: HeaderProps) {
+function Header({ session, primary, onMenuClick, connections, language, onLanguageChange, onLogout, syncStatus }: HeaderProps) {
   const t = (value: string) => language === "SI" ? (translations[value] ?? value) : value;
-  const sync = syncStates[syncStatus];
+  const [online,setOnline]=useState(()=>navigator.onLine);
+  useEffect(()=>{const update=()=>setOnline(navigator.onLine);window.addEventListener("online",update);window.addEventListener("offline",update);return()=>{window.removeEventListener("online",update);window.removeEventListener("offline",update);};},[]);
+  const effectiveSync:SyncStatus = !online ? "offline" : syncStatus ?? (retailPreviewEnabled ? "synced" : "unknown");
+  const sync = syncStates[effectiveSync];
   const connectionItems = [
     { key: "localDatabase", label: "Local Database", icon: <StorageOutlinedIcon sx={{ fontSize: 19 }} />, state: connections?.localDatabase ?? "unknown" },
     { key: "receiptPrinter", label: "Receipt Printer", icon: <PrintOutlinedIcon sx={{ fontSize: 19 }} />, state: connections?.receiptPrinter ?? "unknown" },
@@ -165,7 +171,9 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
     useState<HTMLElement | null>(null);
 
   const [notifications, setNotifications] =
-    useState<NotificationItem[]>(initialNotifications);
+    useState<NotificationItem[]>(()=>retailPreviewEnabled?initialNotifications:[]);
+  const [notificationFilter,setNotificationFilter]=useState<"all"|"unread">("all");
+  const visibleNotifications=notifications.filter(n=>notificationFilter==="all"||!n.read);
 
   /* ==========================================
      LIVE CLOCK
@@ -486,7 +494,7 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
 
           {/* Sync Status */}
 
-          <Box
+          <Box role="status" aria-label={t(sync.label)} title={t(sync.label)}
             sx={{
               display: {
                 xs: "flex",
@@ -538,19 +546,7 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
           >
             <NotificationsNoneIcon />
 
-            {hasNotifications && (
-              <Box
-                sx={{
-                  position: "absolute",
-                  top: 4,
-                  right: 4,
-                  width: 7,
-                  height: 7,
-                  borderRadius: "50%",
-                  backgroundColor: "#d32f2f",
-                }}
-              />
-            )}
+            {hasNotifications && <Box aria-hidden="true" sx={{position:"absolute",top:0,right:0,minWidth:16,height:16,px:.35,borderRadius:8,bgcolor:"#d32f2f",color:"#fff",fontSize:10,fontWeight:700,lineHeight:"16px",textAlign:"center",border:"1px solid #fff"}}>{unreadCount>99?"99+":unreadCount}</Box>}
           </IconButton>
 
           {/* Notification Popover */}
@@ -577,188 +573,26 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
               },
             }}
           >
-            <Box
-              sx={{
-                width: 360,
-                maxWidth: "calc(100vw - 24px)",
-                maxHeight: 450,
-                overflowY: "auto",
-              }}
-            >
-              {/* Notification Header */}
-
-              <Box
-                sx={{
-                  px: 2,
-                  py: 1.5,
-                  borderBottom: "1px solid #e0e0e0",
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  gap: 1,
-                }}
-              >
-                <Typography
-                  variant="subtitle1"
-                  sx={{
-                    fontWeight: 600,
-                  }}
-                >
-                  {t("Notifications")}
-                </Typography>
-
-                <Typography
-                  component="button"
-                  type="button"
-                  variant="caption"
-                  onClick={handleMarkAllAsRead}
-                  sx={{
-                    cursor: "pointer",
-                    border: "none",
-                    background: "none",
-                    color: "#008b30",
-                    fontWeight: 600,
-                    p: 0,
-                    "&:hover": {
-                      textDecoration: "underline",
-                    },
-                  }}
-                >
-                  {t("Mark all as read")}
-                </Typography>
-              </Box>
-
-              {/* Notification List */}
-
-              {notifications.length === 0 ? (
-                <Box
-                  sx={{
-                    p: 4,
-                    textAlign: "center",
-                  }}
-                >
-                  <Typography
-                    variant="body2"
-                    color="text.secondary"
-                  >
-                    {t("No notifications")}
-                  </Typography>
+            <Box sx={{width:360,maxWidth:"calc(100vw - 24px)",maxHeight:"min(450px, calc(100dvh - 90px))",display:"flex",flexDirection:"column",overflow:"hidden"}}>
+              <Box sx={{px:1.5,py:1.2,borderBottom:"1px solid #e5e7eb",flexShrink:0}}>
+                <Box sx={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:1,mb:1}}>
+                  <Typography variant="subtitle1" sx={{fontWeight:600}}>{t("Notifications")}</Typography>
+                  <Box component="button" type="button" disabled={!hasNotifications} onClick={handleMarkAllAsRead} sx={{border:0,bgcolor:"transparent",color:primary,fontSize:12,fontWeight:600,cursor:"pointer",p:.5,"&:disabled":{color:"#929c98",cursor:"default"},"&:hover:not(:disabled)":{textDecoration:"underline"}}}>{t("Mark all as read")}</Box>
                 </Box>
-              ) : (
-                notifications.map((notification) => (
-                  <Box
-                    key={notification.id}
-                    onClick={() =>
-                      handleNotificationRead(
-                        notification.id
-                      )
-                    }
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(event) => {
-                      if (
-                        event.key === "Enter" ||
-                        event.key === " "
-                      ) {
-                        event.preventDefault();
-                        handleNotificationRead(
-                          notification.id
-                        );
-                      }
-                    }}
-                    sx={{
-                      px: 2,
-                      py: 1.5,
-                      display: "flex",
-                      gap: 1.5,
-                      borderBottom:
-                        "1px solid #eeeeee",
-                      cursor: "pointer",
-                      backgroundColor:
-                        notification.read
-                          ? "#ffffff"
-                          : "#f7fcf8",
-                      "&:hover": {
-                        backgroundColor: "#f5f5f5",
-                      },
-                    }}
-                  >
-                    {/* Notification Icon */}
-
-                    <Box
-                      sx={{
-                        flexShrink: 0,
-                      }}
-                    >
-                      {notification.type === "warning" ? (
-                        <WarningAmberIcon
-                          sx={{
-                            color: "#ed6c02",
-                            fontSize: 22,
-                          }}
-                        />
-                      ) : (
-                        <InfoOutlinedIcon
-                          sx={{
-                            color: "#0288d1",
-                            fontSize: 22,
-                          }}
-                        />
-                      )}
-                    </Box>
-
-                    {/* Notification Content */}
-
-                    <Box
-                      sx={{
-                        flex: 1,
-                        minWidth: 0,
-                      }}
-                    >
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          fontWeight: notification.read
-                            ? 500
-                            : 600,
-                        }}
-                      >
-                        {t(notification.title)}
-                      </Typography>
-
-                      <Typography
-                        variant="body2"
-                        color="text.secondary"
-                        sx={{
-                          mt: 0.3,
-                        }}
-                      >
-                        {t(notification.message)}
-                      </Typography>
-
-                      <Typography
-                        variant="caption"
-                        color="text.secondary"
-                      >
-                        {t(notification.time)}
-                      </Typography>
-                    </Box>
-
-                    {!notification.read && (
-                      <Box
-                        sx={{
-                          width: 7,
-                          height: 7,
-                          borderRadius: "50%",
-                          backgroundColor: "#008b30",
-                          mt: 0.8,
-                          flexShrink: 0,
-                        }}
-                      />
-                    )}
-                  </Box>
-                ))
-              )}
+                <Box role="group" aria-label={t("Notification filter")} sx={{display:"flex",gap:.5,p:.4,bgcolor:"#f0f3f1",borderRadius:1.5}}>
+                  {(["all","unread"] as const).map(filter=><Box key={filter} component="button" type="button" aria-pressed={notificationFilter===filter} onClick={()=>setNotificationFilter(filter)} sx={{flex:1,border:"1px solid transparent",borderRadius:1.2,py:.6,fontSize:12,fontWeight:600,cursor:"pointer",color:notificationFilter===filter?primary:"#526174",bgcolor:notificationFilter===filter?"#fff":"transparent",boxShadow:notificationFilter===filter?"0 1px 3px #0001":"none"}}>{filter==="all"?t("All"):t("Unread")+" ("+unreadCount+")"}</Box>)}
+                </Box>
+              </Box>
+              <Box sx={{overflowY:"auto",minHeight:0,scrollbarWidth:"none","&::-webkit-scrollbar":{display:"none"}}}>
+                {visibleNotifications.length===0?<Box sx={{display:"grid",justifyItems:"center",gap:1,p:3.5}}><CheckCircleOutlined sx={{fontSize:30,color:primary}}/><Typography variant="body2" color="text.secondary">{t(notificationFilter==="unread"?"You're all caught up":"No notifications")}</Typography></Box>:visibleNotifications.map(n=>{
+                  const Icon=n.category==="Inventory"?Inventory2Outlined:n.id===2?BackupOutlined:SyncOutlinedIcon;
+                  return <Box key={n.id} component="button" type="button" onClick={()=>handleNotificationRead(n.id)} sx={{display:"flex",alignItems:"flex-start",gap:1.2,width:"100%",textAlign:"left",font:"inherit",border:0,borderBottom:"1px solid #edf0ee",px:1.5,py:1.15,bgcolor:n.read?"#fff":"#f4f8f5",cursor:"pointer","&:hover":{bgcolor:"#eef3f0"},"&:focus-visible":{outline:`2px solid ${primary}`,outlineOffset:-2}}}>
+                    <Box sx={{width:32,height:32,flexShrink:0,borderRadius:1.5,display:"grid",placeItems:"center",color:n.type==="warning"?"#a65d00":"#25844b",bgcolor:n.type==="warning"?"#fff3dc":"#e5f3e9"}}><Icon sx={{fontSize:19}}/></Box>
+                    <Box sx={{flex:1,minWidth:0}}><Typography variant="body2" sx={{fontSize:13,fontWeight:n.read?500:600,lineHeight:1.4,color:"#142033"}}>{t(n.title)}</Typography><Typography variant="body2" color="text.secondary" sx={{fontSize:12,lineHeight:1.45,mt:.25,overflowWrap:"anywhere"}}>{t(n.message)}</Typography><Typography variant="caption" color="text.secondary" sx={{fontSize:11,display:"block",mt:.4}}>{t(n.category)} · {t(n.time)}</Typography></Box>
+                    {!n.read&&<Box sx={{width:7,height:7,bgcolor:primary,borderRadius:"50%",flexShrink:0,mt:.8}}/>}
+                  </Box>;
+                })}
+              </Box>
             </Box>
           </Popover>
 
@@ -868,6 +702,15 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
 
 const translations: Record<string, string> = {
   "Synced": "දත්ත යාවත්කාලීනයි",
+  "Offline": "නොබැඳි",
+  "Sync Unknown": "සමමුහුර්ත තත්ත්වය නොදනී",
+  "All": "සියල්ල",
+  "Unread": "නොකියවූ",
+  "Notification filter": "දැනුම්දීම් පෙරහන",
+  "You\u0027re all caught up": "සියලු දැනුම්දීම් කියවා ඇත",
+  "Inventory": "තොග",
+  "System": "පද්ධතිය",
+  "Database backup completed successfully.": "දත්ත උපස්ථය සාර්ථකව අවසන් විය.",
   "Syncing": "දත්ත යාවත්කාලීන වෙමින්",
   "Sync Failed": "දත්ත යාවත්කාලීන වී නැත",
   "Notifications": "දැනුම්දීම්",
