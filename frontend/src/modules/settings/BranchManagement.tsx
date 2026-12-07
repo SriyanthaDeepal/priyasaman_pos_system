@@ -205,11 +205,11 @@ export default function BranchManagement({ editorRef, onDirtyChange, refreshVers
   }));
 
   return <section className="st-panel st-branches st-branch-management st-branch-reference">
-    <header className="st-branch-heading">
-      <div className="st-profile-heading"><Storefront aria-hidden="true" /><div>
+    <header className={editing || creating ? "st-branch-heading" : "st-branch-heading st-overview-actions"}>
+      {(editing || creating) && <div className="st-profile-heading"><Storefront aria-hidden="true" /><div>
         <h2>{creating ? t("Add Branch", "ශාඛාව එක් කරන්න") : editing ? t("Edit Branch", "ශාඛාව සංස්කරණය කරන්න") : t("Branch Management", "ශාඛා කළමනාකරණය")}</h2>
         <p>{t("Manage business branches, employees and POS terminals.", "ව්‍යාපාර ශාඛා, සේවකයන් හා POS පර්යන්ත කළමනාකරණය කරන්න.")}</p>
-      </div></div>
+      </div></div>}
       {editing || creating ? <button type="button" className="st-reset st-branch-back" disabled={locked} onClick={() => {
         if (creating) { if (selected) selectBranch(selected); else { setCreating(false); setEditing(false); } }
         else setEditing(false);
