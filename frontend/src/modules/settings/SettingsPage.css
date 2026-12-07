@@ -1507,22 +1507,65 @@
  .st-system .st-notification-column > .st-security-policy-group:first-child > .st-security-check {min-height:28px;}
 }
 /* Native checkbox semantics with a circular visual treatment. */
-.st-system .st-notification-layout input[type=checkbox] {
+:is(.st-page .st-security, .st-hardware-receipt-grid) input[type=checkbox] {
  appearance:none;-webkit-appearance:none;display:inline-grid;place-content:center;
  width:16px;height:16px;flex:0 0 16px;margin:0;padding:0;
  border:1px solid #929e97;border-radius:50%;background:#fff;cursor:pointer;
 }
-.st-system .st-notification-layout input[type=checkbox]::before {
+:is(.st-page .st-security, .st-hardware-receipt-grid) input[type=checkbox]::before {
  content:"";width:7px;height:4px;border-left:2px solid #fff;border-bottom:2px solid #fff;
  transform:translateY(-1px) rotate(-45deg);visibility:hidden;
 }
-.st-system .st-notification-layout input[type=checkbox]:checked {
+:is(.st-page .st-security, .st-hardware-receipt-grid) input[type=checkbox]:checked {
  background:var(--pos-primary,#075838);border-color:var(--pos-primary,#075838);
 }
-.st-system .st-notification-layout input[type=checkbox]:checked::before {visibility:visible;}
-.st-system .st-notification-layout input[type=checkbox]:focus-visible {outline:2px solid var(--pos-primary,#075838);outline-offset:3px;}
-.st-system .st-notification-layout input[type=checkbox]:disabled {opacity:.5;cursor:default;}
+:is(.st-page .st-security, .st-hardware-receipt-grid) input[type=checkbox]:checked::before {visibility:visible;}
+:is(.st-page .st-security, .st-hardware-receipt-grid) input[type=checkbox]:focus-visible {outline:2px solid var(--pos-primary,#075838);outline-offset:3px;}
+:is(.st-page .st-security, .st-hardware-receipt-grid) input[type=checkbox]:disabled {opacity:.5;cursor:default;}
 @media (forced-colors:active) {
- .st-system .st-notification-layout input[type=checkbox] {appearance:auto;-webkit-appearance:auto;}
- .st-system .st-notification-layout input[type=checkbox]::before {display:none;}
+ :is(.st-page .st-security, .st-hardware-receipt-grid) input[type=checkbox] {appearance:auto;-webkit-appearance:auto;}
+ :is(.st-page .st-security, .st-hardware-receipt-grid) input[type=checkbox]::before {display:none;}
+}
+
+
+/* Shared adaptive configuration layout: keep the same card edges and actions
+   across hardware, backup and security, without changing configuration logic. */
+.st-page .st-security .st-security-policy-group > .st-security-check > input[type=checkbox],
+.st-page .st-security .st-notification-role-grid input[type=checkbox],
+.st-page .st-security .st-notification-delivery input[type=checkbox] {width:16px;height:16px;flex:0 0 16px;}
+.st-page .st-security .st-security-table input[type=checkbox] {vertical-align:middle;cursor:pointer;}
+.st-page .st-security .st-security-table input[type=checkbox]:disabled {cursor:default;}
+.st-page .st-security .st-security-table tbody tr:hover {background:var(--pos-soft,#edf4ef);}
+.st-page .st-security .st-security-table {border:1px solid #e2ebe5;border-radius:8px;}
+.st-page .st-security .st-security-table th,.st-page .st-security .st-security-table td {padding:5px 8px;line-height:1.35;}
+.st-page .st-security .st-security-table th:first-child {width:40%;}
+.st-page .st-security .st-security-table th:not(:first-child) {width:12%;}
+.st-page .st-security .st-security-table thead th {padding-block:8px;}
+.st-page .st-security .st-security-fields:has(> .st-security-reset-role) {gap:8px;}
+.st-page .st-security .st-security-reset-role {flex-shrink:0;}
+.st-page .st-hardware .st-security-policy-group > .st-hardware-bottom {margin-top:auto;}
+.st-page .st-hardware .st-security-policy-group:has(> .st-hardware-bottom) {gap:5px;}
+.st-page .st-hardware .st-security-policy-group > .st-hardware-bottom {flex-shrink:0;}
+.st-page .st-hardware .st-security-policy-group > .st-security-field {margin-block:3px;}
+@container settings (min-width:761px) {
+ .st-page .st-security .st-security-fields:has(> .st-security-reset-role) > .st-security-table {flex:1 1 0;min-height:120px;max-height:none;}
+}
+@container security (min-width:601px) {
+ .st-page .st-system .st-security-fields > :is(.st-system-database-grid,.st-system-sync-grid,.st-system-backup-grid),
+ .st-page .st-hardware .st-security-fields > .st-security-policy-grid,
+ .st-page .st-security:not(.st-system):not(.st-hardware) .st-security-fields > .st-security-policy-grid {flex:1 0 auto;align-items:stretch;}
+ .st-page .st-system :is(.st-system-database-grid,.st-system-sync-grid) .st-system-status {display:grid;flex:1 0 auto;grid-auto-rows:minmax(32px,1fr);}
+ .st-page .st-system :is(.st-system-sync-grid,.st-system-backup-grid) .st-security-policy-group:first-child > .st-security-check,
+ .st-page .st-hardware .st-security-policy-group > .st-security-check,
+ .st-page .st-security:not(.st-system):not(.st-hardware) .st-security-policy-grid .st-security-check {flex:1 0 auto;min-height:32px;}
+ .st-page .st-hardware .st-security-policy-group > .st-security-field {flex:1 0 auto;align-content:center;}
+ .st-page .st-hardware .st-security-policy-group > .st-hardware-bottom {margin-top:auto;}
+ .st-page .st-system .st-system-backup-grid .st-security-policy-group > .st-security-field {flex:1 0 auto;align-content:center;}
+ .st-page .st-system .st-system-sync-grid .st-security-field {flex:1 0 auto;align-content:center;}
+}
+@media (max-height:650px) {
+ .st-page .st-system .st-security-fields > :is(.st-system-database-grid,.st-system-sync-grid,.st-system-backup-grid),
+ .st-page .st-hardware .st-security-fields > .st-security-policy-grid,
+ .st-page .st-security:not(.st-system):not(.st-hardware) .st-security-fields > .st-security-policy-grid {flex:0 0 auto;}
+ .st-page .st-security .st-security-table th,.st-page .st-security .st-security-table td {padding-block:4px;}
 }
