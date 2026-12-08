@@ -30,6 +30,7 @@ import {
   Close,
   CreditCard,
   DeleteOutlined,
+  EditOutlined,
   LocalOfferOutlined,
   Pause,
   PersonAddAlt1,
@@ -51,12 +52,15 @@ import { saleInvoice } from "../sales/saleBarcode";
 import { heldBillLabel, newRequestKey, requestMessage, RetailRequestError, retailPages, retailRequest } from "../../retailApi";
 import type { CartRequest, Catalog, CheckoutRequest, CustomerChoice, HeldBill, PostedSale, Quote, Register } from "../../retailApi";
 import AppSnackbar from "../../components/common/AppSnackbar";
+import { retailPreviewEnabled } from "../../retailPreview";
 
 type CartItem = {
   product: Product;
   quantity: number;
   discount?: number;
   weightUnit?: "g" | "kg";
+  originalPrice?: number;
+  priceReason?: string;
 };
 
 type ModalType =
@@ -66,6 +70,7 @@ type ModalType =
   | "discount"
   | "clear"
   | "customer"
+  | "unitPrice"
   | null;
 
 type HeldSale = {
@@ -138,6 +143,7 @@ const modalTitle: Record<
   discount: "Bill Discount",
   clear: "Clear Current Bill",
   customer: "Select Customer",
+  unitPrice: "Change Unit Price",
 };
 
 
@@ -146,6 +152,7 @@ const translations: Record<string,string> = {
   "Qty": "ප්‍රමාණය",
   "Price": "මිල",
   "Unit Price": "ඒකක මිල",
+  "Change Unit Price": "ඒකක මිල වෙනස් කරන්න",
   "Total": "එකතුව",
   "Subtotal": "උප එකතුව",
   "Discount": "වට්ටම",
@@ -256,6 +263,13 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
   ]);
 
   const [modal, setModal] = useState<ModalType>(null);
+  const [priceProductId, setPriceProductId] = useState<Product["id"] | null>(null);
+  const [priceInput, setPriceInput] = useState("");
+  const [priceReason, setPriceReason] = useState("old-stock");
+  const priceItem = cart.find(item => item.product.id === priceProductId);
+  // Preview only until the server supports authorized price overrides.
+  const canEditUnitPrice = retailPreviewEnabled || !thumbnailToken;
+  const validUnitPrice = /^\d+(?:\.\d{1,2})?$/.test(priceInput.trim()) && Number.isFinite(Number(priceInput)) && Number(priceInput) > 0;
   const [notice, setNoticeState] = useState("");
   const [noticeSeverity, setNoticeSeverity] = useState<"success" | "warning">("success");
   const setNotice = (message: string, severity: "success" | "warning" = "success") => {
@@ -572,6 +586,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
   const holdSale = async () => {
     if (paymentLock.current) return false;
+    if (thumbnailToken && cart.some(item => item.originalPrice !== undefined)) { setNotice(si ? "වෙනස් කළ මිල සහිත පෙරදසුන් බිලක් සුරැකිය නොහැක." : "A preview price adjustment cannot be saved as a live held bill.", "warning"); return false; }
     if (cart.length === 0) {
       setNotice("There are no items to hold.", "warning");
       setModal(null);
@@ -782,6 +797,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
   const startCheckout = async (choice?: CustomerChoice) => {
     if (!canPay || checkoutOpen || paymentLock.current) return;
+    if (thumbnailToken && cart.some(item => item.originalPrice !== undefined)) { setNotice(si ? "වෙනස් කළ මිල සහිත පෙරදසුන් බිලක් සජීවීව ගෙවිය නොහැක." : "A preview price adjustment cannot be posted as a live sale.", "warning"); return; }
     setTouchTarget(null);
     if (!thumbnailToken || !catalogProducts) {
       setCheckoutOpen(true);
@@ -1128,6 +1144,12 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             </aside>
 
             <div className="pos-product-content">
+              <div className="pos-product-toolbar"><h3>{si ? "භාණ්ඩ" : "Products"}</h3>
+              <div className="pos-view-switch" role="group" aria-label={si ? "භාණ්ඩ දර්ශනය" : "Product view"}>
+                <button type="button" aria-pressed={productView === "grid"} onClick={() => setProductView("grid")}>{si ? "කාඩ්පත්" : "Grid"}</button>
+                <button type="button" aria-pressed={productView === "list"} onClick={() => setProductView("list")}>{si ? "ලැයිස්තුව" : "List"}</button>
+              </div>
+              </div>
               <div className="pos-search-row">
                 <label className="pos-search-field">
                   <Search />
@@ -1149,21 +1171,12 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                   />
                 </label>
 
-                <button type="button" className="pos-scan-button" onClick={() => { setTouchTarget(current => current === "search" ? null : "search"); }} aria-label={t("Toggle Sinhala touch keyboard")}>⌨ සිංහල</button>
-
-                <button
-                  className="pos-scan-button"
-                  onClick={() => setModal("scan")}
-                >
+                <button type="button" className="pos-scan-button pos-compact-scan" onClick={() => setModal("scan")} aria-label={t("Scan (F2)")} title={t("Scan (F2)")}>
                   <QrCodeScanner />
-                  {t("Scan (F2)")}
                 </button>
+                <button type="button" className="pos-scan-button pos-compact-language" onClick={() => { setTouchTarget(current => current === "search" ? null : "search"); }} aria-label={t("Toggle Sinhala touch keyboard")}>සිංහල</button>
               </div>
 
-              <div className="pos-view-switch" role="group" aria-label={si ? "භාණ්ඩ දර්ශනය" : "Product view"}>
-                <button type="button" aria-pressed={productView === "grid"} onClick={() => setProductView("grid")}>{si ? "කාඩ්පත්" : "Grid"}</button>
-                <button type="button" aria-pressed={productView === "list"} onClick={() => setProductView("list")}>{si ? "ලැයිස්තුව" : "List"}</button>
-              </div>
               <div className={`pos-product-grid${productView === "list" ? " pos-product-grid-list" : ""}`}>
                 {visible.length === 0 ? (
                   <div className="pos-empty-products">
@@ -1324,13 +1337,11 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                         </td>
 
                         <td>
-                          <span className="pos-accounting-amount">
-                            <span>{si ? "රු." : "Rs."}</span>
-                            <span>
-                              {product.price.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                              {product.unit !== "pcs" && <small className="pos-price-unit"> / {t(product.unit)}</small>}
-                            </span>
-                          </span>
+                          <button type="button" className={`pos-unit-price-edit${item.originalPrice !== undefined ? " adjusted" : ""}`} aria-label={`${t("Change Unit Price")}: ${si ? product.sinhalaName || product.name : product.name}`} title={t("Change Unit Price")} onClick={() => { setPriceProductId(product.id); setPriceInput(String(product.price)); setPriceReason(item.priceReason ?? "old-stock"); setModal("unitPrice"); }}>
+                            <span className="pos-accounting-amount"><span>{si ? "රු." : "Rs."}</span><span>{product.price.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{product.unit !== "pcs" && <small className="pos-price-unit"> / {t(product.unit)}</small>}</span></span>
+                            <EditOutlined fontSize="small" />
+                          </button>
+                          {item.originalPrice !== undefined && <small className="pos-original-price">{formatMoney(item.originalPrice)}</small>}
                         </td>
 
                         <td>
@@ -1605,6 +1616,21 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
         </DialogTitle>
 
         <DialogContent dividers>
+          {modal === "unitPrice" && priceItem && <Box sx={{display:"grid",gap:2}}>
+            <Typography sx={{fontWeight:700}}>{si ? priceItem.product.sinhalaName || priceItem.product.name : priceItem.product.name}</Typography>
+            <Typography variant="body2">{si ? "සාමාන්‍ය විකුණුම් මිල" : "Default selling price"}: {formatMoney(priceItem.originalPrice ?? priceItem.product.price)} / {t(priceItem.product.unit)}</Typography>
+            {!canEditUnitPrice && <Alert severity="info">{si ? "මිල වෙනස් කිරීමට සේවාදායකයේ අනුමැතිය අවශ්‍යයි." : "Price adjustments require server-side authorization. They are not enabled for live transactions yet."}</Alert>}
+            <TextField autoFocus fullWidth label={si ? "නව ඒකක මිල" : "New unit price (Rs.)"} value={priceInput} onChange={e => setPriceInput(e.target.value)} disabled={!canEditUnitPrice} slotProps={{htmlInput:{inputMode:"decimal"}}} />
+            <TextField select fullWidth label={si ? "හේතුව" : "Reason"} value={priceReason} onChange={e => setPriceReason(e.target.value)} disabled={!canEditUnitPrice}>
+              <MenuItem value="old-stock">{si ? "පැරණි තොගයේ මිල" : "Older stock price"}</MenuItem>
+              <MenuItem value="printed">{si ? "මුද්‍රිත මිල" : "Printed product price"}</MenuItem>
+              <MenuItem value="correction">{si ? "මිල නිවැරදි කිරීම" : "Price correction"}</MenuItem>
+            </TextField>
+            <Typography variant="body2">{si ? "නව එකතුව" : "New line total"}: {validUnitPrice ? formatMoney(roundMoney(Number(priceInput) * priceItem.quantity - Math.min(priceItem.discount ?? 0, Number(priceInput) * priceItem.quantity))) : "—"}</Typography>
+            <Typography variant="caption">{si ? "මෙම බිල්පතට පමණි." : "Applies to this bill line only; the catalog price is unchanged."}</Typography>
+            <Button variant="outlined" disabled={!canEditUnitPrice} onClick={() => setPriceInput(String(priceItem.originalPrice ?? priceItem.product.price))}>{si ? "සාමාන්‍ය මිල" : "Restore default price"}</Button>
+            <Button variant="contained" disabled={!canEditUnitPrice || !validUnitPrice} onClick={() => { if (!canEditUnitPrice || !validUnitPrice) return; const newPrice = Number(priceInput); setCart(previous => previous.map(item => { if (item.product.id !== priceProductId) return item; const original = item.originalPrice ?? item.product.price; return {...item, product:{...item.product,price:newPrice},originalPrice:newPrice === original ? undefined : original,priceReason:newPrice === original ? undefined : priceReason,discount:item.discount ? Math.min(item.discount,roundMoney(newPrice * item.quantity)) : undefined}; })); setModal(null); }}>{si ? "මිල යොදන්න" : "Apply Price"}</Button>
+          </Box>}
           {modal === "scan" && (
             <Box sx={{ display: "grid", gap: 2 }}>
               <Typography variant="body2">
