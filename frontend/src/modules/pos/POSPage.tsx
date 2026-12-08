@@ -317,6 +317,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
   useEffect(() => {
     if (modal) { setTouchTarget(current => current === "search" ? null : current); setNumericEntry(null); }
     if (modal !== "unitPrice") setPriceKeyboardOpen(false);
+    if (modal !== "customer") setTouchTarget(current => current === "customer" ? null : current);
   }, [modal]);
   const [priceProductId, setPriceProductId] = useState<Product["id"] | null>(null);
   const [priceInput, setPriceInput] = useState("");
@@ -1710,6 +1711,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
         onClose={() => { if (!paymentLock.current) setModal(null); }}
         fullWidth
         maxWidth="xs"
+        className={modal === "customer" && touchTarget === "customer" ? "pos-customer-keyboard-dialog" : undefined}
         slotProps={{
           paper: {
             sx: { borderRadius: "12px" },
@@ -1883,14 +1885,6 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
               <SinglishSuggestions enabled={si} value={customerInput} onChange={setCustomerInput}/>
               <Button className="pos-dialog-neutral" sx={{justifySelf:"end"}} variant="outlined" aria-pressed={touchTarget === "customer"} onClick={() => setTouchTarget(current => current === "customer" ? null : "customer")}>{t("⌨ Sinhala Touch Keyboard")}</Button>
-              {touchTarget === "customer" && (
-                <SinhalaTouchKeyboard
-                  value={customerInput}
-                  onChange={setCustomerInput}
-                  inputRef={customerRef}
-                  onClose={() => setTouchTarget(null)}
-                />
-              )}
 
               {thumbnailToken ? customerDirectory?.error && <Alert severity={retailPreviewEnabled ? "info" : "error"}>{retailPreviewEnabled ? (si ? "සජීවී පාරිභෝගික දත්ත ලබාගත නොහැක." : "Live customer data is unavailable in preview.") : customerDirectory.error}</Alert> : <Button
                 variant="contained"
@@ -1918,6 +1912,11 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
           {modal === "discount" && <Button className="pos-dialog-confirm" variant="contained" disabled={!discountInput.trim() || !Number.isFinite(Number(discountInput)) || Number(discountInput)<0 || (discountMode==="percent" && Number(discountInput)>100)} onClick={applyDiscount}>{t("Apply Discount")}</Button>}
           {modal === "clear" && <Button className="pos-dialog-danger" variant="contained" color="error" startIcon={<DeleteOutlined />} disabled={paymentBusy} onClick={clearSale}>{t("Clear Bill")}</Button>}
         </DialogActions>
+        {modal === "customer" && touchTarget === "customer" && (
+          <div className="pos-keyboard-overlay pos-customer-keyboard-overlay">
+            <SinhalaTouchKeyboard value={customerInput} onChange={setCustomerInput} inputRef={customerRef} onClose={() => setTouchTarget(null)} />
+          </div>
+        )}
       </Dialog>
     </div>
   );
