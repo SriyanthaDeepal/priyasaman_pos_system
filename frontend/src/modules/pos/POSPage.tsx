@@ -290,6 +290,9 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     { product: products[6], quantity: 1 },
   ]);
 
+  const numericInputRef = useRef<HTMLInputElement | null>(null);
+  const priceKeyboardRef = useRef<HTMLInputElement | null>(null);
+  const [priceKeyboardOpen, setPriceKeyboardOpen] = useState(false);
   const numericItem = cart.find(item => item.product.id === numericEntry?.productId);
   const numericValue = Number(numericEntry?.value);
   const numericQuantity = numericEntry?.unit === "g" ? numericValue / 1000 : numericValue;
@@ -298,12 +301,13 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     numericQuantity <= numericItem.product.stock;
   const openNumeric = (productId: Product["id"], unit: string, value: string) => {
     setTouchTarget(current => current === "search" ? null : current);
-    pendingQuantityFocus.current = null;
-    setNumericEntry({ productId, unit, value });
+    numericInputRef.current = quantityInputs.current.get(productId) ?? null;
+    setNumericEntry(previous => previous?.productId === productId && previous.unit === unit ? previous : { productId, unit, value });
   };
   const [modal, setModal] = useState<ModalType>(null);
   useEffect(() => {
-    if (modal) setTouchTarget(current => current === "search" ? null : current);
+    if (modal) { setTouchTarget(current => current === "search" ? null : current); setNumericEntry(null); }
+    if (modal !== "unitPrice") setPriceKeyboardOpen(false);
   }, [modal]);
   const [priceProductId, setPriceProductId] = useState<Product["id"] | null>(null);
   const [priceInput, setPriceInput] = useState("");
@@ -501,6 +505,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
   const resetBill = () => {
     setMixedDraft(undefined);
+    setNumericEntry(null);
     setLastAddedId(null);
     pendingQuantityFocus.current = null;
     setCart([]);
@@ -986,6 +991,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
   };
 
   const focusSearch = useCallback(() => {
+    setNumericEntry(null);
     searchRef.current?.focus();
     if (searchKeyboardEnabled) setTouchTarget("search");
   }, [searchKeyboardEnabled]);
@@ -1212,7 +1218,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                   <input
                     ref={searchRef}
                     value={search}
-                    onClick={() => { if (searchKeyboardEnabled) setTouchTarget("search"); }}
+                    onClick={() => { setNumericEntry(null); if (searchKeyboardEnabled) setTouchTarget("search"); }}
                     onChange={(event) =>
                       changeSearch(event.target.value)
                     }
@@ -1237,11 +1243,12 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                     setTouchTarget(null);
                     changeSearch("");
                   } else {
+                    setNumericEntry(null);
                     setSearchKeyboardEnabled(true);
                     setTouchTarget("search");
                   }
                 }} aria-pressed={searchKeyboardEnabled} aria-label={t("Toggle Sinhala touch keyboard")}>සිංහල</button>
-                <button type="button" className="pos-scan-button pos-compact-language" aria-pressed={numericTouch} aria-label={si ? "අංක යතුරු පුවරුව ස්වයංක්‍රීයව විවෘත කරන්න" : "Automatically open numeric keypad"} title={si ? "අංක යතුරු පුවරුව" : "Touch numeric keypad"} onClick={() => setNumericTouch(v => !v)}>123</button>
+                <button type="button" className="pos-scan-button pos-compact-language" aria-pressed={numericTouch} aria-label={si ? "අංක යතුරු පුවරුව ස්වයංක්‍රීයව විවෘත කරන්න" : "Automatically open numeric keypad"} title={si ? "අංක යතුරු පුවරුව" : "Touch numeric keypad"} onClick={() => { setNumericTouch(v => !v); setNumericEntry(null); }}>123</button>
               </div>
 
               <div className={`pos-product-grid${productView === "list" ? " pos-product-grid-list" : ""}`}>
@@ -1256,14 +1263,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                       className="pos-product-card"
                       disabled={product.stock <= 0}
                       onClick={() => {
-                        if (addProduct(product)) {
-                          changeSearch("");
-                          if (numericTouch) {
-                            const existing = cart.find(item => item.product.id === product.id);
-                            const unit = existing?.weightUnit ?? product.unit;
-                            openNumeric(product.id, unit, existing?.quantity ? String(unit === "g" ? Math.round(existing.quantity * 1000) : existing.quantity) : "");
-                          }
-                        }
+                        if (addProduct(product)) changeSearch("");
                       }}
                     >
                       <div
@@ -1452,11 +1452,13 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                                   }}
                                   aria-label={si ? `${product.sinhalaName || product.name} ප්‍රමාණය` : `${product.name} quantity`}
                                   type="text"
-                                  inputMode="numeric"
+                                  inputMode={numericTouch ? "none" : "numeric"}
                                   defaultValue={quantity || ""}
-                                  onFocus={event => { setTouchTarget(current => current === "search" ? null : current); event.currentTarget.select(); }}
-                                  onClick={() => { if (numericTouch) openNumeric(product.id, product.unit, quantity ? String(quantity) : ""); }}
+                                  onFocus={event => { setTouchTarget(current => current === "search" ? null : current); event.currentTarget.select(); if (numericTouch) openNumeric(product.id, product.unit, event.currentTarget.value); }}
+                                  onClick={event => { if (numericTouch) openNumeric(product.id, product.unit, event.currentTarget.value); }}
+                                  onChange={event => { const value = event.currentTarget.value; setNumericEntry(previous => previous?.productId === product.id ? {...previous,value} : previous); }}
                                   onBlur={event => {
+                                    setNumericEntry(previous => previous?.productId === product.id ? null : previous);
                                     const raw = event.currentTarget.value.trim();
                                     const value = Number(raw);
                                     event.currentTarget.value = quantity ? String(quantity) : "";
@@ -1504,13 +1506,15 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                                   }}
                                   aria-label={`${product.name} quantity in ${t(entryUnit)}`}
                                   type="number"
-                                  inputMode={inGrams ? "numeric" : "decimal"}
+                                  inputMode={numericTouch ? "none" : inGrams ? "numeric" : "decimal"}
                                   min={inGrams ? 1 : 0.001}
                                   step={inGrams ? 1 : 0.001}
                                   defaultValue={entryQuantity}
-                                  onFocus={event => { setTouchTarget(current => current === "search" ? null : current); event.currentTarget.select(); }}
-                                  onClick={() => { if (numericTouch) openNumeric(product.id, entryUnit, String(entryQuantity)); }}
+                                  onFocus={event => { setTouchTarget(current => current === "search" ? null : current); event.currentTarget.select(); if (numericTouch) openNumeric(product.id, entryUnit, event.currentTarget.value); }}
+                                  onClick={event => { if (numericTouch) openNumeric(product.id, entryUnit, event.currentTarget.value); }}
+                                  onChange={event => { const value = event.currentTarget.value; setNumericEntry(previous => previous?.productId === product.id ? {...previous,value} : previous); }}
                                   onBlur={event => {
+                                    setNumericEntry(previous => previous?.productId === product.id ? null : previous);
                                     const input = event.currentTarget;
                                     const value = input.valueAsNumber;
                                     const invalid = input.validity.badInput || input.validity.rangeUnderflow || input.validity.stepMismatch;
@@ -1662,7 +1666,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             {t("Proceed to Payment (F9)")}
           </button>
         </section>
-        {touchTarget === "search" && !modal && (
+        {touchTarget === "search" && !numericEntry && !modal && (
           <div className="pos-keyboard-overlay">
             <SinhalaTouchKeyboard
               value={search}
@@ -1673,24 +1677,38 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             />
           </div>
         )}
+        {numericEntry && numericItem && numericTouch && !modal && (
+          <div className="pos-keyboard-overlay pos-numeric-keyboard-overlay">
+            <SinhalaTouchKeyboard
+              key={String(numericEntry.productId) + numericEntry.unit}
+              numericOnly
+              allowDecimal={numericEntry.unit !== "pcs" && numericEntry.unit !== "g"}
+              value={numericEntry.value}
+              inputRef={numericInputRef}
+              onChange={value => {
+                if (numericInputRef.current) numericInputRef.current.value = value;
+                setNumericEntry(previous => previous ? {...previous,value} : previous);
+              }}
+              onDone={() => {
+                if (!numericValid) {
+                  setNotice(numericQuantity > numericItem.product.stock ? stockWarning(numericItem.product) : si ? "වලංගු ප්‍රමාණයක් ඇතුළත් කරන්න." : "Enter a valid quantity greater than zero.", "warning");
+                  return;
+                }
+                numericInputRef.current?.blur();
+                setNumericEntry(null);
+              }}
+              onClose={() => {
+                const input = numericInputRef.current;
+                if (input) {
+                  input.value = numericItem.quantity ? String(numericEntry.unit === "g" ? Math.round(numericItem.quantity * 1000) : numericItem.quantity) : "";
+                  input.blur();
+                }
+                setNumericEntry(null);
+              }}
+            />
+          </div>
+        )}
       </div>
-
-      {/* Touch quantity entry uses the same stock validation and quantity update. */}
-      <Dialog open={!!numericEntry && !!numericItem} onClose={() => setNumericEntry(null)} fullWidth maxWidth="xs">
-        <DialogTitle>{si ? "ප්‍රමාණය" : "Quantity"} — {numericItem ? (si ? numericItem.product.sinhalaName || numericItem.product.name : numericItem.product.name) : ""}</DialogTitle>
-        <DialogContent>
-          <TextField fullWidth value={numericEntry?.value ?? ""} label={numericEntry?.unit ?? ""} onChange={e => setNumericEntry(previous => previous ? {...previous, value:e.target.value} : previous)} slotProps={{htmlInput:{inputMode:"none"}}} />
-          <Box sx={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:1,mt:1.5}}>
-            {["7","8","9","4","5","6","1","2","3",".","0","⌫"].map(key => <Button key={key} variant="outlined" sx={{minHeight:48,fontSize:20}} disabled={key === "." && (numericEntry?.unit === "pcs" || numericEntry?.unit === "g" || numericEntry?.value.includes("."))} onClick={() => setNumericEntry(previous => previous ? {...previous,value:key === "⌫" ? previous.value.slice(0,-1) : previous.value + key} : previous)}>{key}</Button>)}
-          </Box>
-          <Typography variant="caption" color="text.secondary">{si ? "පවතින තොගය" : "Available stock"}: {numericItem ? formatQuantity(numericItem.product.stock) : ""} {numericItem?.product.unit}</Typography>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setNumericEntry(null)}>{si ? "අවලංගු කරන්න" : "Cancel"}</Button>
-          <Button onClick={() => setNumericEntry(previous => previous ? {...previous,value:""} : previous)} color="error">{si ? "මකන්න" : "Clear"}</Button>
-          <Button variant="contained" color="success" disabled={!numericValid} onClick={() => { if (!numericEntry || !numericValid) return; updateQuantity(numericEntry.productId,numericQuantity); setNumericEntry(null); }}>{si ? "හරි" : "Done"}</Button>
-        </DialogActions>
-      </Dialog>
 
       {/* DIALOGS */}
       <Dialog
@@ -1725,11 +1743,8 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             <Typography sx={{fontWeight:700}}>{si ? priceItem.product.sinhalaName || priceItem.product.name : priceItem.product.name}</Typography>
             <Typography variant="body2">{si ? "සාමාන්‍ය විකුණුම් මිල" : "Default selling price"}: {formatMoney(priceItem.originalPrice ?? priceItem.product.price)} / {t(priceItem.product.unit)}</Typography>
             {!canEditUnitPrice && <Alert severity="info">{si ? "මිල වෙනස් කිරීමට සේවාදායකයේ අනුමැතිය අවශ්‍යයි." : "Price adjustments require server-side authorization. They are not enabled for live transactions yet."}</Alert>}
-            <TextField autoFocus fullWidth label={si ? "නව ඒකක මිල" : "New unit price (Rs.)"} value={priceInput} onChange={e => setPriceInput(e.target.value)} disabled={!canEditUnitPrice} slotProps={{htmlInput:{inputMode:"decimal"}}} />
-            {numericTouch && canEditUnitPrice && <Box sx={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:0.75}}>
-              {["7","8","9","4","5","6","1","2","3",".","0","⌫"].map(key => <Button key={key} variant="outlined" sx={{minHeight:42}} disabled={key === "." && priceInput.includes(".")} onClick={() => setPriceInput(previous => key === "⌫" ? previous.slice(0,-1) : previous + key)}>{key}</Button>)}
-              <Button color="error" sx={{gridColumn:"1 / -1"}} onClick={() => setPriceInput("")}>{si ? "මකන්න" : "Clear"}</Button>
-            </Box>}
+            <TextField autoFocus fullWidth inputRef={priceKeyboardRef} label={si ? "නව ඒකක මිල" : "New unit price (Rs.)"} value={priceInput} onChange={e => setPriceInput(e.target.value)} onFocus={() => { if (numericTouch) setPriceKeyboardOpen(true); }} onClick={() => { if (numericTouch) setPriceKeyboardOpen(true); }} disabled={!canEditUnitPrice} slotProps={{htmlInput:{inputMode:numericTouch ? "none" : "decimal"}}} />
+            {numericTouch && canEditUnitPrice && priceKeyboardOpen && <SinhalaTouchKeyboard numericOnly value={priceInput} inputRef={priceKeyboardRef} onChange={setPriceInput} onDone={() => setPriceKeyboardOpen(false)} onClose={() => setPriceKeyboardOpen(false)} />}
             <TextField select fullWidth label={si ? "හේතුව" : "Reason"} value={priceReason} onChange={e => setPriceReason(e.target.value)} disabled={!canEditUnitPrice}>
               <MenuItem value="old-stock">{si ? "පැරණි තොගයේ මිල" : "Older stock price"}</MenuItem>
               <MenuItem value="printed">{si ? "මුද්‍රිත මිල" : "Printed product price"}</MenuItem>
