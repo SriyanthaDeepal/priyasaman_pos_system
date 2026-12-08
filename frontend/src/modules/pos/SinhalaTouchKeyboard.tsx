@@ -10,6 +10,8 @@ type Props = {
   onClose: () => void;
   onDone?: () => void;
   inputRef: RefObject<HTMLInputElement | null>;
+  numericOnly?: boolean;
+  allowDecimal?: boolean;
 };
 
 const consonants = [
@@ -25,8 +27,8 @@ const joinedForms = ["","්‍ර","්‍ය","්‍ව"];
 const englishRows = ["qwertyuiop","asdfghjkl","zxcvbnm"];
 const numberKeys = ["1","2","3","4","5","6","7","8","9","0",".","-","/","(",")",",",":"];
 
-export default function SinhalaTouchKeyboard({ value, onChange, onClose, onDone = onClose, inputRef }: Props) {
-  const [mode, setMode] = useState<"si" | "en" | "num">("si");
+export default function SinhalaTouchKeyboard({ value, onChange, onClose, onDone = onClose, inputRef, numericOnly = false, allowDecimal = true }: Props) {
+  const [mode, setMode] = useState<"si" | "en" | "num">(numericOnly ? "num" : "si");
   const [selected, setSelected] = useState<string>("ස");
   const [joined, setJoined] = useState("");
   const [shift, setShift] = useState(false);
@@ -41,14 +43,18 @@ export default function SinhalaTouchKeyboard({ value, onChange, onClose, onDone 
 
   const restoreCursor = (position: number) => {
     requestAnimationFrame(() => {
-      inputRef.current?.focus({ preventScroll: true });
-      inputRef.current?.setSelectionRange(position, position);
+      const input = inputRef.current;
+      if (!input || !input.isConnected) return;
+      input.focus({ preventScroll: true });
+      if (input.selectionStart !== null) input.setSelectionRange(position, position);
     });
   };
 
   const insert = (character: string) => {
     const { start, end } = getSelection();
-    onChange(value.slice(0, start) + character + value.slice(end));
+    const next = value.slice(0, start) + character + value.slice(end);
+    if (numericOnly && !(allowDecimal ? /^\d*\.?\d*$/.test(next) : /^\d*$/.test(next))) return;
+    onChange(next);
     restoreCursor(start + character.length);
   };
 
@@ -81,7 +87,7 @@ export default function SinhalaTouchKeyboard({ value, onChange, onClose, onDone 
   );
 
   return (
-    <section className="stk-panel" aria-label="Sinhala touch keyboard">
+    <section className="stk-panel" aria-label={numericOnly ? "Numeric touch keyboard" : "Sinhala touch keyboard"}>
       <Box className="stk-heading">
         <span>{mode === "si" ? "සිංහල යතුරු පුවරුව" : mode === "en" ? "English keyboard" : "අංක යතුරු පුවරුව"}</span>
         <IconButton className="stk-close" aria-label="Close keyboard" size="small" onClick={onClose}><Close /></IconButton>
@@ -118,18 +124,18 @@ export default function SinhalaTouchKeyboard({ value, onChange, onClose, onDone 
           <Button className="stk-neutral" variant="outlined" aria-pressed={shift} onPointerDown={event => event.preventDefault()} onClick={() => setShift(v => !v)}>Shift {shift ? "On" : "Off"}</Button>
           </Box>
         )}
-        {mode === "num" && <Box className="stk-grid">{numberKeys.map(k => key(k, () => insert(k)))}</Box>}
+        {mode === "num" && <Box className="stk-grid">{numberKeys.filter(k => !numericOnly || /^\d$/.test(k) || (allowDecimal && k === ".")).map(k => key(k, () => insert(k)))}</Box>}
       </Box>
       <Box className="stk-footer">
         <Box className="stk-controls">
-          <Button className="stk-neutral stk-space" variant="outlined" onPointerDown={event => event.preventDefault()} onClick={() => insert(" ")}>හිස්තැන / Space</Button>
+          {!numericOnly && <Button className="stk-neutral stk-space" variant="outlined" onPointerDown={event => event.preventDefault()} onClick={() => insert(" ")}>හිස්තැන / Space</Button>}
           <Button className="stk-delete" variant="outlined" startIcon={<BackspaceOutlined />} onPointerDown={event => event.preventDefault()} onClick={backspace}>මකන්න</Button>
           <Button className="stk-clear" variant="outlined" onPointerDown={event => event.preventDefault()} onClick={() => { onChange(""); restoreCursor(0); }}>සියල්ල මකන්න</Button>
           <Button className="stk-done" variant="contained" onClick={onDone}>✓ හරි / Done</Button>
         </Box>
-        <Box className="stk-modes">
+        {!numericOnly && <Box className="stk-modes">
           {(["si", "en", "num"] as const).map(m => <Button key={m} className={mode === m ? "stk-mode-active" : "stk-neutral"} aria-pressed={mode === m} variant={mode === m ? "contained" : "outlined"} onPointerDown={event => event.preventDefault()} onClick={() => { setMode(m); setShift(false); }}>{m === "si" ? "සිංහල" : m === "en" ? "English" : "123"}</Button>)}
-        </Box>
+        </Box>}
       </Box>
     </section>
   );
