@@ -1392,7 +1392,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                             <div>
                               <strong>{(si ? product.sinhalaName || product.name : product.name).replace(/\s*·\s*/g, " ")}</strong>
                               {product.brand?.trim() && <small className="pos-cart-brand">{product.brand.trim()}</small>}
-                              {lastAddedId === product.id && <small className="pos-last-added-label">{t("Last added")}</small>}
+                              {lastAddedId === product.id && <span style={{ position: "absolute", width: 1, height: 1, padding: 0, margin: -1, overflow: "hidden", clip: "rect(0, 0, 0, 0)", whiteSpace: "nowrap", border: 0 }}>{t("Last added")}</span>}
                             </div>
                           </div>
                         </td>
