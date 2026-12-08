@@ -1847,3 +1847,19 @@
 .pos-empty-bill-state svg { font-size:32px; color:#9ca9a3; }
 .pos-empty-bill-state strong { font-size:var(--pos-font-sm); font-weight:600; color:#25313a; }
 .pos-empty-bill-state span { font-size:var(--pos-font-sm); color:#687588; line-height:1.5; }
+
+
+/* Approved surface hierarchy: separate passive information from the latest item. */
+.pos-page .pos-bill-panel .pos-bill-summary-bar {
+  background: color-mix(in srgb, var(--pos-primary, #006c14) 5%, white);
+}
+.pos-page .pos-cart-table thead { background: #eef1f4; }
+.pos-page .pos-cart-table tbody tr.pos-last-added > td {
+  background: color-mix(in srgb, var(--pos-primary, #006c14) 7%, white);
+}
+.pos-page .pos-cart-table tbody tr.pos-last-added > td:first-child {
+  box-shadow: inset 3px 0 0 var(--pos-primary, #25844b);
+}
+.pos-page .pos-product-image {
+  background: #f5f6f3 !important;
+}
