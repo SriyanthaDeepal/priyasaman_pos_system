@@ -3,17 +3,18 @@
 .stk-panel {
   --stk-accent: var(--pos-primary, #006c14);
   --stk-key-height: clamp(36px, 4.5dvh, 48px);
-  display:flex; flex-direction:column; gap:8px;
+  display:flex; flex-direction:column; gap:5px;
   position:relative; box-sizing:border-box; width:100%; min-width:0; min-height:0;
-  padding:10px; background:#fff; border:1px solid #c0c9ce;
+  padding:8px; background:#fff; border:1px solid #c0c9ce;
   border-radius:8px; box-shadow:0 2px 12px #09271318;
   font-family:inherit;
 }
 .stk-panel *, .stk-panel *::before, .stk-panel *::after { box-sizing:border-box; }
 .pos-workspace { position:relative; }
 .pos-workspace > .pos-keyboard-overlay {
-  position:absolute; z-index:20; left:0; right:0; bottom:0;
-  height:min(420px, 46%, max(0px, calc(100% - 220px)));
+  position:absolute; z-index:20; left:auto; right:0; bottom:0;
+  width:min(70%,1150px); min-width:min(760px,100%);
+  height:min(490px, max(0px, calc(100% - 120px)));
   min-height:0; pointer-events:none;
 }
 .pos-keyboard-overlay > .stk-panel {
@@ -22,7 +23,7 @@
 }
 .stk-heading {
   display:flex; align-items:center; justify-content:space-between; gap:8px;
-  flex:none; padding-bottom:6px; border-bottom:1px solid #dce3e9;
+  flex:none; padding-bottom:3px; border-bottom:1px solid #dce3e9;
   font-size:14px; font-weight:600;
 }
 .stk-panel .stk-close {
@@ -32,14 +33,14 @@
 .stk-panel .stk-close:hover { background:#ffd9d6; }
 .stk-body { flex:1 1 auto; min-height:0; overflow:auto; scrollbar-width:none; }
 .stk-body::-webkit-scrollbar { display:none; }
-.stk-sinhala-layout { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); gap:10px; align-items:stretch; }
-.stk-left-pane,.stk-right-pane { min-width:0; display:flex; flex-direction:column; gap:5px; }
-.stk-right-pane { background:#f1f8f3; border:1px solid #c4d9c8; border-radius:8px; padding:7px; }
+.stk-sinhala-layout { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); gap:8px; align-items:stretch; }
+.stk-left-pane,.stk-right-pane { min-width:0; display:flex; flex-direction:column; gap:4px; }
+.stk-right-pane { background:#f1f8f3; border:1px solid #c4d9c8; border-radius:8px; padding:6px; }
 .stk-label,.stk-variant-heading { font-size:13px; font-weight:600; color:#183625; }
-.stk-section-label { margin-top:3px; padding-top:5px; border-top:1px solid #dce3e9; font-weight:500; }
+.stk-section-label { margin-top:1px; padding-top:3px; border-top:1px solid #dce3e9; font-weight:500; }
 .stk-variant-heading { display:flex; align-items:center; justify-content:space-between; gap:6px; }
-.stk-variant-heading strong { background:var(--stk-accent); color:#fff; border-radius:6px; padding:4px 9px; font-size:20px; }
-.stk-letter-grid,.stk-vowel-grid,.stk-form-grid,.stk-joined-grid,.stk-grid { display:grid; gap:5px; }
+.stk-variant-heading strong { background:var(--stk-accent); color:#fff; border-radius:6px; padding:2px 8px; font-size:20px; }
+.stk-letter-grid,.stk-vowel-grid,.stk-form-grid,.stk-joined-grid,.stk-grid { display:grid; gap:4px; }
 .stk-letter-grid { grid-template-columns:repeat(10,minmax(0,1fr)); }
 .stk-vowel-grid { grid-template-columns:repeat(9,minmax(0,1fr)); }
 .stk-form-grid { grid-template-columns:repeat(5,minmax(0,1fr)); }
@@ -55,14 +56,14 @@
   font-family:"Noto Sans Sinhala","Iskoola Pota",sans-serif;
   cursor:pointer; touch-action:manipulation; overflow-wrap:anywhere;
 }
-.stk-letter-grid .stk-key:nth-child(10n+1),.stk-letter-grid .stk-key:nth-child(10n+2),
-.stk-letter-grid .stk-key:nth-child(10n+3),.stk-letter-grid .stk-key:nth-child(10n+4),
-.stk-letter-grid .stk-key:nth-child(10n+5) { background:linear-gradient(#f7fcf8,#edf6ef); }
+.stk-letter-grid .stk-key:not(.stk-key-active):nth-child(10n+1),.stk-letter-grid .stk-key:not(.stk-key-active):nth-child(10n+2),
+.stk-letter-grid .stk-key:not(.stk-key-active):nth-child(10n+3),.stk-letter-grid .stk-key:not(.stk-key-active):nth-child(10n+4),
+.stk-letter-grid .stk-key:not(.stk-key-active):nth-child(10n+5) { background:linear-gradient(#f7fcf8,#edf6ef); }
 .stk-key:hover { border-color:var(--stk-accent); background:#e2f5e7; }
 .stk-panel .stk-key-active { background:var(--stk-accent); color:#fff; border-color:var(--stk-accent); }
 .stk-key:active { box-shadow:inset 0 1px 3px #17213226; }
 .stk-key:focus-visible,.stk-panel button:focus-visible { outline:2px solid var(--stk-accent); outline-offset:1px; }
-.stk-footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; flex:none; border-top:1px solid #dce3e9; padding-top:8px; }
+.stk-footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; flex:none; border-top:1px solid #dce3e9; padding-top:5px; }
 .stk-controls,.stk-modes { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
 .stk-modes { margin-left:auto; }
 .stk-panel .stk-footer button,.stk-panel .stk-english > button {
@@ -82,7 +83,7 @@
 .stk-confirm { display:flex; flex-wrap:wrap; align-items:center; gap:6px; flex:none; padding:5px; color:#b42332; background:#fff1f0; border-radius:6px; }
 .stk-confirm span { margin-right:auto; }
 @media(max-height:760px) {
-  .pos-workspace > .pos-keyboard-overlay { height:min(350px,48%,max(0px,calc(100% - 200px))); }
+  .pos-workspace > .pos-keyboard-overlay { height:min(420px,max(0px,calc(100% - 100px))); }
   .stk-panel { --stk-key-height:36px; padding:7px; gap:5px; }
   .stk-panel .stk-footer button { min-height:40px; padding:4px 9px; }
 }
@@ -91,9 +92,21 @@
   .stk-sinhala-layout { grid-template-columns:minmax(0,1fr); }
   .stk-letter-grid { grid-template-columns:repeat(10,minmax(0,1fr)); }
   .stk-modes { margin-left:0; }
-  .pos-workspace > .pos-keyboard-overlay { height:min(420px,50%,max(0px,calc(100% - 180px))); }
+  .pos-workspace > .pos-keyboard-overlay { width:100%; min-width:0; height:min(420px,max(0px,calc(100% - 100px))); }
 }
 @media(max-width:480px) {
   .stk-letter-grid,.stk-vowel-grid { grid-template-columns:repeat(5,minmax(0,1fr)); }
   .stk-panel .stk-footer button { min-height:40px; padding:4px 8px; }
+}
+
+/* Retain the selected color even when hovering or pressing a common key. */
+.stk-panel .stk-key.stk-key-active,
+.stk-panel .stk-key.stk-key-active:hover {
+  background:var(--stk-accent); color:#fff; border-color:var(--stk-accent);
+}
+/* Compact desktop overlay: preserve every section and scroll only if necessary. */
+.pos-keyboard-overlay .stk-letter-grid,
+.pos-keyboard-overlay .stk-vowel-grid { align-content:start; }
+@media(min-width:851px) {
+  .pos-keyboard-overlay .stk-panel { --stk-key-height:clamp(36px,4.4dvh,44px); }
 }
