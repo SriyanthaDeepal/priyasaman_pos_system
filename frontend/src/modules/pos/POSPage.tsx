@@ -543,6 +543,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
   );
 
   const liveCheckout = Boolean(thumbnailToken && catalogProducts);
+  const billReference = heldBillId ? heldBillLabel(heldBillId) : liveCheckout && !retailPreviewEnabled ? (si ? "අලුත් බිල" : "New bill") : `INV-${String(invoiceNumber).padStart(6, "0")}`;
   const tax = liveCheckout ? 0 : roundMoney(taxableAmount * TAX_RATE);
   const grandTotal = roundMoney(taxableAmount + tax);
 
@@ -1237,7 +1238,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                       <div className="pos-product-name">
                         {si ? product.sinhalaName || product.name : product.name}
                       </div>
-                      {product.brand && <div className="pos-product-brand">{product.brand}</div>}
+                      <div className="pos-product-brand" title={product.brand?.trim() || undefined}>{product.brand?.trim() || (si ? "වෙළඳ නාමය සඳහන් කර නැත" : "Brand not specified")}</div>
 
                       <div className="pos-product-price">
                         {formatMoney(product.price)}
@@ -1316,17 +1317,15 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
               </h2>
             </div>
 
-            <span className="pos-bill-item-count" title={heldBillId ? heldBillLabel(heldBillId) : liveCheckout ? (si ? "නව බිල" : "New bill") : `${t("Bill No:")} INV-${String(invoiceNumber).padStart(6, "0")}`}>
+            <span className="pos-bill-item-count">
               {cart.length} {si ? t("Items") : cart.length === 1 ? "item" : "items"}
-            </span>
-            <span className="pos-invoice pos-bill-reference">
-              {heldBillId ? heldBillLabel(heldBillId) : liveCheckout ? (si ? "නව බිල" : "New bill") : `${t("Bill No:")} INV-${String(invoiceNumber).padStart(6, "0")}`}
             </span>
           </div>
 
-          <button type="button" className="pos-bill-customer" title={t(customer)} aria-label={t("Select Customer")} onClick={() => { setCustomerInput(customer === "Walk-in Customer" ? "" : customer); setModal("customer"); }}>
-            <PersonAddAlt1 fontSize="small" /><span>{t(customer)}</span><EditOutlined fontSize="small" /><small className="pos-customer-change">{t("Change")}</small>
-          </button>
+          <div className="pos-bill-customer pos-bill-summary-bar">
+            <PersonAddAlt1 fontSize="small" aria-hidden="true" /><span title={t(customer)}>{t(customer)}</span>
+            <small className="pos-bill-summary-reference" title={billReference}>{heldBillId || !liveCheckout || retailPreviewEnabled ? `${t("Bill No:")} ${billReference}` : billReference}</small>
+          </div>
           <div className="pos-cart-table-wrap">
             <table className="pos-cart-table">
               <thead>
@@ -1369,6 +1368,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
                             <div>
                               <strong>{si ? product.sinhalaName || product.name : product.name}</strong>
+                              {product.brand?.trim() && <small className="pos-cart-brand">{product.brand.trim()}</small>}
                               {lastAddedId === product.id && <small className="pos-last-added-label">{t("Last added")}</small>}
                             </div>
                           </div>
