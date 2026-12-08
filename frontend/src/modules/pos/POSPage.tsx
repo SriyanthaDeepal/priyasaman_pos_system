@@ -46,6 +46,7 @@ import { matchesProductSearch, matchesSinglish } from "./singlishSearch";
 import type { Product } from "./productCatalog";
 import ProductThumbnail from "../products/ProductThumbnail";
 import SinhalaTouchKeyboard from "./SinhalaTouchKeyboard";
+import BarcodeScanner from "../../components/common/BarcodeScanner/BarcodeScanner";
 import PaymentCheckout from "./PaymentCheckout";
 import type { CheckoutMethod, MixedPaymentDraft, PaymentSetup } from "./PaymentCheckout";
 import { saleInvoice } from "../sales/saleBarcode";
@@ -344,7 +345,6 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
   const [customer, setCustomer] = useState("Walk-in Customer");
   const [customerInput, setCustomerInput] = useState("");
 
-  const [barcodeInput, setBarcodeInput] = useState("");
 
   const [heldSales, setHeldSales] = useState<HeldSale[]>([]);
   const [savedBills, setSavedBills] = useState<HeldBill[]>([]);
@@ -816,49 +816,36 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
   // A keyboard-wedge scanner can submit an exact barcode/SKU with Enter.
   // Preserve the existing quantity-entry workflow for measured goods.
-  const submitSearchBarcode = () => {
-    if (paymentLock.current || modal) return;
-    const code = search.trim();
-    if (!code) return;
+  const processBarcode = (raw: string): boolean => {
+    if (paymentLock.current) return false;
+    const code = raw.trim();
+    if (!code) return false;
     const product = products.find(item => item.barcode === code || item.sku.toLowerCase() === code.toLowerCase());
-    if (!product) return;
-    if (product.unit !== "pcs") {
-      if (addProduct(product)) changeSearch("");
-      return;
-    }
-    const existing = cart.find(item => item.product.id === product.id);
-    if ((existing?.quantity ?? 0) + 1 > product.stock) {
-      setNotice(stockWarning(product), "warning");
-      return;
-    }
-    setCart(previous => {
-      const line = previous.find(item => item.product.id === product.id);
-      if ((line?.quantity ?? 0) + 1 > product.stock) return previous;
-      return line ? previous.map(item => item.product.id === product.id ? { ...item, quantity: item.quantity + 1 } : item) : [...previous, { product, quantity: 1 }];
-    });
-    setTouchTarget(current => current === "search" ? null : current);
-    setLastAddedId(product.id);
-    changeSearch("");
-  };
-
-  const scanBarcode = () => {
-    const code = barcodeInput.trim();
-
-    const product = products.find(
-      (item) =>
-        item.barcode === code ||
-        item.sku.toLowerCase() === code.toLowerCase()
-    );
-
     if (!product) {
-      setNotice("Product not found.", "warning");
-      return;
+      setNotice(si ? "භාණ්ඩය හමු නොවීය." : "Product not found.", "warning");
+      return false;
     }
-
-    if (!addProduct(product)) return;
-    setBarcodeInput("");
-    setModal(null);
-    setNotice(si ? `${product.sinhalaName || product.name} බිලට එක් කළා.` : `${product.name} added to bill.`);
+    if (product.unit !== "pcs") {
+      if (!addProduct(product)) return false;
+    } else {
+      const existing = cart.find(item => item.product.id === product.id);
+      if ((existing?.quantity ?? 0) + 1 > product.stock) {
+        setNotice(stockWarning(product), "warning");
+        return false;
+      }
+      setCart(previous => {
+        const line = previous.find(item => item.product.id === product.id);
+        if ((line?.quantity ?? 0) + 1 > product.stock) return previous;
+        return line ? previous.map(item => item.product.id === product.id ? { ...item, quantity: item.quantity + 1 } : item) : [...previous, { product, quantity: 1 }];
+      });
+      setLastAddedId(product.id);
+    }
+    setTouchTarget(current => current === "search" ? null : current);
+    changeSearch("");
+    return true;
+  };
+  const submitSearchBarcode = () => {
+    if (!modal) processBarcode(search);
   };
 
   const startCheckout = async (choice?: CustomerChoice) => {
@@ -1725,8 +1712,8 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
         maxWidth="xs"
         slotProps={{
           paper: {
-            sx: { borderRadius: 3 },
-            className: "pos-dialog",
+            sx: { borderRadius: "12px" },
+            className: "pos-dialog pos-billing-dialog",
           },
         }}
       >
@@ -1740,7 +1727,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
         >
           {modal ? t(modalTitle[modal]) : ""}
 
-          <IconButton onClick={() => setModal(null)}>
+          <IconButton aria-label={si ? "වසන්න" : "Close dialog"} disabled={paymentBusy} onClick={() => setModal(null)}>
             <Close />
           </IconButton>
         </DialogTitle>
@@ -1763,33 +1750,12 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             <Button variant="contained" disabled={!canEditUnitPrice || !validUnitPrice} onClick={() => { if (!canEditUnitPrice || !validUnitPrice) return; const newPrice = Number(priceInput); setCart(previous => previous.map(item => { if (item.product.id !== priceProductId) return item; const original = item.originalPrice ?? item.product.price; return {...item, product:{...item.product,price:newPrice},originalPrice:newPrice === original ? undefined : original,priceReason:newPrice === original ? undefined : priceReason,discount:item.discount ? Math.min(item.discount,roundMoney(newPrice * item.quantity)) : undefined}; })); setModal(null); }}>{si ? "මිල යොදන්න" : "Apply Price"}</Button>
           </Box>}
           {modal === "scan" && (
-            <Box sx={{ display: "grid", gap: 2 }}>
-              <Typography variant="body2">
-                {t("Enter or scan a product barcode.")}
-              </Typography>
-
-              <TextField
-                autoFocus
-                fullWidth
-                label={t("Barcode or SKU")}
-                value={barcodeInput}
-                onChange={(event) =>
-                  setBarcodeInput(event.target.value)
-                }
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    scanBarcode();
-                  }
-                }}
-              />
-
-              <Button
-                variant="contained"
-                onClick={scanBarcode}
-              >
-                {t("Add Product")}
-              </Button>
-            </Box>
+            <BarcodeScanner cameraFirst compact autoFocus={false} language={si ? "SI" : "EN"}
+              label={t("Barcode or SKU")} placeholder={t("Barcode or SKU")} submitLabel={t("Add Product")}
+              onScan={code => {
+                if (!processBarcode(code)) throw new Error(si ? "භාණ්ඩය බිලට එක් කළ නොහැක. බාර්කෝඩ් එක සහ තොගය පරීක්ෂා කරන්න." : "Unable to add product. Check the barcode and available stock.");
+                setModal(null);
+              }} />
           )}
 
           {modal === "hold" && (
@@ -1798,13 +1764,11 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                 {t("Save the current bill and start a new sale?")}
               </Typography>
 
-              <Button
-                variant="contained"
-                disabled={paymentBusy}
-                onClick={holdSale}
-              >
-                {t("Hold Sale")}
-              </Button>
+              <Box className="pos-dialog-summary">
+                <div><span>{si ? "බිල් අංකය" : "Bill number"}</span><strong>{billReference}</strong></div>
+                <div><span>{t("items")}</span><strong>{cart.length}</strong></div>
+                <div><span>{liveCheckout ? (si ? "ඇස්තමේන්තුගත මුදල" : "Estimated total") : (si ? "මුළු මුදල" : "Total amount")}</span><strong>{formatMoney(grandTotal)}</strong></div>
+              </Box>
             </Box>
           )}
 
@@ -1812,10 +1776,10 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             <Box sx={{ display: "grid", gap: 1 }}>
               {thumbnailToken ? (
                 heldListState.loading ? <Typography role="status">{si ? "බිල්පත් පූරණය වෙමින් පවතී…" : "Loading held bills…"}</Typography>
-                  : heldListState.error ? <Alert severity="error">{heldListState.error}</Alert>
-                  : savedBills.length === 0 ? <Alert severity="info">{t("No held sales available.")}</Alert>
+                  : heldListState.error ? <Alert severity={retailPreviewEnabled ? "info" : "error"}>{retailPreviewEnabled ? (si ? "නවතා ඇති සජීවී බිල්පත් ලබාගත නොහැක." : "Live held bills are unavailable in preview.") : heldListState.error}</Alert>
+                  : savedBills.length === 0 ? <Box className="pos-dialog-empty"><ShoppingCartOutlined />{t("No held sales available.")}</Box>
                   : savedBills.map(bill => (
-                    <Button key={bill.id} variant="outlined" disabled={paymentBusy}
+                    <Button key={bill.id} className="pos-dialog-recall" variant="outlined" disabled={paymentBusy}
                       onClick={() => void recallSavedBill(bill.id)}>
                       {heldBillLabel(bill.id)} · {bill.heldBillItem_heldBillId_list.length} {t("items")}
                       {bill.customer ? ` · ${bill.customer.name}` : ""}
@@ -1829,10 +1793,11 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                 heldSales.map((sale) => (
                   <Button
                     key={sale.id}
+                    className="pos-dialog-recall"
                     variant="outlined"
                     onClick={() => recallSale(sale)}
                   >
-                    {sale.id} — {sale.items.length} {t("items")}
+                    {sale.id} — {sale.items.length} {t("items")} — {formatMoney(Math.max(0,sale.items.reduce((sum,item)=>sum+item.product.price*item.quantity-(item.discount??0),0)-sale.discount-sale.couponDiscount))}
                   </Button>
                 ))
               )}
@@ -1841,25 +1806,10 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
           {modal === "discount" && (
             <Box sx={{ display: "grid", gap: 2 }}>
-              <TextField
-                select
-                fullWidth
-                label={t("Discount Type")}
-                value={discountMode}
-                onChange={(event) =>
-                  setDiscountMode(
-                    event.target.value as DiscountMode
-                  )
-                }
-              >
-                <MenuItem value="amount">
-                  {t("Fixed Amount (Rs.)")}
-                </MenuItem>
-
-                <MenuItem value="percent">
-                  {t("Percentage (%)")}
-                </MenuItem>
-              </TextField>
+              <Typography variant="body2">{t("Discount Type")}</Typography>
+              <Box role="group" aria-label={t("Discount Type")} sx={{display:"flex",gap:1,flexWrap:"wrap"}}>
+                {(["amount","percent"] as const).map(mode => <Button key={mode} className={discountMode === mode ? "pos-dialog-selected" : "pos-dialog-neutral"} variant="outlined" aria-pressed={discountMode === mode} onClick={() => setDiscountMode(mode)}>{mode === "amount" ? t("Fixed Amount (Rs.)") : t("Percentage (%)")}</Button>)}
+              </Box>
 
               <TextField
                 fullWidth
@@ -1871,12 +1821,11 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                 }
               />
 
-              <Button
-                variant="contained"
-                onClick={applyDiscount}
-              >
-                {t("Apply Discount")}
-              </Button>
+              <Box className="pos-dialog-summary">
+                <div><span>{si ? "උප එකතුව" : "Subtotal"}</span><strong>{formatMoney(subtotal)}</strong></div>
+                <div><span>{si ? "බිලේ වට්ටම" : "Bill discount"}</span><strong>{formatMoney(roundMoney(Math.min(subtotal,Math.max(0,(Number(discountInput)||0)*(discountMode === "percent" ? subtotal/100 : 1)))))}</strong></div>
+                <div><span>{si ? "ඇස්තමේන්තුගත නව එකතුව" : "Estimated new total"}</span><strong>{formatMoney(roundMoney(Math.max(0,subtotal - Math.min(subtotal,roundMoney(Math.min(subtotal,Math.max(0,(Number(discountInput)||0)*(discountMode === "percent" ? subtotal/100 : 1)))) + couponDiscount + cart.reduce((sum,item)=>sum+(item.discount??0),0)))*(liveCheckout ? 1 : 1+TAX_RATE)))}</strong></div>
+              </Box>
             </Box>
           )}
 
@@ -1886,13 +1835,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                 {t("This will remove all products from the current bill.")}
               </Alert>
 
-              <Button
-                variant="contained"
-                color="error"
-                onClick={clearSale}
-              >
-                {t("Clear Bill")}
-              </Button>
+              <Box className="pos-dialog-summary"><div><span>{liveCheckout ? (si ? "ඇස්තමේන්තුගත මුදල" : "Estimated total") : (si ? "මුළු මුදල" : "Total amount")}</span><strong>{formatMoney(grandTotal)}</strong></div></Box>
             </Box>
           )}
 
@@ -1939,7 +1882,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
               />}
 
               <SinglishSuggestions enabled={si} value={customerInput} onChange={setCustomerInput}/>
-              <Button variant="outlined" onClick={() => setTouchTarget(current => current === "customer" ? null : "customer")}>{t("⌨ Sinhala Touch Keyboard")}</Button>
+              <Button className="pos-dialog-neutral" sx={{justifySelf:"end"}} variant="outlined" aria-pressed={touchTarget === "customer"} onClick={() => setTouchTarget(current => current === "customer" ? null : "customer")}>{t("⌨ Sinhala Touch Keyboard")}</Button>
               {touchTarget === "customer" && (
                 <SinhalaTouchKeyboard
                   value={customerInput}
@@ -1949,7 +1892,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                 />
               )}
 
-              {thumbnailToken ? customerDirectory?.error && <Alert severity="error">{customerDirectory.error}</Alert> : <Button
+              {thumbnailToken ? customerDirectory?.error && <Alert severity={retailPreviewEnabled ? "info" : "error"}>{retailPreviewEnabled ? (si ? "සජීවී පාරිභෝගික දත්ත ලබාගත නොහැක." : "Live customer data is unavailable in preview.") : customerDirectory.error}</Alert> : <Button
                 variant="contained"
                 onClick={() => {
                   setCustomer(
@@ -1968,9 +1911,12 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
         </DialogContent>
 
         <DialogActions>
-          <Button onClick={() => setModal(null)}>
+          <Button className="pos-dialog-neutral" variant="outlined" disabled={paymentBusy} onClick={() => { setTouchTarget(null); setModal(null); }}>
             {t("Cancel")}
           </Button>
+          {modal === "hold" && <Button className="pos-dialog-hold" variant="outlined" startIcon={<Pause />} disabled={paymentBusy || !cart.length} onClick={holdSale}>{t("Hold Sale")}</Button>}
+          {modal === "discount" && <Button className="pos-dialog-confirm" variant="contained" disabled={!discountInput.trim() || !Number.isFinite(Number(discountInput)) || Number(discountInput)<0 || (discountMode==="percent" && Number(discountInput)>100)} onClick={applyDiscount}>{t("Apply Discount")}</Button>}
+          {modal === "clear" && <Button className="pos-dialog-danger" variant="contained" color="error" startIcon={<DeleteOutlined />} disabled={paymentBusy} onClick={clearSale}>{t("Clear Bill")}</Button>}
         </DialogActions>
       </Dialog>
     </div>
