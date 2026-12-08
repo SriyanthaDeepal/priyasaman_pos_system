@@ -99,7 +99,7 @@ export default function SinhalaTouchKeyboard({ value, onChange, onClose, inputRe
               </Box>
             </Box>
             <Box className="stk-right-pane">
-              <div className="stk-variant-heading"><span>2. අක්ෂර රූපය තෝරන්න</span><strong>{base}</strong></div>
+              <div className="stk-variant-heading">2. අක්ෂර රූපය තෝරන්න</div>
               <Box className="stk-form-grid">{renderForms(commonForms)}</Box>
               <div className="stk-label stk-section-label">අනෙකුත් අක්ෂර රූප</div>
               <Box className="stk-form-grid">{renderForms(otherForms)}</Box>
