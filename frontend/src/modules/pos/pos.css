@@ -2186,13 +2186,20 @@
   justify-content:space-between;
 }
 /* Camera-first manual entry is a disclosure row, not an action card. */
-.pos-billing-dialog .MuiButton-root.pos-scan-manual-toggle:not(.Mui-disabled) {
+.pos-billing-dialog .MuiButton-root.pos-scan-manual-toggle:not(.Mui-disabled):not(.stk-footer button) {
   background:transparent; border:0; border-top:1px solid #dce3df;
   border-radius:0; box-shadow:none; color:#005b32;
-  padding:8px 0; min-height:40px;
+  padding:8px 12px; min-height:40px;
 }
-.pos-billing-dialog .MuiButton-root.pos-scan-manual-toggle:hover:not(.Mui-disabled) {
-  background:#f7faf8; box-shadow:none;
+.pos-billing-dialog .MuiButton-root.pos-scan-manual-toggle:not(.Mui-disabled):not(.stk-footer button):hover,
+.pos-billing-dialog .MuiButton-root.pos-scan-manual-toggle:not(.Mui-disabled):not(.stk-footer button):active {
+  background:#f7faf8; box-shadow:none; filter:none;
+}
+.pos-billing-dialog .pos-scan-manual-toggle .MuiButton-startIcon {
+  margin-left:0; margin-right:8px;
+}
+.pos-billing-dialog .pos-scan-manual-toggle .MuiButton-endIcon {
+  margin-right:0; margin-left:auto;
 }
 .pos-billing-dialog .pos-scan-footer.MuiDialogActions-root {
   padding:10px 0 0; gap:8px;
