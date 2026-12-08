@@ -283,8 +283,11 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
       sx={{
         width: "100%",
         minWidth: 0,
-        borderBottom: "1px solid #e0e0e0",
+        borderBottom: "1px solid rgba(0, 45, 32, 0.12)",
         backgroundColor: "#E1EEE6",
+        position: "relative",
+        zIndex: 1,
+        boxShadow: "0 2px 5px rgba(0, 45, 32, 0.08)",
       }}
     >
       <Toolbar
