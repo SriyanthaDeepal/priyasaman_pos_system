@@ -1719,3 +1719,46 @@
 @container pos-page (max-width: 520px) {
   .pos-product-grid-list .pos-product-card { min-height: 58px; }
 }
+
+
+/* Approved compact billing details; leave quantity and payment controls intact. */
+.pos-action-label { display:flex; flex-direction:column; align-items:flex-start; gap:1px; line-height:1.2; }
+.pos-action-label strong { font-weight:700; }
+.pos-action-label small { font-size:var(--pos-font-xs); font-weight:500; }
+.pos-main-actions .pos-action { min-height:calc(var(--pos-control-height) + 8px); box-shadow:0 1px 3px #1e293b0d; }
+.pos-main-actions .pos-action-blue { background:#e8f1fb; border-color:#cbdced; color:#245b98; }
+.pos-main-actions .pos-action-green { background:#e4f8e8; border-color:#c6e7d0; color:#00691b; }
+.pos-main-actions .pos-action-red { background:#fce8ec; border-color:#f0cdd5; color:#b42332; }
+.pos-main-actions .pos-action-customer { background:#fff2d9; border-color:#eddcb5; color:#926100; }
+.pos-bill-item-count {
+  margin-left:auto; font-size:var(--pos-font-xs); white-space:nowrap;
+  background:#f0f3f5; color:#344568; padding:4px 8px; border-radius:6px;
+}
+.pos-bill-heading .pos-bill-reference { display:none; }
+.pos-bill-panel .pos-bill-customer {
+  display:flex; align-items:center; gap:6px; width:100%; text-align:left;
+  background:var(--pos-soft,#f1f7f3); border:1px solid transparent;
+  border-radius:var(--pos-radius); padding:8px 10px; color:#15552b;
+  font:inherit; font-size:var(--pos-font-sm); font-weight:650;
+}
+.pos-bill-customer span { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pos-bill-customer svg { font-size:16px; flex-shrink:0; color:var(--pos-primary,#006c14); }
+.pos-bill-customer:hover { border-color:var(--pos-primary,#006c14); }
+.pos-bill-customer:focus-visible { outline:2px solid var(--pos-primary,#006c14); outline-offset:1px; }
+.pos-product-grid:not(.pos-product-grid-list) .pos-product-card { border-radius:9px; }
+.pos-product-grid:not(.pos-product-grid-list) .pos-product-brand { color:#64748b; font-weight:400; }
+.pos-product-grid:not(.pos-product-grid-list) .pos-product-price { margin-top:auto; }
+.pos-product-grid:not(.pos-product-grid-list) .pos-stock:not(.low):not(.out) {
+  background:transparent; color:#246a36; font-weight:500; padding:0; min-height:24px;
+}
+.pos-product-grid .pos-stock { display:flex; align-items:center; justify-content:space-between; gap:4px; }
+.pos-card-add {
+  display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;
+  width:20px; height:20px; border-radius:7px; background:#e1f7e7;
+  color:var(--pos-primary,#006c14); font-weight:750; font-size:16px; line-height:1;
+}
+.pos-unit-price-edit {
+  border-color:transparent; background:var(--pos-soft,#f1f7f3);
+  color:var(--pos-primary,#006c14); border-radius:8px; font-weight:650;
+}
+.pos-unit-price-edit.adjusted { background:#fff3dc; border-color:#e6c68e; color:#926100; }
