@@ -1,89 +1,99 @@
-.stk-panel{position:fixed;z-index:1400;right:clamp(10px,3vw,36px);bottom:12px;width:min(760px,calc(100vw - 20px));max-height:min(62dvh,620px);overflow-y:auto;background:#fff;border:1px solid #a6d5b0;border-radius:16px;box-shadow:0 12px 45px #09271340;padding:14px;display:grid;gap:10px}.stk-heading{display:flex;align-items:center;justify-content:space-between}.stk-modes,.stk-controls{display:flex;gap:8px;flex-wrap:wrap}.stk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,1fr));gap:6px}.stk-key{min-height:45px;padding:6px 3px;border:1px solid #cbd9d0;border-radius:9px;background:#f7fbf8;color:#183625;font-size:20px;font-family:"Noto Sans Sinhala","Iskoola Pota",sans-serif;cursor:pointer;touch-action:manipulation}.stk-key:hover{background:#e2f5e7}.stk-key-active{background:#006c14;color:#fff}.stk-forms{border:1px solid #9dd7aa;background:#f2fff4;padding:10px;border-radius:12px;display:grid;gap:8px}.stk-form{background:#fff}.stk-english{display:grid;gap:8px}.stk-controls button{min-height:42px}@media(max-width:520px){.stk-panel{right:5px;bottom:5px;width:calc(100vw - 10px);max-height:65dvh;padding:9px}.stk-grid{grid-template-columns:repeat(auto-fit,minmax(40px,1fr));gap:4px}.stk-key{min-height:43px;font-size:18px}.stk-controls button{flex:1}}
-/* Unified Sinhala letters on the left; forms for the selected consonant on the right. */
-.stk-sinhala-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:12px;align-items:start}
-.stk-left-pane,.stk-right-pane{min-width:0;display:grid;gap:9px}
-.stk-right-pane{background:#f2fff4;border:1px solid #9dd7aa;border-radius:12px;padding:10px}
-.stk-letter-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
-.stk-form-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.stk-letter-grid .stk-key,.stk-form-grid .stk-key{min-width:0}
-@media(max-width:680px){.stk-sinhala-layout{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:7px}.stk-letter-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.stk-form-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.stk-right-pane{padding:6px}.stk-letter-grid .stk-key,.stk-form-grid .stk-key{font-size:17px;min-height:41px}}
-
-/* Embedded keyboard: occupies its own layout row, never covers products or bill. */
-.stk-panel{position:relative;inset:auto;right:auto;bottom:auto;z-index:auto;width:100%;max-height:100%;height:100%;min-height:0;overflow-y:auto;box-shadow:0 2px 12px #09271318;border-radius:12px}
-.pos-page:has(> .stk-panel) .pos-workspace{min-height:0;flex:1 1 0}
-.pos-page > .stk-panel{flex:0 0 clamp(220px,34dvh,335px);height:clamp(220px,34dvh,335px)}
-.pos-page:has(> .stk-panel) .pos-products-panel,.pos-page:has(> .stk-panel) .pos-bill-panel{min-height:0}
-.pos-page:has(> .stk-panel) .pos-product-grid{overflow-y:auto}
-.pos-page:has(> .stk-panel) .pos-product-card{min-height:0}
-.pos-page:has(> .stk-panel) .pos-category-sidebar{overflow-y:auto}
-@media(max-height:760px){.pos-page > .stk-panel{flex-basis:clamp(190px,32dvh,260px);height:clamp(190px,32dvh,260px)}}
-@media(max-width:850px){.pos-page:has(> .stk-panel){height:auto;min-height:100%;overflow:visible}.pos-page:has(> .stk-panel) .pos-workspace{min-height:520px;flex:none}.pos-page > .stk-panel{height:300px;flex-basis:300px}}
-
-/* Overlay ONLY the lower area indicated in the POS screenshot.
-   Keep product search, upper product rows and bill items visible. */
-.pos-workspace{position:relative}
-.pos-workspace > .pos-keyboard-overlay{
-  position:absolute;
-  z-index:20;
-  left:0;
-  right:0;
-  bottom:0;
-  height:clamp(220px,31%,330px);
-  min-height:0;
-  pointer-events:none;
+/* Sinhala touch keyboard: shared, full-width bottom overlay in billing,
+   inline within the customer dialog. */
+.stk-panel {
+  --stk-accent: var(--pos-primary, #006c14);
+  --stk-key-height: clamp(36px, 4.5dvh, 48px);
+  display:flex; flex-direction:column; gap:8px;
+  position:relative; box-sizing:border-box; width:100%; min-width:0; min-height:0;
+  padding:10px; background:#fff; border:1px solid #c0c9ce;
+  border-radius:8px; box-shadow:0 2px 12px #09271318;
+  font-family:inherit;
 }
-.pos-keyboard-overlay > .stk-panel{
-  position:relative;
-  inset:auto;
-  width:100%;
-  height:100%;
-  max-height:none;
-  overflow-y:auto;
-  pointer-events:auto;
-  border:1px solid #a6d5b0;
-  border-radius:12px;
+.stk-panel *, .stk-panel *::before, .stk-panel *::after { box-sizing:border-box; }
+.pos-workspace { position:relative; }
+.pos-workspace > .pos-keyboard-overlay {
+  position:absolute; z-index:20; left:0; right:0; bottom:0;
+  height:min(420px, 46%, max(0px, calc(100% - 220px)));
+  min-height:0; pointer-events:none;
+}
+.pos-keyboard-overlay > .stk-panel {
+  height:100%; max-height:100%; pointer-events:auto; overflow:hidden;
   box-shadow:0 -6px 24px #09271324;
 }
-@media(max-height:750px){
-  .pos-workspace > .pos-keyboard-overlay{height:clamp(185px,35%,275px)}
+.stk-heading {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  flex:none; padding-bottom:6px; border-bottom:1px solid #dce3e9;
+  font-size:14px; font-weight:600;
 }
-
-/* Compact, readable touch keys: preserve Sinhala glyph size while reducing empty padding. */
-.stk-panel{padding:8px;gap:6px}
-.stk-topbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.stk-topbar .stk-modes{gap:5px}
-.stk-topbar .stk-modes button{min-width:0;min-height:30px;padding:3px 10px;font-size:12px}
-.stk-sinhala-layout{gap:8px}
-.stk-left-pane,.stk-right-pane{gap:4px}
-.stk-right-pane{padding:6px}
-.stk-letter-grid{grid-template-columns:repeat(auto-fit,minmax(37px,1fr));gap:3px}
-.stk-form-grid{grid-template-columns:repeat(auto-fit,minmax(48px,1fr));gap:4px}
-.stk-letter-grid .stk-key,.stk-form-grid .stk-key{min-height:34px;height:36px;padding:1px 2px;font-size:20px;line-height:1.25;border-radius:6px}
-.stk-controls{gap:5px}
-.stk-controls button{min-height:32px;padding:3px 10px;font-size:12px}
-@media(max-width:680px){.stk-letter-grid{grid-template-columns:repeat(auto-fit,minmax(34px,1fr))}.stk-form-grid{grid-template-columns:repeat(auto-fit,minmax(44px,1fr))}.stk-letter-grid .stk-key,.stk-form-grid .stk-key{min-height:34px;height:36px;font-size:20px}}
-
-/* Footer controls: editing actions left, language modes right; close at top edge. */
-.stk-panel{position:relative;padding-top:7px}
-.stk-close{position:sticky!important;top:0;align-self:end;justify-self:end;z-index:2;margin-bottom:-34px!important;background:#fff!important}
-.stk-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:4px}
-.stk-footer .stk-controls{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
-.stk-footer .stk-modes{display:flex;align-items:center;gap:5px;margin-left:auto;flex-wrap:wrap}
-.stk-footer .stk-modes button{min-width:0;min-height:32px;padding:3px 10px;font-size:12px}
-@media(max-width:680px){.stk-footer{gap:6px}.stk-footer .stk-modes{margin-left:auto}}
-
-/* Compact, clearly identifiable close action. */
-.stk-panel .stk-close{
-  width:27px;
-  height:27px;
-  padding:3px;
-  min-width:27px;
-  color:#c62828;
-  background:#fff1f0!important;
-  border:1px solid #f0b5b5;
-  border-radius:7px;
-  margin-bottom:-27px!important;
+.stk-panel .stk-close {
+  width:34px; height:34px; padding:4px; flex:none;
+  color:#c62828; background:#fff1f0; border:1px solid #ebc5c5; border-radius:6px;
 }
-.stk-panel .stk-close:hover{background:#ffd9d6!important;color:#a31919}
-.stk-panel .stk-close svg{width:17px;height:17px}
-.stk-panel .stk-close:focus-visible{outline:2px solid #c62828;outline-offset:2px}
+.stk-panel .stk-close:hover { background:#ffd9d6; }
+.stk-body { flex:1 1 auto; min-height:0; overflow:auto; scrollbar-width:none; }
+.stk-body::-webkit-scrollbar { display:none; }
+.stk-sinhala-layout { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); gap:10px; align-items:stretch; }
+.stk-left-pane,.stk-right-pane { min-width:0; display:flex; flex-direction:column; gap:5px; }
+.stk-right-pane { background:#f1f8f3; border:1px solid #c4d9c8; border-radius:8px; padding:7px; }
+.stk-label,.stk-variant-heading { font-size:13px; font-weight:600; color:#183625; }
+.stk-section-label { margin-top:3px; padding-top:5px; border-top:1px solid #dce3e9; font-weight:500; }
+.stk-variant-heading { display:flex; align-items:center; justify-content:space-between; gap:6px; }
+.stk-variant-heading strong { background:var(--stk-accent); color:#fff; border-radius:6px; padding:4px 9px; font-size:20px; }
+.stk-letter-grid,.stk-vowel-grid,.stk-form-grid,.stk-joined-grid,.stk-grid { display:grid; gap:5px; }
+.stk-letter-grid { grid-template-columns:repeat(10,minmax(0,1fr)); }
+.stk-vowel-grid { grid-template-columns:repeat(9,minmax(0,1fr)); }
+.stk-form-grid { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.stk-joined-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.stk-grid { grid-template-columns:repeat(auto-fit,minmax(44px,1fr)); }
+.stk-english { display:grid; gap:6px; }
+.stk-key {
+  min-width:0; min-height:var(--stk-key-height); padding:3px 2px;
+  border:1px solid #cbd6ce; border-radius:6px;
+  background:linear-gradient(#fff,#f7faf8); color:#183625;
+  box-shadow:inset 0 1px 0 #ffffffd9,0 1px 2px #1721320b;
+  font-size:clamp(19px,2.5dvh,24px); line-height:1.3;
+  font-family:"Noto Sans Sinhala","Iskoola Pota",sans-serif;
+  cursor:pointer; touch-action:manipulation; overflow-wrap:anywhere;
+}
+.stk-letter-grid .stk-key:nth-child(10n+1),.stk-letter-grid .stk-key:nth-child(10n+2),
+.stk-letter-grid .stk-key:nth-child(10n+3),.stk-letter-grid .stk-key:nth-child(10n+4),
+.stk-letter-grid .stk-key:nth-child(10n+5) { background:linear-gradient(#f7fcf8,#edf6ef); }
+.stk-key:hover { border-color:var(--stk-accent); background:#e2f5e7; }
+.stk-panel .stk-key-active { background:var(--stk-accent); color:#fff; border-color:var(--stk-accent); }
+.stk-key:active { box-shadow:inset 0 1px 3px #17213226; }
+.stk-key:focus-visible,.stk-panel button:focus-visible { outline:2px solid var(--stk-accent); outline-offset:1px; }
+.stk-footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; flex:none; border-top:1px solid #dce3e9; padding-top:8px; }
+.stk-controls,.stk-modes { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+.stk-modes { margin-left:auto; }
+.stk-panel .stk-footer button,.stk-panel .stk-english > button {
+  min-height:44px; border-radius:8px; padding:5px 12px; font-size:13px;
+  font-weight:600; text-transform:none; border:1px solid #cdd5d9;
+  box-shadow:inset 0 1px 0 #ffffffb3,0 2px 5px #17213212;
+}
+.stk-panel .stk-space { min-width:140px; }
+.stk-panel .stk-neutral { background:linear-gradient(#fff,#f6f8fa); color:#172132; border-color:#cdd5d9; }
+.stk-panel .stk-delete { background:linear-gradient(#eef6ff,#e8f1fb); color:#245b98; border-color:#c5d6e8; }
+.stk-panel .stk-clear { background:linear-gradient(#fff0f3,#fce8ec); color:#b42332; border-color:#e5c8d1; }
+.stk-panel .stk-done,.stk-panel .stk-mode-active {
+  background:linear-gradient(color-mix(in srgb,var(--stk-accent) 85%,white),var(--stk-accent));
+  color:#fff; border-color:var(--stk-accent);
+}
+.stk-panel .stk-footer button:hover { filter:brightness(.97); box-shadow:inset 0 1px 0 #ffffffb3,0 3px 7px #1721321a; }
+.stk-confirm { display:flex; flex-wrap:wrap; align-items:center; gap:6px; flex:none; padding:5px; color:#b42332; background:#fff1f0; border-radius:6px; }
+.stk-confirm span { margin-right:auto; }
+@media(max-height:760px) {
+  .pos-workspace > .pos-keyboard-overlay { height:min(350px,48%,max(0px,calc(100% - 200px))); }
+  .stk-panel { --stk-key-height:36px; padding:7px; gap:5px; }
+  .stk-panel .stk-footer button { min-height:40px; padding:4px 9px; }
+}
+@media(max-width:850px) {
+  .stk-panel { --stk-key-height:40px; }
+  .stk-sinhala-layout { grid-template-columns:minmax(0,1fr); }
+  .stk-letter-grid { grid-template-columns:repeat(10,minmax(0,1fr)); }
+  .stk-modes { margin-left:0; }
+  .pos-workspace > .pos-keyboard-overlay { height:min(420px,50%,max(0px,calc(100% - 180px))); }
+}
+@media(max-width:480px) {
+  .stk-letter-grid,.stk-vowel-grid { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  .stk-panel .stk-footer button { min-height:40px; padding:4px 8px; }
+}
