@@ -278,6 +278,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
   const [productView, setProductView] = useState<"grid" | "list">("grid");
   const [lastAddedId, setLastAddedId] = useState<Product["id"] | null>(null);
   const [touchTarget, setTouchTarget] = useState<"search" | "customer" | null>(null);
+  const [searchKeyboardEnabled, setSearchKeyboardEnabled] = useState(false);
   const [currentPage, setCurrentPage] = useState(0);
 
   const [cart, setCart] = useState<CartItem[]>(catalogProducts ? [] : [
@@ -288,6 +289,9 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
   ]);
 
   const [modal, setModal] = useState<ModalType>(null);
+  useEffect(() => {
+    if (modal) setTouchTarget(current => current === "search" ? null : current);
+  }, [modal]);
   const [priceProductId, setPriceProductId] = useState<Product["id"] | null>(null);
   const [priceInput, setPriceInput] = useState("");
   const [priceReason, setPriceReason] = useState("old-stock");
@@ -422,6 +426,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
       setNotice(stockWarning(product), "warning");
       return false;
     }
+    setTouchTarget(current => current === "search" ? null : current);
     setLastAddedId(product.id);
     pendingQuantityFocus.current = product.id;
     if (cart.some(item => item.product.id === product.id)) {
@@ -805,6 +810,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
       if ((line?.quantity ?? 0) + 1 > product.stock) return previous;
       return line ? previous.map(item => item.product.id === product.id ? { ...item, quantity: item.quantity + 1 } : item) : [...previous, { product, quantity: 1 }];
     });
+    setTouchTarget(current => current === "search" ? null : current);
     setLastAddedId(product.id);
     changeSearch("");
   };
@@ -968,7 +974,8 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
   const focusSearch = useCallback(() => {
     searchRef.current?.focus();
-  }, []);
+    if (searchKeyboardEnabled) setTouchTarget("search");
+  }, [searchKeyboardEnabled]);
 
   useEffect(() => {
     if(!billingRef)return;
@@ -1192,6 +1199,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                   <input
                     ref={searchRef}
                     value={search}
+                    onClick={() => { if (searchKeyboardEnabled) setTouchTarget("search"); }}
                     onChange={(event) =>
                       changeSearch(event.target.value)
                     }
@@ -1210,7 +1218,15 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                   <QrCodeScanner />
                   <span>{t("Scan (F2)")}</span>
                 </button>
-                <button type="button" className="pos-scan-button pos-compact-language" onClick={() => { setTouchTarget(current => current === "search" ? null : "search"); }} aria-label={t("Toggle Sinhala touch keyboard")}>සිංහල</button>
+                <button type="button" className="pos-scan-button pos-compact-language" onClick={() => {
+                  if (touchTarget === "search") {
+                    setSearchKeyboardEnabled(false);
+                    setTouchTarget(null);
+                  } else {
+                    setSearchKeyboardEnabled(true);
+                    setTouchTarget("search");
+                  }
+                }} aria-pressed={searchKeyboardEnabled} aria-label={t("Toggle Sinhala touch keyboard")}>සිංහල</button>
               </div>
 
               <div className={`pos-product-grid${productView === "list" ? " pos-product-grid-list" : ""}`}>
@@ -1225,7 +1241,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                       className="pos-product-card"
                       disabled={product.stock <= 0}
                       onClick={() => {
-                        if (addProduct(product) && productView === "grid") changeSearch("");
+                        if (addProduct(product)) changeSearch("");
                       }}
                     >
                       <div
@@ -1416,7 +1432,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                                   type="text"
                                   inputMode="numeric"
                                   defaultValue={quantity || ""}
-                                  onFocus={event => event.currentTarget.select()}
+                                  onFocus={event => { setTouchTarget(current => current === "search" ? null : current); event.currentTarget.select(); }}
                                   onBlur={event => {
                                     const raw = event.currentTarget.value.trim();
                                     const value = Number(raw);
@@ -1469,7 +1485,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                                   min={inGrams ? 1 : 0.001}
                                   step={inGrams ? 1 : 0.001}
                                   defaultValue={entryQuantity}
-                                  onFocus={event => event.currentTarget.select()}
+                                  onFocus={event => { setTouchTarget(current => current === "search" ? null : current); event.currentTarget.select(); }}
                                   onBlur={event => {
                                     const input = event.currentTarget;
                                     const value = input.valueAsNumber;
@@ -1622,13 +1638,14 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             {t("Proceed to Payment (F9)")}
           </button>
         </section>
-        {touchTarget === "search" && (
+        {touchTarget === "search" && !modal && (
           <div className="pos-keyboard-overlay">
             <SinhalaTouchKeyboard
               value={search}
               onChange={changeSearch}
               inputRef={searchRef}
-              onClose={() => setTouchTarget(null)}
+              onDone={() => setTouchTarget(null)}
+              onClose={() => { setSearchKeyboardEnabled(false); setTouchTarget(null); }}
             />
           </div>
         )}
