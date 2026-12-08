@@ -2077,3 +2077,29 @@
   color: color-mix(in srgb,var(--pos-primary) 60%,black);
   border-color: var(--pos-primary);
 }
+
+
+/* Billing dialogs: compact surfaces and the existing shortcut action hierarchy. */
+.pos-billing-dialog.MuiPaper-root { border:1px solid #c0c9ce; border-radius:12px; box-shadow:0 12px 32px #17213229; }
+.pos-billing-dialog .MuiDialogTitle-root { background:#e1eee6; color:#005b32; padding:12px 16px; font-size:1.1rem; }
+.pos-billing-dialog .MuiDialogContent-root { padding:16px; }
+.pos-billing-dialog .MuiDialogActions-root { padding:10px 16px; gap:8px; flex-wrap:wrap; }
+.pos-billing-dialog .MuiOutlinedInput-root { background:#fff; border-radius:7px; }
+.pos-billing-dialog .MuiOutlinedInput-notchedOutline { border-color:#c0c9ce; }
+.pos-billing-dialog .MuiButton-root:not(.stk-footer button) { min-height:42px; border-radius:8px; text-transform:none; font-weight:600; }
+.pos-billing-dialog .MuiDialogActions-root .MuiButton-root { margin:0; }
+.pos-billing-dialog .MuiButton-root:not(.Mui-disabled):not(.stk-footer button) { box-shadow:inset 0 1px 0 #ffffff99,0 2px 4px #17213212; border:1px solid #cdd5d9; }
+.pos-billing-dialog .MuiButton-root.pos-dialog-neutral:not(.Mui-disabled) { background:linear-gradient(#fff,#f4f6f7); color:#34444d; border-color:#cdd5d9; }
+.pos-billing-dialog .MuiButton-root.pos-dialog-hold:not(.Mui-disabled) { background:linear-gradient(#edf5ff,#dceaf8); color:#245b98; border-color:#b9d0e6; }
+.pos-billing-dialog .MuiButton-root.pos-dialog-recall:not(.Mui-disabled),
+.pos-billing-dialog .MuiButton-root.pos-dialog-selected:not(.Mui-disabled) { background:linear-gradient(#ecfcf0,#d7f4df); color:#00691b; border-color:#b9dfc0; }
+.pos-billing-dialog .MuiButton-containedPrimary:not(.Mui-disabled):not(.stk-footer button),
+.pos-billing-dialog .MuiButton-root.pos-dialog-confirm:not(.Mui-disabled) { background:linear-gradient(#008520,#006c14); color:#fff; border-color:#006c14; }
+.pos-billing-dialog .MuiButton-root.pos-dialog-danger:not(.Mui-disabled) { background:linear-gradient(#e53636,#c52222); color:#fff; border-color:#c52222; }
+.pos-billing-dialog .MuiButton-root:not(.Mui-disabled):not(.stk-footer button):hover { filter:brightness(.97); box-shadow:inset 0 1px 0 #ffffff99,0 3px 6px #17213218; }
+.pos-dialog-summary { display:grid; gap:8px; padding:12px; border:1px solid #dce3df; background:#f8faf9; border-radius:7px; }
+.pos-dialog-summary > div { display:flex; justify-content:space-between; gap:12px; align-items:center; font-size:14px; }
+.pos-dialog-summary > div:last-child { color:#005b32; font-weight:600; }
+.pos-dialog-summary strong { text-align:right; font-variant-numeric:tabular-nums; }
+.pos-dialog-empty { display:flex; flex-direction:column; align-items:center; gap:8px; color:#69747d; padding:24px 8px; }
+.pos-dialog-empty svg { font-size:32px; }
