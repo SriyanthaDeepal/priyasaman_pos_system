@@ -1711,7 +1711,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
         onClose={() => { if (!paymentLock.current) setModal(null); }}
         fullWidth
         maxWidth="xs"
-        className={modal === "customer" && touchTarget === "customer" ? "pos-customer-keyboard-dialog" : undefined}
+        className={modal === "customer" ? `pos-customer-dialog${touchTarget === "customer" ? " pos-customer-keyboard-dialog" : ""}` : undefined}
         slotProps={{
           paper: {
             sx: { borderRadius: "12px" },
@@ -1844,10 +1844,13 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
           {modal === "customer" && (
             <Box sx={{ display: "grid", gap: 2 }}>
               {thumbnailToken ? <Autocomplete<CustomerChoice>
+                open
+                disablePortal
+                forcePopupIcon={false}
+                className="pos-customer-search"
                 options={customerDirectory ? [{ id: "", name: t("Walk-in Customer") }, ...customerDirectory.rows] : []}
                 value={selectedCustomer ?? null}
                 inputValue={customerInput}
-                openOnFocus
                 loading={!customerDirectory}
                 loadingText={si ? "පාරිභෝගිකයන් පූරණය වෙමින් පවතී…" : "Loading customers…"}
                 noOptionsText={si ? "ගැළපෙන පාරිභෝගිකයන් නැත." : "No matching customers"}
@@ -1865,7 +1868,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                   return rows.filter(row => `${row.name} ${row.code ?? ""} ${row.phone ?? ""}`.toLowerCase().includes(query)
                     || matchesSinglish(query, row.name)).slice(0, 51);
                 }}
-                slotProps={{ paper: { className: "pos-customer-options" } }}
+                slotProps={{ paper: { className: "pos-customer-options" }, popper: { className: "pos-customer-results-popper" } }}
                 renderOption={({ key, ...optionProps }, row) => <li key={key} {...optionProps}>
                   <div><strong>{row.name}</strong>
                     {row.id && <small>{[row.code, row.phone].filter(Boolean).join(" · ")}</small>}
@@ -1884,7 +1887,6 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
               />}
 
               <SinglishSuggestions enabled={si} value={customerInput} onChange={setCustomerInput}/>
-              <Button className="pos-dialog-neutral" sx={{justifySelf:"end"}} variant="outlined" aria-pressed={touchTarget === "customer"} onClick={() => setTouchTarget(current => current === "customer" ? null : "customer")}>{t("⌨ Sinhala Touch Keyboard")}</Button>
 
               {thumbnailToken ? customerDirectory?.error && <Alert severity={retailPreviewEnabled ? "info" : "error"}>{retailPreviewEnabled ? (si ? "සජීවී පාරිභෝගික දත්ත ලබාගත නොහැක." : "Live customer data is unavailable in preview.") : customerDirectory.error}</Alert> : <Button
                 variant="contained"
@@ -1905,6 +1907,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
         </DialogContent>
 
         <DialogActions>
+          {modal === "customer" && <Button className={touchTarget === "customer" ? "pos-dialog-selected pos-customer-keyboard-toggle" : "pos-dialog-neutral pos-customer-keyboard-toggle"} variant="outlined" aria-pressed={touchTarget === "customer"} onClick={() => setTouchTarget(current => current === "customer" ? null : "customer")}>{t("⌨ Sinhala Touch Keyboard")}</Button>}
           <Button className="pos-dialog-neutral" variant="outlined" disabled={paymentBusy} onClick={() => { setTouchTarget(null); setModal(null); }}>
             {t("Cancel")}
           </Button>
