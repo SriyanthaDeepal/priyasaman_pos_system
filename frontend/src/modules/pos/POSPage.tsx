@@ -243,6 +243,8 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     useState<CategoryFilter>("All Products");
 
   const [search, setSearch] = useState("");
+  const [productView, setProductView] = useState<"grid" | "list">("grid");
+  const [lastAddedId, setLastAddedId] = useState<Product["id"] | null>(null);
   const [touchTarget, setTouchTarget] = useState<"search" | "customer" | null>(null);
   const [currentPage, setCurrentPage] = useState(0);
 
@@ -376,6 +378,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
       setNotice(stockWarning(product), "warning");
       return false;
     }
+    setLastAddedId(product.id);
     pendingQuantityFocus.current = product.id;
     if (cart.some(item => item.product.id === product.id)) {
       if (!modal) {
@@ -435,6 +438,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
   const resetBill = () => {
     setMixedDraft(undefined);
+    setLastAddedId(null);
     pendingQuantityFocus.current = null;
     setCart([]);
     setManualDiscount(0);
@@ -730,6 +734,32 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     setNotice("Held sale recalled.");
   };
 
+  // A keyboard-wedge scanner can submit an exact barcode/SKU with Enter.
+  // Preserve the existing quantity-entry workflow for measured goods.
+  const submitSearchBarcode = () => {
+    if (paymentLock.current || modal) return;
+    const code = search.trim();
+    if (!code) return;
+    const product = products.find(item => item.barcode === code || item.sku.toLowerCase() === code.toLowerCase());
+    if (!product) return;
+    if (product.unit !== "pcs") {
+      if (addProduct(product)) changeSearch("");
+      return;
+    }
+    const existing = cart.find(item => item.product.id === product.id);
+    if ((existing?.quantity ?? 0) + 1 > product.stock) {
+      setNotice(stockWarning(product), "warning");
+      return;
+    }
+    setCart(previous => {
+      const line = previous.find(item => item.product.id === product.id);
+      if ((line?.quantity ?? 0) + 1 > product.stock) return previous;
+      return line ? previous.map(item => item.product.id === product.id ? { ...item, quantity: item.quantity + 1 } : item) : [...previous, { product, quantity: 1 }];
+    });
+    setLastAddedId(product.id);
+    changeSearch("");
+  };
+
   const scanBarcode = () => {
     const code = barcodeInput.trim();
 
@@ -898,7 +928,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
   useEffect(() => {
     if (!active || checkoutOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (paymentLock.current) return;
+      if (paymentLock.current || modal || event.defaultPrevented || event.isComposing || event.repeat || document.querySelector('[role="dialog"], [role="listbox"]')) return;
       if (
         event.altKey ||
         event.ctrlKey ||
@@ -1108,6 +1138,13 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                     onChange={(event) =>
                       changeSearch(event.target.value)
                     }
+                    aria-label={t("Search products by name, barcode or SKU...")}
+                    onKeyDown={event => {
+                      if (event.key === "Enter" && !event.nativeEvent.isComposing && !event.repeat) {
+                        event.preventDefault();
+                        submitSearchBarcode();
+                      }
+                    }}
                     placeholder={t("Search products by name, barcode or SKU...")}
                   />
                 </label>
@@ -1123,7 +1160,11 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                 </button>
               </div>
 
-              <div className="pos-product-grid">
+              <div className="pos-view-switch" role="group" aria-label={si ? "භාණ්ඩ දර්ශනය" : "Product view"}>
+                <button type="button" aria-pressed={productView === "grid"} onClick={() => setProductView("grid")}>{si ? "කාඩ්පත්" : "Grid"}</button>
+                <button type="button" aria-pressed={productView === "list"} onClick={() => setProductView("list")}>{si ? "ලැයිස්තුව" : "List"}</button>
+              </div>
+              <div className={`pos-product-grid${productView === "list" ? " pos-product-grid-list" : ""}`}>
                 {visible.length === 0 ? (
                   <div className="pos-empty-products">
                     {t("No products found.")}
@@ -1135,8 +1176,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                       className="pos-product-card"
                       disabled={product.stock <= 0}
                       onClick={() => {
-                        addProduct(product);
-                        changeSearch("");
+                        if (addProduct(product) && productView === "grid") changeSearch("");
                       }}
                     >
                       <div
@@ -1234,9 +1274,9 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             </span>
           </div>
 
-          {customer !== "Walk-in Customer" && <div className="pos-bill-customer" title={customer}>
-            {si ? "පාරිභෝගිකයා" : "Customer"} · {customer}
-          </div>}
+          <div className="pos-bill-customer" title={t(customer)}>
+            {si ? "පාරිභෝගිකයා" : "Customer"} · {t(customer)}
+          </div>
           <div className="pos-cart-table-wrap">
             <table className="pos-cart-table">
               <thead>
@@ -1269,7 +1309,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                     const lineTotal = product.price * quantity - (item.discount ?? 0);
 
                     return (
-                      <tr key={product.id}>
+                      <tr key={product.id} className={lastAddedId === product.id ? "pos-last-added" : undefined}>
                         <td>{index + 1}</td>
 
                         <td>
