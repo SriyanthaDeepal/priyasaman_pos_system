@@ -2061,3 +2061,17 @@
 .pos-page .pos-category-list button:not(.active) {
   border-bottom-color: var(--pos-border-divider);
 }
+
+
+/* Show persistent touch-keyboard activation, even while temporarily hidden. */
+.pos-page .pos-search-row .pos-compact-language[aria-pressed="true"] {
+  background: linear-gradient(#d6f6df, #b9ebc7);
+  color: #005b32;
+  border-color: #25844b;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.65);
+}
+.pos-themed-root:not(.pos-theme-original) .pos-page .pos-search-row .pos-compact-language[aria-pressed="true"] {
+  background: linear-gradient(color-mix(in srgb,var(--pos-primary) 15%,white),color-mix(in srgb,var(--pos-primary) 28%,white));
+  color: color-mix(in srgb,var(--pos-primary) 60%,black);
+  border-color: var(--pos-primary);
+}
