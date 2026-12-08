@@ -2144,3 +2144,70 @@
 .pos-customer-options .MuiAutocomplete-listbox .MuiAutocomplete-option[aria-selected="true"].Mui-focused {
   background:#d6f6df;
 }
+
+
+/* Customer-only layout: reserve real space for results rather than floating
+   the autocomplete over the keyboard toggle and dialog actions. */
+.pos-customer-dialog .pos-billing-dialog.MuiPaper-root {
+  width:min(580px,calc(100vw - 32px));
+  max-width:580px;
+  margin:16px;
+  max-height:calc(100dvh - 32px);
+}
+.pos-customer-dialog .pos-billing-dialog > .MuiDialogContent-root {
+  min-height:0;
+  overflow-y:auto;
+  scrollbar-width:none;
+}
+.pos-customer-dialog .pos-customer-results-popper {
+  position:static !important;
+  inset:auto !important;
+  transform:none !important;
+  width:100% !important;
+  min-width:0;
+  margin-top:8px !important;
+  z-index:auto;
+}
+.pos-customer-dialog .pos-customer-options.MuiPaper-root {
+  box-shadow:none;
+  border-radius:7px;
+}
+.pos-customer-dialog .pos-customer-options .MuiAutocomplete-listbox {
+  height:clamp(160px,28dvh,240px);
+  max-height:240px;
+  overflow-y:auto;
+  scrollbar-width:none;
+}
+.pos-customer-dialog .pos-customer-options .MuiAutocomplete-option {
+  min-height:44px;
+}
+.pos-customer-dialog .pos-customer-keyboard-toggle {
+  margin-right:auto !important;
+}
+.pos-customer-dialog .MuiDialogActions-root {
+  flex-shrink:0;
+  justify-content:space-between;
+}
+.pos-customer-keyboard-dialog {
+  --customer-keyboard-reserve:min(52dvh,480px);
+}
+.pos-customer-keyboard-dialog .pos-billing-dialog.MuiPaper-root {
+  max-height:calc(100dvh - var(--customer-keyboard-reserve) - 24px);
+  margin-top:8px;
+  margin-bottom:8px;
+}
+.pos-customer-keyboard-dialog .pos-customer-keyboard-overlay,
+.pos-customer-keyboard-dialog .pos-customer-keyboard-overlay > .stk-panel {
+  max-height:calc(var(--customer-keyboard-reserve) - 8px);
+}
+.pos-customer-keyboard-dialog .pos-customer-options .MuiAutocomplete-listbox {
+  height:clamp(80px,calc(48dvh - 150px),220px);
+  max-height:220px;
+}
+@media(max-height:600px) {
+  .pos-customer-keyboard-dialog { --customer-keyboard-reserve:48dvh; }
+  .pos-customer-keyboard-dialog .pos-billing-dialog .MuiDialogTitle-root,
+  .pos-customer-keyboard-dialog .pos-billing-dialog .MuiDialogActions-root {
+    padding-block:6px;
+  }
+}
