@@ -15,6 +15,7 @@ import {
 } from "@mui/material";
 
 import {
+  Add,
   CameraAltOutlined,
   ExpandMore,
   VideocamOffOutlined,
@@ -308,7 +309,7 @@ function BarcodeScanner({
         gap: cameraFirst ? 1.5 : 2,
       }}
     >
-      {cameraFirst && <Button variant="text" startIcon={<KeyboardOutlined />} endIcon={<ExpandMore sx={{transform:manualOpen?"rotate(180deg)":"none"}}/>} aria-expanded={manualOpen} sx={{order:2,justifyContent:"space-between",width:"100%",borderTop:"1px solid #dce3df",borderRadius:0,py:1,color:"success.dark", "& .MuiButton-endIcon":{marginLeft:"auto"}}} onClick={() => setManualOpen(v => !v)}>{language === "SI" ? "බාර්කෝඩ් අංකය ඇතුළත් කරන්න" : "Enter barcode manually"}</Button>}
+      {cameraFirst && <Button className="pos-scan-manual-toggle" variant="text" startIcon={<KeyboardOutlined />} endIcon={<ExpandMore sx={{transform:manualOpen?"rotate(180deg)":"none"}}/>} aria-expanded={manualOpen} sx={{order:2,justifyContent:"space-between",width:"100%",borderTop:"1px solid #dce3df",borderRadius:0,py:1,color:"success.dark", "& .MuiButton-endIcon":{marginLeft:"auto"}}} onClick={() => setManualOpen(v => !v)}>{language === "SI" ? "බාර්කෝඩ් අංකය ඇතුළත් කරන්න" : "Enter barcode manually"}</Button>}
       {(!cameraFirst || manualOpen) && <Paper
         variant={compact ? "elevation" : "outlined"}
         elevation={0}
@@ -339,7 +340,7 @@ function BarcodeScanner({
             size={compact ? "medium" : "small"}
             sx={{
               flex: 1,
-              minWidth: 200,
+              minWidth: cameraFirst ? 120 : 200,
               ...(compact && {
                 "& .MuiOutlinedInput-root": { height: 46 },
                 "& .MuiOutlinedInput-input": { py: 0, height: "100%", boxSizing: "border-box" },
@@ -356,13 +357,15 @@ function BarcodeScanner({
           <Button
             type="submit"
             variant="contained"
-            disabled={disabled || submitting}
+            disabled={disabled || submitting || (cameraFirst && !value.trim())}
             startIcon={
               submitting ? (
                 <CircularProgress
                   size={16}
                   color="inherit"
                 />
+              ) : cameraFirst ? (
+                <Add />
               ) : (
                 <KeyboardOutlined />
               )
@@ -384,7 +387,7 @@ function BarcodeScanner({
               }),
             }}
           >
-            {submitLabel}
+            {cameraFirst ? (language === "SI" ? "එක් කරන්න" : "Add") : submitLabel}
           </Button>
 
           {enableCamera && !cameraFirst && (
@@ -419,7 +422,7 @@ function BarcodeScanner({
           )}
         </Box>
 
-        <Typography
+        {!cameraFirst && <Typography
           variant="caption"
           color="text.secondary"
           sx={{
@@ -428,7 +431,7 @@ function BarcodeScanner({
           }}
         >
           {compact ? t("Supports USB/Bluetooth scanners and manual entry. Press Enter to search.") : t("Scan using USB/Bluetooth or enter the barcode manually.")}
-        </Typography>
+        </Typography>}
       </Paper>}
 
       {error && (
@@ -537,7 +540,7 @@ function BarcodeScanner({
           </Typography>
         </Paper>
       )}
-      {cameraFirst && <DialogActions sx={{order:4,borderTop:"1px solid #dce3df",px:0,pt:1.5,pb:0,justifyContent:"space-between",flexWrap:"wrap"}}>
+      {cameraFirst && <DialogActions className="pos-scan-footer" sx={{order:4,borderTop:"1px solid #dce3df",px:0,pt:1.5,pb:0,justifyContent:"space-between",flexWrap:"wrap"}}>
         <Button className="pos-dialog-neutral" variant="outlined" startIcon={cameraOpen?<VideocamOffOutlined/>:<CameraAltOutlined/>} disabled={!cameraOpen && (!cameraSupported || !enableCamera || disabled)} onClick={cameraOpen?()=>{stopCamera();setManualOpen(true);}:()=>void startCamera()}>{cameraOpen?t("Close camera"):language==="SI"?"කැමරාව විවෘත කරන්න":"Open Camera"}</Button>
         {onClose && <Button className="pos-dialog-neutral" variant="outlined" onClick={()=>{stopCamera();onClose();}}>{language==="SI"?"වසන්න":"Close"}</Button>}
       </DialogActions>}
