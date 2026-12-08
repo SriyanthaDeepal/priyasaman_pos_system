@@ -1863,3 +1863,71 @@
 .pos-page .pos-product-image {
   background: #f5f6f3 !important;
 }
+
+
+/* Approved shortcut depth: preserve the existing action-specific base colors. */
+.pos-main-actions .pos-action {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.85), 0 3px 9px #1e293b0d;
+}
+.pos-main-actions .pos-action:hover:not(:disabled) {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.85), 0 5px 13px #1e293b15;
+}
+.pos-main-actions .pos-action-blue {
+  background: linear-gradient(color-mix(in srgb,#e8f1fb 75%,white),#e8f1fb);
+  border-color: #c5d6e8;
+}
+.pos-main-actions .pos-action-green {
+  background: linear-gradient(color-mix(in srgb,#e4f8e8 75%,white),#e4f8e8);
+  border-color: #c4ddca;
+}
+.pos-main-actions .pos-action-red {
+  background: linear-gradient(color-mix(in srgb,#fce8ec 75%,white),#fce8ec);
+  border-color: #e5c8d1;
+}
+.pos-main-actions .pos-action-customer {
+  background: linear-gradient(color-mix(in srgb,#fff2d9 75%,white),#fff2d9);
+  border-color: #e5d7b8;
+}
+
+/* Integrate the category rail without changing the existing grid columns.
+   Keep the mobile layout (hidden category rail) unchanged. */
+@container pos-page (min-width: 521px) {
+  .pos-page .pos-category-sidebar {
+    border: 0;
+    border-radius: 0;
+    background: #fafcfb;
+    position: relative;
+    overflow-y: auto;
+    overflow-x: hidden;
+    margin-block: calc(-1 * var(--pos-padding));
+    margin-inline-start: calc(-1 * var(--pos-padding));
+    height: calc(100% + 2 * var(--pos-padding));
+    padding-block: calc(clamp(6px, 0.7cqw, 12px) + var(--pos-padding));
+    padding-inline-start: calc(clamp(6px, 0.7cqw, 12px) + var(--pos-padding));
+    border-inline-end: 1px solid #dce3e5;
+  }
+}
+
+/* Approved bill hierarchy, with custom-theme-aware interaction colors. */
+.pos-page .pos-bill-panel .pos-bill-summary-bar {
+  background: #f5f8f6;
+}
+.pos-page .pos-cart-table thead,
+.pos-page .pos-cart-table th {
+  background: #f0f2f5;
+}
+.pos-page .pos-cart-table tbody tr.pos-last-added > td {
+  background: #eaf8ed;
+}
+.pos-page .pos-cart-table tbody tr.pos-last-added > td:first-child {
+  box-shadow: inset 3px 0 0 #25844b;
+}
+.pos-themed-root:not(.pos-theme-original) .pos-page .pos-bill-panel .pos-bill-summary-bar {
+  background: color-mix(in srgb,var(--pos-primary) 4%,white);
+}
+.pos-themed-root:not(.pos-theme-original) .pos-page .pos-cart-table tbody tr.pos-last-added > td {
+  background: color-mix(in srgb,var(--pos-primary) 10%,white);
+}
+.pos-themed-root:not(.pos-theme-original) .pos-page .pos-cart-table tbody tr.pos-last-added > td:first-child {
+  box-shadow: inset 3px 0 0 var(--pos-primary);
+}
