@@ -279,7 +279,15 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
   const [lastAddedId, setLastAddedId] = useState<Product["id"] | null>(null);
   const [touchTarget, setTouchTarget] = useState<"search" | "customer" | null>(null);
   const [searchKeyboardEnabled, setSearchKeyboardEnabled] = useState(false);
+  // Browser fallback only: touch-first input is not proof of keyboard absence.
+  // Replace with verified native keyboard presence when the desktop bridge is available.
   const [numericTouch, setNumericTouch] = useState(() => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches);
+  useEffect(() => {
+    const pointer = window.matchMedia("(pointer: coarse)");
+    const refresh = () => setNumericTouch(pointer.matches);
+    pointer.addEventListener("change", refresh);
+    return () => pointer.removeEventListener("change", refresh);
+  }, []);
   const [numericEntry, setNumericEntry] = useState<{ productId: Product["id"]; unit: string; value: string } | null>(null);
   const [currentPage, setCurrentPage] = useState(0);
 
@@ -1248,7 +1256,6 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                     setTouchTarget("search");
                   }
                 }} aria-pressed={searchKeyboardEnabled} aria-label={t("Toggle Sinhala touch keyboard")}>සිංහල</button>
-                <button type="button" className="pos-scan-button pos-compact-language" aria-pressed={numericTouch} aria-label={si ? "අංක යතුරු පුවරුව ස්වයංක්‍රීයව විවෘත කරන්න" : "Automatically open numeric keypad"} title={si ? "අංක යතුරු පුවරුව" : "Touch numeric keypad"} onClick={() => { setNumericTouch(v => !v); setNumericEntry(null); }}>123</button>
               </div>
 
               <div className={`pos-product-grid${productView === "list" ? " pos-product-grid-list" : ""}`}>
