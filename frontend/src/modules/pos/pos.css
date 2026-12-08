@@ -2103,3 +2103,44 @@
 .pos-dialog-summary strong { text-align:right; font-variant-numeric:tabular-nums; }
 .pos-dialog-empty { display:flex; flex-direction:column; align-items:center; gap:8px; color:#69747d; padding:24px 8px; }
 .pos-dialog-empty svg { font-size:32px; }
+
+
+/* Customer entry: keep the dialog compact and reuse the bottom-right billing keyboard.
+   The overlay stays inside the modal's focus scope but outside its scrolling body. */
+.pos-customer-keyboard-dialog .MuiDialog-container { align-items:flex-start; }
+.pos-customer-keyboard-dialog .pos-billing-dialog.MuiPaper-root {
+  margin-top:16px; margin-bottom:16px; overflow:visible;
+  max-height:calc(100dvh - 32px);
+}
+.pos-customer-keyboard-dialog .pos-billing-dialog > .MuiDialogContent-root { min-height:0; overflow-y:auto; }
+.pos-customer-keyboard-dialog .pos-customer-keyboard-overlay {
+  position:fixed; right:8px; bottom:8px; z-index:2;
+  width:min(70vw,1150px); min-width:min(760px,calc(100vw - 16px));
+  max-width:calc(100vw - 16px); max-height:calc(100dvh - 190px);
+  display:flex; pointer-events:none;
+}
+.pos-customer-keyboard-dialog .pos-customer-keyboard-overlay > .stk-panel {
+  min-height:0; max-height:calc(100dvh - 190px); pointer-events:auto;
+}
+@media(max-width:850px) {
+  .pos-customer-keyboard-dialog .pos-customer-keyboard-overlay {
+    width:calc(100vw - 16px); min-width:0;
+  }
+}
+/* Highlight the whole customer option, including its full horizontal hit area. */
+.pos-customer-options.MuiPaper-root { overflow:hidden; }
+.pos-customer-options .MuiAutocomplete-listbox { padding:0; }
+.pos-customer-options .MuiAutocomplete-listbox .MuiAutocomplete-option {
+  width:100%; box-sizing:border-box; margin:0; padding:10px 12px;
+  border-radius:0; min-height:42px; background:#fff;
+}
+.pos-customer-options .MuiAutocomplete-option > div { width:100%; min-width:0; background:transparent; }
+.pos-customer-options .MuiAutocomplete-listbox .MuiAutocomplete-option:hover,
+.pos-customer-options .MuiAutocomplete-listbox .MuiAutocomplete-option.Mui-focused,
+.pos-customer-options .MuiAutocomplete-listbox .MuiAutocomplete-option.Mui-focusVisible,
+.pos-customer-options .MuiAutocomplete-listbox .MuiAutocomplete-option[aria-selected="true"] {
+  background:#e4f4e9;
+}
+.pos-customer-options .MuiAutocomplete-listbox .MuiAutocomplete-option[aria-selected="true"].Mui-focused {
+  background:#d6f6df;
+}
