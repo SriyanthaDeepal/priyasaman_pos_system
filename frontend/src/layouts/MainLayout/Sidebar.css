@@ -497,3 +497,28 @@
   overflow-wrap:break-word;
   line-height:1.2;
 }
+
+
+/* Approved navigation refinement: preserve the mobile drawer and click targets. */
+@media (min-width: 901px) {
+  .ps-sidebar { --ps-sidebar-width: 224px; }
+}
+.ps-sidebar {
+  background: linear-gradient(165deg, #003326 0%, #004432 54%, #004b36 100%);
+}
+.ps-sidebar-brand-top { justify-content:flex-start; gap:10px; }
+.ps-sidebar-brand-text { align-items:flex-start; }
+.ps-sidebar-brand-name.MuiTypography-root { text-align:left; font-weight:650; letter-spacing:-0.2px; }
+.ps-sidebar-brand-subtitle.MuiTypography-root { text-align:left; margin-top:6px; color:#c7e0d3; font-weight:400; }
+.ps-sidebar-brand-icon { transform:none; }
+.ps-sidebar-brand-curve {
+  height:1px; border:0; border-radius:0; transform:none;
+  background:rgba(255,255,255,.24);
+}
+.ps-sidebar-brand-custom .ps-sidebar-brand-top { justify-content:center; }
+.ps-sidebar-nav-row,
+.ps-sidebar-item.MuiListItemButton-root { border-radius:8px; }
+.ps-sidebar-item-label.MuiTypography-root { font-weight:500; white-space:normal; overflow-wrap:anywhere; }
+.ps-sidebar-item-active .ps-sidebar-item-label.MuiTypography-root { font-weight:600; }
+.ps-sidebar-subitem-label.MuiTypography-root { white-space:normal; overflow-wrap:anywhere; }
+.ps-sidebar-divider { background:rgba(255,255,255,.24); }
