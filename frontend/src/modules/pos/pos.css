@@ -1795,3 +1795,37 @@
 /* Show the actual catalog brand on cards and bill items. */
 .pos-product-grid .pos-product-brand { color:#526477; font-weight:500; line-height:1.35; overflow-wrap:anywhere; }
 .pos-cart-brand { display:block; color:#526477; font-size:var(--pos-font-xs); font-weight:500; line-height:1.35; overflow-wrap:anywhere; }
+
+
+/* Approved billing radius scale: information 5px, controls 6px,
+   actions/cards 8px, workspace panels 14px.
+   Keep quantity steppers, segmented selectors and status indicators unchanged. */
+.pos-page {
+  --pos-radius-info: 5px;
+  --pos-radius-control: 6px;
+  --pos-radius-action: 8px;
+  --pos-radius-panel: 14px;
+}
+.pos-page .pos-bill-panel .pos-bill-customer,
+.pos-page .pos-bill-panel .pos-cart-table-wrap {
+  border-radius: var(--pos-radius-info);
+}
+.pos-page .pos-search-field,
+.pos-page .pos-search-row .pos-compact-scan,
+.pos-page .pos-search-row .pos-compact-language,
+.pos-page .pos-coupon label,
+.pos-page .pos-coupon > button,
+.pos-page .pos-grand-total,
+.pos-page .pos-product-image {
+  border-radius: var(--pos-radius-control);
+}
+.pos-page .pos-main-actions .pos-action,
+.pos-page .pos-product-grid .pos-product-card,
+.pos-page .pos-pay-button {
+  border-radius: var(--pos-radius-action);
+}
+.pos-page .pos-products-panel,
+.pos-page .pos-bill-panel,
+.pos-page .pos-category-sidebar {
+  border-radius: var(--pos-radius-panel);
+}
