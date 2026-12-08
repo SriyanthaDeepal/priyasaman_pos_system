@@ -1785,3 +1785,9 @@
   .pos-search-row .pos-compact-scan { min-height:40px; }
   .pos-grand-total-label small { max-width:18ch; }
 }
+
+/* Approved: reduce rounding on customer selector and bill table only. */
+.pos-bill-panel .pos-bill-customer,
+.pos-bill-panel .pos-cart-table-wrap {
+  border-radius: 5px;
+}
