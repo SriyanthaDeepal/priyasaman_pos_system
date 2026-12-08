@@ -54,6 +54,23 @@ import type { CartRequest, Catalog, CheckoutRequest, CustomerChoice, HeldBill, P
 import AppSnackbar from "../../components/common/AppSnackbar";
 import { retailPreviewEnabled } from "../../retailPreview";
 
+// Preserve real thumbnails and existing product-specific icons. Only replace generic fallbacks.
+const billingProductFallback = (product: Product): string => {
+  if (product.emoji && product.emoji !== "📦") return product.emoji;
+  const name = `${product.name} ${product.sinhalaName ?? ""}`.toLowerCase();
+  if (/\brice\b|හාල්|සහල්/u.test(name)) return "🍚";
+  if (/\bsugar\b|සීනි/u.test(name)) return "🧂";
+  if (/\btea\b|තේ කොළ/u.test(name)) return "🍵";
+  if (/\bmilk\b|කිරි/u.test(name)) return "🥛";
+  if (/\boil\b|තෙල්/u.test(name)) return "🫗";
+  if (/\bsoap\b|සබන්/u.test(name)) return "🧼";
+  const icons: Partial<Record<Product["category"], string>> = {
+    Groceries: "🛒", Vegetables: "🥬", Fruits: "🍎", Beverages: "🥤",
+    Household: "🏠", "Personal Care": "🧴", Snacks: "🍪",
+  };
+  return icons[product.category] ?? "📦";
+};
+
 type CartItem = {
   product: Product;
   quantity: number;
@@ -170,6 +187,12 @@ const translations: Record<string,string> = {
   "l": "ලීටර්",
   "Billing": "බිල්පත්",
   "Scan barcode or select products to add to the bill": "බිලට භාණ්ඩ එක් කිරීමට බාර්කෝඩ් එක ස්කෑන් කරන්න හෝ භාණ්ඩ තෝරන්න",
+  "Hold Bill": "බිල මදකට නවත්වන්න",
+  "Recall Bill": "බිල නැවත ගන්න",
+  "Change": "වෙනස් කරන්න",
+  "Add": "එක් කරන්න",
+  "Last added": "අවසන් වරට එක් කළ",
+  "Final amount confirmed at payment": "අවසාන මුදල ගෙවීමේදී තහවුරු වේ",
   "Hold (F4)": "බිල මදකට නවත්වන්න (F4)",
   "Recall (F5)": "බිල නැවත ගන්න (F5)",
   "Discount (F6)": "වට්ටම් (F6)",
@@ -361,10 +384,15 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     Math.ceil(filtered.length / PRODUCTS_PER_PAGE)
   );
 
+  const displayPage = Math.min(currentPage, pageCount - 1);
   const visible = filtered.slice(
-    currentPage * PRODUCTS_PER_PAGE,
-    (currentPage + 1) * PRODUCTS_PER_PAGE
+    displayPage * PRODUCTS_PER_PAGE,
+    (displayPage + 1) * PRODUCTS_PER_PAGE
   );
+
+  useEffect(() => {
+    if (currentPage !== displayPage) setCurrentPage(displayPage);
+  }, [currentPage, displayPage]);
 
   const changeCategory = (category: CategoryFilter) => {
     setActiveCategory(category);
@@ -443,6 +471,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
   };
 
   const removeProduct = (productId: Product["id"]) => {
+    setLastAddedId(previous => previous === productId ? null : previous);
     setCart((previous) =>
       previous.filter(
         (item) => item.product.id !== productId
@@ -680,6 +709,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
       setHeldBillId(bill.id);
       setSelectedCustomer(bill.customer ?? undefined);
       setCart(items);
+      setLastAddedId(null);
       setManualDiscount(Number(bill.discount));
       setCouponDiscount(Number(bill.couponDiscount));
       setCoupon(bill.coupon?.code ?? "");
@@ -735,6 +765,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     }
 
     setCart(cloneCart(sale.items));
+    setLastAddedId(null);
     setManualDiscount(sale.discount);
     setCustomer(sale.customer);
     setCouponDiscount(sale.couponDiscount);
@@ -1059,7 +1090,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             onClick={() => setModal("hold")}
           >
             <Pause />
-            <span className="pos-action-label"><strong>{t("Hold (F4)").replace(/\s*\(F4\)$/, "")}</strong><small>F4</small></span>
+            <span className="pos-action-label"><strong>{t("Hold Bill")}</strong><small>F4</small></span>
           </button>
 
           <button
@@ -1067,7 +1098,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             onClick={() => setModal("recall")}
           >
             <RestartAlt />
-            <span className="pos-action-label"><strong>{t("Recall (F5)").replace(/\s*\(F5\)$/, "")}</strong><small>F5</small></span>
+            <span className="pos-action-label"><strong>{t("Recall Bill")}</strong><small>F5</small></span>
           </button>
 
           <button
@@ -1083,7 +1114,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             onClick={() => setModal("clear")}
           >
             <DeleteOutlined />
-            <span className="pos-action-label"><strong>{t("Clear (F7)").replace(/\s*\(F7\)$/, "")}</strong><small>F7</small></span>
+            <span className="pos-action-label"><strong>{t("Clear Bill")}</strong><small>F7</small></span>
           </button>
 
           <button
@@ -1122,6 +1153,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                 {categories.map((category) => (
                   <button
                     key={category}
+                    disabled={category !== "All Products" && categoryCount(category) === 0}
                     className={
                       activeCategory === category
                         ? "active"
@@ -1173,6 +1205,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
                 <button type="button" className="pos-scan-button pos-compact-scan" onClick={() => setModal("scan")} aria-label={t("Scan (F2)")} title={t("Scan (F2)")}>
                   <QrCodeScanner />
+                  <span>{t("Scan (F2)")}</span>
                 </button>
                 <button type="button" className="pos-scan-button pos-compact-language" onClick={() => { setTouchTarget(current => current === "search" ? null : "search"); }} aria-label={t("Toggle Sinhala touch keyboard")}>සිංහල</button>
               </div>
@@ -1198,7 +1231,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                           background: product.color,
                         }}
                       >
-                        <ProductThumbnail id={product.thumbnailId} token={thumbnailToken} fallback={product.emoji} />
+                        <ProductThumbnail id={product.thumbnailId} token={thumbnailToken} fallback={billingProductFallback(product)} />
                       </div>
 
                       <div className="pos-product-name">
@@ -1221,14 +1254,14 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                         {si
                           ? `තව ${product.unit === "pcs" ? "ඒකක" : t(product.unit)} ${formatQuantity(product.stock)} තියෙනවා`
                           : `${formatQuantity(product.stock)} ${product.unit}`}
-                        {product.stock > 0 && <span className="pos-card-add" aria-hidden="true">+</span>}
+                        {product.stock > 0 && <span className="pos-card-add" aria-hidden="true">+ {t("Add")}</span>}
                       </div>
                     </button>
                   ))
                 )}
               </div>
 
-              <div className="pos-pagination">
+              {pageCount > 1 && <div className="pos-pagination">
                 <button
                   aria-label={t("Previous page")}
                   disabled={currentPage === 0}
@@ -1268,7 +1301,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                 >
                   ›
                 </button>
-              </div>
+              </div>}
             </div>
           </div>
         </section>
@@ -1292,7 +1325,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
           </div>
 
           <button type="button" className="pos-bill-customer" title={t(customer)} aria-label={t("Select Customer")} onClick={() => { setCustomerInput(customer === "Walk-in Customer" ? "" : customer); setModal("customer"); }}>
-            <PersonAddAlt1 fontSize="small" /><span>{t(customer)}</span><EditOutlined fontSize="small" />
+            <PersonAddAlt1 fontSize="small" /><span>{t(customer)}</span><EditOutlined fontSize="small" /><small className="pos-customer-change">{t("Change")}</small>
           </button>
           <div className="pos-cart-table-wrap">
             <table className="pos-cart-table">
@@ -1331,11 +1364,12 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
                         <td>
                           <div className="pos-cart-product">
-                            <span><ProductThumbnail id={product.thumbnailId} token={thumbnailToken} fallback={product.emoji}
+                            <span><ProductThumbnail id={product.thumbnailId} token={thumbnailToken} fallback={billingProductFallback(product)}
                               style={{ width: 32, height: 32, objectFit: 'contain' }} /></span>
 
                             <div>
                               <strong>{si ? product.sinhalaName || product.name : product.name}</strong>
+                              {lastAddedId === product.id && <small className="pos-last-added-label">{t("Last added")}</small>}
                             </div>
                           </div>
                         </td>
@@ -1561,12 +1595,14 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
             <div>
               <span>{liveCheckout ? (si ? "බදු" : "Tax") : `${si ? "බදු" : "Tax"} (VAT ${TAX_RATE * 100}%)`}</span>
-              <strong>{liveCheckout && cart.length ? (si ? "ගෙවීමේදී" : "At checkout") : formatMoney(tax)}</strong>
+              <strong>{liveCheckout && cart.length ? (si ? "ගෙවීමේදී ගණනය කෙරේ" : "Calculated at checkout") : formatMoney(tax)}</strong>
             </div>
           </div>
 
           <div className="pos-grand-total">
-            <strong>{liveCheckout && cart.length ? (si ? "ඇස්තමේන්තුගත මුළු මුදල" : "Estimated total") : t("Total Amount")}</strong>
+            <div className="pos-grand-total-label"><strong>{liveCheckout && cart.length ? (si ? "ඇස්තමේන්තුගත මුළු මුදල" : "Estimated total") : t("Total Amount")}</strong>
+              {liveCheckout && cart.length > 0 && <small>{t("Final amount confirmed at payment")}</small>}
+            </div>
             <strong>{formatMoney(grandTotal)}</strong>
           </div>
 
