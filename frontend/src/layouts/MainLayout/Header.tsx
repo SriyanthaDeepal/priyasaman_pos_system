@@ -284,7 +284,7 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
         width: "100%",
         minWidth: 0,
         borderBottom: "1px solid #e0e0e0",
-        backgroundColor: "#eef5f1",
+        backgroundColor: "#E1EEE6",
       }}
     >
       <Toolbar
