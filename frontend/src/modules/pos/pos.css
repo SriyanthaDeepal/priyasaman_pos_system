@@ -2033,9 +2033,9 @@
 /* Approved white billing workspace and neutral structural border hierarchy.
    Preserve all existing dimensions, interaction colors and theme accents. */
 .pos-page {
-  --pos-border-panel: #9da8af;
-  --pos-border-section: #b0b9bf;
-  --pos-border-card: #c4cdd2;
+  --pos-border-panel: #c0c9ce;
+  --pos-border-section: #d0d7dc;
+  --pos-border-card: #d3dadf;
   --pos-border-divider: #dce3e9;
   background: #fff;
 }
