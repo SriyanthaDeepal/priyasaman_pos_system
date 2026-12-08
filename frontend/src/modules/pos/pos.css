@@ -1762,3 +1762,26 @@
   color:var(--pos-primary,#006c14); border-radius:8px; font-weight:650;
 }
 .pos-unit-price-edit.adjusted { background:#fff3dc; border-color:#e6c68e; color:#926100; }
+
+
+/* Approved BILL-01, 03–11: billing readability, without changing layout or price controls. */
+.pos-search-row .pos-compact-scan { gap:5px; white-space:nowrap; font-weight:600; }
+.pos-bill-customer .pos-customer-change { flex-shrink:0; font-size:var(--pos-font-xs); font-weight:600; }
+.pos-action-label strong { font-weight:650; }
+.pos-title-wrap h1, .pos-bill-heading h2 { font-weight:700; }
+.pos-product-name, .pos-product-toolbar h3, .pos-category-sidebar h3 { font-weight:650; }
+.pos-product-price { font-weight:700; }
+.pos-cart-product strong, .pos-cart-table th { font-weight:600; }
+.pos-cart-table .pos-line-total { font-weight:700; }
+.pos-card-add { width:auto; min-width:20px; height:auto; min-height:24px; padding:3px 6px; font-size:var(--pos-font-xs); font-weight:650; white-space:nowrap; }
+.pos-category-list button:disabled { color:#69747d; background:transparent; cursor:not-allowed; box-shadow:none; transform:none; opacity:1; }
+.pos-category-list button:disabled .pos-category-icon { opacity:.55; }
+.pos-last-added-label { display:block; margin-top:3px; color:#246a36; font-size:var(--pos-font-xs); font-weight:500; }
+.pos-grand-total-label { display:flex; flex-direction:column; align-items:flex-start; gap:3px; min-width:0; }
+.pos-grand-total .pos-grand-total-label strong { font-size:var(--pos-font-lg); font-weight:700; white-space:normal; color:inherit; }
+.pos-grand-total-label small { color:#245e35; font-size:var(--pos-font-xs); font-weight:500; line-height:1.3; }
+.pos-grand-total > strong:last-child { font-weight:750; }
+@container pos-page (max-width:520px) {
+  .pos-search-row .pos-compact-scan { min-height:40px; }
+  .pos-grand-total-label small { max-width:18ch; }
+}
