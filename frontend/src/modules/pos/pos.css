@@ -2053,7 +2053,9 @@
   border-color: var(--pos-border-card);
 }
 .pos-page .pos-product-grid .pos-product-card:hover:not(:disabled) {
-  border-color: #94d5a4;
+  border-color: var(--pos-border-panel, #c0c9ce);
+  transform: none;
+  box-shadow: 0 2px 6px #17213212;
 }
 .pos-page .pos-cart-table td {
   border-top-color: var(--pos-border-divider);
