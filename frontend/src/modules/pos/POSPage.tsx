@@ -218,6 +218,8 @@ const translations: Record<string,string> = {
   "Bill No:": "බිල් අංකය:",
   "Actions": "ක්‍රියා",
   "No items added yet.": "තවම භාණ්ඩ එක් කර නැත.",
+  "No items added": "භාණ්ඩ එක් කර නැත",
+  "Scan or select a product": "බාර්කෝඩ් එක ස්කෑන් කරන්න හෝ භාණ්ඩයක් තෝරන්න",
   "Enter coupon code...": "කූපන් අංකය ඇතුළත් කරන්න...",
   "Proceed to Payment (F9)": "ගෙවීමට යන්න (F9)",
   "Scan Barcode": "බාර්කෝඩ් ස්කෑන් කරන්න",
@@ -1236,7 +1238,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                       </div>
 
                       <div className="pos-product-name">
-                        {si ? product.sinhalaName || product.name : product.name}
+                        {(si ? product.sinhalaName || product.name : product.name).replace(/\s*·\s*/g, " ")}
                       </div>
                       <div className="pos-product-brand" title={product.brand?.trim() || undefined}>{product.brand?.trim() || (si ? "වෙළඳ නාමය සඳහන් කර නැත" : "Brand not specified")}</div>
 
@@ -1326,7 +1328,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             <PersonAddAlt1 fontSize="small" aria-hidden="true" /><span title={t(customer)}>{t(customer)}</span>
             <small className="pos-bill-summary-reference" title={billReference}>{heldBillId || !liveCheckout || retailPreviewEnabled ? `${t("Bill No:")} ${billReference}` : billReference}</small>
           </div>
-          <div className="pos-cart-table-wrap">
+          <div className={`pos-cart-table-wrap${cart.length === 0 ? " pos-cart-table-empty" : ""}`}>
             <table className="pos-cart-table">
               <thead>
                 <tr>
@@ -1346,7 +1348,11 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                       colSpan={6}
                       className="pos-empty-cart"
                     >
-                      {t("No items added yet.")}
+                      <div className="pos-empty-bill-state" role="status">
+                        <ShoppingCartOutlined aria-hidden="true" />
+                        <strong>{t("No items added")}</strong>
+                        <span>{t("Scan or select a product")}</span>
+                      </div>
                     </td>
                   </tr>
                 ) : (
@@ -1367,7 +1373,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                               style={{ width: 32, height: 32, objectFit: 'contain' }} /></span>
 
                             <div>
-                              <strong>{si ? product.sinhalaName || product.name : product.name}</strong>
+                              <strong>{(si ? product.sinhalaName || product.name : product.name).replace(/\s*·\s*/g, " ")}</strong>
                               {product.brand?.trim() && <small className="pos-cart-brand">{product.brand.trim()}</small>}
                               {lastAddedId === product.id && <small className="pos-last-added-label">{t("Last added")}</small>}
                             </div>
