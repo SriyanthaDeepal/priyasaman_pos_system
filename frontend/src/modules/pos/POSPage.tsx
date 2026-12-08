@@ -1170,8 +1170,8 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                       {categoryIcons[category]}
                     </span>
 
-                    <span>
-                      {t(category)} ({categoryCount(category)})
+                    <span className="pos-category-label" title={`${t(category)} (${categoryCount(category)})`}>
+                      {si && category === "Personal Care" ? "පුද්ගලික සත්කාර" : si && category === "Groceries" ? "සිල්ලර" : t(category)} <span className="pos-category-count">({categoryCount(category)})</span>
                     </span>
                   </button>
                 ))}
@@ -1240,7 +1240,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                       <div className="pos-product-name">
                         {(si ? product.sinhalaName || product.name : product.name).replace(/\s*·\s*/g, " ")}
                       </div>
-                      <div className="pos-product-brand" title={product.brand?.trim() || undefined}>{product.brand?.trim() || (si ? "වෙළඳ නාමය සඳහන් කර නැත" : "Brand not specified")}</div>
+                      {(productView === "grid" || product.brand?.trim()) && <div className="pos-product-brand" title={product.brand?.trim() || undefined}>{product.brand?.trim() || (si ? "වෙළඳ නාමය සඳහන් කර නැත" : "Brand not specified")}</div>}
 
                       <div className="pos-product-price">
                         {formatMoney(product.price)}
@@ -1257,8 +1257,9 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                         {si
                           ? `තව ${product.unit === "pcs" ? "ඒකක" : t(product.unit)} ${formatQuantity(product.stock)} තියෙනවා`
                           : `${formatQuantity(product.stock)} ${product.unit}`}
-                        {product.stock > 0 && <span className="pos-card-add" aria-hidden="true">+ {t("Add")}</span>}
+                        {productView === "grid" && product.stock > 0 && <span className="pos-card-add" aria-hidden="true">+ {t("Add")}</span>}
                       </div>
+                      {productView === "list" && <span className="pos-list-add-slot" aria-hidden="true">{product.stock > 0 && <span className="pos-card-add">+ {t("Add")}</span>}</span>}
                     </button>
                   ))
                 )}
