@@ -284,7 +284,7 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
         width: "100%",
         minWidth: 0,
         borderBottom: "1px solid #e0e0e0",
-        backgroundColor: "#E8F3EC",
+        backgroundColor: "#eef5f1",
       }}
     >
       <Toolbar
@@ -408,6 +408,8 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
               },
               alignItems: "center",
               gap: 0.7,
+              pl: { sm: 1.5, md: 2 },
+              borderLeft: "1px solid rgba(54,74,82,.15)",
               whiteSpace: "nowrap",
             }}
           >
@@ -419,7 +421,8 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
             <Typography
               variant="body2"
               sx={{
-                fontFamily: "monospace",
+                fontVariantNumeric: "tabular-nums",
+                fontWeight: 500,
               }}
             >
               {formattedTime}
@@ -453,8 +456,9 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
               display: "flex",
               alignItems: "center",
               flexShrink: 0,
-              pr: { xs: 0.5, md: 1 },
+              pr: { xs: 0.5, md: 1.5 },
               gap: { xs: 0.25, md: 1.25 },
+              borderRight: { xs: 0, md: "1px solid rgba(54,74,82,.15)" },
             }}
           >
             {connectionItems.map((item) => (
@@ -475,7 +479,7 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
                   }}
                 >
                   {item.icon}
-                  <Typography component="span" sx={{display: {xs:"none", xl:"inline"}, fontSize:12, fontWeight:600, ml:.5, whiteSpace:"nowrap"}}>{t(item.label === "Local Database" ? "DB" : item.label === "Receipt Printer" ? "Printer" : item.label === "Barcode Scanner" ? "Scanner" : "Drawer")}</Typography>
+                  <Typography component="span" sx={{display: {xs:"none", xl:"inline"}, fontSize:12, fontWeight:500, ml:.5, whiteSpace:"nowrap"}}>{t(item.label === "Local Database" ? "DB" : item.label === "Receipt Printer" ? "Printer" : item.label === "Barcode Scanner" ? "Scanner" : "Drawer")}</Typography>
                   <Box sx={{
                     position: "absolute",
                     right: {xs:1,xl:"auto"},
@@ -621,10 +625,9 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
               alignItems: "center",
               gap: 1,
               cursor: "pointer",
-              ml: {
-                xs: 0,
-                sm: 1,
-              },
+              ml: { xs: 0, sm: 0.5 },
+              pl: { xs: 0, md: 1.5 },
+              borderLeft: { xs: 0, md: "1px solid rgba(54,74,82,.15)" },
               minWidth: 0,
             }}
           >
@@ -652,7 +655,10 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
                 variant="body2"
                 sx={{
                   fontWeight: 600,
-                  lineHeight: 1.2,
+                  lineHeight: 1.3,
+                  maxWidth: { md: 130, xl: 190 },
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
                   whiteSpace: "nowrap",
                 }}
               >
