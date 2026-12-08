@@ -1829,3 +1829,21 @@
 .pos-page .pos-category-sidebar {
   border-radius: var(--pos-radius-panel);
 }
+
+
+/* Center the empty-bill guidance in the available table body. */
+.pos-cart-table-empty .pos-cart-table { height:100%; }
+.pos-cart-table-empty .pos-cart-table thead { height:1px; }
+.pos-cart-table-empty .pos-empty-cart { vertical-align:middle; padding:16px !important; }
+.pos-empty-bill-state {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  white-space:normal;
+  text-align:center;
+}
+.pos-empty-bill-state svg { font-size:32px; color:#9ca9a3; }
+.pos-empty-bill-state strong { font-size:var(--pos-font-sm); font-weight:600; color:#25313a; }
+.pos-empty-bill-state span { font-size:var(--pos-font-sm); color:#687588; line-height:1.5; }
