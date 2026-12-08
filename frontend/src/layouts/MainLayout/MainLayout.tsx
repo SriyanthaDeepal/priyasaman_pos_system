@@ -642,9 +642,6 @@ export default function MainLayout({
               setMobileSidebarOpen(true)
             }
           />
-          {retailPreviewEnabled && <Box role="status" sx={{ px: 2, py: 0.6, bgcolor: "#fff1d6", color: "#684300", fontSize: 13 }}>
-            {language === "SI" ? "පෙරදසුන · ආදර්ශ දත්ත · සජීවී ගනුදෙනු අක්‍රියයි" : "UI preview · Sample data · Live transactions unavailable"}
-          </Box>}
         </Box>
 
         {/* PAGE CONTENT */}
