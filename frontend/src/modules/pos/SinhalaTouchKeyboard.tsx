@@ -8,6 +8,7 @@ type Props = {
   value: string;
   onChange: (value: string) => void;
   onClose: () => void;
+  onDone?: () => void;
   inputRef: RefObject<HTMLInputElement | null>;
 };
 
@@ -24,7 +25,7 @@ const joinedForms = ["","්‍ර","්‍ය","්‍ව"];
 const englishRows = ["qwertyuiop","asdfghjkl","zxcvbnm"];
 const numberKeys = ["1","2","3","4","5","6","7","8","9","0",".","-","/","(",")",",",":"];
 
-export default function SinhalaTouchKeyboard({ value, onChange, onClose, inputRef }: Props) {
+export default function SinhalaTouchKeyboard({ value, onChange, onClose, onDone = onClose, inputRef }: Props) {
   const [mode, setMode] = useState<"si" | "en" | "num">("si");
   const [selected, setSelected] = useState<string>("ස");
   const [joined, setJoined] = useState("");
@@ -124,7 +125,7 @@ export default function SinhalaTouchKeyboard({ value, onChange, onClose, inputRe
           <Button className="stk-neutral stk-space" variant="outlined" onPointerDown={event => event.preventDefault()} onClick={() => insert(" ")}>හිස්තැන / Space</Button>
           <Button className="stk-delete" variant="outlined" startIcon={<BackspaceOutlined />} onPointerDown={event => event.preventDefault()} onClick={backspace}>මකන්න</Button>
           <Button className="stk-clear" variant="outlined" onPointerDown={event => event.preventDefault()} onClick={() => { onChange(""); restoreCursor(0); }}>සියල්ල මකන්න</Button>
-          <Button className="stk-done" variant="contained" onClick={onClose}>✓ හරි / Done</Button>
+          <Button className="stk-done" variant="contained" onClick={onDone}>✓ හරි / Done</Button>
         </Box>
         <Box className="stk-modes">
           {(["si", "en", "num"] as const).map(m => <Button key={m} className={mode === m ? "stk-mode-active" : "stk-neutral"} aria-pressed={mode === m} variant={mode === m ? "contained" : "outlined"} onPointerDown={event => event.preventDefault()} onClick={() => { setMode(m); setShift(false); }}>{m === "si" ? "සිංහල" : m === "en" ? "English" : "123"}</Button>)}
