@@ -1727,7 +1727,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             alignItems: "center",
           }}
         >
-          {modal ? t(modalTitle[modal]) : ""}
+          <Box sx={{display:"flex",alignItems:"center",gap:1}}>{modal === "scan" && <QrCodeScanner fontSize="small" />}{modal ? t(modalTitle[modal]) : ""}</Box>
 
           <IconButton aria-label={si ? "වසන්න" : "Close dialog"} disabled={paymentBusy} onClick={() => setModal(null)}>
             <Close />
@@ -1752,7 +1752,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             <Button variant="contained" disabled={!canEditUnitPrice || !validUnitPrice} onClick={() => { if (!canEditUnitPrice || !validUnitPrice) return; const newPrice = Number(priceInput); setCart(previous => previous.map(item => { if (item.product.id !== priceProductId) return item; const original = item.originalPrice ?? item.product.price; return {...item, product:{...item.product,price:newPrice},originalPrice:newPrice === original ? undefined : original,priceReason:newPrice === original ? undefined : priceReason,discount:item.discount ? Math.min(item.discount,roundMoney(newPrice * item.quantity)) : undefined}; })); setModal(null); }}>{si ? "මිල යොදන්න" : "Apply Price"}</Button>
           </Box>}
           {modal === "scan" && (
-            <BarcodeScanner cameraFirst compact autoFocus={false} language={si ? "SI" : "EN"}
+            <BarcodeScanner cameraFirst compact autoFocus={false} language={si ? "SI" : "EN"} onClose={() => setModal(null)}
               label={t("Barcode or SKU")} placeholder={t("Barcode or SKU")} submitLabel={t("Add Product")}
               onScan={code => {
                 if (!processBarcode(code)) throw new Error(si ? "භාණ්ඩය බිලට එක් කළ නොහැක. බාර්කෝඩ් එක සහ තොගය පරීක්ෂා කරන්න." : "Unable to add product. Check the barcode and available stock.");
@@ -1906,7 +1906,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
         </DialogContent>
 
-        <DialogActions>
+        {modal !== "scan" && <DialogActions>
           {modal === "customer" && <Button className={touchTarget === "customer" ? "pos-dialog-selected pos-customer-keyboard-toggle" : "pos-dialog-neutral pos-customer-keyboard-toggle"} variant="outlined" aria-pressed={touchTarget === "customer"} onClick={() => setTouchTarget(current => current === "customer" ? null : "customer")}>{t("⌨ Sinhala Touch Keyboard")}</Button>}
           <Button className="pos-dialog-neutral" variant="outlined" disabled={paymentBusy} onClick={() => { setTouchTarget(null); setModal(null); }}>
             {t("Cancel")}
@@ -1914,7 +1914,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
           {modal === "hold" && <Button className="pos-dialog-hold" variant="outlined" startIcon={<Pause />} disabled={paymentBusy || !cart.length} onClick={holdSale}>{t("Hold Sale")}</Button>}
           {modal === "discount" && <Button className="pos-dialog-confirm" variant="contained" disabled={!discountInput.trim() || !Number.isFinite(Number(discountInput)) || Number(discountInput)<0 || (discountMode==="percent" && Number(discountInput)>100)} onClick={applyDiscount}>{t("Apply Discount")}</Button>}
           {modal === "clear" && <Button className="pos-dialog-danger" variant="contained" color="error" startIcon={<DeleteOutlined />} disabled={paymentBusy} onClick={clearSale}>{t("Clear Bill")}</Button>}
-        </DialogActions>
+        </DialogActions>}
         {modal === "customer" && touchTarget === "customer" && (
           <div className="pos-keyboard-overlay pos-customer-keyboard-overlay">
             <SinhalaTouchKeyboard value={customerInput} onChange={setCustomerInput} inputRef={customerRef} onClose={() => setTouchTarget(null)} />
