@@ -29,7 +29,6 @@ export default function SinhalaTouchKeyboard({ value, onChange, onClose, inputRe
   const [selected, setSelected] = useState<string>("ස");
   const [joined, setJoined] = useState("");
   const [shift, setShift] = useState(false);
-  const [confirmClear, setConfirmClear] = useState(false);
 
   const getSelection = () => {
     const input = inputRef.current;
@@ -120,16 +119,11 @@ export default function SinhalaTouchKeyboard({ value, onChange, onClose, inputRe
         )}
         {mode === "num" && <Box className="stk-grid">{numberKeys.map(k => key(k, () => insert(k)))}</Box>}
       </Box>
-      {confirmClear && <Box className="stk-confirm" role="group" aria-label="Confirm clear">
-        <span>සියලු අකුරු මකන්නද?</span>
-        <Button variant="outlined" onPointerDown={event => event.preventDefault()} onClick={() => setConfirmClear(false)}>එපා</Button>
-        <Button color="error" variant="outlined" onPointerDown={event => event.preventDefault()} onClick={() => { onChange(""); restoreCursor(0); setConfirmClear(false); }}>මකන්න</Button>
-      </Box>}
       <Box className="stk-footer">
         <Box className="stk-controls">
           <Button className="stk-neutral stk-space" variant="outlined" onPointerDown={event => event.preventDefault()} onClick={() => insert(" ")}>හිස්තැන / Space</Button>
           <Button className="stk-delete" variant="outlined" startIcon={<BackspaceOutlined />} onPointerDown={event => event.preventDefault()} onClick={backspace}>මකන්න</Button>
-          <Button className="stk-clear" variant="outlined" onPointerDown={event => event.preventDefault()} onClick={() => setConfirmClear(true)}>සියල්ල මකන්න</Button>
+          <Button className="stk-clear" variant="outlined" onPointerDown={event => event.preventDefault()} onClick={() => { onChange(""); restoreCursor(0); }}>සියල්ල මකන්න</Button>
           <Button className="stk-done" variant="contained" onClick={onClose}>✓ හරි / Done</Button>
         </Box>
         <Box className="stk-modes">
