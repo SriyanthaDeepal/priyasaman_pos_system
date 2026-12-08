@@ -20,11 +20,11 @@
 .pos-workspace > .pos-keyboard-overlay {
   position:absolute; z-index:20; left:auto; right:0; bottom:0;
   width:min(70%,1150px); min-width:min(760px,100%);
-  height:min(530px, max(0px, calc(100% - 120px)));
+  height:auto; max-height:max(0px, calc(100% - 120px));
   min-height:0; pointer-events:none;
 }
 .pos-keyboard-overlay > .stk-panel {
-  height:100%; max-height:100%; pointer-events:auto; overflow:hidden;
+  height:auto; max-height:inherit; pointer-events:auto; overflow:hidden;
   box-shadow:0 -6px 24px #09271324;
 }
 .stk-heading {
@@ -93,7 +93,7 @@
 .stk-confirm { display:flex; flex-wrap:wrap; align-items:center; gap:6px; flex:none; padding:5px; color:#b42332; background:#fff1f0; border-radius:6px; }
 .stk-confirm span { margin-right:auto; }
 @media(max-height:760px) {
-  .pos-workspace > .pos-keyboard-overlay { height:min(460px,max(0px,calc(100% - 100px))); }
+  .pos-workspace > .pos-keyboard-overlay { height:auto; max-height:max(0px,calc(100% - 100px)); }
   .stk-panel { --stk-key-height:36px; padding:7px; gap:5px; }
   .stk-panel .stk-footer button { min-height:40px; padding:4px 9px; }
 }
@@ -102,7 +102,7 @@
   .stk-sinhala-layout { grid-template-columns:minmax(0,1fr); }
   .stk-letter-grid { grid-template-columns:repeat(10,minmax(0,1fr)); }
   .stk-modes { margin-left:0; }
-  .pos-workspace > .pos-keyboard-overlay { width:100%; min-width:0; height:min(460px,max(0px,calc(100% - 100px))); }
+  .pos-workspace > .pos-keyboard-overlay { width:100%; min-width:0; height:auto; max-height:max(0px,calc(100% - 100px)); }
 }
 @media(max-width:480px) {
   .stk-letter-grid,.stk-vowel-grid { grid-template-columns:repeat(5,minmax(0,1fr)); }
