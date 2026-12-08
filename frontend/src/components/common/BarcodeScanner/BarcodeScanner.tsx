@@ -1,5 +1,5 @@
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 
 import {
@@ -42,6 +42,7 @@ export interface BarcodeScannerProps {
   maxLength?: number;
   duplicateDelayMs?: number;
   compact?: boolean;
+  cameraFirst?: boolean;
 }
 
 const SUPPORTED_FORMATS = [
@@ -65,10 +66,12 @@ function BarcodeScanner({
   maxLength = 100,
   duplicateDelayMs = 1000,
   compact = false,
+  cameraFirst = false,
 }: BarcodeScannerProps) {
   const translations:Record<string,string>={"Camera":"කැමරාව","Camera Barcode Scanner":"කැමරාවෙන් බාර්කෝඩ් ස්කෑන් කිරීම","Close camera":"කැමරාව වසන්න","Position the barcode inside the camera view.":"බාර්කෝඩ් එක කැමරාවට පෙන්වන්න.","Please enter or scan a barcode.":"බාර්කෝඩ් එක ඇතුළත් කරන්න හෝ ස්කෑන් කරන්න.","Unable to process barcode.":"බාර්කෝඩ් එක කියවිය නොහැක.","Unable to start camera scanner.":"කැමරාව ක්‍රියාත්මක කළ නොහැක.","Supports USB/Bluetooth scanners and manual entry. Press Enter to search.":"USB/Bluetooth ස්කෑනර් භාවිතා කරන්න හෝ අංකය ඇතුළත් කර Enter ඔබන්න.","Scan using USB/Bluetooth or enter the barcode manually.":"USB/Bluetooth ස්කෑනරයක් භාවිතා කරන්න හෝ බාර්කෝඩ් එක ඇතුළත් කරන්න."};
   const t=(v:string)=>language==="SI"?translations[v]??v:v;
   const [value, setValue] = useState("");
+  const [manualOpen, setManualOpen] = useState(!cameraFirst);
   const [error, setError] = useState("");
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraStarting, setCameraStarting] = useState(false);
@@ -179,7 +182,7 @@ function BarcodeScanner({
   };
 
   const startCamera = async () => {
-    if (!cameraSupported || disabled || cameraOpen) {
+    if (!cameraSupported || disabled || cameraOpen || activeRef.current) {
       return;
     }
 
@@ -260,6 +263,7 @@ function BarcodeScanner({
       setCameraStarting(false);
     } catch (err) {
       stopCamera();
+      if (cameraFirst) setManualOpen(true);
 
       setError(
         err instanceof Error
@@ -269,12 +273,22 @@ function BarcodeScanner({
     }
   };
 
+  const autoStart = useEffectEvent(() => {
+    if (cameraSupported) void startCamera();
+    else {
+      setError(language === "SI" ? "කැමරාව භාවිත කළ නොහැක. බාර්කෝඩ් අංකය ඇතුළත් කරන්න." : "Camera unavailable. Enter the barcode manually.");
+      setManualOpen(true);
+    }
+  });
   useEffect(() => {
+    const frame = cameraFirst ? requestAnimationFrame(() => autoStart()) : undefined;
     return () => {
+      if (frame !== undefined) cancelAnimationFrame(frame);
       activeRef.current = false;
       controlsRef.current?.stop();
+      controlsRef.current = null;
     };
-  }, []);
+  }, [cameraFirst]);
 
   return (
     <Box
@@ -284,10 +298,11 @@ function BarcodeScanner({
         gap: 2,
       }}
     >
-      <Paper
+      {cameraFirst && <Button variant="outlined" startIcon={<KeyboardOutlined />} sx={{order:2,alignSelf:"flex-start"}} onClick={() => setManualOpen(v => !v)}>{language === "SI" ? "බාර්කෝඩ් අංකය ඇතුළත් කරන්න" : "Enter barcode manually"}</Button>}
+      {(!cameraFirst || manualOpen || !cameraOpen) && <Paper
         variant={compact ? "elevation" : "outlined"}
         elevation={0}
-        sx={{ p: compact ? 0 : 2, borderRadius: 2, bgcolor: "transparent" }}
+        sx={{ p: compact ? 0 : 2, borderRadius: 2, bgcolor: "transparent", order: cameraFirst ? 3 : 0 }}
       >
         <Box
           component="form"
@@ -404,11 +419,12 @@ function BarcodeScanner({
         >
           {compact ? t("Supports USB/Bluetooth scanners and manual entry. Press Enter to search.") : t("Scan using USB/Bluetooth or enter the barcode manually.")}
         </Typography>
-      </Paper>
+      </Paper>}
 
       {error && (
         <Alert
           severity="error"
+          sx={{order:cameraFirst ? 1 : 0}}
           onClose={() => setError("")}
         >
           {error}
@@ -419,11 +435,13 @@ function BarcodeScanner({
         <Paper
           variant="outlined"
           sx={{
-            p: 2,
+            p: cameraFirst ? 0 : 2,
             borderRadius: 2,
+            border: cameraFirst ? 0 : undefined,
+            order: cameraFirst ? -1 : 0,
           }}
         >
-          <Box
+          {!cameraFirst && <Box
             sx={{
               display: "flex",
               alignItems: "center",
@@ -441,7 +459,7 @@ function BarcodeScanner({
             >
               <CloseOutlined />
             </IconButton>
-          </Box>
+          </Box>}
 
           <Box
             sx={{
@@ -502,6 +520,7 @@ function BarcodeScanner({
           >
             {t("Position the barcode inside the camera view.")}
           </Typography>
+          {cameraFirst && <Button variant="outlined" onClick={stopCamera} sx={{mt:1}}>{t("Close camera")}</Button>}
         </Paper>
       )}
     </Box>
