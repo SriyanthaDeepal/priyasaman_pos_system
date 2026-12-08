@@ -1059,7 +1059,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             onClick={() => setModal("hold")}
           >
             <Pause />
-            {t("Hold (F4)")}
+            <span className="pos-action-label"><strong>{t("Hold (F4)").replace(/\s*\(F4\)$/, "")}</strong><small>F4</small></span>
           </button>
 
           <button
@@ -1067,7 +1067,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             onClick={() => setModal("recall")}
           >
             <RestartAlt />
-            {t("Recall (F5)")}
+            <span className="pos-action-label"><strong>{t("Recall (F5)").replace(/\s*\(F5\)$/, "")}</strong><small>F5</small></span>
           </button>
 
           <button
@@ -1075,7 +1075,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             onClick={() => setModal("discount")}
           >
             <LocalOfferOutlined />
-            {t("Discount (F6)")}
+            <span className="pos-action-label"><strong>{t("Discount (F6)").replace(/\s*\(F6\)$/, "")}</strong><small>F6</small></span>
           </button>
 
           <button
@@ -1083,7 +1083,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             onClick={() => setModal("clear")}
           >
             <DeleteOutlined />
-            {t("Clear (F7)")}
+            <span className="pos-action-label"><strong>{t("Clear (F7)").replace(/\s*\(F7\)$/, "")}</strong><small>F7</small></span>
           </button>
 
           <button
@@ -1098,7 +1098,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             }}
           >
             <PersonAddAlt1 />
-            {t("Customer (F8)")}
+            <span className="pos-action-label"><strong>{t("Customer (F8)").replace(/\s*\(F8\)$/, "")}</strong><small>F8</small></span>
           </button>
         </div>
       </div>
@@ -1220,7 +1220,8 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                       >
                         {si
                           ? `තව ${product.unit === "pcs" ? "ඒකක" : t(product.unit)} ${formatQuantity(product.stock)} තියෙනවා`
-                          : `Stock: ${formatQuantity(product.stock)} ${product.unit}`}
+                          : `${formatQuantity(product.stock)} ${product.unit}`}
+                        {product.stock > 0 && <span className="pos-card-add" aria-hidden="true">+</span>}
                       </div>
                     </button>
                   ))
@@ -1278,18 +1279,21 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             <div>
               <ShoppingCartOutlined />
               <h2>
-                {t("Current Bill")} <span>({cart.length} {t("Items")})</span>
+                {t("Current Bill")}
               </h2>
             </div>
 
-            <span className="pos-invoice">
+            <span className="pos-bill-item-count" title={heldBillId ? heldBillLabel(heldBillId) : liveCheckout ? (si ? "නව බිල" : "New bill") : `${t("Bill No:")} INV-${String(invoiceNumber).padStart(6, "0")}`}>
+              {cart.length} {si ? t("Items") : cart.length === 1 ? "item" : "items"}
+            </span>
+            <span className="pos-invoice pos-bill-reference">
               {heldBillId ? heldBillLabel(heldBillId) : liveCheckout ? (si ? "නව බිල" : "New bill") : `${t("Bill No:")} INV-${String(invoiceNumber).padStart(6, "0")}`}
             </span>
           </div>
 
-          <div className="pos-bill-customer" title={t(customer)}>
-            {si ? "පාරිභෝගිකයා" : "Customer"} · {t(customer)}
-          </div>
+          <button type="button" className="pos-bill-customer" title={t(customer)} aria-label={t("Select Customer")} onClick={() => { setCustomerInput(customer === "Walk-in Customer" ? "" : customer); setModal("customer"); }}>
+            <PersonAddAlt1 fontSize="small" /><span>{t(customer)}</span><EditOutlined fontSize="small" />
+          </button>
           <div className="pos-cart-table-wrap">
             <table className="pos-cart-table">
               <thead>
