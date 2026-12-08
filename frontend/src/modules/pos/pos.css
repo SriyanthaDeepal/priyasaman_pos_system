@@ -1889,23 +1889,23 @@
   border-color: #e5d7b8;
 }
 
-/* Integrate the category rail without changing the existing grid columns.
-   Keep the mobile layout (hidden category rail) unchanged. */
-@container pos-page (min-width: 521px) {
-  .pos-page .pos-category-sidebar {
-    border: 0;
-    border-radius: 0;
-    background: #fafcfb;
-    position: relative;
-    overflow-y: auto;
-    overflow-x: hidden;
-    margin-block: calc(-1 * var(--pos-padding));
-    margin-inline-start: calc(-1 * var(--pos-padding));
-    height: calc(100% + 2 * var(--pos-padding));
-    padding-block: calc(clamp(6px, 0.7cqw, 12px) + var(--pos-padding));
-    padding-inline-start: calc(clamp(6px, 0.7cqw, 12px) + var(--pos-padding));
-    border-inline-end: 1px solid #dce3e5;
-  }
+/* Integrate the category rail directly. Do not depend on a named ancestor
+   container: POSPage can be mounted without .pos-container. Existing mobile
+   display rules remain responsible for hiding the category rail. */
+.pos-page .pos-products-body > .pos-category-sidebar {
+  border: 0;
+  border-inline-end: 1px solid #dce3e5;
+  border-radius: 0;
+  background: #fafcfb;
+  position: relative;
+  overflow-y: auto;
+  overflow-x: hidden;
+  margin-block: calc(-1 * var(--pos-padding));
+  margin-inline-start: calc(-1 * var(--pos-padding));
+  align-self: stretch;
+  height: auto;
+  padding-block: calc(clamp(6px, 0.7cqw, 12px) + var(--pos-padding));
+  padding-inline-start: calc(clamp(6px, 0.7cqw, 12px) + var(--pos-padding));
 }
 
 /* Approved bill hierarchy, with custom-theme-aware interaction colors. */
