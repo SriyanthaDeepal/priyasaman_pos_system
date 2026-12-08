@@ -2105,22 +2105,19 @@
 .pos-dialog-empty svg { font-size:32px; }
 
 
-/* Customer entry: keep the dialog compact and reuse the bottom-right billing keyboard.
-   The overlay stays inside the modal's focus scope but outside its scrolling body. */
-.pos-customer-keyboard-dialog .MuiDialog-container { align-items:flex-start; }
+/* Customer keyboard floats above the centered dialog, without reserving
+   vertical space or reducing the dialog's results area. */
 .pos-customer-keyboard-dialog .pos-billing-dialog.MuiPaper-root {
-  margin-top:16px; margin-bottom:16px; overflow:visible;
-  max-height:calc(100dvh - 32px);
+  overflow:visible;
 }
-.pos-customer-keyboard-dialog .pos-billing-dialog > .MuiDialogContent-root { min-height:0; overflow-y:auto; }
 .pos-customer-keyboard-dialog .pos-customer-keyboard-overlay {
   position:fixed; right:8px; bottom:8px; z-index:2;
   width:min(70vw,1150px); min-width:min(760px,calc(100vw - 16px));
-  max-width:calc(100vw - 16px); max-height:calc(100dvh - 190px);
+  max-width:calc(100vw - 16px); max-height:calc(100dvh - 16px);
   display:flex; pointer-events:none;
 }
 .pos-customer-keyboard-dialog .pos-customer-keyboard-overlay > .stk-panel {
-  min-height:0; max-height:calc(100dvh - 190px); pointer-events:auto;
+  min-height:0; max-height:calc(100dvh - 16px); pointer-events:auto;
 }
 @media(max-width:850px) {
   .pos-customer-keyboard-dialog .pos-customer-keyboard-overlay {
@@ -2188,26 +2185,18 @@
   flex-shrink:0;
   justify-content:space-between;
 }
-.pos-customer-keyboard-dialog {
-  --customer-keyboard-reserve:min(52dvh,480px);
+/* Camera-first manual entry is a disclosure row, not an action card. */
+.pos-billing-dialog .MuiButton-root.pos-scan-manual-toggle:not(.Mui-disabled) {
+  background:transparent; border:0; border-top:1px solid #dce3df;
+  border-radius:0; box-shadow:none; color:#005b32;
+  padding:8px 0; min-height:40px;
 }
-.pos-customer-keyboard-dialog .pos-billing-dialog.MuiPaper-root {
-  max-height:calc(100dvh - var(--customer-keyboard-reserve) - 24px);
-  margin-top:8px;
-  margin-bottom:8px;
+.pos-billing-dialog .MuiButton-root.pos-scan-manual-toggle:hover:not(.Mui-disabled) {
+  background:#f7faf8; box-shadow:none;
 }
-.pos-customer-keyboard-dialog .pos-customer-keyboard-overlay,
-.pos-customer-keyboard-dialog .pos-customer-keyboard-overlay > .stk-panel {
-  max-height:calc(var(--customer-keyboard-reserve) - 8px);
+.pos-billing-dialog .pos-scan-footer.MuiDialogActions-root {
+  padding:10px 0 0; gap:8px;
 }
-.pos-customer-keyboard-dialog .pos-customer-options .MuiAutocomplete-listbox {
-  height:clamp(80px,calc(48dvh - 150px),220px);
-  max-height:220px;
-}
-@media(max-height:600px) {
-  .pos-customer-keyboard-dialog { --customer-keyboard-reserve:48dvh; }
-  .pos-customer-keyboard-dialog .pos-billing-dialog .MuiDialogTitle-root,
-  .pos-customer-keyboard-dialog .pos-billing-dialog .MuiDialogActions-root {
-    padding-block:6px;
-  }
+.pos-billing-dialog .pos-scan-footer .MuiButton-root {
+  padding:6px 12px; min-height:42px;
 }
