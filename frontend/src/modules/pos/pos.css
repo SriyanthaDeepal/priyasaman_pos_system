@@ -2028,3 +2028,36 @@
   .pos-page .pos-product-grid-list .pos-product-price { grid-column:3; grid-row:3; }
   .pos-page .pos-product-grid-list .pos-list-add-slot { grid-column:4; grid-row:3; }
 }
+
+
+/* Approved white billing workspace and neutral structural border hierarchy.
+   Preserve all existing dimensions, interaction colors and theme accents. */
+.pos-page {
+  --pos-border-panel: #9da8af;
+  --pos-border-section: #b0b9bf;
+  --pos-border-card: #c4cdd2;
+  --pos-border-divider: #dce3e9;
+  background: #fff;
+}
+.pos-page .pos-products-panel,
+.pos-page .pos-bill-panel {
+  border-color: var(--pos-border-panel);
+}
+.pos-page .pos-products-body > .pos-category-sidebar {
+  border-inline-end-color: var(--pos-border-section);
+}
+.pos-page .pos-cart-table-wrap {
+  border-color: var(--pos-border-section);
+}
+.pos-page .pos-product-grid .pos-product-card {
+  border-color: var(--pos-border-card);
+}
+.pos-page .pos-product-grid .pos-product-card:hover:not(:disabled) {
+  border-color: #94d5a4;
+}
+.pos-page .pos-cart-table td {
+  border-top-color: var(--pos-border-divider);
+}
+.pos-page .pos-category-list button:not(.active) {
+  border-bottom-color: var(--pos-border-divider);
+}
