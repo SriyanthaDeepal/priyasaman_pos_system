@@ -7,6 +7,7 @@ import {
   Box,
   Button,
   CircularProgress,
+  DialogActions,
   IconButton,
   Paper,
   Typography,
@@ -15,6 +16,8 @@ import {
 
 import {
   CameraAltOutlined,
+  ExpandMore,
+  VideocamOffOutlined,
   CloseOutlined,
   KeyboardOutlined,
   QrCodeScannerOutlined,
@@ -43,6 +46,7 @@ export interface BarcodeScannerProps {
   duplicateDelayMs?: number;
   compact?: boolean;
   cameraFirst?: boolean;
+  onClose?: () => void;
 }
 
 const SUPPORTED_FORMATS = [
@@ -67,6 +71,7 @@ function BarcodeScanner({
   duplicateDelayMs = 1000,
   compact = false,
   cameraFirst = false,
+  onClose,
 }: BarcodeScannerProps) {
   const translations:Record<string,string>={"Camera":"කැමරාව","Camera Barcode Scanner":"කැමරාවෙන් බාර්කෝඩ් ස්කෑන් කිරීම","Close camera":"කැමරාව වසන්න","Position the barcode inside the camera view.":"බාර්කෝඩ් එක කැමරාවට පෙන්වන්න.","Please enter or scan a barcode.":"බාර්කෝඩ් එක ඇතුළත් කරන්න හෝ ස්කෑන් කරන්න.","Unable to process barcode.":"බාර්කෝඩ් එක කියවිය නොහැක.","Unable to start camera scanner.":"කැමරාව ක්‍රියාත්මක කළ නොහැක.","Supports USB/Bluetooth scanners and manual entry. Press Enter to search.":"USB/Bluetooth ස්කෑනර් භාවිතා කරන්න හෝ අංකය ඇතුළත් කර Enter ඔබන්න.","Scan using USB/Bluetooth or enter the barcode manually.":"USB/Bluetooth ස්කෑනරයක් භාවිතා කරන්න හෝ බාර්කෝඩ් එක ඇතුළත් කරන්න."};
   const t=(v:string)=>language==="SI"?translations[v]??v:v;
@@ -85,6 +90,21 @@ function BarcodeScanner({
 
   const busyRef = useRef(false);
   const activeRef = useRef(false);
+  const attemptRef = useRef(0);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const releaseCamera = () => {
+    activeRef.current = false;
+    attemptRef.current += 1;
+    if (timeoutRef.current !== null) clearTimeout(timeoutRef.current);
+    timeoutRef.current = null;
+    controlsRef.current?.stop();
+    controlsRef.current = null;
+    streamRef.current?.getTracks().forEach(track => track.stop());
+    streamRef.current = null;
+    readerRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
+  };
   const lastScanRef = useRef({
     value: "",
     time: 0,
@@ -97,16 +117,7 @@ function BarcodeScanner({
     "mediaDevices" in navigator;
 
   const stopCamera = () => {
-    activeRef.current = false;
-
-    controlsRef.current?.stop();
-    controlsRef.current = null;
-
-    readerRef.current = null;
-
-    if (videoRef.current) {
-      videoRef.current.srcObject = null;
-    }
+    releaseCamera();
 
     setCameraOpen(false);
     setCameraStarting(false);
@@ -182,7 +193,7 @@ function BarcodeScanner({
   };
 
   const startCamera = async () => {
-    if (!cameraSupported || disabled || cameraOpen || activeRef.current) {
+    if (!cameraSupported || !enableCamera || disabled || cameraOpen || activeRef.current) {
       return;
     }
 
@@ -190,6 +201,15 @@ function BarcodeScanner({
     setCameraOpen(true);
     setCameraStarting(true);
     activeRef.current = true;
+    const attempt = ++attemptRef.current;
+    const current = () => activeRef.current && attemptRef.current === attempt;
+    const fail = (message: string) => {
+      if (!current()) return;
+      stopCamera();
+      if (cameraFirst) setManualOpen(true);
+      setError(message);
+    };
+    timeoutRef.current = setTimeout(() => fail(language === "SI" ? "කැමරාව සූදානම් වීමට වැඩි කාලයක් ගත වේ. අවසර පරීක්ෂා කර නැවත උත්සාහ කරන්න." : "Camera startup timed out. Check camera permission and retry."), 15000);
 
     // Allow React to mount the video element.
     await new Promise<void>((resolve) => {
@@ -198,9 +218,8 @@ function BarcodeScanner({
 
     const video = videoRef.current;
 
-    if (!video || !activeRef.current) {
-      return;
-    }
+    if (!current()) return;
+    if (!video) { fail(t("Unable to start camera scanner.")); return; }
 
     try {
       const hints = new Map();
@@ -225,19 +244,15 @@ function BarcodeScanner({
 
       readerRef.current = reader;
 
+      const stream = await navigator.mediaDevices.getUserMedia({ audio:false, video:{facingMode:{ideal:"environment"}} });
+      if (!current()) { stream.getTracks().forEach(track => track.stop()); return; }
+      streamRef.current = stream;
       const controls =
-        await reader.decodeFromConstraints(
-          {
-            audio: false,
-            video: {
-              facingMode: {
-                ideal: "environment",
-              },
-            },
-          },
+        await reader.decodeFromStream(
+          stream,
           video,
           (result) => {
-            if (!result || !activeRef.current) {
+            if (!result || !current()) {
               return;
             }
 
@@ -247,34 +262,31 @@ function BarcodeScanner({
               const success =
                 await submitBarcode(barcode);
 
-              if (success && activeRef.current) {
+              if (success && current()) {
                 stopCamera();
               }
             })();
           }
         );
 
-      if (!activeRef.current) {
+      if (!current()) {
         controls.stop();
         return;
       }
 
       controlsRef.current = controls;
+      if (timeoutRef.current !== null) clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
       setCameraStarting(false);
+      stream.getVideoTracks().forEach(track => track.addEventListener("ended", () => fail(language === "SI" ? "කැමරාව විසන්ධි වී ඇත." : "Camera disconnected."), {once:true}));
     } catch (err) {
-      stopCamera();
-      if (cameraFirst) setManualOpen(true);
-
-      setError(
-        err instanceof Error
-          ? err.message
-          : t("Unable to start camera scanner.")
-      );
+      const denied = err instanceof DOMException && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError");
+      fail(denied ? (language === "SI" ? "කැමරාවට අවසර ලබා දෙන්න හෝ අංකය ඇතුළත් කරන්න." : "Camera permission denied. Allow access or enter the barcode manually.") : t("Unable to start camera scanner."));
     }
   };
 
   const autoStart = useEffectEvent(() => {
-    if (cameraSupported) void startCamera();
+    if (cameraSupported && enableCamera && !disabled) void startCamera();
     else {
       setError(language === "SI" ? "කැමරාව භාවිත කළ නොහැක. බාර්කෝඩ් අංකය ඇතුළත් කරන්න." : "Camera unavailable. Enter the barcode manually.");
       setManualOpen(true);
@@ -284,9 +296,7 @@ function BarcodeScanner({
     const frame = cameraFirst ? requestAnimationFrame(() => autoStart()) : undefined;
     return () => {
       if (frame !== undefined) cancelAnimationFrame(frame);
-      activeRef.current = false;
-      controlsRef.current?.stop();
-      controlsRef.current = null;
+      releaseCamera();
     };
   }, [cameraFirst]);
 
@@ -295,11 +305,11 @@ function BarcodeScanner({
       sx={{
         display: "flex",
         flexDirection: "column",
-        gap: 2,
+        gap: cameraFirst ? 1.5 : 2,
       }}
     >
-      {cameraFirst && <Button variant="outlined" startIcon={<KeyboardOutlined />} sx={{order:2,alignSelf:"flex-start"}} onClick={() => setManualOpen(v => !v)}>{language === "SI" ? "බාර්කෝඩ් අංකය ඇතුළත් කරන්න" : "Enter barcode manually"}</Button>}
-      {(!cameraFirst || manualOpen || !cameraOpen) && <Paper
+      {cameraFirst && <Button variant="text" startIcon={<KeyboardOutlined />} endIcon={<ExpandMore sx={{transform:manualOpen?"rotate(180deg)":"none"}}/>} aria-expanded={manualOpen} sx={{order:2,justifyContent:"space-between",width:"100%",borderTop:"1px solid #dce3df",borderRadius:0,py:1,color:"success.dark", "& .MuiButton-endIcon":{marginLeft:"auto"}}} onClick={() => setManualOpen(v => !v)}>{language === "SI" ? "බාර්කෝඩ් අංකය ඇතුළත් කරන්න" : "Enter barcode manually"}</Button>}
+      {(!cameraFirst || manualOpen) && <Paper
         variant={compact ? "elevation" : "outlined"}
         elevation={0}
         sx={{ p: compact ? 0 : 2, borderRadius: 2, bgcolor: "transparent", order: cameraFirst ? 3 : 0 }}
@@ -377,7 +387,7 @@ function BarcodeScanner({
             {submitLabel}
           </Button>
 
-          {enableCamera && (
+          {enableCamera && !cameraFirst && (
             <Button
               variant="outlined"
               startIcon={<CameraAltOutlined />}
@@ -464,7 +474,8 @@ function BarcodeScanner({
           <Box
             sx={{
               position: "relative",
-              bgcolor: "#111",
+              bgcolor: cameraFirst ? "#14241b" : "#111",
+              aspectRatio: cameraFirst ? "16 / 9" : undefined,
               borderRadius: 2,
               overflow: "hidden",
             }}
@@ -478,7 +489,8 @@ function BarcodeScanner({
               sx={{
                 display: "block",
                 width: "100%",
-                maxHeight: 360,
+                maxHeight: cameraFirst ? "none" : 360,
+                height: cameraFirst ? "100%" : undefined,
                 objectFit: "contain",
               }}
             />
@@ -500,7 +512,10 @@ function BarcodeScanner({
               </Box>
             )}
 
-            <QrCodeScannerOutlined
+            {cameraFirst ? <>
+              <Box role="status" sx={{position:"absolute",top:10,left:10,display:"flex",alignItems:"center",gap:1,color:"#fff",bgcolor:"#14241bcc",px:1,py:.5,borderRadius:1,fontSize:12}}><Box sx={{width:8,height:8,borderRadius:"50%",bgcolor:cameraStarting?"#ffca70":"#73eaa1"}}/>{cameraStarting ? (language==="SI"?"කැමරාව සූදානම් වෙමින්…":"Starting camera…") : (language==="SI"?"කැමරාව ක්‍රියාත්මකයි":"Camera active")}</Box>
+              <Box component="svg" viewBox="0 0 440 240" preserveAspectRatio="none" aria-hidden="true" sx={{position:"absolute",inset:0,width:"100%",height:"100%",pointerEvents:"none"}}><path d="M69 70 V47 H93 M347 47 H371 V70 M69 170 V193 H93 M347 193 H371 V170" stroke="#73eaa1" strokeWidth="3" fill="none" strokeLinecap="round"/><path d="M70 120 H370" stroke="#73eaa1" strokeWidth="1.5"/></Box>
+            </> : <QrCodeScannerOutlined
               sx={{
                 position: "absolute",
                 top: "50%",
@@ -510,19 +525,22 @@ function BarcodeScanner({
                 fontSize: 90,
                 pointerEvents: "none",
               }}
-            />
+            />}
           </Box>
 
           <Typography
             variant="caption"
             color="text.secondary"
-            sx={{ display: "block", mt: 1 }}
+            sx={{ display: "block", mt: 1, textAlign:cameraFirst?"center":undefined }}
           >
             {t("Position the barcode inside the camera view.")}
           </Typography>
-          {cameraFirst && <Button variant="outlined" onClick={stopCamera} sx={{mt:1}}>{t("Close camera")}</Button>}
         </Paper>
       )}
+      {cameraFirst && <DialogActions sx={{order:4,borderTop:"1px solid #dce3df",px:0,pt:1.5,pb:0,justifyContent:"space-between",flexWrap:"wrap"}}>
+        <Button className="pos-dialog-neutral" variant="outlined" startIcon={cameraOpen?<VideocamOffOutlined/>:<CameraAltOutlined/>} disabled={!cameraOpen && (!cameraSupported || !enableCamera || disabled)} onClick={cameraOpen?()=>{stopCamera();setManualOpen(true);}:()=>void startCamera()}>{cameraOpen?t("Close camera"):language==="SI"?"කැමරාව විවෘත කරන්න":"Open Camera"}</Button>
+        {onClose && <Button className="pos-dialog-neutral" variant="outlined" onClick={()=>{stopCamera();onClose();}}>{language==="SI"?"වසන්න":"Close"}</Button>}
+      </DialogActions>}
     </Box>
   );
 }
