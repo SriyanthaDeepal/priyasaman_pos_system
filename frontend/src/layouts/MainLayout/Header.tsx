@@ -25,6 +25,8 @@ import MenuIcon from "@mui/icons-material/Menu";
 import LanguageIcon from "@mui/icons-material/Language";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import SyncOutlinedIcon from "@mui/icons-material/SyncOutlined";
+import SyncProblemOutlinedIcon from "@mui/icons-material/SyncProblemOutlined";
+import CloudOffOutlinedIcon from "@mui/icons-material/CloudOffOutlined";
 import NotificationsNoneIcon from "@mui/icons-material/NotificationsNone";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import StorageOutlinedIcon from "@mui/icons-material/StorageOutlined";
@@ -538,11 +540,11 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
               borderRadius: 3,
               backgroundColor: sync.background,
               whiteSpace: "nowrap",
-              // Compact status-only surface; all four existing sync states remain visible.
+              // Match the surrounding mobile header icons without a button-like surface.
               "@media (max-width:520px)": {
                 display:"inline-flex", justifyContent:"center", gap:0, p:0,
-                width:30, height:32, flexShrink:0, borderRadius:1.5,
-                border:"1px solid", borderColor:sync.color,
+                width:30, height:32, flexShrink:0,
+                backgroundColor:"transparent", border:0, boxShadow:"none",
               },
             }}
           >
@@ -550,9 +552,20 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
               sx={{
                 fontSize: 16,
                 color: sync.color,
-                "@media (max-width:520px)": {fontSize:19},
+                "@media (max-width:520px)": {
+                  fontSize:22,
+                  display:effectiveSync === "offline" || effectiveSync === "failed" ? "none" : "inline-block",
+                },
               }}
             />
+            {effectiveSync === "failed" && <SyncProblemOutlinedIcon aria-hidden="true" sx={{
+              display:"none", color:sync.color, fontSize:22,
+              "@media (max-width:520px)": {display:"inline-block"},
+            }} />}
+            {effectiveSync === "offline" && <CloudOffOutlinedIcon aria-hidden="true" sx={{
+              display:"none", color:sync.color, fontSize:22,
+              "@media (max-width:520px)": {display:"inline-block"},
+            }} />}
 
             <Typography
               variant="body2"
