@@ -944,7 +944,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
   const startCheckout = async (choice?: CustomerChoice) => {
     if (!canPay || checkoutOpen || paymentLock.current) return;
-    if (thumbnailToken && cart.some(item => item.originalPrice !== undefined)) { setNotice(si ? "වෙනස් කළ මිල සහිත පෙරදසුන් බිලක් සජීවීව ගෙවිය නොහැක." : "A preview price adjustment cannot be posted as a live sale.", "warning"); return; }
+    if (!retailPreviewEnabled && thumbnailToken && cart.some(item => item.originalPrice !== undefined)) { setNotice(si ? "වෙනස් කළ මිල සහිත පෙරදසුන් බිලක් සජීවීව ගෙවිය නොහැක." : "A preview price adjustment cannot be posted as a live sale.", "warning"); return; }
     setTouchTarget(null);
     if (!thumbnailToken || !catalogProducts) {
       setCheckoutOpen(true);
@@ -973,6 +973,22 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
           discount: discount ? discount.toFixed(4) : undefined,
         })),
       };
+      // UI preview is read-only: use the current bill's display totals and
+      // existing sample registers, never request a live quote or post a sale.
+      if (retailPreviewEnabled) {
+        const registers = await retailRequest<Register[]>("/cash-registers", thumbnailToken);
+        const previewQuote: Quote = {
+          totals: {
+            subtotal: subtotal.toFixed(2), discount: discount.toFixed(2),
+            tax: tax.toFixed(2), total: grandTotal.toFixed(2),
+          },
+          unavailable: [],
+          items: [],
+        };
+        setCheckoutQuote({ cart: request, quote: previewQuote, registers });
+        setCheckoutOpen(true);
+        return;
+      }
       request.customerId = choice?.id ?? await resolveCustomer(thumbnailToken);
       const [quote, registers] = await Promise.all([
         retailRequest<Quote>("/pos/quote", thumbnailToken, request),
@@ -1012,6 +1028,10 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
   const completePayment = async (received: number, notes: string, printReceipt: boolean, method: CheckoutMethod, setup: PaymentSetup) => {
     if (!canPay || paymentLock.current) return;
+    if (retailPreviewEnabled) {
+      setPaymentError(si ? "මෙය පෙරදසුනක් පමණි. විකිණීමක් සුරකිනු නොලැබේ." : "UI preview only. No payment or sale has been recorded.");
+      return;
+    }
     if (!thumbnailToken || !catalogProducts) {
       setInvoiceNumber(previous => previous + 1);
       resetBill();
@@ -1142,6 +1162,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     const totals = checkoutQuote?.quote.totals;
     return (
       <PaymentCheckout
+        previewOnly={retailPreviewEnabled}
         thumbnailToken={thumbnailToken}
         language={language}
         items={cart.map(({ product, quantity }) => ({
@@ -1153,7 +1174,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
           price: product.price,
           unit: product.unit,
         }))}
-        invoice={heldBillId ? heldBillLabel(heldBillId) : checkoutQuote ? (si ? "නව බිල" : "New sale") : `INV-${String(invoiceNumber).padStart(6, "0")}`}
+        invoice={heldBillId ? heldBillLabel(heldBillId) : checkoutQuote && !retailPreviewEnabled ? (si ? "නව බිල" : "New sale") : `INV-${String(invoiceNumber).padStart(6, "0")}`}
         subtotal={totals ? Number(totals.subtotal) : subtotal}
         discount={totals ? Number(totals.discount) : discount}
         tax={totals ? Number(totals.tax) : tax}

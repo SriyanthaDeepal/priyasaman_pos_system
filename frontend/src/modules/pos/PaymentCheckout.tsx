@@ -13,6 +13,7 @@ export type MixedPaymentDraft = Record<CheckoutRequest["payments"][number]["meth
 export type CheckoutMethod = "cash" | "card" | "mobile" | "credit" | "mixed";
 
 type Props = {
+  previewOnly?: boolean;
   thumbnailToken?: string;
   language?: "EN" | "SI";
   items: CheckoutItem[];
@@ -153,7 +154,7 @@ const translations: Record<string,string> = {
   "Enter a valid cash amount that covers the total.": "මුළු මුදලට ප්‍රමාණවත් මුදලක් ඇතුළත් කරන්න."
 };
 
-export default function PaymentCheckout({ language = "EN", items, invoice, subtotal, discount, tax, total, customer, onBack, onComplete, thumbnailToken, registers, onCreateRegister, paymentAccounts, creditCustomer, onChooseCreditCustomer, mixedDraft, busy, retryPending, paymentError }: Props) {
+export default function PaymentCheckout({ previewOnly = false, language = "EN", items, invoice, subtotal, discount, tax, total, customer, onBack, onComplete, thumbnailToken, registers, onCreateRegister, paymentAccounts, creditCustomer, onChooseCreditCustomer, mixedDraft, busy, retryPending, paymentError }: Props) {
   const si = language === "SI";
   const t = (value:string) => si ? translations[value] ?? value : value;
   const formatMoney = (value:number) => si ? money(value).replace("Rs.", "රු.") : money(value);
@@ -230,7 +231,7 @@ export default function PaymentCheckout({ language = "EN", items, invoice, subto
       <header className="checkout-header">
         <div className="checkout-heading">
           <CreditCard className="checkout-title-icon" />
-          <div><h1>{t("Payment")}</h1><p>{t("Complete the sale by selecting a payment method.")}</p></div>
+          <div><h1>{t("Payment")}</h1><p>{previewOnly ? (si ? "අතුරුමුහුණත් පෙරදසුන — මුදල් අය කිරීම හෝ විකිණීම් සුරැකීම සිදු නොවේ." : "UI preview — no payments or sales are recorded.") : t("Complete the sale by selecting a payment method.")}</p></div>
         </div>
         <div className="checkout-header-actions">
           <span className="checkout-invoice"><ReceiptLong /> {t("Bill No:")} {invoice}</span>
