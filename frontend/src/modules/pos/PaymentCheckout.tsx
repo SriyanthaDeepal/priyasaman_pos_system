@@ -12,7 +12,6 @@ export type MixedPaymentDraft = Record<CheckoutRequest["payments"][number]["meth
 export type CheckoutMethod = "cash" | "card" | "mobile" | "credit" | "mixed";
 
 type Props = {
-  previewOnly?: boolean;
   language?: "EN" | "SI";
   itemCount: number;
   billDetails: ReactNode;
@@ -157,7 +156,7 @@ const translations: Record<string,string> = {
   "Enter a valid cash amount that covers the total.": "මුළු මුදලට ප්‍රමාණවත් මුදලක් ඇතුළත් කරන්න."
 };
 
-export default function PaymentCheckout({ previewOnly = false, language = "EN", itemCount, billDetails, couponCode, productDiscount, billDiscount, couponDiscount, subtotal, discount, tax, total, customer, onBack, onComplete, registers, paymentAccounts, creditCustomer, onChooseCreditCustomer, mixedDraft, resumeCredit, busy, retryPending, paymentError }: Props) {
+export default function PaymentCheckout({ language = "EN", itemCount, billDetails, couponCode, productDiscount, billDiscount, couponDiscount, subtotal, discount, tax, total, customer, onBack, onComplete, registers, paymentAccounts, creditCustomer, onChooseCreditCustomer, mixedDraft, resumeCredit, busy, retryPending, paymentError }: Props) {
   const si = language === "SI";
   const t = (value:string) => si ? translations[value] ?? value : value;
   const formatMoney = (value:number) => si ? money(value).replace("Rs.", "රු.") : money(value);
@@ -423,7 +422,6 @@ export default function PaymentCheckout({ previewOnly = false, language = "EN", 
           </TextField>}
           {warning && <Alert severity="warning">{t(warning)}</Alert>}
           {paymentError && <Alert severity="error">{paymentError}</Alert>}
-          {previewOnly && <small className="checkout-preview-note">{si ? "පෙරදසුන පමණි — සැබෑ ගනුදෙනුවක් සිදු නොවේ." : "UI preview — no actual sale is recorded."}</small>}
           </div>
           </div>
           <div className="checkout-settlement">

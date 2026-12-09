@@ -1442,7 +1442,6 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     const totals = checkoutQuote?.quote.totals;
     return (
       <PaymentCheckout
-        previewOnly={retailPreviewEnabled}
         language={language}
         itemCount={cart.length}
         billDetails={renderBillDetails(true)}
