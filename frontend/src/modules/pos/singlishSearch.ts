@@ -61,12 +61,12 @@ export function matchesSinglish(query:string,name:string):boolean{
 
 export function matchesProductSearch(
   query: string,
-  product: { name: string; sinhalaName?: string; sku: string; barcode: string },
+  product: { name: string; sinhalaName?: string; sku: string; barcode: string; barcodes?: string[] },
 ): boolean {
   const search = normalizeSinhala(query).trim();
   if (!search) return true;
   const names = `${product.name} ${product.sinhalaName ?? ''}`;
-  const searchable = normalizeSinhala(`${names} ${product.sku} ${product.barcode}`);
+  const searchable = normalizeSinhala(`${names} ${product.sku} ${product.barcode} ${(product.barcodes ?? []).join(" ")}`);
   return search.split(/\s+/).every(token =>
     searchable.includes(token) || matchesSinglish(token, names),
   );
