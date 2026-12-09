@@ -1,5 +1,6 @@
 import { newRequestKey, retailRequest, type Catalog } from '../../retailApi';
 import type { InventoryProduct } from '../inventory/InventoryPage';
+import { pluRange } from './pluTemplate';
 
 type ReferenceRow = { id: string; name: string; code?: string };
 type Unit = { id: string; unitId: string; conversion: string; barcode_productUnitId_list: { value: string }[];
@@ -27,7 +28,7 @@ async function pageAll<T extends { id: string }>(path: string, token: string) {
 
 export async function loadProducts(token: string) {
   const [reference, catalog, families, suppliers] = await Promise.all([
-    retailRequest<{ categories: ReferenceRow[]; units: ReferenceRow[]; priceLists: ReferenceRow[] }>('/products/reference', token),
+    retailRequest<{ categories: ReferenceRow[]; units: ReferenceRow[]; priceLists: ReferenceRow[]; occupiedPlu?: string[] }>('/products/reference', token),
     retailRequest<Catalog>('/pos/catalog', token),
     pageAll<Product>('/products', token),
     pageAll<ReferenceRow>('/suppliers', token).catch(() => []),
@@ -59,12 +60,12 @@ export async function loadProducts(token: string) {
       })),
     } satisfies InventoryProduct;
   }));
-  const options: ProductOptions = { suppliers: suppliers.map(row => row.name) };
+  const options: ProductOptions = { suppliers: suppliers.map(row => row.name), categories: reference.categories.filter(row => row.name !== 'Uncategorized').map(row => row.name), occupiedPlu: [...new Set([...(reference.occupiedPlu ?? []), ...catalog.items.flatMap(item => [...item.barcodes, item.sku])])] };
   return { products, reference, metadata, catalog, priceList, suppliers, options };
 }
 
 export type ProductData = Awaited<ReturnType<typeof loadProducts>>;
-export type ProductOptions = { suppliers: string[] };
+export type ProductOptions = { suppliers: string[]; categories?: string[]; occupiedPlu?: string[] };
 
 export async function saveProductRows(token: string, data: ProductData, rows: InventoryProduct[], originalSku?: string, grouped = false) {
   if (!data.priceList) throw new Error('Configure a retail price list before saving products.');
@@ -92,15 +93,27 @@ export async function saveProductRows(token: string, data: ProductData, rows: In
     }
     if ((old?.stock ?? 0) === row.stock && (old?.buy ?? 0) !== row.buy && !offers.length) throw new Error('Inventory cost changes require a stock transaction or a supplier quote.');
     const category = data.reference.categories.find(item => item.name.toLowerCase() === row.category.toLowerCase());
-    if (!category && row.category !== 'Others') throw new Error(`The category “${row.category}” is not configured.`);
+    if (!category && row.category !== 'Others' && !pluRange(row.category)) throw new Error(`The category “${row.category}” is not configured.`);
     return { row, old, existing, offers, input: {
       name: row.name.trim(), sku: row.id, brand: row.brand || undefined, description: row.description || undefined,
-      price: String(row.sell), barcode: row.barcode.trim() || undefined, baseUnitId: unit.id,
+      price: String(row.sell), barcode: row.barcode.trim() || undefined, generatedPlu: row.generatedPlu || undefined, baseUnitId: unit.id,
       categoryId: category?.id, priceListId, updateVariantId: existing?.variant.id,
       displayName: row.variantName === 'Default' ? undefined : row.variantName || undefined,
       previousBarcode: old?.barcode && old.barcode !== row.barcode.trim() ? old.barcode : undefined,
     } };
   });
+  // Register the approved template category on first use, preserving existing categories.
+  const createdCategories = new Map<string, ReferenceRow>();
+  for (const item of prepared) {
+    if (item.input.categoryId || !pluRange(item.row.category)) continue;
+    const name = pluRange(item.row.category)!.name;
+    let category = createdCategories.get(name);
+    if (!category) {
+      category = await retailRequest<ReferenceRow>('/products/categories', token, { name });
+      createdCategories.set(name, category);
+    }
+    item.input.categoryId = category.id;
+  }
   let familyId = original?.family.id;
   const imports = prepared.filter(item => item.existing || !original && (!originalSku || prepared.length === 1));
   if (grouped && !originalSku && prepared.length > 1) {
@@ -121,7 +134,7 @@ export async function saveProductRows(token: string, data: ProductData, rows: In
     if (!familyId) throw new Error('The product family could not be located.');
     await retailRequest(`/products/${familyId}/variants`, token, {
       sku: item.input.sku, displayName: item.row.variantName || 'Default', unitId: item.input.baseUnitId,
-      priceListId, price: item.input.price, barcode: item.input.barcode ?? `SKU-${item.input.sku}`,
+      priceListId, price: item.input.price, barcode: item.input.barcode ?? `SKU-${item.input.sku}`, generatedPlu: item.input.generatedPlu,
     });
   }
   current = await loadProducts(token);
