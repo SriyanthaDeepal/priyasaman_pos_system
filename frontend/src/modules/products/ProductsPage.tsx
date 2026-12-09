@@ -1,6 +1,7 @@
 import PosDropdown from "../../components/common/PosDropdown";
 import { productText } from "./productTranslations";
 import { categoryOptions, nextPlu, pluRange, formatPlu, validPlu } from "./pluTemplate";
+import ProductCategorySelector from "./ProductCategorySelector";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, Dispatch, SetStateAction } from "react";
 import { Add, ArrowBack, CameraAltOutlined, DeleteOutlined, EditOutlined, ImageOutlined, InfoOutlined, Inventory2Outlined, LocalPrintshopOutlined, QrCodeScannerOutlined, Search, KeyboardOutlined, SaveOutlined, LayersOutlined } from "@mui/icons-material";
@@ -158,7 +159,7 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
       <div className="products-editor-left">
       <section className="products-panel products-info"><h2><InfoOutlined/> {t("Product Information")}</h2>
         <label>{t("Product Name *")}<input value={editing.name} onChange={e=>update("name",e.target.value)} placeholder={t("Product name")}/><SinglishSuggestions enabled={language==="SI"} known={known} value={editing.name||""} onChange={v=>update("name",v)}/></label>
-        <label>{t("Category *")}<PosDropdown value={editing.category} onChange={e=>changeProductCategory(e.target.value)}><option value="" disabled>{t("Select a category")}</option>{categories.map(c=><option key={c} value={c}>{t(c)}</option>)}</PosDropdown></label>
+        <ProductCategorySelector key={editing.familyId||editing.id} value={editing.category} onChange={changeProductCategory} categories={categories} language={language}/>
         <label>{t("Brand")}<input value={editing.brand||""} onChange={e=>update("brand",e.target.value)} placeholder={t("Brand name (optional)")}/><SinglishSuggestions enabled={language==="SI"} known={known} value={editing.brand||""} onChange={v=>update("brand",v)}/></label>
         <label>{t("Supplier")}<PosDropdown value={selectedSupplier} onChange={e=>selectSupplier(e.target.value)}><option value="">{t("No supplier selected")}</option>{selectedSupplier&&!supplierNames.includes(selectedSupplier)&&<option value={selectedSupplier}>{selectedSupplier}</option>}{supplierNames.map(name=><option key={name} value={name}>{name}</option>)}</PosDropdown></label>
         <label>{t("Description (Optional)")}<textarea rows={3} maxLength={250} value={editing.description||""} onChange={e=>update("description",e.target.value)} placeholder={t("Describe this product...")}/><SinglishSuggestions enabled={language==="SI"} known={known} maxLength={250} value={editing.description||""} onChange={v=>update("description",v)}/></label><span className="products-char-count">{(editing.description||"").length} / 250</span>
