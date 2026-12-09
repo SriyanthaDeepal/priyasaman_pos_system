@@ -1,4 +1,5 @@
 import type { CatalogItem } from "../../retailApi";
+import { pluRange } from "../products/pluTemplate";
 
 export type Category =
   | "Groceries"
@@ -26,6 +27,7 @@ export type Product = {
   emoji: string;
   color: string;
   barcode: string;
+  barcodes?: string[];
   sku: string;
 };
 
@@ -38,12 +40,13 @@ export function toCatalogProduct(item: CatalogItem): Product {
     name: item.name,
     sinhalaName: item.sinhalaName,
     sku: item.sku,
-    category: categories.find(category => category === item.category) ?? "Others",
+    category: categories.find(category => category === (pluRange(item.category ?? "")?.department ?? item.category)) ?? "Others",
     unit: item.unit === "KG" ? "kg" : item.unit === "L" ? "L" : "pcs",
     stock: Number(item.stock),
     reorderLevel: Number(item.reorderLevel ?? 0),
     price: Number(item.price),
     barcode: item.barcodes[0] ?? "",
+    barcodes: item.barcodes,
     emoji: "📦",
     color: "#fff6e9",
   };
