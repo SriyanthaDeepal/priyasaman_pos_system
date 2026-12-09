@@ -2225,13 +2225,16 @@
   justify-content:flex-start;
   gap:clamp(8px,1cqw,14px);
   white-space:normal;
-  border:1.5px solid currentColor;
-  box-shadow:inset 0 1px 0 #ffffffdb, 0 2px 0 color-mix(in srgb,currentColor 32%,transparent), 0 3px 6px #1721320c;
-  transition:background .15s, box-shadow .15s, transform .15s;
+  /* Keep secondary actions quiet until the cashier interacts with them. */
+  border:1px solid color-mix(in srgb,currentColor 38%,white);
+  background:color-mix(in srgb,currentColor 5%,white);
+  box-shadow:none;
+  transition:background .15s, border-color .15s, box-shadow .15s, transform .15s;
 }
 .pos-page .pos-top-actions .pos-action:hover:not(:disabled) {
   background:color-mix(in srgb,currentColor 10%,white);
-  box-shadow:inset 0 1px 0 #ffffffdb, 0 2px 0 currentColor, 0 4px 8px #17213214;
+  border-color:color-mix(in srgb,currentColor 80%,white);
+  box-shadow:0 2px 5px #17213212;
   transform:translateY(-1px);
 }
 .pos-page .pos-top-actions .pos-action:active:not(:disabled) {
