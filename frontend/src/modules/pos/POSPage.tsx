@@ -817,11 +817,20 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
   // A keyboard-wedge scanner can submit an exact barcode/SKU with Enter.
   // Preserve the existing quantity-entry workflow for measured goods.
-  const processBarcode = (raw: string): boolean => {
+  const processBarcode = (raw: string, allowShort = false): boolean => {
     if (paymentLock.current) return false;
     const code = raw.trim();
     if (!code) return false;
-    const product = products.find(item => item.barcode === code || item.sku.toLowerCase() === code.toLowerCase());
+    const padded = allowShort && /^\d{1,3}$/.test(code) && Number(code) > 0 ? code.padStart(4, "0") : undefined;
+    const matches = products.filter(item => {
+      const codes = item.barcodes ?? [item.barcode];
+      return codes.includes(code) || item.sku.toLowerCase() === code.toLowerCase() || (!!padded && codes.includes(padded));
+    });
+    if (matches.length > 1) {
+      setNotice(si ? "භාණ්ඩ කිහිපයක් ගැළපේ. සම්පූර්ණ බාර්කෝඩ් එක ඇතුළත් කරන්න හෝ භාණ්ඩය තෝරන්න." : "Multiple products match. Enter the full barcode or select the product.", "warning");
+      return false;
+    }
+    const product = matches[0];
     if (!product) {
       setNotice(si ? "භාණ්ඩය හමු නොවීය." : "Product not found.", "warning");
       return false;
@@ -846,7 +855,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     return true;
   };
   const submitSearchBarcode = () => {
-    if (!modal) processBarcode(search);
+    if (!modal) processBarcode(search, true);
   };
 
   const startCheckout = async (choice?: CustomerChoice) => {
