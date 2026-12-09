@@ -198,3 +198,21 @@
 }
 
 .checkout-mixed-help { margin: 0 0 4px; color: #485870; font-size: 13px; }
+
+/* Keep every existing checkout section and payment rule accessible on phones. */
+@media (max-width:520px) {
+  .checkout-page { padding:8px; overflow-x:hidden; overflow-y:auto; }
+  .checkout-columns { grid-template-columns:minmax(0,1fr); flex:none; height:auto; min-height:0; gap:8px; }
+  .checkout-card { height:auto; padding:9px; min-width:0; overflow:visible; }
+  .checkout-items-wrap { min-height:0; max-height:38dvh; }
+  .checkout-item-name > span { display:none; }
+  .checkout-items th,.checkout-items td { padding:7px 3px; }
+  .checkout-items th:nth-child(2),.checkout-items td:nth-child(2) { width:36%; }
+  .checkout-items th:nth-child(3),.checkout-items td:nth-child(3) { width:12%; white-space:normal; overflow-wrap:anywhere; }
+  .checkout-methods { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .checkout-method { min-height:70px; min-width:0; overflow-wrap:anywhere; }
+  .checkout-header-actions { width:100%; }
+  .checkout-header-actions > * { min-width:0; max-width:100%; white-space:normal; }
+  .checkout-summary-row,.checkout-change,.checkout-totals > div { flex-wrap:wrap; overflow-wrap:anywhere; }
+  .checkout-cash .MuiFormControl-root,.checkout-summary .MuiFormControl-root { min-width:0; max-width:100%; }
+}

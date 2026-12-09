@@ -278,6 +278,30 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     useState<CategoryFilter>("All Products");
 
   const [search, setSearch] = useState("");
+  // Layout state only: all transaction state and handlers remain shared.
+  const [mobileLayout, setMobileLayout] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 520px)").matches);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const mobileSearchArea = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 520px)");
+    const refresh = () => {
+      setMobileLayout(media.matches);
+      setMobileSearchOpen(false);
+    };
+    media.addEventListener("change", refresh);
+    return () => media.removeEventListener("change", refresh);
+  }, []);
+  useEffect(() => {
+    if (!mobileLayout || !mobileSearchOpen) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (!(event.target instanceof Element)) return;
+      if (!mobileSearchArea.current?.contains(event.target) && !event.target.closest(".pos-keyboard-overlay")) {
+        setMobileSearchOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [mobileLayout, mobileSearchOpen]);
   const [productView, setProductView] = useState<"grid" | "list">("grid");
   const [lastAddedId, setLastAddedId] = useState<Product["id"] | null>(null);
   const [touchTarget, setTouchTarget] = useState<"search" | "customer" | null>(null);
@@ -406,12 +430,12 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
     return products.filter((product) => {
       const matchesCategory =
-        activeCategory === "All Products" ||
+        mobileLayout || activeCategory === "All Products" ||
         product.category === activeCategory;
 
       return matchesCategory && matchesProductSearch(query, product);
     });
-  }, [activeCategory, search, products]);
+  }, [activeCategory, search, products, mobileLayout]);
 
   const pageCount = Math.max(
     1,
@@ -436,6 +460,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
   const changeSearch = (value: string) => {
     setSearch(value);
     setCurrentPage(0);
+    if (mobileLayout) setMobileSearchOpen(Boolean(value.trim()));
   };
 
   const categoryCount = (category: CategoryFilter) =>
@@ -1103,19 +1128,8 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     );
   }
 
-  return (
-    <div className="pos-page" inert={paymentBusy}>
-      <h1 className="pos-visually-hidden">{t("Billing")}</h1>
-
-      <AppSnackbar
-        open={Boolean(notice)}
-        message={t(notice)}
-        severity={noticeSeverity}
-        autoHideDuration={2000}
-        onClose={() => setNotice("")}
-      />
-
-      <div className="pos-main-actions pos-top-actions" role="group" aria-label={si ? "බිල්පත් ක්‍රියා" : "Billing actions"}>
+  const billingActions = (
+    <div className="pos-main-actions pos-top-actions" role="group" aria-label={si ? "බිල්පත් ක්‍රියා" : "Billing actions"}>
           <button
             className="pos-action pos-action-blue"
             type="button"
@@ -1173,6 +1187,22 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             <span className="pos-action-label"><strong>{t("Customer (F8)").replace(/\s*\(F8\)$/, "")}</strong><kbd className="pos-action-key" aria-hidden="true">F8</kbd></span>
           </button>
         </div>
+  );
+  const listView = mobileLayout || productView === "list";
+
+  return (
+    <div className={`pos-page${mobileLayout ? " pos-mobile" : ""}`} inert={paymentBusy}>
+      <h1 className="pos-visually-hidden">{t("Billing")}</h1>
+
+      <AppSnackbar
+        open={Boolean(notice)}
+        message={t(notice)}
+        severity={noticeSeverity}
+        autoHideDuration={2000}
+        onClose={() => setNotice("")}
+      />
+
+      {!mobileLayout && billingActions}
 
       <div className="pos-workspace">
         {/* PRODUCT PANEL */}
@@ -1207,7 +1237,12 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
               </div>
             </aside>
 
-            <div className="pos-product-content">
+            <div className="pos-product-content" ref={mobileSearchArea} onKeyDown={event => {
+              if (mobileLayout && mobileSearchOpen && event.key === "Escape") {
+                event.preventDefault();
+                setMobileSearchOpen(false);
+              }
+            }}>
               <div className="pos-product-toolbar"><h3>{si ? "භාණ්ඩ" : "Products"}</h3>
               <div className="pos-view-switch" role="group" aria-label={si ? "භාණ්ඩ දර්ශනය" : "Product view"}>
                 <button type="button" aria-pressed={productView === "grid"} aria-label={si ? "කාඩ්පත්" : "Card view"} title={si ? "කාඩ්පත්" : "Card view"} onClick={() => setProductView("grid")}><GridViewOutlined /></button>
@@ -1221,7 +1256,9 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                   <input
                     ref={searchRef}
                     value={search}
-                    onClick={() => { setNumericEntry(null); if (searchKeyboardEnabled) setTouchTarget("search"); }}
+                    onFocus={() => { if (mobileLayout && search.trim()) setMobileSearchOpen(true); }}
+                    onClick={() => { setNumericEntry(null); if (searchKeyboardEnabled) setTouchTarget("search"); if (mobileLayout && search.trim()) setMobileSearchOpen(true); }}
+                    aria-controls={mobileLayout ? "pos-mobile-product-results" : undefined}
                     onChange={(event) =>
                       changeSearch(event.target.value)
                     }
@@ -1254,7 +1291,8 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                 }} aria-pressed={searchKeyboardEnabled} aria-label={t("Toggle Sinhala touch keyboard")}>සිංහල</button>
               </div>
 
-              <div className={`pos-product-grid${productView === "list" ? " pos-product-grid-list" : ""}`}>
+              <div id="pos-mobile-product-results" className="pos-mobile-results" hidden={mobileLayout && (!mobileSearchOpen || !search.trim() || Boolean(modal) || Boolean(numericEntry))}>
+              <div className={`pos-product-grid${listView ? " pos-product-grid-list" : ""}`}>
                 {visible.length === 0 ? (
                   <div className="pos-empty-products">
                     {t("No products found.")}
@@ -1281,7 +1319,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                       <div className="pos-product-name">
                         {(si ? product.sinhalaName || product.name : product.name).replace(/\s*·\s*/g, " ")}
                       </div>
-                      {(productView === "grid" || product.brand?.trim()) && <div className="pos-product-brand" title={product.brand?.trim() || undefined}>{product.brand?.trim() || (si ? "වෙළඳ නාමය සඳහන් කර නැත" : "Brand not specified")}</div>}
+                      {(!listView || product.brand?.trim()) && <div className="pos-product-brand" title={product.brand?.trim() || undefined}>{product.brand?.trim() || (si ? "වෙළඳ නාමය සඳහන් කර නැත" : "Brand not specified")}</div>}
 
                       <div className="pos-product-price">
                         {formatMoney(product.price)}
@@ -1298,9 +1336,9 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                         {si
                           ? `තොගය: ${product.unit === "pcs" ? "ඒකක" : t(product.unit)} ${formatQuantity(product.stock)}`
                           : `Stock: ${formatQuantity(product.stock)} ${product.unit === "pcs" ? (product.stock === 1 ? "unit" : "units") : product.unit}`}
-                        {productView === "grid" && product.stock > 0 && <span className="pos-card-add" aria-hidden="true">+ {t("Add")}</span>}
+                        {!listView && product.stock > 0 && <span className="pos-card-add" aria-hidden="true">+ {t("Add")}</span>}
                       </div>
-                      {productView === "list" && <span className="pos-list-add-slot" aria-hidden="true">{product.stock > 0 && <span className="pos-card-add">+ {t("Add")}</span>}</span>}
+                      {listView && <span className="pos-list-add-slot" aria-hidden="true">{product.stock > 0 && <span className="pos-card-add">+ {t("Add")}</span>}</span>}
                     </button>
                   ))
                 )}
@@ -1347,6 +1385,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                   ›
                 </button>
               </div>}
+              </div>
             </div>
           </div>
         </section>
@@ -1635,6 +1674,8 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
             <button onClick={applyCoupon}>{t("Apply")}</button>
           </div>
+
+          {mobileLayout && billingActions}
 
           <div className="pos-totals">
             <div>
