@@ -1936,7 +1936,13 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                   </div>
                 </li>}
                 renderInput={params => <TextField {...params} autoFocus inputRef={customerRef}
-                  inputProps={{...params.inputProps, inputMode: mobileLayout && touchTarget === "customer" ? "none" : undefined}}
+                  slotProps={{
+                    ...params.slotProps,
+                    htmlInput: {
+                      ...params.slotProps.htmlInput,
+                      ...(mobileLayout && touchTarget === "customer" ? { inputMode: "none" as const } : {}),
+                    },
+                  }}
                   label={si ? "නම, දුරකථන අංකය හෝ කේතය" : "Name, phone or customer code"} />}
               /> : <TextField
                 fullWidth
