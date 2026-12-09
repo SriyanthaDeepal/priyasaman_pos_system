@@ -1,5 +1,6 @@
 import PosDropdown from "../../components/common/PosDropdown";
 import { productText } from "./productTranslations";
+import { categoryOptions, nextPlu, pluRange, formatPlu, validPlu } from "./pluTemplate";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, Dispatch, SetStateAction } from "react";
 import { Add, ArrowBack, CameraAltOutlined, DeleteOutlined, EditOutlined, ImageOutlined, InfoOutlined, Inventory2Outlined, LocalPrintshopOutlined, QrCodeScannerOutlined, Search, KeyboardOutlined, SaveOutlined, LayersOutlined } from "@mui/icons-material";
@@ -16,10 +17,9 @@ import ProductThumbnail from './ProductThumbnail';
 import "./ProductsPage.css";
 
 type Props = { language?: "EN" | "SI"; openNewOnMount?: boolean; products: InventoryProduct[]; setProducts: Dispatch<SetStateAction<InventoryProduct[]>>; onNotice: (message: string) => void; persist?: (rows: InventoryProduct[], original?: string, grouped?: boolean) => Promise<void>; reference?: ProductOptions; thumbnailToken?: string; loadImages?: (familyId: string) => Promise<string[]> };
-const blank:InventoryProduct = {id:"",name:"",category:"Groceries",barcode:"",unit:"Pack",stock:0,buy:0,sell:0,reorder:10,emoji:"📦",brand:"",description:"",maxStock:0,active:true,images:[]};
+const blank:InventoryProduct = {id:"",name:"",category:"",barcode:"",unit:"Pack",stock:0,buy:0,sell:0,reorder:10,emoji:"📦",brand:"",description:"",maxStock:0,active:true,images:[]};
 const isValidEan13=(value:string):boolean=>{if(!/^\d{13}$/.test(value))return false;let sum=0;for(let i=0;i<12;i++)sum+=Number(value[i])*(i%2===0?1:3);return (10-sum%10)%10===Number(value[12]);};
-const makeInternalEan13=(used:Set<string>):string=>{for(let attempt=0;attempt<1000;attempt++){const bytes=new Uint32Array(1);crypto.getRandomValues(bytes);const first12="20"+String(bytes[0]).padStart(10,"0").slice(-10);let sum=0;for(let i=0;i<12;i++)sum+=Number(first12[i])*(i%2===0?1:3);const code=first12+String((10-sum%10)%10);if(!used.has(code))return code;}throw new Error("Unable to generate a unique barcode.");};
-const categories=["Groceries","Beverages","Household","Personal Care","Snacks","Others"];
+const legacyCategories=["Groceries","Beverages","Household","Personal Care","Snacks","Others"];
 const units=["Bag","Bottle","Pack","Piece","Box","Kg","Litre","Gram","Carton","Dozen"];
 const nextSku=(products:InventoryProduct[],reserved:string[]=[])=>"PRD-"+String(Math.max(0,...[...products.map(p=>p.id),...reserved].map(id=>Number(id.replace(/^PRD-/,""))||0))+1).padStart(5,"0");
 const offerId=()=>Math.random().toString(36).slice(2,10);
@@ -41,6 +41,8 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
   const [searchKeyboardOpen,setSearchKeyboardOpen]=useState(false);
   const searchRef=useRef<HTMLInputElement>(null);
   const [formError,setFormError]=useState("");
+  const categories=categoryOptions(reference?.categories, [...legacyCategories,...products.map(p=>p.category)]);
+  const selectedRange=pluRange(editing?.category ?? "");
   const fileRef=useRef<HTMLInputElement|null>(null);
   const supplierNames=useMemo(()=>Array.from(new Set([...(reference?.suppliers ?? []), ...products.flatMap(p=>(p.supplierOffers||[]).map(o=>o.supplier.trim()))].filter(Boolean))).sort((a,b)=>a.localeCompare(b)),[products, reference]);
   const selectedSupplier=editing?.supplierOffers?.find(o=>o.preferred)?.supplier||"";
@@ -70,11 +72,21 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
       }
     }
     const siblings=p?products.filter(x=>(x.familyId||x.id)===family):[];
-    const draft=p?{...p,images:[...(p.images||[])],supplierOffers:(p.supplierOffers||[]).map(x=>({...x}))}:{...blank,id:nextSku(products),variantName:"Default",familyId:"",supplierOffers:[]};
-    setOriginalId(p?.id??null);setVariants(siblings.filter(x=>x.id!==p?.id).map(x=>({...x,images:p?.images,supplierOffers:(x.supplierOffers||[]).map(o=>({...o}))})));
+    const draft=p?{...p,generatedPlu:false,images:[...(p.images||[])],supplierOffers:(p.supplierOffers||[]).map(x=>({...x}))}:{...blank,id:nextSku(products),variantName:"Default",familyId:"",supplierOffers:[]};
+    setOriginalId(p?.id??null);setVariants(siblings.filter(x=>x.id!==p?.id).map(x=>({...x,generatedPlu:false,images:p?.images,supplierOffers:(x.supplierOffers||[]).map(o=>({...o}))})));
     setEditing(draft);setSelectedImage(0);setFormError("");
   };
-  const update=<K extends keyof InventoryProduct>(field:K,value:InventoryProduct[K])=>setEditing(p=>p?{...p,[field]:value}:p);
+  const update=<K extends keyof InventoryProduct>(field:K,value:InventoryProduct[K])=>setEditing(p=>p?{...p,[field]:value,...(field==="barcode"&&value!==p.barcode?{generatedPlu:false}:{})}:p);
+  const changeProductCategory=(value:string)=>{
+    const change=(p:InventoryProduct)=>({...p,category:value,...(p.generatedPlu&&!validPlu(value,p.barcode)?{barcode:"",generatedPlu:false}:{})});
+    setEditing(p=>p?change(p):p);setVariants(old=>old.map(change));setFormError("");
+  };
+  const generateBarcode=()=>{
+    if(!editing||editing.barcode.trim())return;
+    const used=[...(reference?.occupiedPlu??[]),...products.flatMap(p=>[p.barcode,p.id]),...variants.flatMap(p=>[p.barcode,p.id]),editing.id];
+    try{const code=nextPlu(editing.category,used);setEditing(p=>p?{...p,barcode:code,generatedPlu:true}:p);setFormError("");}
+    catch(error){setFormError(t(error instanceof Error?error.message:"Unable to generate a unique barcode."));}
+  };
   const switchVariant=(id:string)=>{
     if(!editing||id===editing.id)return;
     const next=variants.find(v=>v.id===id);if(!next)return;
@@ -86,7 +98,7 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
     const id=nextSku(products,[editing.id,...variants.map(v=>v.id)]);
     const family=editing.familyId||originalId||editing.id;
     setVariants(old=>[...old,editing]);
-    setEditing({...editing,id,familyId:family,variantName:"New Variant",barcode:"",stock:0,reorder:10,maxStock:0,supplierOffers:[],images:[...(editing.images||[])]});
+    setEditing({...editing,id,familyId:family,variantName:"New Variant",barcode:"",generatedPlu:false,stock:0,reorder:10,maxStock:0,supplierOffers:[],images:[...(editing.images||[])]});
     setSelectedImage(0);setFormError("");
   };
   const saving = useRef(false);
@@ -94,6 +106,7 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
     if(!editing || saving.current)return;
     const all=[...variants,editing];
     if(all.some(p=>!p.name.trim()||!p.id.trim()||!p.category||!p.unit||![p.buy,p.sell,p.stock,p.reorder].every(n=>Number.isFinite(n)&&n>=0)||p.maxStock!==undefined&&(!Number.isFinite(p.maxStock)||p.maxStock<0))){setFormError(t("Complete all required fields with valid non-negative numbers."));return;}
+    if(all.some(p=>p.generatedPlu&&!validPlu(editing.category,p.barcode.trim()))){setFormError(t("Internal barcode is outside the selected category range."));return;}
     const ids=all.map(p=>p.id),codes=all.map(p=>p.barcode.trim()).filter(Boolean);
     if(new Set(ids).size!==ids.length||new Set(codes).size!==codes.length){setFormError(t("Each variant must have a unique SKU and barcode."));return;}
     const family=editing.familyId||originalId||all[0].id;
@@ -104,7 +117,7 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
     saving.current = true;
     try {
       if (persist) await persist(saved, originalId ?? undefined, true);
-      else setProducts(old=>[...old.filter(p=>!previous.some(x=>x.id===p.id)),...saved]);
+      else setProducts(old=>[...old.filter(p=>!previous.some(x=>x.id===p.id)),...saved.map(p=>({...p,generatedPlu:false}))]);
     } catch (error) {
       setFormError(error instanceof Error ? error.message : 'Product could not be saved.');
       return;
@@ -145,7 +158,7 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
       <div className="products-editor-left">
       <section className="products-panel products-info"><h2><InfoOutlined/> {t("Product Information")}</h2>
         <label>{t("Product Name *")}<input value={editing.name} onChange={e=>update("name",e.target.value)} placeholder={t("Product name")}/><SinglishSuggestions enabled={language==="SI"} known={known} value={editing.name||""} onChange={v=>update("name",v)}/></label>
-        <label>{t("Category *")}<PosDropdown value={editing.category} onChange={e=>update("category",e.target.value)}>{categories.map(c=><option key={c} value={c}>{t(c)}</option>)}</PosDropdown></label>
+        <label>{t("Category *")}<PosDropdown value={editing.category} onChange={e=>changeProductCategory(e.target.value)}><option value="" disabled>{t("Select a category")}</option>{categories.map(c=><option key={c} value={c}>{t(c)}</option>)}</PosDropdown></label>
         <label>{t("Brand")}<input value={editing.brand||""} onChange={e=>update("brand",e.target.value)} placeholder={t("Brand name (optional)")}/><SinglishSuggestions enabled={language==="SI"} known={known} value={editing.brand||""} onChange={v=>update("brand",v)}/></label>
         <label>{t("Supplier")}<PosDropdown value={selectedSupplier} onChange={e=>selectSupplier(e.target.value)}><option value="">{t("No supplier selected")}</option>{selectedSupplier&&!supplierNames.includes(selectedSupplier)&&<option value={selectedSupplier}>{selectedSupplier}</option>}{supplierNames.map(name=><option key={name} value={name}>{name}</option>)}</PosDropdown></label>
         <label>{t("Description (Optional)")}<textarea rows={3} maxLength={250} value={editing.description||""} onChange={e=>update("description",e.target.value)} placeholder={t("Describe this product...")}/><SinglishSuggestions enabled={language==="SI"} known={known} maxLength={250} value={editing.description||""} onChange={v=>update("description",v)}/></label><span className="products-char-count">{(editing.description||"").length} / 250</span>
@@ -170,7 +183,7 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
         <label>{t("Maximum Stock (Optional)")}<div className="products-unit-input"><input type="number" min="0" value={editing.maxStock||0} onChange={e=>update("maxStock",Number(e.target.value))}/><span>{t(editing.unit)}</span></div></label>
       </section>
 
-    </div><div className="products-editor-right"><section className="products-panel"><h2><ImageOutlined/> {t("Product Image")}</h2><div className="products-preview">{editing.images?.length?<img src={editing.images[Math.min(selectedImage,editing.images.length-1)]} alt={editing.name||"Product preview"}/>:<div className="products-preview-placeholder"><span>{editing.emoji}</span><strong>{t(editing.name||"New Product")}</strong><small>{t("No image uploaded")}</small></div>}{editing.images?.length?<div className="products-image-actions"><button type="button" title={t("Replace image")} aria-label={t("Replace selected image")} onClick={()=>fileRef.current?.click()}><EditOutlined/></button><button type="button" title={t("Remove image")} aria-label={t("Remove selected image")} onClick={()=>removeImage(selectedImage)}><DeleteOutlined/></button></div>:null}</div><div className="products-thumbnails">{(editing.images||[]).map((src,i)=><button type="button" className={selectedImage===i?"active":""} key={i} onClick={()=>setSelectedImage(i)}><img src={src} alt={language==="SI"?"භාණ්ඩ ඡායාරූපය "+(i+1):"Product image "+(i+1)}/></button>)}{(editing.images||[]).length<5&&<button type="button" className="products-add-image" onClick={()=>fileRef.current?.click()}><Add/> {t("Add Image")}</button>}</div><input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={uploadImages}/><p className="products-note">{t("Upload up to 5 images (maximum 2 MB each).")}</p></section><section className="products-panel"><h2><QrCodeScannerOutlined/> {t("Barcode (for Printing)")}</h2><div className="products-barcode-entry"><input aria-label={t("Barcode")} value={editing.barcode} onChange={e=>update("barcode",e.target.value)} placeholder={t("Scan or generate barcode")}/><button type="button" className="products-soft-green" onClick={()=>{setScanForSearch(false);setScannerOpen(true);}}><QrCodeScannerOutlined/> {t("Scan")}</button><button type="button" className="products-soft-green" onClick={()=>{const used=new Set(products.filter(p=>p.id!==editing.id).map(p=>p.barcode.trim()).filter(Boolean));try{update("barcode",makeInternalEan13(used));}catch{setFormError(t("Unable to generate a unique barcode."));}}}><Add/> {t("Generate")}</button></div><div className="products-barcode-print">{editing.barcode.trim()?<BarcodeDisplay value={editing.barcode.trim()} format={isValidEan13(editing.barcode.trim())?"EAN13":"CODE128"} height={55} width={1.5} fontSize={13} showDownload={false}/>:<p className="products-note">{t("Enter a barcode to preview and print it.")}</p>}<button type="button" className="products-soft-green" disabled={!editing.barcode.trim()} onClick={printBarcode}><LocalPrintshopOutlined/> {t("Print Barcode")}</button></div></section></div>
+    </div><div className="products-editor-right"><section className="products-panel"><h2><ImageOutlined/> {t("Product Image")}</h2><div className="products-preview">{editing.images?.length?<img src={editing.images[Math.min(selectedImage,editing.images.length-1)]} alt={editing.name||"Product preview"}/>:<div className="products-preview-placeholder"><span>{editing.emoji}</span><strong>{t(editing.name||"New Product")}</strong><small>{t("No image uploaded")}</small></div>}{editing.images?.length?<div className="products-image-actions"><button type="button" title={t("Replace image")} aria-label={t("Replace selected image")} onClick={()=>fileRef.current?.click()}><EditOutlined/></button><button type="button" title={t("Remove image")} aria-label={t("Remove selected image")} onClick={()=>removeImage(selectedImage)}><DeleteOutlined/></button></div>:null}</div><div className="products-thumbnails">{(editing.images||[]).map((src,i)=><button type="button" className={selectedImage===i?"active":""} key={i} onClick={()=>setSelectedImage(i)}><img src={src} alt={language==="SI"?"භාණ්ඩ ඡායාරූපය "+(i+1):"Product image "+(i+1)}/></button>)}{(editing.images||[]).length<5&&<button type="button" className="products-add-image" onClick={()=>fileRef.current?.click()}><Add/> {t("Add Image")}</button>}</div><input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={uploadImages}/><p className="products-note">{t("Upload up to 5 images (maximum 2 MB each).")}</p></section><section className="products-panel"><h2><QrCodeScannerOutlined/> {t("Barcode (for Printing)")}</h2><div className="products-barcode-entry"><input aria-label={t("Barcode")} value={editing.barcode} onChange={e=>update("barcode",e.target.value)} placeholder={t("Scan or generate barcode")}/><button type="button" className="products-soft-green" onClick={()=>{setScanForSearch(false);setScannerOpen(true);}}><QrCodeScannerOutlined/> {t("Scan")}</button><button type="button" className="products-soft-green" disabled={!!editing.barcode.trim()||!selectedRange} onClick={generateBarcode}><Add/> {t("Generate")}</button></div>{selectedRange&&<p className="products-note">{t("Internal barcode range")}: {formatPlu(selectedRange.start)}–{formatPlu(selectedRange.end)}</p>}{!editing.barcode.trim()&&!selectedRange&&<p className="products-note">{t("Select a category with an internal barcode range.")}</p>}<div className="products-barcode-print">{editing.barcode.trim()?<BarcodeDisplay value={editing.barcode.trim()} format={isValidEan13(editing.barcode.trim())?"EAN13":"CODE128"} height={55} width={1.5} fontSize={13} showDownload={false}/>:<p className="products-note">{t("Enter a barcode to preview and print it.")}</p>}<button type="button" className="products-soft-green" disabled={!editing.barcode.trim()} onClick={printBarcode}><LocalPrintshopOutlined/> {t("Print Barcode")}</button></div></section></div>
     </div>{formError&&<p className="products-form-error" role="alert">{formError}</p>}</>}
 
     <Dialog open={scannerOpen} onClose={()=>{setScannerOpen(false);setScanForSearch(false);}} maxWidth="sm" fullWidth><DialogTitle sx={{display:"flex",alignItems:"center",justifyContent:"space-between"}}><span><CameraAltOutlined sx={{verticalAlign:"middle",mr:1}}/>{t(scanForSearch?"Scan Product to Search":"Scan Product Barcode")}</span><IconButton onClick={()=>setScannerOpen(false)} aria-label={t("Close scanner")}>×</IconButton></DialogTitle><DialogContent><BarcodeScanner compact language={language} label={t("Barcode")} placeholder={t("Scan or enter barcode")} submitLabel={t("Use Barcode")} onScan={code=>{if(scanForSearch){setSearch(code);setSearchKeyboardOpen(false);}else{update("barcode",code);}setScannerOpen(false);setScanForSearch(false);}}/></DialogContent></Dialog>
