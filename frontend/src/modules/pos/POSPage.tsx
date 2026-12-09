@@ -1809,7 +1809,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
         slotProps={{
           paper: {
             sx: { borderRadius: "12px" },
-            className: "pos-dialog pos-billing-dialog",
+            className: `pos-dialog pos-billing-dialog${modal === "unitPrice" ? " pos-unit-price-dialog" : ""}`,
           },
         }}
       >
@@ -1821,7 +1821,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             alignItems: "center",
           }}
         >
-          <Box sx={{display:"flex",alignItems:"center",gap:1}}>{modal === "scan" && <QrCodeScanner fontSize="small" />}{modal ? t(modalTitle[modal]) : ""}</Box>
+          <Box sx={{display:"flex",alignItems:"center",gap:1}}>{modal === "scan" && <QrCodeScanner fontSize="small" />}{modal === "unitPrice" && <LocalOfferOutlined fontSize="small" />}{modal ? t(modalTitle[modal]) : ""}</Box>
 
           <IconButton aria-label={si ? "වසන්න" : "Close dialog"} disabled={paymentBusy} onClick={() => setModal(null)}>
             <Close />
@@ -1829,21 +1829,45 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
         </DialogTitle>
 
         <DialogContent dividers>
-          {modal === "unitPrice" && priceItem && <Box sx={{display:"grid",gap:2}}>
-            <Typography sx={{fontWeight:700}}>{si ? priceItem.product.sinhalaName || priceItem.product.name : priceItem.product.name}</Typography>
-            <Typography variant="body2">{si ? "සාමාන්‍ය විකුණුම් මිල" : "Default selling price"}: {formatMoney(priceItem.originalPrice ?? priceItem.product.price)} / {t(priceItem.product.unit)}</Typography>
+          {modal === "unitPrice" && priceItem && <Box className="pos-price-editor">
+            <Box className="pos-price-product">
+              <Box className="pos-price-product-identity">
+                <Box className="pos-price-product-thumbnail">
+                  <ProductThumbnail id={priceItem.product.thumbnailId} token={thumbnailToken} fallback={billingProductFallback(priceItem.product)}
+                    style={{width:36,height:36,objectFit:"contain"}} />
+                </Box>
+                <Box sx={{minWidth:0}}>
+                  <Typography sx={{fontWeight:700,overflowWrap:"anywhere"}}>{si ? priceItem.product.sinhalaName || priceItem.product.name : priceItem.product.name}</Typography>
+                  <Typography variant="caption" color="text.secondary">{si ? "ප්‍රමාණය" : "Quantity"}: {formatQuantity(priceItem.quantity)} {priceItem.product.unit === "pcs" ? (si ? "ඒකක" : "units") : t(priceItem.product.unit)}</Typography>
+                </Box>
+              </Box>
+              <Box className="pos-price-default">
+                <Typography variant="body2">{si ? "සාමාන්‍ය ඒකක මිල" : "Default unit price"}</Typography>
+                <strong>{formatMoney(priceItem.originalPrice ?? priceItem.product.price)}{priceItem.product.unit !== "pcs" ? " / " + t(priceItem.product.unit) : ""}</strong>
+              </Box>
+            </Box>
             {!canEditUnitPrice && <Alert severity="info">{si ? "මිල වෙනස් කිරීමට සේවාදායකයේ අනුමැතිය අවශ්‍යයි." : "Price adjustments require server-side authorization. They are not enabled for live transactions yet."}</Alert>}
-            <TextField autoFocus fullWidth inputRef={priceKeyboardRef} label={si ? "නව ඒකක මිල" : "New unit price (Rs.)"} value={priceInput} onChange={e => setPriceInput(e.target.value)} onFocus={() => { if (numericTouch) setPriceKeyboardOpen(true); }} onClick={() => { if (numericTouch) setPriceKeyboardOpen(true); }} disabled={!canEditUnitPrice} slotProps={{htmlInput:{inputMode:numericTouch ? "none" : "decimal"}}} />
+            <Box className="pos-price-entry">
+              <Box className="pos-price-entry-label">
+                <Typography variant="body2" component="span" sx={{fontWeight:600}}>{si ? "නව ඒකක මිල" : "New unit price"}</Typography>
+                <Button className="pos-price-restore" variant="text" size="small" startIcon={<RestartAlt fontSize="small" />} disabled={!canEditUnitPrice} onClick={() => setPriceInput(String(priceItem.originalPrice ?? priceItem.product.price))}>{si ? "සාමාන්‍ය මිල" : "Restore default price"}</Button>
+              </Box>
+              <TextField autoFocus fullWidth size="small" inputRef={priceKeyboardRef} slotProps={{htmlInput:{inputMode:numericTouch ? "none" : "decimal", "aria-label":si ? "නව ඒකක මිල" : "New unit price (Rs.)"}}} value={priceInput} onChange={e => setPriceInput(e.target.value)} onFocus={() => { if (numericTouch) setPriceKeyboardOpen(true); }} onClick={() => { if (numericTouch) setPriceKeyboardOpen(true); }} disabled={!canEditUnitPrice} />
+            </Box>
             {numericTouch && canEditUnitPrice && priceKeyboardOpen && <SinhalaTouchKeyboard numericOnly value={priceInput} inputRef={priceKeyboardRef} onChange={setPriceInput} onDone={() => setPriceKeyboardOpen(false)} onClose={() => setPriceKeyboardOpen(false)} />}
-            <TextField select fullWidth label={si ? "හේතුව" : "Reason"} value={priceReason} onChange={e => setPriceReason(e.target.value)} disabled={!canEditUnitPrice}>
+            <TextField select fullWidth size="small" label={si ? "හේතුව" : "Reason"} value={priceReason} onChange={e => setPriceReason(e.target.value)} disabled={!canEditUnitPrice}>
               <MenuItem value="old-stock">{si ? "පැරණි තොගයේ මිල" : "Older stock price"}</MenuItem>
               <MenuItem value="printed">{si ? "මුද්‍රිත මිල" : "Printed product price"}</MenuItem>
               <MenuItem value="correction">{si ? "මිල නිවැරදි කිරීම" : "Price correction"}</MenuItem>
             </TextField>
-            <Typography variant="body2">{si ? "නව එකතුව" : "New line total"}: {validUnitPrice ? formatMoney(roundMoney(Number(priceInput) * priceItem.quantity - Math.min(priceItem.discount ?? 0, Number(priceInput) * priceItem.quantity))) : "—"}</Typography>
-            <Typography variant="caption">{si ? "මෙම බිල්පතට පමණි." : "Applies to this bill line only; the catalog price is unchanged."}</Typography>
-            <Button variant="outlined" disabled={!canEditUnitPrice} onClick={() => setPriceInput(String(priceItem.originalPrice ?? priceItem.product.price))}>{si ? "සාමාන්‍ය මිල" : "Restore default price"}</Button>
-            <Button variant="contained" disabled={!canEditUnitPrice || !validUnitPrice} onClick={() => { if (!canEditUnitPrice || !validUnitPrice) return; const newPrice = Number(priceInput); setCart(previous => previous.map(item => { if (item.product.id !== priceProductId) return item; const original = item.originalPrice ?? item.product.price; return {...item, product:{...item.product,price:newPrice},originalPrice:newPrice === original ? undefined : original,priceReason:newPrice === original ? undefined : priceReason,discount:item.discount ? Math.min(item.discount,roundMoney(newPrice * item.quantity)) : undefined}; })); setModal(null); }}>{si ? "මිල යොදන්න" : "Apply Price"}</Button>
+            <Box className="pos-price-total">
+              <Box className="pos-price-total-main">
+                <Typography variant="body2" sx={{fontWeight:600}}>{si ? "නව එකතුව" : "New line total"}</Typography>
+                <strong>{validUnitPrice ? formatMoney(roundMoney(Number(priceInput) * priceItem.quantity - Math.min(priceItem.discount ?? 0, Number(priceInput) * priceItem.quantity))) : "—"}</strong>
+              </Box>
+              <Typography variant="caption">{formatQuantity(priceItem.quantity)} {priceItem.product.unit === "pcs" ? (si ? "ඒකක" : "units") : t(priceItem.product.unit)} × {validUnitPrice ? formatMoney(Number(priceInput)) : "—"}{(priceItem.discount ?? 0) > 0 && (si ? " · වට්ටම ඇතුළත්" : " · discount included")}</Typography>
+            </Box>
+            <Typography variant="caption" color="text.secondary">{si ? "මෙම මිල වෙනස් කිරීම අදාළ වන්නේ මෙම බිල්පතට පමණි." : "Applies to this bill line only; the catalog price is unchanged."}</Typography>
           </Box>}
           {modal === "scan" && (
             <BarcodeScanner cameraFirst compact autoFocus={false} language={si ? "SI" : "EN"} onClose={() => setModal(null)}
@@ -2013,6 +2037,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
           <Button className="pos-dialog-neutral" variant="outlined" disabled={paymentBusy} onClick={() => { setTouchTarget(null); setModal(null); }}>
             {t("Cancel")}
           </Button>
+          {modal === "unitPrice" && priceItem && <Button className="pos-dialog-confirm pos-price-apply" variant="contained" disabled={paymentBusy || !canEditUnitPrice || !validUnitPrice} onClick={() => { if (!canEditUnitPrice || !validUnitPrice) return; const newPrice = Number(priceInput); setCart(previous => previous.map(item => { if (item.product.id !== priceProductId) return item; const original = item.originalPrice ?? item.product.price; return {...item, product:{...item.product,price:newPrice},originalPrice:newPrice === original ? undefined : original,priceReason:newPrice === original ? undefined : priceReason,discount:item.discount ? Math.min(item.discount,roundMoney(newPrice * item.quantity)) : undefined}; })); setModal(null); }}>{si ? "මිල යොදන්න" : "Apply Price"}</Button>} 
           {modal === "hold" && <Button className="pos-dialog-hold" variant="outlined" startIcon={<Pause />} disabled={paymentBusy || !cart.length} onClick={holdSale}>{t("Hold Sale")}</Button>}
           {modal === "discount" && <Button className="pos-dialog-confirm" variant="contained" disabled={!discountInput.trim() || !Number.isFinite(Number(discountInput)) || Number(discountInput)<0 || (discountMode==="percent" && Number(discountInput)>100)} onClick={applyDiscount}>{t("Apply Discount")}</Button>}
           {modal === "clear" && <Button className="pos-dialog-danger" variant="contained" color="error" startIcon={<DeleteOutlined />} disabled={paymentBusy} onClick={clearSale}>{t("Clear Bill")}</Button>}

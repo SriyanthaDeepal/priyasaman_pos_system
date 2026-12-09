@@ -2504,3 +2504,50 @@
     padding-inline-start:8px;
   }
 }
+
+/* Unit-price editor: reuse the billing dialog palette and existing controls. */
+.pos-unit-price-dialog .pos-price-editor { display:grid; gap:14px; }
+.pos-unit-price-dialog .pos-price-product {
+  display:grid; gap:9px; padding:10px 12px; background:#f5f8f6;
+  border:1px solid #dce3df; border-radius:8px;
+}
+.pos-unit-price-dialog .pos-price-product-identity {
+  display:flex; align-items:center; gap:10px; min-width:0;
+}
+.pos-unit-price-dialog .pos-price-product-thumbnail {
+  display:grid; place-items:center; flex:0 0 44px; height:44px;
+  background:#fff; border:1px solid #dce3df; border-radius:7px;
+}
+.pos-unit-price-dialog .pos-price-default {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  flex-wrap:wrap; border-top:1px solid #dce3df; padding-top:9px;
+}
+.pos-unit-price-dialog .pos-price-default strong { color:var(--pos-primary,#005b32); font-variant-numeric:tabular-nums; }
+.pos-unit-price-dialog .pos-price-entry { display:grid; gap:4px; }
+.pos-unit-price-dialog .pos-price-entry-label { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px; }
+.pos-unit-price-dialog .MuiButton-root.pos-price-restore:not(.stk-footer button) {
+  min-height:32px; padding:4px 6px; font-size:.8rem; line-height:1.3;
+}
+.pos-unit-price-dialog .MuiButton-root.pos-price-restore:not(.Mui-disabled):not(.stk-footer button) {
+  color:var(--pos-primary,#08783a); background:transparent; border:0; box-shadow:none;
+}
+.pos-unit-price-dialog .MuiButton-root.pos-price-restore:not(.Mui-disabled):hover {
+  background:#f0f8f2; box-shadow:none;
+}
+.pos-unit-price-dialog .pos-price-total {
+  display:grid; gap:4px; padding:12px; border-radius:8px;
+  background:color-mix(in srgb,var(--pos-primary,#08783a) 10%,white);
+  color:color-mix(in srgb,var(--pos-primary,#08783a) 75%,black);
+}
+.pos-unit-price-dialog .pos-price-total-main { display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; }
+.pos-unit-price-dialog .pos-price-total-main strong { font-size:clamp(1.15rem,4vw,1.4rem); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.pos-unit-price-dialog .MuiDialogActions-root { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.pos-unit-price-dialog .MuiDialogActions-root .MuiButton-root { width:100%; min-width:0; white-space:normal; }
+.pos-unit-price-dialog .MuiButton-root.pos-price-apply:not(.Mui-disabled) {
+  background:linear-gradient(color-mix(in srgb,var(--pos-button,#006c14) 85%,white),var(--pos-button,#006c14));
+  color:#fff; border-color:var(--pos-button,#006c14);
+}
+@media(max-width:520px) {
+  .pos-unit-price-dialog .pos-price-editor { gap:10px; }
+  .pos-unit-price-dialog .pos-price-product,.pos-unit-price-dialog .pos-price-total { padding:9px; }
+}
