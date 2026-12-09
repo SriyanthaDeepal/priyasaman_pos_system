@@ -12,7 +12,7 @@ import "./InventoryPage.css";
 import { requestMessage, retailPages } from "../../retailApi";
 
 export type InventoryView = "overview" | "adjustment" | "transfer";
-export type InventoryProduct = { id: string; name: string; category: string; barcode: string; unit: string; stock: number; availableStock?: number; buy: number; sell: number; reorder: number; emoji: string; brand?: string; description?: string; maxStock?: number; active?: boolean; images?: string[]; thumbnailId?: string; imagesChanged?: boolean; familyId?: string; variantId?: string; variantName?: string; supplierOffers?: { id: string; supplier: string; cost: number; preferred: boolean; supplierSku?: string }[] };
+export type InventoryProduct = { id: string; name: string; category: string; barcode: string; generatedPlu?: boolean; unit: string; stock: number; availableStock?: number; buy: number; sell: number; reorder: number; emoji: string; brand?: string; description?: string; maxStock?: number; active?: boolean; images?: string[]; thumbnailId?: string; imagesChanged?: boolean; familyId?: string; variantId?: string; variantName?: string; supplierOffers?: { id: string; supplier: string; cost: number; preferred: boolean; supplierSku?: string }[] };
 type Props = { thumbnailToken?: string; language?:"EN"|"SI"; view: InventoryView; adjustmentProductId?: string; onNavigate: (view: InventoryView, productId?: string) => void; products: InventoryProduct[]; setProducts: Dispatch<SetStateAction<InventoryProduct[]>>; onNotice: (message: string) => void;
   stockEditorNavigationRef?: { current: StockEditorNavigation | null }; onStockPosted: () => void;
   live?: { warehouses: { id: string; name: string }[]; defaultWarehouseId: string; needsConfirmation?: boolean;
