@@ -350,6 +350,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
   };
   const [modal, setModal] = useState<ModalType>(null);
   const mobileKeyboardRef = useRef<HTMLDivElement>(null);
+  const mobileHasResultsQuery = mobileSearchOpen && Boolean(search.trim());
   useEffect(() => {
     if (!active || !mobileLayout || touchTarget !== "search" || numericEntry || modal) return;
     const popup = mobileKeyboardRef.current;
@@ -364,7 +365,10 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
       const bottom = top + height;
       const searchBottom = Math.max(top, anchor.getBoundingClientRect().bottom);
       const available = Math.max(0, bottom - searchBottom);
-      const keyboardMax = Math.max(0, Math.floor(Math.min(height * 0.44, available - Math.min(72, available * 0.25))));
+      // Let the full keyboard use its natural height. Reserve a product
+      // row only while searching; scroll internally on shorter screens.
+      const resultReserve = mobileHasResultsQuery ? Math.min(86, available * 0.25) : 0;
+      const keyboardMax = Math.max(0, Math.floor(available - resultReserve - 10));
       anchor.style.setProperty("--pos-mobile-keyboard-max", keyboardMax + "px");
       anchor.style.setProperty("--pos-mobile-viewport-bottom", Math.max(0, window.innerHeight - bottom) + "px");
       const keyboardTop = popup.getBoundingClientRect().top;
@@ -397,7 +401,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
       viewport?.removeEventListener("scroll", fit);
       document.removeEventListener("pointerdown", closeOutside);
     };
-  }, [active, mobileLayout, touchTarget, numericEntry, modal]);
+  }, [active, mobileLayout, touchTarget, numericEntry, modal, mobileHasResultsQuery]);
   useEffect(() => {
     if (modal) { setTouchTarget(current => current === "search" ? null : current); setNumericEntry(null); }
     if (modal !== "unitPrice") setPriceKeyboardOpen(false);

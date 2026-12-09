@@ -137,7 +137,7 @@
   .pos-page.pos-mobile .pos-product-content > .pos-mobile-search-keyboard {
     position:fixed; top:auto; inset-inline:6px;
     bottom:calc(var(--pos-mobile-viewport-bottom,0px) + env(safe-area-inset-bottom,0px));
-    width:auto; min-width:0; height:auto; max-height:var(--pos-mobile-keyboard-max,44dvh);
+    width:auto; min-width:0; height:auto; max-height:var(--pos-mobile-keyboard-max,75dvh);
     z-index:25; pointer-events:auto;
   }
   .pos-mobile-search-keyboard > .stk-panel {
