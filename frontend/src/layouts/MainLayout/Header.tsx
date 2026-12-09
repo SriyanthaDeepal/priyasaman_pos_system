@@ -530,53 +530,33 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
 
           {sync && <Box role="status" aria-label={t(sync.label)} title={t(sync.label)}
             sx={{
-              display: {
-                xs: "flex",
-              },
-              alignItems: "center",
-              gap: 0.7,
-              px: { xs: 0.25, md: 0.5 },
-              py: 0.5,
-              borderRadius: 3,
-              backgroundColor: sync.background,
-              whiteSpace: "nowrap",
-              // Match the surrounding mobile header icons without a button-like surface.
-              "@media (max-width:520px)": {
-                display:"inline-flex", justifyContent:"center", gap:0, p:0,
-                width:30, height:32, flexShrink:0,
-                backgroundColor:"transparent", border:0, boxShadow:"none",
-              },
+              display:"inline-flex", alignItems:"center", justifyContent:"center",
+              width:30, height:32, flexShrink:0, p:0,
+              backgroundColor:"transparent", border:0, boxShadow:"none",
+              color:sync.color,
             }}
           >
-            <SyncOutlinedIcon
-              sx={{
-                fontSize: 16,
-                color: sync.color,
-                "@media (max-width:520px)": {
-                  fontSize:22,
-                  display:effectiveSync === "offline" || effectiveSync === "failed" ? "none" : "inline-block",
-                },
-              }}
-            />
-            {effectiveSync === "failed" && <SyncProblemOutlinedIcon aria-hidden="true" sx={{
-              display:"none", color:sync.color, fontSize:22,
-              "@media (max-width:520px)": {display:"inline-block"},
-            }} />}
-            {effectiveSync === "offline" && <CloudOffOutlinedIcon aria-hidden="true" sx={{
-              display:"none", color:sync.color, fontSize:22,
-              "@media (max-width:520px)": {display:"inline-block"},
-            }} />}
-
-            <Typography
-              variant="body2"
-              sx={{
-                display: "block",
-                fontSize: {xs:10,sm:12,md:14},
-                color: sync.color,
-                fontWeight: 700,
-                "@media (max-width:520px)": {position:"absolute",width:1,height:1,padding:0,margin:-1,overflow:"hidden",clip:"rect(0,0,0,0)",whiteSpace:"nowrap"},
-              }}
-            >
+            {effectiveSync === "failed" ? (
+              <SyncProblemOutlinedIcon aria-hidden="true" sx={{ fontSize:22 }} />
+            ) : effectiveSync === "offline" ? (
+              <CloudOffOutlinedIcon aria-hidden="true" sx={{ fontSize:22 }} />
+            ) : (
+              <SyncOutlinedIcon aria-hidden="true" sx={{
+                fontSize:22,
+                ...(effectiveSync === "syncing" ? {
+                  animation:"pos-header-sync-rotate 1.5s linear infinite",
+                  "@keyframes pos-header-sync-rotate": {
+                    from:{ transform:"rotate(0deg)" },
+                    to:{ transform:"rotate(360deg)" },
+                  },
+                  "@media (prefers-reduced-motion: reduce)": { animation:"none" },
+                } : {}),
+              }} />
+            )}
+            <Typography component="span" sx={{
+              position:"absolute", width:1, height:1, padding:0, margin:-1,
+              overflow:"hidden", clip:"rect(0,0,0,0)", whiteSpace:"nowrap",
+            }}>
               {t(sync.label)}
             </Typography>
           </Box>}
