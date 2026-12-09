@@ -40,6 +40,8 @@ import {
   type RetailIdentity,
 } from './auth.js';
 
+import { PLU_RANGES, occupiedPlu, recordGeneratedPlu } from './plu-template.js';
+
 const pricePattern = /^\d{1,15}(\.\d{1,4})?$/;
 const quantityPattern = /^\d{1,13}(\.\d{1,6})?$/;
 const imageSize = 2 * 1024 * 1024;
@@ -82,6 +84,7 @@ class UnitPriceDto {
   @Matches(/^[A-Za-z0-9._-]{1,80}$/) barcode: string;
 }
 class VariantDto extends UnitPriceDto {
+  @IsOptional() @IsBoolean() generatedPlu?: boolean;
   @Matches(/^[A-Za-z0-9._-]{1,80}$/) sku: string;
   @IsOptional() @IsString() @Length(1, 150) displayName?: string;
 }
@@ -147,10 +150,9 @@ export class RetailProductDetails {
     const { businessId } = identity;
     const rows = await this.db.transaction(async (tx) => {
       await requireTenantPermission(tx, identity, 'products.manage');
-      if (
-        !(await tx.product.findFirst({ where: { id: productId, businessId } }))
-      )
-        throw new NotFoundException('Product unavailable');
+      const product = await tx.product.findFirst({ where: { id: productId, businessId }, include: { category: true } });
+      if (!product) throw new NotFoundException('Product unavailable');
+      if (input.generatedPlu) await recordGeneratedPlu(tx, identity, product.category?.name ?? '', input.barcode);
       return tx.productImage.findMany({
         where: {
           businessId,
@@ -242,6 +244,8 @@ export class RetailProductDetails {
           where: { businessId },
           orderBy: { name: 'asc' },
         }),
+        pluRanges: PLU_RANGES,
+        occupiedPlu: await occupiedPlu(tx, businessId),
         units: await tx.unit.findMany({
           where: { businessId },
           orderBy: { name: 'asc' },
@@ -303,9 +307,12 @@ export class RetailProductDetails {
   }
 
   category(identity: RetailIdentity, name: string) {
-    return this.change(identity, 'category.create', (tx) =>
-      tx.category.create({ data: { businessId: identity.businessId, name } }),
-    );
+    return this.change(identity, 'category.create', async (tx) => {
+      const canonical = PLU_RANGES.find(row => row.name.toLowerCase() === name.trim().toLowerCase())?.name ?? name.trim();
+      if (!canonical) throw new BadRequestException('Category name is required');
+      const existing = await tx.category.findFirst({ where: { businessId: identity.businessId, name: { equals: canonical, mode: 'insensitive' } }, orderBy: { id: 'asc' } });
+      return existing ?? tx.category.create({ data: { businessId: identity.businessId, name: canonical } });
+    });
   }
 
   variant(identity: RetailIdentity, productId: string, input: VariantDto) {
