@@ -254,14 +254,14 @@
 .checkout-refined .pos-grand-total {border-radius:6px; padding:10px; flex-wrap:wrap;}
 .checkout-refined .pos-grand-total > strong:last-child {font-size:clamp(17px,1.6vw,25px);white-space:normal;overflow-wrap:anywhere;}
 .checkout-refined .checkout-bill-toggle {display:none;}
-.checkout-refined .checkout-method-fields {display:flex; flex-direction:column; gap:10px; min-width:0; min-height:0; flex:1; padding:0; margin:0; border:0; overflow-y:auto; scrollbar-width:none;}
+.checkout-refined .checkout-method-fields {display:flex; flex-direction:column; gap:16px; min-width:0; min-height:0; flex:1; padding:0; margin:0; border:0; overflow-y:auto; scrollbar-width:none;}
 .checkout-refined .checkout-method-fields:disabled {opacity:.75;}
 .checkout-refined .checkout-methods {gap:6px; flex:0 0 auto;}
 .checkout-refined .checkout-methods .checkout-method {background:#fff; border:1px solid var(--pos-border-card); border-radius:8px; color:#46554d; min-height:clamp(58px,8vh,76px); padding:5px 3px; box-shadow:none; font-size:12px;}
 .checkout-refined .checkout-methods .checkout-method.checkout-selected {background:color-mix(in srgb,var(--pos-primary,#006c14) 8%,white); border-color:var(--pos-primary,#25844b); color:var(--pos-primary,#006c14); outline:1px solid var(--pos-primary,#25844b); outline-offset:-2px;}
 .checkout-refined .checkout-method small {font-size:10px;line-height:1.25; overflow-wrap:anywhere;}
 .checkout-refined .checkout-method svg {font-size:24px;}
-.checkout-refined .checkout-cash {gap:7px; padding-top:8px; flex:0 0 auto;}
+.checkout-refined .checkout-cash {gap:7px; padding-top:16px; border-top:1px solid var(--pos-border-section); flex:0 0 auto;}
 .checkout-refined .checkout-cash .MuiInputBase-input {font-size:19px; font-weight:700; color:color-mix(in srgb,var(--pos-primary,#006c14) 75%,black);}
 .checkout-refined .MuiOutlinedInput-root {border-radius:6px;background:#fff;}
 .checkout-refined .checkout-cash-modes {display:grid;grid-template-columns:1fr 1fr;gap:3px;background:#f1f4f2;border:1px solid var(--pos-border-section);padding:3px;border-radius:6px;}
@@ -517,4 +517,10 @@
   .pos-dialog.checkout-count-switch-dialog .MuiDialogTitle-root,
   .pos-dialog.checkout-count-switch-dialog .MuiDialogActions-root {padding:10px 12px;}
   .pos-dialog.checkout-count-switch-dialog .MuiDialogContent-root {padding:12px !important;}
+}
+
+/* Keep the payment method selector and its active form visually separate. */
+@container checkout-workspace (max-width:560px) {
+  .checkout-refined .checkout-method-fields {gap:10px;}
+  .checkout-refined .checkout-cash {padding-top:10px;}
 }
