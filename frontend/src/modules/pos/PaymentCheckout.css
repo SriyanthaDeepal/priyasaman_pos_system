@@ -440,3 +440,23 @@
   outline:2px solid var(--pos-primary,#006c14);outline-offset:-2px;
 }
 .checkout-refined .checkout-denomination input {font-variant-numeric:tabular-nums;}
+
+/* Center incomplete denomination rows at every existing breakpoint.
+   Keep the original card widths, gaps, and row height. */
+.checkout-refined .checkout-denominations {
+  display:flex; flex-wrap:wrap; justify-content:center; align-items:stretch;
+  --checkout-denom-columns:4; gap:5px;
+}
+.checkout-refined .checkout-denominations > .checkout-denomination {
+  flex:0 0 calc((100% - (var(--checkout-denom-columns) - 1) * 5px) / var(--checkout-denom-columns));
+  min-width:0; box-sizing:border-box;
+}
+@container checkout-workspace (max-width:1280px) {
+  .checkout-refined .checkout-denominations {--checkout-denom-columns:3;}
+}
+@container checkout-workspace (max-width:560px) {
+  .checkout-refined .checkout-denominations {--checkout-denom-columns:2;}
+}
+/* Show zero only while an empty amount/count field is not being edited. */
+.checkout-refined .checkout-denomination input:focus::placeholder,
+.checkout-refined #checkout-amount:focus::placeholder {opacity:0;}

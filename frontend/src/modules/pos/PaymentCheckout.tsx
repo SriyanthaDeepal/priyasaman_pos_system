@@ -314,6 +314,9 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
               <TextField className="checkout-cash-amount-field" id="checkout-amount" fullWidth type="text" value={amount} placeholder="0.00" disabled={frozen}
                 autoFocus={typeof window !== "undefined" && window.matchMedia("(pointer: fine) and (min-width: 761px)").matches && !frozen}
                 error={!validAmount} helperText={!validAmount ? (si ? "දශම ස්ථාන දෙකක් දක්වා මුදල ඇතුළත් කරන්න." : "Enter an amount with up to two decimal places.") : undefined}
+                onFocus={e => {
+                  if (!frozen && /^0+(?:\.0+)?$/.test(e.currentTarget.value)) setAmount("");
+                }}
                 onChange={e => { setAmount(e.target.value); setWarning(""); }}
                 slotProps={{ htmlInput: { inputMode: "decimal", maxLength: 16 } }} />
             </>}
@@ -323,7 +326,12 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
             </div>
             {cashMode === "count" && <div className="checkout-denominations">{denominations.map(n => <div key={n} className={`checkout-denomination${Number(counts[n] || 0) > 0 ? " used" : ""}`}>
               <div className="checkout-denom-heading"><strong>{n.toLocaleString()} <span aria-hidden="true">×</span></strong><small>{(n * Number(counts[n] || 0)).toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</small></div>
-              <div className="checkout-denom-entry"><input type="text" inputMode="numeric" value={counts[n] ?? ""} placeholder="0" disabled={frozen} aria-label={si ? `${n} රුපියල් ප්‍රමාණය` : `${n} rupee denomination count`} onFocus={e => e.currentTarget.select()} onChange={e => updateCount(n, e.target.value)} /><button type="button" disabled={frozen || Number(counts[n] || 0) >= 999999} aria-label={si ? `${n} රුපියල් එකක් එක් කරන්න` : `Add one ${n} rupee denomination`} onClick={() => updateCount(n, String(Number(counts[n] || 0) + 1))}>+</button></div>
+              <div className="checkout-denom-entry"><input type="text" inputMode="numeric" value={counts[n] ?? ""} placeholder="0" disabled={frozen} aria-label={si ? `${n} රුපියල් ප්‍රමාණය` : `${n} rupee denomination count`} onFocus={e => {
+                // Clear a real zero; empty fields use a placeholder that
+                // disappears on focus. Select nonzero counts for quick edits.
+                if (/^0+$/.test(e.currentTarget.value)) updateCount(n, "");
+                else e.currentTarget.select();
+              }} onChange={e => updateCount(n, e.target.value)} /><button type="button" disabled={frozen || Number(counts[n] || 0) >= 999999} aria-label={si ? `${n} රුපියල් එකක් එක් කරන්න` : `Add one ${n} rupee denomination`} onClick={() => updateCount(n, String(Number(counts[n] || 0) + 1))}>+</button></div>
             </div>)}</div>}
           </div> : method === "card" ? <div className="checkout-cash checkout-card-payment">
             <h3><CreditCard color="success" /> {t("Card Payment")}</h3>
