@@ -53,12 +53,15 @@ export class ProductCreate {
   @IsOptional() @IsString() @Length(1, 200) sinhalaName?: string;
   @IsString() @Matches(/^[A-Za-z0-9._-]{1,80}$/) sku: string;
   @IsOptional() @Matches(/^[A-Za-z0-9._-]{1,80}$/) barcode?: string;
+  @IsOptional() @IsBoolean() generatedPlu?: boolean;
   @IsUUID() baseUnitId: string;
   @IsUUID() priceListId: string;
   @IsOptional() @IsUUID() categoryId?: string;
   @Matches(/^\d{1,15}(\.\d{1,4})?$/) price: string;
   @IsOptional() @IsString() @Length(1, 150) displayName?: string;
 }
+
+import { recordGeneratedPlu, assertPluNotRemoved } from './plu-template.js';
 
 const catalogDetails = {
   images: productThumbnail,
@@ -258,6 +261,7 @@ export class RetailCatalog {
     if (!baseUnit || !priceList || (categoryId && !category)) {
       throw new NotFoundException('Unit, price list or category unavailable');
     }
+    if (input.generatedPlu) await recordGeneratedPlu(tx, identity, category?.name ?? '', barcode);
     const product = await tx.product.create({
       data: { businessId, name, brand, description, categoryId },
     });
@@ -386,12 +390,18 @@ export class RetailCatalog {
       });
       if (barcode && barcode.productUnitId !== unit.id)
         throw new ConflictException('Barcode was assigned to another unit');
-      if (!barcode)
+      if (!barcode) {
+        if (input.generatedPlu) {
+          const category = input.categoryId ? await tx.category.findFirst({ where: { businessId, id: input.categoryId } }) : null;
+          await recordGeneratedPlu(tx, identity, category?.name ?? '', input.barcode);
+        }
         await tx.barcode.create({
           data: { businessId, productUnitId: unit.id, value: input.barcode },
         });
+      }
     }
     if (input.previousBarcode && input.previousBarcode !== input.barcode) {
+      await assertPluNotRemoved(tx, businessId, input.previousBarcode);
       const removed = await tx.barcode.deleteMany({
         where: {
           businessId,
