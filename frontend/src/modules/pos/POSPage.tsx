@@ -52,7 +52,7 @@ import BarcodeScanner from "../../components/common/BarcodeScanner/BarcodeScanne
 import PaymentCheckout from "./PaymentCheckout";
 import type { CheckoutMethod, MixedPaymentDraft, PaymentSetup } from "./PaymentCheckout";
 import { saleInvoice } from "../sales/saleBarcode";
-import { heldBillLabel, newRequestKey, requestMessage, RetailRequestError, retailPages, retailRequest } from "../../retailApi";
+import { ensureRetailRegister, heldBillLabel, newRequestKey, requestMessage, RetailRequestError, retailPages, retailRequest } from "../../retailApi";
 import type { CartRequest, Catalog, CheckoutRequest, CustomerChoice, HeldBill, PostedSale, Quote, Register } from "../../retailApi";
 import AppSnackbar from "../../components/common/AppSnackbar";
 import { retailPreviewEnabled } from "../../retailPreview";
@@ -263,12 +263,12 @@ const translations: Record<string,string> = {
   "Card terminal approval recorded in this demo. No backend sale or payment record was created.": "පරීක්ෂණ කාඩ් ගෙවීම තහවුරු කළා. සැබෑ ගනුදෙනුවක් සටහන් වී නැත.",
   "Demo cash checkout completed. No real payment, receipt, or backend sale was recorded.": "පරීක්ෂණ මුදල් ගෙවීම අවසන්. සැබෑ ගෙවීමක් හෝ බිලක් සටහන් වී නැත."
 };
-export default function POSPage({ language = "EN", active = true, billingRef, catalogProducts, thumbnailToken, catalog, terminalId, onSalePosted, requestedHeldBillId, onRecallHandled }: {
+export default function POSPage({ language = "EN", active = true, billingRef, catalogProducts, thumbnailToken, catalog, onSalePosted, requestedHeldBillId, onRecallHandled, onCheckoutChange }: {
   language?: "EN" | "SI"; active?: boolean;
   billingRef?: { current: { hasBill: () => boolean; hold: () => Promise<boolean>; discard: () => Promise<boolean>; paymentPending: () => boolean } | null };
   catalogProducts?: Product[]; thumbnailToken?: string; catalog?: Catalog; terminalId?: string;
   onSalePosted?: (sale: PostedSale, showReceipt: boolean) => void;
-  requestedHeldBillId?: string; onRecallHandled?: () => void;
+  requestedHeldBillId?: string; onRecallHandled?: () => void; onCheckoutChange?: (open: boolean) => void;
 }) {
   const products = catalogProducts ?? demoProducts;
   const si = language === "SI";
@@ -456,6 +456,10 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     useState(9842);
 
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  useEffect(() => {
+    onCheckoutChange?.(active && checkoutOpen);
+    return () => onCheckoutChange?.(false);
+  }, [active, checkoutOpen, onCheckoutChange]);
   const [mixedDraft, setMixedDraft] = useState<MixedPaymentDraft>();
   const [checkoutQuote, setCheckoutQuote] = useState<{ cart: CartRequest; quote: Quote; registers: Register[] }>();
   const [paymentError, setPaymentError] = useState("");
@@ -463,7 +467,6 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
   const [retryPending, setRetryPending] = useState(false);
   const paymentLock = useRef(false);
   const checkoutAttempt = useRef<{ key: string; body: CheckoutRequest } | null>(null);
-  const registerAttempt = useRef<{ key: string; registerId: string; openingAmount: string } | null>(null);
 
   const searchRef = useRef<HTMLInputElement>(null);
   const customerRef = useRef<HTMLInputElement>(null);
@@ -610,7 +613,6 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     setCheckoutQuote(undefined);
     setRetryPending(false);
     checkoutAttempt.current = null;
-    registerAttempt.current = null;
     draftId.current = null;
     setHeldBillId(undefined);
     setSelectedCustomer(undefined);
@@ -1006,26 +1008,6 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     }
   };
 
-  const createRegister = async (name: string) => {
-    if (!terminalId || !thumbnailToken || paymentLock.current || !checkoutQuote) return;
-    paymentLock.current = true;
-    setPaymentBusy(true);
-    setPaymentError("");
-    try {
-      let registers = await retailRequest<Register[]>("/cash-registers", thumbnailToken);
-      if (!registers.length) {
-        const created = await retailRequest<{ id: string; name: string }>("/cash-registers", thumbnailToken, { terminalId, name });
-        registers = [{ ...created, cashSession_registerId_list: [] }];
-      }
-      setCheckoutQuote(previous => previous && ({ ...previous, registers }));
-    } catch (error) {
-      setPaymentError(requestMessage(error));
-    } finally {
-      paymentLock.current = false;
-      setPaymentBusy(false);
-    }
-  };
-
   const completePayment = async (received: number, notes: string, printReceipt: boolean, method: CheckoutMethod, setup: PaymentSetup) => {
     if (!canPay || paymentLock.current) return;
     if (retailPreviewEnabled) {
@@ -1045,8 +1027,6 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     setPaymentError("");
     try {
       if (!checkoutAttempt.current) {
-        const register = checkoutQuote.registers.find(row => row.id === setup.registerId);
-        let cashSessionId = register?.cashSession_registerId_list[0]?.id;
         const amount = checkoutQuote.quote.totals.total;
         const payments: CheckoutRequest["payments"] = method === "mixed" ? setup.mixedPayments ?? []
           : method === "credit" || Number(amount) === 0 ? [] : [{
@@ -1057,21 +1037,16 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
           }];
         if (method === "mixed" && payments.length < (setup.creditRemainder ? 1 : 2)) throw new Error("Enter the amounts received for this mixed payment.");
         if (payments.some(line => line.method !== "CASH" && !line.accountId)) throw new Error("Select the account receiving this payment.");
-        if (register && !cashSessionId) {
-          if (!/^\d{1,15}(\.\d{1,4})?$/.test(setup.openingAmount)) throw new Error("Enter the register opening cash amount.");
-          const prior = registerAttempt.current;
-          const opening = prior?.registerId === register.id && prior.openingAmount === setup.openingAmount
-            ? prior : { key: newRequestKey(), registerId: register.id, openingAmount: setup.openingAmount };
-          registerAttempt.current = opening;
-          const session = await retailRequest<{ id: string }>("/cash-registers/sessions", thumbnailToken, { registerId: opening.registerId, openingAmount: opening.openingAmount }, opening.key);
-          cashSessionId = session.id;
-          const sessionId = session.id;
-          setCheckoutQuote(previous => previous && ({
-            ...previous,
-            registers: previous.registers.map(row => row.id === register.id ? { ...row, cashSession_registerId_list: [{ id: sessionId }] } : row),
-          }));
+        // The list is scoped by the server to the signed-in terminal and
+        // employee. Recheck it before a new posting; never alter an uncertain retry.
+        let registers = await retailRequest<Register[]>("/cash-registers", thumbnailToken);
+        if (!registers.some(row => row.cashSession_registerId_list.length)) {
+          if (!await ensureRetailRegister(thumbnailToken)) throw new Error(si ? "මුදල් ලාච්චුව විවෘත කරන්න." : "Open the cash register before completing the sale.");
+          registers = await retailRequest<Register[]>("/cash-registers", thumbnailToken);
         }
-        if (payments.some(line => line.method === "CASH") && !cashSessionId) throw new Error("Select an open register or enter its opening cash.");
+        const sessions = registers.flatMap(row => row.cashSession_registerId_list);
+        if (sessions.length !== 1) throw new Error(si ? "මෙම පර්යන්තයට එක් විවෘත මුදල් ලාච්චුවක් අවශ්‍යයි." : "Exactly one active cash session is required at this terminal. Resolve the register sessions before completing the sale.");
+        const cashSessionId = sessions[0].id;
         const body: CheckoutRequest = {
           ...checkoutQuote.cart,
           heldBillId,
@@ -1156,6 +1131,309 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     };
   });
 
+  // Shared bill markup; checkout uses the same cart and visual components
+  // with all editing controls omitted, rather than maintaining a second bill.
+  const renderBillDetails = (readOnly: boolean) => (
+    <>
+          <div className="pos-bill-heading">
+            <div>
+              <ShoppingCartOutlined />
+              <h2>
+                {readOnly ? (si ? "බිල් විස්තර" : "Bill Details") : t("Current Bill")}
+              </h2>
+            </div>
+
+            <span className="pos-bill-item-count">
+              {cart.length} {si ? t("Items") : cart.length === 1 ? "item" : "items"}
+            </span>
+          </div>
+
+          <div className="pos-bill-customer pos-bill-summary-bar">
+            <PersonAddAlt1 fontSize="small" aria-hidden="true" /><span title={t(customer)}>{t(customer)}</span>
+            <small className="pos-bill-summary-reference" title={billReference}>{heldBillId || !liveCheckout || retailPreviewEnabled ? `${t("Bill No:")} ${billReference}` : billReference}</small>
+          </div>
+          <div className={`pos-cart-table-wrap${cart.length === 0 ? " pos-cart-table-empty" : ""}`}>
+            <table className="pos-cart-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>{t("Item")}</th>
+                  <th>{t("Unit Price")}</th>
+                  <th>{t("Qty")}</th>
+                  <th>{t("Total")}</th>
+                  {!readOnly && <th aria-label={t("Actions")} />}
+                </tr>
+              </thead>
+
+              <tbody>
+                {cart.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={readOnly ? 5 : 6}
+                      className="pos-empty-cart"
+                    >
+                      <div className="pos-empty-bill-state" role="status">
+                        <ShoppingCartOutlined aria-hidden="true" />
+                        <strong>{t("No items added")}</strong>
+                        <span>{t("Scan or select a product")}</span>
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  cart.map((item, index) => {
+                    const { product, quantity } = item;
+                    const entryUnit = item.weightUnit ?? product.unit;
+                    const inGrams = entryUnit === "g";
+                    const entryQuantity = (inGrams ? Math.round(quantity * 1000) : quantity) || "";
+                    const lineTotal = product.price * quantity - (item.discount ?? 0);
+                    const mobileDraftValue = mobileQuantityDraft?.productId === product.id && mobileQuantityDraft.unit === entryUnit
+                      ? mobileQuantityDraft.value
+                      : String(entryQuantity);
+
+                    return (
+                      <tr key={product.id} className={!readOnly && lastAddedId === product.id ? "pos-last-added" : undefined}>
+                        <td>{index + 1}</td>
+
+                        <td>
+                          <div className="pos-cart-product">
+                            <span><ProductThumbnail id={product.thumbnailId} token={thumbnailToken} fallback={billingProductFallback(product)}
+                              style={{ width: 32, height: 32, objectFit: 'contain' }} /></span>
+
+                            <div>
+                              <strong>{(si ? product.sinhalaName || product.name : product.name).replace(/\s*·\s*/g, " ")}</strong>
+                              {product.brand?.trim() && <small className="pos-cart-brand">{product.brand.trim()}</small>}
+                              {!readOnly && lastAddedId === product.id && <span style={{ position: "absolute", width: 1, height: 1, padding: 0, margin: -1, overflow: "hidden", clip: "rect(0, 0, 0, 0)", whiteSpace: "nowrap", border: 0 }}>{t("Last added")}</span>}
+                            </div>
+                          </div>
+                        </td>
+
+                        <td>
+                          {readOnly ? (
+                            <span className={`checkout-readonly-price${item.originalPrice !== undefined ? " adjusted" : ""}`}><span className="pos-accounting-amount"><span>{si ? "රු." : "Rs."}</span><span>{product.price.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{product.unit !== "pcs" && <small className="pos-price-unit"> / {t(product.unit)}</small>}</span></span></span>
+                          ) : (
+                          <button type="button" className={`pos-unit-price-edit${item.originalPrice !== undefined ? " adjusted" : ""}`} aria-label={`${t("Change Unit Price")}: ${si ? product.sinhalaName || product.name : product.name}`} title={t("Change Unit Price")} onClick={() => { setPriceProductId(product.id); setPriceInput(String(product.price)); setPriceReason(item.priceReason ?? "old-stock"); setModal("unitPrice"); }}>
+                            <span className="pos-accounting-amount"><span>{si ? "රු." : "Rs."}</span><span>{product.price.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{product.unit !== "pcs" && <small className="pos-price-unit"> / {t(product.unit)}</small>}</span></span>
+                            <EditOutlined fontSize="small" />
+                          </button>
+                          )}
+                          {item.originalPrice !== undefined && <small className="pos-original-price">{formatMoney(item.originalPrice)}</small>}
+                        </td>
+
+                        <td>
+                          {readOnly ? <span className="checkout-readonly-qty">{formatQuantity(Number(entryQuantity))}{product.unit !== "pcs" && <small> {t(entryUnit)}</small>}</span> : <div className="pos-quantity-cell">
+                            {product.unit === "pcs" ? (
+                              <div className="pos-qty">
+                                <button
+                                  aria-label={`Decrease ${product.name}`}
+                                  disabled={quantity === 0}
+                                  onClick={() =>
+                                    updateQuantity(
+                                      product.id,
+                                      quantity - 1
+                                    )
+                                  }
+                                >
+                                  −
+                                </button>
+
+                                <input
+                                  key={mobileLayout ? `${product.id}-mobile-pcs` : `${product.id}-${quantity}`}
+                                  ref={input => {
+                                    if (input) quantityInputs.current.set(product.id, input);
+                                    else quantityInputs.current.delete(product.id);
+                                  }}
+                                  aria-label={si ? `${product.sinhalaName || product.name} ප්‍රමාණය` : `${product.name} quantity`}
+                                  type="text"
+                                  inputMode={numericTouch ? "none" : "numeric"}
+                                  value={mobileLayout ? mobileDraftValue : undefined}
+                                  defaultValue={mobileLayout ? undefined : quantity || ""}
+                                  enterKeyHint={mobileLayout ? "done" : undefined}
+                                  onFocus={event => {
+                                    setTouchTarget(current => current === "search" ? null : current);
+                                    if (!mobileLayout) event.currentTarget.select();
+                                    if (numericTouch) openNumeric(product.id, product.unit, event.currentTarget.value);
+                                  }}
+                                  onClick={event => { if (numericTouch) openNumeric(product.id, product.unit, event.currentTarget.value); }}
+                                  onChange={event => {
+                                    const value = event.currentTarget.value;
+                                    if (mobileLayout) setMobileQuantityDraft({ productId: product.id, unit: entryUnit, value });
+                                    else setNumericEntry(previous => previous?.productId === product.id ? {...previous,value} : previous);
+                                  }}
+                                  onBlur={event => {
+                                    setNumericEntry(previous => previous?.productId === product.id ? null : previous);
+                                    const raw = event.currentTarget.value.trim();
+                                    const value = Number(raw);
+                                    if (mobileLayout) setMobileQuantityDraft(previous => previous?.productId === product.id ? null : previous);
+                                    else event.currentTarget.value = quantity ? String(quantity) : "";
+                                    if (!raw && quantity === 0) return;
+                                    if (!/^\d+$/.test(raw) || !Number.isSafeInteger(value) || value < 1) {
+                                      setNotice(si ? "වලංගු ධන පූර්ණ සංඛ්‍යාවක් ඇතුළත් කරන්න." : "Enter a valid whole quantity greater than zero.", "warning");
+                                      return;
+                                    }
+                                    updateQuantity(product.id, value);
+                                  }}
+                                  onKeyDown={event => {
+                                    if (event.key === "Enter") {
+                                      event.preventDefault();
+                                      event.currentTarget.blur();
+                                    } else if (event.key === "Escape") {
+                                      event.currentTarget.value = quantity ? String(quantity) : "";
+                                      event.currentTarget.blur();
+                                    }
+                                  }}
+                                  style={{width:"3.2ch",minWidth:0,flex:"1 1 0",padding:0,border:0,background:"transparent",textAlign:"center",font:"inherit",fontWeight:700,color:"inherit"}}
+                                />
+
+                                <button
+                                  aria-label={`Increase ${product.name}`}
+                                  disabled={
+                                    quantity >= product.stock
+                                  }
+                                  onClick={() =>
+                                    updateQuantity(
+                                      product.id,
+                                      quantity + 1
+                                    )
+                                  }
+                                >
+                                  +
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="pos-measured-qty">
+                                <input
+                                  key={mobileLayout ? `${product.id}-mobile-${entryUnit}` : `${product.id}-${quantity}-${entryUnit}`}
+                                  ref={input => {
+                                    if (input) quantityInputs.current.set(product.id, input);
+                                    else quantityInputs.current.delete(product.id);
+                                  }}
+                                  aria-label={`${product.name} quantity in ${t(entryUnit)}`}
+                                  type="number"
+                                  inputMode={numericTouch ? "none" : inGrams ? "numeric" : "decimal"}
+                                  min={inGrams ? 1 : 0.001}
+                                  step={inGrams ? 1 : 0.001}
+                                  value={mobileLayout ? mobileDraftValue : undefined}
+                                  defaultValue={mobileLayout ? undefined : entryQuantity}
+                                  enterKeyHint={mobileLayout ? "done" : undefined}
+                                  onFocus={event => {
+                                    setTouchTarget(current => current === "search" ? null : current);
+                                    if (!mobileLayout) event.currentTarget.select();
+                                    if (numericTouch) openNumeric(product.id, entryUnit, event.currentTarget.value);
+                                  }}
+                                  onClick={event => { if (numericTouch) openNumeric(product.id, entryUnit, event.currentTarget.value); }}
+                                  onChange={event => {
+                                    const value = event.currentTarget.value;
+                                    if (mobileLayout) setMobileQuantityDraft({ productId: product.id, unit: entryUnit, value });
+                                    else setNumericEntry(previous => previous?.productId === product.id ? {...previous,value} : previous);
+                                  }}
+                                  onBlur={event => {
+                                    setNumericEntry(previous => previous?.productId === product.id ? null : previous);
+                                    const input = event.currentTarget;
+                                    const value = input.valueAsNumber;
+                                    const invalid = input.validity.badInput || input.validity.rangeUnderflow || input.validity.stepMismatch;
+                                    if (mobileLayout) setMobileQuantityDraft(previous => previous?.productId === product.id ? null : previous);
+                                    else input.value = String(entryQuantity);
+                                    if (invalid) {
+                                      setNotice(
+                                        si ? "වලංගු ප්‍රමාණයක් ඇතුළත් කරන්න." : inGrams
+                                          ? "Enter a whole number of grams greater than zero."
+                                          : "Enter a valid quantity greater than zero, with up to three decimal places.",
+                                        "warning"
+                                      );
+                                    } else if (Number.isFinite(value)) {
+                                      updateQuantity(product.id, inGrams ? value / 1000 : value);
+                                    }
+                                  }}
+                                  onKeyDown={event => {
+                                    if (event.key === "Enter") {
+                                      event.preventDefault();
+                                      event.currentTarget.blur();
+                                    } else if (event.key === "Escape") {
+                                      event.currentTarget.value = String(entryQuantity);
+                                      event.currentTarget.blur();
+                                    }
+                                  }}
+                                />
+
+                                {product.unit === "kg" ? (
+                                  <Select
+                                    className="pos-weight-unit"
+                                    variant="standard"
+                                    disableUnderline
+                                    inputProps={{ "aria-label": si ? "බර ඒකකය" : "Weight unit" }}
+                                    value={entryUnit}
+                                    renderValue={value => (
+                                      <span className="pos-weight-unit-label">
+                                        {t(value)}
+                                        <ArrowDropDown aria-hidden="true" />
+                                      </span>
+                                    )}
+                                    sx={{
+                                      "&& .MuiSelect-select": { padding: "2px 4px", minWidth: 0 },
+                                      "& .MuiSelect-icon": { display: "none" },
+                                    }}
+                                    MenuProps={{
+                                      slotProps: {
+                                        paper: {
+                                          sx: {
+                                            mt: 0.5,
+                                            border: "1px solid #cde4d3",
+                                            borderRadius: 2,
+                                            "& .MuiMenuItem-root": { fontSize: 14, minHeight: 36 },
+                                            "& .MuiMenuItem-root.Mui-selected": {
+                                              backgroundColor: "#e2f6e7",
+                                              color: "#005b19",
+                                              fontWeight: 700,
+                                            },
+                                          },
+                                        },
+                                      },
+                                    }}
+                                    onChange={event => {
+                                      const weightUnit = event.target.value === "g" ? "g" : "kg";
+                                      setCart(previous => previous.map(line =>
+                                        line.product.id === product.id ? { ...line, weightUnit } : line
+                                      ));
+                                    }}
+                                  >
+                                    <MenuItem value="kg">{si ? "කිලෝග්‍රෑම් (kg)" : "Kilograms (kg)"}</MenuItem>
+                                    <MenuItem value="g">{si ? "ග්‍රෑම් (g)" : "Grams (g)"}</MenuItem>
+                                  </Select>
+                                ) : (
+                                  <span>{t(product.unit)}</span>
+                                )}
+                              </div>
+                            )}
+                          </div>}
+                        </td>
+
+                        <td className="pos-line-total">
+                          <span className="pos-accounting-amount"><span>{si ? "රු." : "Rs."}</span><span>{lineTotal.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></span>
+                          {readOnly && (item.discount ?? 0) > 0 && <small className="checkout-line-discount">{t("Discount")}: − {formatMoney(item.discount ?? 0)}</small>}
+                        </td>
+
+                        {!readOnly && <td>
+                          <button
+                            className="pos-remove"
+                            aria-label={`Remove ${product.name}`}
+                            onClick={() =>
+                              removeProduct(product.id)
+                            }
+                          >
+                            <DeleteOutlined fontSize="small" />
+                          </button>
+                        </td>}
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+
+    </>
+  );
+
   if (!active) return null;
 
   if (checkoutOpen) {
@@ -1163,25 +1441,19 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     return (
       <PaymentCheckout
         previewOnly={retailPreviewEnabled}
-        thumbnailToken={thumbnailToken}
         language={language}
-        items={cart.map(({ product, quantity }) => ({
-          id: product.id,
-          name: si ? product.sinhalaName || product.name : product.name,
-          emoji: product.emoji,
-          thumbnailId: product.thumbnailId,
-          quantity,
-          price: product.price,
-          unit: product.unit,
-        }))}
-        invoice={heldBillId ? heldBillLabel(heldBillId) : checkoutQuote && !retailPreviewEnabled ? (si ? "නව බිල" : "New sale") : `INV-${String(invoiceNumber).padStart(6, "0")}`}
+        itemCount={cart.length}
+        billDetails={renderBillDetails(true)}
+        couponCode={appliedCoupon}
+        productDiscount={cart.reduce((sum, item) => sum + (item.discount ?? 0), 0)}
+        billDiscount={manualDiscount}
+        couponDiscount={checkoutQuote?.quote.couponDiscount !== undefined ? Number(checkoutQuote.quote.couponDiscount) : couponDiscount}
         subtotal={totals ? Number(totals.subtotal) : subtotal}
         discount={totals ? Number(totals.discount) : discount}
         tax={totals ? Number(totals.tax) : tax}
         total={totals ? Number(totals.total) : grandTotal}
         customer={customer}
         registers={checkoutQuote?.registers}
-        onCreateRegister={terminalId ? createRegister : undefined}
         paymentAccounts={catalog?.paymentAccounts}
         creditCustomer={checkoutQuote?.quote.customer}
         mixedDraft={mixedDraft}
@@ -1507,296 +1779,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
         {/* CURRENT BILL */}
         <section className="pos-bill-panel">
-          <div className="pos-bill-heading">
-            <div>
-              <ShoppingCartOutlined />
-              <h2>
-                {t("Current Bill")}
-              </h2>
-            </div>
-
-            <span className="pos-bill-item-count">
-              {cart.length} {si ? t("Items") : cart.length === 1 ? "item" : "items"}
-            </span>
-          </div>
-
-          <div className="pos-bill-customer pos-bill-summary-bar">
-            <PersonAddAlt1 fontSize="small" aria-hidden="true" /><span title={t(customer)}>{t(customer)}</span>
-            <small className="pos-bill-summary-reference" title={billReference}>{heldBillId || !liveCheckout || retailPreviewEnabled ? `${t("Bill No:")} ${billReference}` : billReference}</small>
-          </div>
-          <div className={`pos-cart-table-wrap${cart.length === 0 ? " pos-cart-table-empty" : ""}`}>
-            <table className="pos-cart-table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>{t("Item")}</th>
-                  <th>{t("Unit Price")}</th>
-                  <th>{t("Qty")}</th>
-                  <th>{t("Total")}</th>
-                  <th aria-label={t("Actions")} />
-                </tr>
-              </thead>
-
-              <tbody>
-                {cart.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={6}
-                      className="pos-empty-cart"
-                    >
-                      <div className="pos-empty-bill-state" role="status">
-                        <ShoppingCartOutlined aria-hidden="true" />
-                        <strong>{t("No items added")}</strong>
-                        <span>{t("Scan or select a product")}</span>
-                      </div>
-                    </td>
-                  </tr>
-                ) : (
-                  cart.map((item, index) => {
-                    const { product, quantity } = item;
-                    const entryUnit = item.weightUnit ?? product.unit;
-                    const inGrams = entryUnit === "g";
-                    const entryQuantity = (inGrams ? Math.round(quantity * 1000) : quantity) || "";
-                    const lineTotal = product.price * quantity - (item.discount ?? 0);
-                    const mobileDraftValue = mobileQuantityDraft?.productId === product.id && mobileQuantityDraft.unit === entryUnit
-                      ? mobileQuantityDraft.value
-                      : String(entryQuantity);
-
-                    return (
-                      <tr key={product.id} className={lastAddedId === product.id ? "pos-last-added" : undefined}>
-                        <td>{index + 1}</td>
-
-                        <td>
-                          <div className="pos-cart-product">
-                            <span><ProductThumbnail id={product.thumbnailId} token={thumbnailToken} fallback={billingProductFallback(product)}
-                              style={{ width: 32, height: 32, objectFit: 'contain' }} /></span>
-
-                            <div>
-                              <strong>{(si ? product.sinhalaName || product.name : product.name).replace(/\s*·\s*/g, " ")}</strong>
-                              {product.brand?.trim() && <small className="pos-cart-brand">{product.brand.trim()}</small>}
-                              {lastAddedId === product.id && <span style={{ position: "absolute", width: 1, height: 1, padding: 0, margin: -1, overflow: "hidden", clip: "rect(0, 0, 0, 0)", whiteSpace: "nowrap", border: 0 }}>{t("Last added")}</span>}
-                            </div>
-                          </div>
-                        </td>
-
-                        <td>
-                          <button type="button" className={`pos-unit-price-edit${item.originalPrice !== undefined ? " adjusted" : ""}`} aria-label={`${t("Change Unit Price")}: ${si ? product.sinhalaName || product.name : product.name}`} title={t("Change Unit Price")} onClick={() => { setPriceProductId(product.id); setPriceInput(String(product.price)); setPriceReason(item.priceReason ?? "old-stock"); setModal("unitPrice"); }}>
-                            <span className="pos-accounting-amount"><span>{si ? "රු." : "Rs."}</span><span>{product.price.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{product.unit !== "pcs" && <small className="pos-price-unit"> / {t(product.unit)}</small>}</span></span>
-                            <EditOutlined fontSize="small" />
-                          </button>
-                          {item.originalPrice !== undefined && <small className="pos-original-price">{formatMoney(item.originalPrice)}</small>}
-                        </td>
-
-                        <td>
-                          <div className="pos-quantity-cell">
-                            {product.unit === "pcs" ? (
-                              <div className="pos-qty">
-                                <button
-                                  aria-label={`Decrease ${product.name}`}
-                                  disabled={quantity === 0}
-                                  onClick={() =>
-                                    updateQuantity(
-                                      product.id,
-                                      quantity - 1
-                                    )
-                                  }
-                                >
-                                  −
-                                </button>
-
-                                <input
-                                  key={mobileLayout ? `${product.id}-mobile-pcs` : `${product.id}-${quantity}`}
-                                  ref={input => {
-                                    if (input) quantityInputs.current.set(product.id, input);
-                                    else quantityInputs.current.delete(product.id);
-                                  }}
-                                  aria-label={si ? `${product.sinhalaName || product.name} ප්‍රමාණය` : `${product.name} quantity`}
-                                  type="text"
-                                  inputMode={numericTouch ? "none" : "numeric"}
-                                  value={mobileLayout ? mobileDraftValue : undefined}
-                                  defaultValue={mobileLayout ? undefined : quantity || ""}
-                                  enterKeyHint={mobileLayout ? "done" : undefined}
-                                  onFocus={event => {
-                                    setTouchTarget(current => current === "search" ? null : current);
-                                    if (!mobileLayout) event.currentTarget.select();
-                                    if (numericTouch) openNumeric(product.id, product.unit, event.currentTarget.value);
-                                  }}
-                                  onClick={event => { if (numericTouch) openNumeric(product.id, product.unit, event.currentTarget.value); }}
-                                  onChange={event => {
-                                    const value = event.currentTarget.value;
-                                    if (mobileLayout) setMobileQuantityDraft({ productId: product.id, unit: entryUnit, value });
-                                    else setNumericEntry(previous => previous?.productId === product.id ? {...previous,value} : previous);
-                                  }}
-                                  onBlur={event => {
-                                    setNumericEntry(previous => previous?.productId === product.id ? null : previous);
-                                    const raw = event.currentTarget.value.trim();
-                                    const value = Number(raw);
-                                    if (mobileLayout) setMobileQuantityDraft(previous => previous?.productId === product.id ? null : previous);
-                                    else event.currentTarget.value = quantity ? String(quantity) : "";
-                                    if (!raw && quantity === 0) return;
-                                    if (!/^\d+$/.test(raw) || !Number.isSafeInteger(value) || value < 1) {
-                                      setNotice(si ? "වලංගු ධන පූර්ණ සංඛ්‍යාවක් ඇතුළත් කරන්න." : "Enter a valid whole quantity greater than zero.", "warning");
-                                      return;
-                                    }
-                                    updateQuantity(product.id, value);
-                                  }}
-                                  onKeyDown={event => {
-                                    if (event.key === "Enter") {
-                                      event.preventDefault();
-                                      event.currentTarget.blur();
-                                    } else if (event.key === "Escape") {
-                                      event.currentTarget.value = quantity ? String(quantity) : "";
-                                      event.currentTarget.blur();
-                                    }
-                                  }}
-                                  style={{width:"3.2ch",minWidth:0,flex:"1 1 0",padding:0,border:0,background:"transparent",textAlign:"center",font:"inherit",fontWeight:700,color:"inherit"}}
-                                />
-
-                                <button
-                                  aria-label={`Increase ${product.name}`}
-                                  disabled={
-                                    quantity >= product.stock
-                                  }
-                                  onClick={() =>
-                                    updateQuantity(
-                                      product.id,
-                                      quantity + 1
-                                    )
-                                  }
-                                >
-                                  +
-                                </button>
-                              </div>
-                            ) : (
-                              <div className="pos-measured-qty">
-                                <input
-                                  key={mobileLayout ? `${product.id}-mobile-${entryUnit}` : `${product.id}-${quantity}-${entryUnit}`}
-                                  ref={input => {
-                                    if (input) quantityInputs.current.set(product.id, input);
-                                    else quantityInputs.current.delete(product.id);
-                                  }}
-                                  aria-label={`${product.name} quantity in ${t(entryUnit)}`}
-                                  type="number"
-                                  inputMode={numericTouch ? "none" : inGrams ? "numeric" : "decimal"}
-                                  min={inGrams ? 1 : 0.001}
-                                  step={inGrams ? 1 : 0.001}
-                                  value={mobileLayout ? mobileDraftValue : undefined}
-                                  defaultValue={mobileLayout ? undefined : entryQuantity}
-                                  enterKeyHint={mobileLayout ? "done" : undefined}
-                                  onFocus={event => {
-                                    setTouchTarget(current => current === "search" ? null : current);
-                                    if (!mobileLayout) event.currentTarget.select();
-                                    if (numericTouch) openNumeric(product.id, entryUnit, event.currentTarget.value);
-                                  }}
-                                  onClick={event => { if (numericTouch) openNumeric(product.id, entryUnit, event.currentTarget.value); }}
-                                  onChange={event => {
-                                    const value = event.currentTarget.value;
-                                    if (mobileLayout) setMobileQuantityDraft({ productId: product.id, unit: entryUnit, value });
-                                    else setNumericEntry(previous => previous?.productId === product.id ? {...previous,value} : previous);
-                                  }}
-                                  onBlur={event => {
-                                    setNumericEntry(previous => previous?.productId === product.id ? null : previous);
-                                    const input = event.currentTarget;
-                                    const value = input.valueAsNumber;
-                                    const invalid = input.validity.badInput || input.validity.rangeUnderflow || input.validity.stepMismatch;
-                                    if (mobileLayout) setMobileQuantityDraft(previous => previous?.productId === product.id ? null : previous);
-                                    else input.value = String(entryQuantity);
-                                    if (invalid) {
-                                      setNotice(
-                                        si ? "වලංගු ප්‍රමාණයක් ඇතුළත් කරන්න." : inGrams
-                                          ? "Enter a whole number of grams greater than zero."
-                                          : "Enter a valid quantity greater than zero, with up to three decimal places.",
-                                        "warning"
-                                      );
-                                    } else if (Number.isFinite(value)) {
-                                      updateQuantity(product.id, inGrams ? value / 1000 : value);
-                                    }
-                                  }}
-                                  onKeyDown={event => {
-                                    if (event.key === "Enter") {
-                                      event.preventDefault();
-                                      event.currentTarget.blur();
-                                    } else if (event.key === "Escape") {
-                                      event.currentTarget.value = String(entryQuantity);
-                                      event.currentTarget.blur();
-                                    }
-                                  }}
-                                />
-
-                                {product.unit === "kg" ? (
-                                  <Select
-                                    className="pos-weight-unit"
-                                    variant="standard"
-                                    disableUnderline
-                                    inputProps={{ "aria-label": si ? "බර ඒකකය" : "Weight unit" }}
-                                    value={entryUnit}
-                                    renderValue={value => (
-                                      <span className="pos-weight-unit-label">
-                                        {t(value)}
-                                        <ArrowDropDown aria-hidden="true" />
-                                      </span>
-                                    )}
-                                    sx={{
-                                      "&& .MuiSelect-select": { padding: "2px 4px", minWidth: 0 },
-                                      "& .MuiSelect-icon": { display: "none" },
-                                    }}
-                                    MenuProps={{
-                                      slotProps: {
-                                        paper: {
-                                          sx: {
-                                            mt: 0.5,
-                                            border: "1px solid #cde4d3",
-                                            borderRadius: 2,
-                                            "& .MuiMenuItem-root": { fontSize: 14, minHeight: 36 },
-                                            "& .MuiMenuItem-root.Mui-selected": {
-                                              backgroundColor: "#e2f6e7",
-                                              color: "#005b19",
-                                              fontWeight: 700,
-                                            },
-                                          },
-                                        },
-                                      },
-                                    }}
-                                    onChange={event => {
-                                      const weightUnit = event.target.value === "g" ? "g" : "kg";
-                                      setCart(previous => previous.map(line =>
-                                        line.product.id === product.id ? { ...line, weightUnit } : line
-                                      ));
-                                    }}
-                                  >
-                                    <MenuItem value="kg">{si ? "කිලෝග්‍රෑම් (kg)" : "Kilograms (kg)"}</MenuItem>
-                                    <MenuItem value="g">{si ? "ග්‍රෑම් (g)" : "Grams (g)"}</MenuItem>
-                                  </Select>
-                                ) : (
-                                  <span>{t(product.unit)}</span>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        </td>
-
-                        <td className="pos-line-total">
-                          <span className="pos-accounting-amount"><span>{si ? "රු." : "Rs."}</span><span>{lineTotal.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></span>
-                        </td>
-
-                        <td>
-                          <button
-                            className="pos-remove"
-                            aria-label={`Remove ${product.name}`}
-                            onClick={() =>
-                              removeProduct(product.id)
-                            }
-                          >
-                            <DeleteOutlined fontSize="small" />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
+          {renderBillDetails(false)}
 
           <div className="pos-coupon">
             <label>

@@ -20,6 +20,7 @@ export type CartRequest = {
 export type Quote = {
   totals: { subtotal: string; discount: string; tax: string; total: string };
   unavailable: string[];
+  couponDiscount?: string;
   items: { priceChanged: boolean }[];
   customer?: { id: string; creditEnabled: boolean; creditLimit: string; availableCredit: string | null } | null;
 };

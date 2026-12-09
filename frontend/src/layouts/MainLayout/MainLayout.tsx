@@ -162,6 +162,7 @@ export default function MainLayout({
   const [stockNeedsConfirmation, setStockNeedsConfirmation] = useState(false);
   const [activePage, setActivePage] =
     useState<SidebarPage>("dashboard");
+  const [checkoutVisible, setCheckoutVisible] = useState(false);
   const token = session?.token;
   const [registerOptions, setRegisterOptions] = useState<Register[]>();
   const activeRegisterPrompt = useRef<{ promise: Promise<boolean>; finish: (opened: boolean) => void } | null>(null);
@@ -637,7 +638,7 @@ export default function MainLayout({
           }}
         >
           <Header
-            pageLabel={sidebarPageLabel(activePage, language)}
+            pageLabel={activePage === "pos" && checkoutVisible ? (language === "SI" ? "ගෙවීම" : "Payment") : sidebarPageLabel(activePage, language)}
             session={session}
             primary={appliedTheme.primary}
             language={language}
@@ -671,7 +672,7 @@ export default function MainLayout({
           }}
         >
           {productError && needsCatalog && <Alert severity="error">{productError}</Alert>}
-          {posVisited && token && <POSPage language={language} active={activePage==="pos"} billingRef={billingRef} catalogProducts={posProducts} thumbnailToken={token} catalog={catalog} terminalId={session?.terminalId} requestedHeldBillId={requestedHeldBillId} onRecallHandled={() => setRequestedHeldBillId(undefined)} onSalePosted={(sale, showReceipt) => {
+          {posVisited && token && <POSPage language={language} onCheckoutChange={setCheckoutVisible} active={activePage==="pos"} billingRef={billingRef} catalogProducts={posProducts} thumbnailToken={token} catalog={catalog} terminalId={session?.terminalId} requestedHeldBillId={requestedHeldBillId} onRecallHandled={() => setRequestedHeldBillId(undefined)} onSalePosted={(sale, showReceipt) => {
             setLastSaleId(sale.id);
             if (showReceipt) setReceipt(sale);
             void retailRequest<Catalog>('/pos/catalog', token).then(setCatalog).catch(error => setFeedback(requestMessage(error)));
