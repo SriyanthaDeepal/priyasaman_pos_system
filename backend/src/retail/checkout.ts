@@ -635,7 +635,7 @@ export class RetailCheckout {
         const tenders = [];
         for (const line of input.payments) {
           if (line.method === 'CARD' && (!cardTerminal || line.cardTerminalId !== cardTerminal.id || line.accountId !== cardTerminal.accountId))
-            throw new BadRequestException('Assigned card terminal or receiving account changed. Review the assignment before completing the sale.');
+            throw new BadRequestException('Assigned card terminal or receiving account is unavailable or changed. Contact the administrator and reopen checkout; do not charge the customer again.');
           if (line.method !== 'CARD' && line.cardTerminalId) throw new BadRequestException('Card terminal is only valid for card payments');
           const cash = line.method === 'CASH';
           const paid = money(line.amount);

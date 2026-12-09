@@ -339,7 +339,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
           </div> : method === "card" ? <div className="checkout-cash checkout-card-payment">
             <h3><CreditCard color="success" /> {t("Card Payment")}</h3>
             {!cardTerminal && <Alert severity="warning">{si ? "කාඩ් පර්යන්තයක් අනුයුක්ත කර නැත. පරිපාලක අමතන්න." : "No valid card terminal assigned. Contact the administrator."}</Alert>}
-            <div className="checkout-card-due"><span>{t("Amount to charge on terminal")}</span><strong>{formatMoney(total)}</strong></div>
+            <div className="checkout-card-due"><span>{t("Amount to charge on terminal")}</span><strong>{formatMoney(total)}</strong>{cardTerminal && <small>{si ? "කාඩ් පර්යන්තය" : "Assigned card terminal"}: {cardTerminal.code}</small>}</div>
             
             <label htmlFor="checkout-card-network">{t("Card Type")} ({si ? "අවශ්‍ය නම්" : "Optional"})</label>
             <PosDropdown id="checkout-card-network" disabled={frozen} value={cardNetwork} onChange={e => { if (!frozen) { setCardNetwork(e.target.value); setCardConfirmed(false); setWarning(""); } }}>

@@ -195,7 +195,7 @@ export class RetailAdministration {
     const previous = jsonObject(profiles[id]);
     const member = await tx.membership.findFirstOrThrow({ where: { id, businessId }, select: employeeSelect });
     const assignment = member.roleAssignment_membershipId_list.find(row => row.role.code === 'CASHIER' && row.branchId);
-    const terminalId = input.terminalId ?? (input instanceof EmployeeEditDto && typeof previous.terminalId === 'string' && assignment ? previous.terminalId : null);
+    const terminalId = input.terminalId ?? null;
     let cardTerminalId = assignment && terminalId && previous.terminalId === terminalId && typeof previous.cardTerminalId === 'string'
       ? previous.cardTerminalId : null;
     const requested = input.cardTerminalId !== undefined || input.cardTerminalCode !== undefined || input.cardAccountId !== undefined;
@@ -455,6 +455,19 @@ export class RetailAdministration {
           branchId: input.branchId,
         },
       });
+      // A role/branch change must not silently reactivate an old card assignment.
+      const settings = await tx.businessSetting.findUnique({ where: { businessId } });
+      const preferences = jsonObject(settings?.preferences);
+      const profiles = jsonObject(preferences.employeeProfiles);
+      const profile = jsonObject(profiles[id]);
+      if (typeof profile.cardTerminalId === 'string' && (input.role !== 'CASHIER' ||
+          !previous.some(row => row.roleId === role.id && row.branchId === input.branchId))) {
+        await tx.businessSetting.update({ where: { businessId }, data: {
+          preferences: { ...preferences, employeeProfiles: { ...profiles, [id]: { ...profile, cardTerminalId: null } } } as Prisma.InputJsonObject,
+        } });
+        await tx.auditLog.create({ data: { businessId, userId, action: 'employee.card-terminal.assign',
+          details: { membershipId: id, previousCardTerminalId: profile.cardTerminalId, cardTerminalId: null } } });
+      }
       await tx.authSession.updateMany({
         where: { businessId, membershipId: id, revokedAt: null },
         data: { revokedAt: new Date() },
