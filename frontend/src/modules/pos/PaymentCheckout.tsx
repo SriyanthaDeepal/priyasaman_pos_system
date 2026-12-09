@@ -300,12 +300,12 @@ export default function PaymentCheckout({ previewOnly = false, language = "EN", 
             <div className="checkout-card-due"><span>{t("Amount to charge on terminal")}</span><strong>{formatMoney(total)}</strong></div>
             
             <label htmlFor="checkout-card-network">{t("Card Type")}</label>
-            <PosDropdown id="checkout-card-network" value={cardNetwork} onChange={e => setCardNetwork(e.target.value)}>
+            <PosDropdown id="checkout-card-network" value={cardNetwork} onChange={e => { if (!frozen) { setCardNetwork(e.target.value); setCardConfirmed(false); setWarning(""); } }}>
               <option>Visa</option><option>Mastercard</option><option value="Other card">{t("Other card")}</option>
             </PosDropdown>
             <label htmlFor="checkout-card-ref">{t("Terminal Transaction Reference (Optional)")}</label>
-            <TextField id="checkout-card-ref" fullWidth size="small" value={cardReference} placeholder={t("Enter reference if available")} onChange={e => { setCardReference(e.target.value); setCardConfirmed(false); setWarning(""); }} slotProps={{ htmlInput: { maxLength: 80 } }} />
-            <FormControlLabel className="checkout-card-confirm" control={<Checkbox checked={cardConfirmed} onChange={e => { setCardConfirmed(e.target.checked); setWarning(""); }} />} label={t("I confirm the terminal shows an approved payment for this amount.")} />
+            <TextField id="checkout-card-ref" fullWidth size="small" disabled={frozen} value={cardReference} placeholder={t("Enter reference if available")} onChange={e => { setCardReference(e.target.value); setCardConfirmed(false); setWarning(""); }} slotProps={{ htmlInput: { maxLength: 80 } }} />
+            <FormControlLabel className="checkout-card-confirm" control={<Checkbox checked={cardConfirmed} disabled={frozen} onChange={e => { setCardConfirmed(e.target.checked); setWarning(""); }} />} label={t("I confirm the terminal shows an approved payment for this amount.")} />
             
             <Button className="checkout-reset" variant="outlined" color="error" startIcon={<RestartAlt />} onClick={() => { setCardReference(""); setCardConfirmed(false); setWarning(""); }}>{t("Reset Card Details")}</Button>
           </div> : method === "mixed" ? <div className="checkout-cash">
@@ -358,12 +358,13 @@ export default function PaymentCheckout({ previewOnly = false, language = "EN", 
             <Button className="checkout-mobile-display-button" variant="contained" color="success" startIcon={mobileType === "qr" ? <QrCode2 /> : <AccountBalance />} onClick={() => setMobileDisplayOpen(true)}>
               {mobileType === "qr" ? t("Display Payment QR") : t("Display Bank Details")}
             </Button>
-            <FormControlLabel className="checkout-card-confirm" control={<Checkbox checked={mobileConfirmed} onChange={e => { setMobileConfirmed(e.target.checked); setWarning(""); }} />} label={t("I confirm this payment has been received and verified.")} />
+            <FormControlLabel className="checkout-card-confirm" control={<Checkbox checked={mobileConfirmed} disabled={frozen} onChange={e => { setMobileConfirmed(e.target.checked); setWarning(""); }} />} label={t("I confirm this payment has been received and verified.")} />
             <Button className="checkout-reset" variant="outlined" color="error" startIcon={<RestartAlt />} onClick={() => { setMobileDisplayOpen(false); setMobileConfirmed(false); setWarning(""); }}>{t("Reset Payment Details")}</Button>
           </div>}
           </fieldset>
         </section>
         <section className="checkout-card checkout-summary">
+          <div className="checkout-summary-content">
           <h2 className="checkout-summary-title"><CheckCircle /> {t("Payment Summary")}</h2>
           <div className="checkout-summary-body">
           <div className="checkout-summary-row"><span>{t("Total Amount")}</span><strong>{formatMoney(total)}</strong></div>
@@ -371,7 +372,7 @@ export default function PaymentCheckout({ previewOnly = false, language = "EN", 
           {method === "mixed" ? <div className={`checkout-change ${mixedRemaining < 0 ? "checkout-status-error" : canComplete ? "checkout-status-ready" : "checkout-status-pending"}`} aria-live="polite">
             <strong>{t(mixedRemaining < 0 ? "Overpayment" : creditRemainder ? "Credit balance on this bill" : "Remaining to pay")}</strong>
             <strong>{formatMixedMoney(Math.abs(mixedRemaining))}</strong>
-          </div> : <div className={`checkout-change ${method === "cash" && !validAmount ? "checkout-status-error" : canComplete ? "checkout-status-ready" : "checkout-status-pending"}`} aria-live="polite"><strong>{method === "credit" ? (si ? "ගෙවීමට ඇති මුදල" : "Amount due") : method === "mobile" ? t("Payment Status") : method === "card" ? t("Card Status") : (validAmount && received < total ? (si ? "ගෙවීමට ඉතිරි මුදල" : "Remaining to pay") : t("Change"))}</strong><strong>{method === "credit" ? formatMoney(total) : method === "mobile" ? (mobileConfirmed ? t("Manually confirmed") : t("Awaiting verification")) : method === "card" ? (cardReady ? t("Terminal confirmed") : t("Awaiting confirmation")) : formatMoney(validAmount && received < total ? Math.round((total - received) * 100) / 100 : change)}</strong></div>}
+          </div> : <div className={`checkout-change ${method === "cash" && !validAmount ? "checkout-status-error" : canComplete ? "checkout-status-ready" : "checkout-status-pending"}`} aria-live="polite"><strong>{method === "credit" ? (si ? "ගෙවීමට ඇති මුදල" : "Amount due") : method === "mobile" ? t("Payment Status") : method === "card" ? t("Card Status") : (!validAmount ? (si ? "වලංගු නොවන මුදල" : "Invalid amount") : received < total ? (si ? "ගෙවීමට ඉතිරි මුදල" : "Remaining to pay") : t("Change"))}</strong><strong>{method === "credit" ? formatMoney(total) : method === "mobile" ? (mobileConfirmed ? t("Manually confirmed") : t("Awaiting verification")) : method === "card" ? (cardReady ? t("Terminal confirmed") : t("Awaiting confirmation")) : !validAmount ? "—" : formatMoney(received < total ? Math.round((total - received) * 100) / 100 : change)}</strong></div>}
           <div className="checkout-receipt-options">
             <div className="checkout-receipt-heading">{t("Receipt Options")}</div>
             <FormControlLabel control={<Checkbox checked={printReceipt} disabled={frozen} onChange={e => setPrintReceipt(e.target.checked)} />} label={<span><Print fontSize="small" /> {t("Show receipt to print")}</span>} />
@@ -393,6 +394,7 @@ export default function PaymentCheckout({ previewOnly = false, language = "EN", 
           {warning && <Alert severity="warning">{t(warning)}</Alert>}
           {paymentError && <Alert severity="error">{paymentError}</Alert>}
           {previewOnly && <small className="checkout-preview-note">{si ? "පෙරදසුන පමණි — සැබෑ ගනුදෙනුවක් සිදු නොවේ." : "UI preview — no actual sale is recorded."}</small>}
+          </div>
           </div>
           <div className="checkout-settlement">
             <button type="button" className="checkout-complete pos-pay-button" aria-keyshortcuts="F10" disabled={busy || (!canComplete && !retryPending)} onClick={complete}><CheckCircle /> {retryPending ? (si ? "නැවත පරීක්ෂා කරන්න" : "Retry sale") : t("Complete Sale (F10)").replace(/\s*\(F10\)$/, "")} <kbd>F10</kbd></button>

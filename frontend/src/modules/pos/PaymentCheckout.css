@@ -326,3 +326,23 @@
 @media(min-width:1201px) and (min-height:621px) {
   .checkout-page.checkout-refined {overflow:auto;scrollbar-width:none;}
 }
+
+/* Keep summary and actions together on desktop; mobile footer sticks to
+   the checkout scroll container instead of the short summary card. */
+.checkout-refined .checkout-summary-content {
+  min-height:0; min-width:0; flex:1 1 auto; display:flex; flex-direction:column; gap:9px;
+}
+@container checkout-workspace (max-width:560px) {
+  .checkout-refined .checkout-summary {display:contents;}
+  .checkout-refined .checkout-summary-content {
+    background:#fff; border:1px solid var(--pos-border-panel); border-radius:14px; padding:10px;
+  }
+  .checkout-refined .checkout-settlement {
+    position:sticky; bottom:0; align-self:end; background:#fff; z-index:8;
+    border:1px solid var(--pos-border-panel); border-radius:8px;
+    padding:8px 8px max(8px,env(safe-area-inset-bottom,0px));
+    box-shadow:0 -3px 12px #182b4710;
+  }
+  .checkout-refined .checkout-details .checkout-totals {display:none;}
+  .checkout-refined .checkout-details.checkout-bill-expanded .checkout-totals {display:grid;}
+}
