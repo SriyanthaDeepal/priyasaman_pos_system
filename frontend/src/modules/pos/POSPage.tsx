@@ -987,7 +987,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             tax: tax.toFixed(2), total: grandTotal.toFixed(2),
           },
           unavailable: [],
-          cardTerminal: { id: 'preview-card-terminal', code: 'CARD-01 (Demo)', accountId: 'preview-card-account' },
+          cardTerminal: { id: 'preview-card-terminal', code: 'CARD-01', accountId: 'preview-card-account' },
           items: [],
         };
         setCheckoutQuote({ cart: request, quote: previewQuote, registers });
