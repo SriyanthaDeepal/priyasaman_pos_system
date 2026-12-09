@@ -1,6 +1,6 @@
 import PosDropdown from "../../components/common/PosDropdown";
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowBack, CheckCircle, CreditCard, LocalAtm, Payments, PhoneAndroid, Print, PictureAsPdf, Email, Sms, Redeem, AccountBalanceWallet, SwapHoriz, RestartAlt, QrCode2, AccountBalance } from "@mui/icons-material";
+import { ArrowBack, CheckCircle, CreditCard, LocalAtm, Payments, PhoneAndroid, Print, PictureAsPdf, Email, Sms, Redeem, AccountBalanceWallet, SwapHoriz, RestartAlt, QrCode2, AccountBalance, ReceiptLong, Calculate } from "@mui/icons-material";
 import { Alert, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, TextField } from "@mui/material";
 import "./PaymentCheckout.css";
 
@@ -243,20 +243,17 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
     method === "credit" ? (!creditCustomer?.creditEnabled ? t("Select a customer with credit enabled.") : (si ? "පවතින ණය සීමාව ප්‍රමාණවත් නැත." : "The available credit is insufficient.")) :
     method === "card" ? t("Confirm that the external card terminal approved the payment.") :
     t("Confirm that the QR or online transfer payment has been received.");
+  // The summary already shows the ordinary cash balance and invalid cash
+  // input has inline feedback. Keep additional explanations for requirements
+  // that cannot be inferred from the displayed balance.
+  const settlementReason = method === "cash" && itemCount > 0 ? "" : blockedReason;
 
   const complete = () => {
     if (busy) return;
     if (!canComplete && !retryPending) {
-      if (accountRequired && !accountId) {
-        setWarning(si ? "ගෙවීම් ගිණුම තෝරන්න." : "Select the payment account.");
-        return;
-      }
-      setWarning(method === "mixed" ? t(creditRemainder && !mixedSettlementReady
-        ? "Enter a partial payment and confirm the customer can use credit for the balance."
-        : hasMixedNonCash && !mixedConfirmed
-          ? "I confirm the non-cash payments entered above were received."
-          : "Use at least two methods, match the bill total, and confirm the non-cash payments.")
-        : method === "credit" ? (si ? "පවතින ණය සීමාව ප්‍රමාණවත් නැත." : "The available credit is insufficient.") : method === "mobile" ? t("Confirm that the QR or online transfer payment has been received.") : method === "card" ? t("Confirm that the external card terminal approved the payment.") : t("Enter a valid cash amount that covers the total."));
+      // Explicit keyboard attempts still receive a reason, even when the
+      // ordinary insufficient-cash hint is omitted from the footer.
+      setWarning(blockedReason || (si ? "බිල පරීක්ෂා කරන්න." : "Review the bill."));
       return;
     }
     onComplete(method === "credit" ? 0 : method === "cash" ? received : total, method === "card" ? `${notes}${notes ? " | " : ""}Card ${cardNetwork}${cardReference.trim() ? `, terminal reference: ${cardReference.trim()}` : ""}` : method === "mobile" ? `${notes}${notes ? " | " : ""}${mobileType === "qr" ? "QR payment" : "Online transfer"} (manually confirmed)` : notes, printReceipt, method, { accountId, mixedPayments: method === "mixed" ? mixedPayments : undefined, creditRemainder: method === "mixed" && creditRemainder });
@@ -303,23 +300,30 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
           );})}</div>
           {method === "cash" ? <div className="checkout-cash">
             <h3><Payments color="success" /> {t("Cash Payment")}</h3>
-            <label htmlFor="checkout-amount">{t("Amount Received")} ({si ? "රු." : "Rs."})</label>
-            <TextField id="checkout-amount" fullWidth type="text" value={cashMode === "count" ? countedAmount.toFixed(2) : amount} placeholder="0.00" disabled={frozen}
-              autoFocus={typeof window !== "undefined" && window.matchMedia("(pointer: fine) and (min-width: 761px)").matches && cashMode === "manual"}
-              error={!validAmount} helperText={!validAmount ? (si ? "දශම ස්ථාන දෙකක් දක්වා මුදල ඇතුළත් කරන්න." : "Enter an amount with up to two decimal places.") : undefined}
-              onChange={e => { setAmount(e.target.value); setWarning(""); }}
-              slotProps={{ htmlInput: { inputMode: "decimal", readOnly: cashMode === "count", maxLength: 16 } }} />
             <div className="checkout-cash-modes" role="group" aria-label={si ? "මුදල් ඇතුළත් කිරීම" : "Cash entry mode"}>
-              <button type="button" aria-pressed={cashMode === "manual"} disabled={frozen} onClick={() => changeCashMode("manual")}>{si ? "මුදල ඇතුළත් කරන්න" : "Enter amount"}</button>
-              <button type="button" aria-pressed={cashMode === "count"} disabled={frozen} onClick={() => changeCashMode("count")}>{si ? "මුදල් ගණන් කරන්න" : "Count cash"}</button>
+              <button type="button" aria-pressed={cashMode === "manual"} disabled={frozen} onClick={() => changeCashMode("manual")}>{cashMode === "manual" && <CheckCircle />}{si ? "මුදල ඇතුළත් කරන්න" : "Enter amount"}</button>
+              <button type="button" aria-pressed={cashMode === "count"} disabled={frozen} onClick={() => changeCashMode("count")}>{cashMode === "count" && <CheckCircle />}{si ? "මුදල් ගණන් කරන්න" : "Count cash"}</button>
             </div>
+            {cashMode === "count" ? (
+              <div className="checkout-counted-amount" aria-live="polite">
+                <div><span>{si ? "ගණනය කළ මුදල" : "Counted cash"}</span><strong>{formatMoney(countedAmount)}</strong></div>
+                <Calculate aria-hidden="true" />
+              </div>
+            ) : <>
+              <label htmlFor="checkout-amount">{t("Amount Received")} ({si ? "රු." : "Rs."})</label>
+              <TextField className="checkout-cash-amount-field" id="checkout-amount" fullWidth type="text" value={amount} placeholder="0.00" disabled={frozen}
+                autoFocus={typeof window !== "undefined" && window.matchMedia("(pointer: fine) and (min-width: 761px)").matches && !frozen}
+                error={!validAmount} helperText={!validAmount ? (si ? "දශම ස්ථාන දෙකක් දක්වා මුදල ඇතුළත් කරන්න." : "Enter an amount with up to two decimal places.") : undefined}
+                onChange={e => { setAmount(e.target.value); setWarning(""); }}
+                slotProps={{ htmlInput: { inputMode: "decimal", maxLength: 16 } }} />
+            </>}
             <div className="checkout-cash-actions">
               <Button variant="outlined" color="success" disabled={frozen} onClick={() => { setCashMode("manual"); setCounts({}); setAmount((Math.ceil(total * 100 - 1e-7) / 100).toFixed(2)); setWarning(""); }} startIcon={<CheckCircle />}>{t("Exact Amount")}</Button>
               <Button className="checkout-reset" variant="outlined" color="error" disabled={frozen} onClick={() => { setCounts({}); setAmount(""); setWarning(""); }} startIcon={<RestartAlt />}>{t("Reset Amount")}</Button>
             </div>
             {cashMode === "count" && <div className="checkout-denominations">{denominations.map(n => <div key={n} className={`checkout-denomination${Number(counts[n] || 0) > 0 ? " used" : ""}`}>
-              <div className="checkout-denom-entry"><strong>{n.toLocaleString()}</strong><span aria-hidden="true">×</span><input type="text" inputMode="numeric" value={counts[n] ?? ""} placeholder="0" disabled={frozen} aria-label={si ? `${n} රුපියල් ප්‍රමාණය` : `${n} rupee denomination count`} onFocus={e => e.currentTarget.select()} onChange={e => updateCount(n, e.target.value)} /><button type="button" disabled={frozen || Number(counts[n] || 0) >= 999999} aria-label={si ? `${n} රුපියල් එකක් එක් කරන්න` : `Add one ${n} rupee denomination`} onClick={() => updateCount(n, String(Number(counts[n] || 0) + 1))}>+</button></div>
-              <small>{(n * Number(counts[n] || 0)).toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</small>
+              <div className="checkout-denom-heading"><strong>{n.toLocaleString()} <span aria-hidden="true">×</span></strong><small>{(n * Number(counts[n] || 0)).toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</small></div>
+              <div className="checkout-denom-entry"><input type="text" inputMode="numeric" value={counts[n] ?? ""} placeholder="0" disabled={frozen} aria-label={si ? `${n} රුපියල් ප්‍රමාණය` : `${n} rupee denomination count`} onFocus={e => e.currentTarget.select()} onChange={e => updateCount(n, e.target.value)} /><button type="button" disabled={frozen || Number(counts[n] || 0) >= 999999} aria-label={si ? `${n} රුපියල් එකක් එක් කරන්න` : `Add one ${n} rupee denomination`} onClick={() => updateCount(n, String(Number(counts[n] || 0) + 1))}>+</button></div>
             </div>)}</div>}
           </div> : method === "card" ? <div className="checkout-cash checkout-card-payment">
             <h3><CreditCard color="success" /> {t("Card Payment")}</h3>
@@ -393,14 +397,14 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
         </section>
         <section className="checkout-card checkout-summary">
           <div className="checkout-summary-content">
-          <h2 className="checkout-summary-title"><CheckCircle /> {t("Payment Summary")}</h2>
+          <h2 className="checkout-summary-title"><ReceiptLong /> {t("Payment Summary")}</h2>
           <div className="checkout-summary-body">
           <div className="checkout-summary-row checkout-summary-payable"><span>{t("Total Amount")}</span><strong>{formatMoney(total)}</strong></div>
           <div className="checkout-summary-row checkout-summary-received"><span>{t("Amount Received")}</span><strong>{method === "mixed" ? formatMixedMoney(mixedTotal) : formatMoney(method === "credit" ? 0 : method === "mobile" ? (mobileConfirmed ? total : 0) : method === "card" ? (cardReady ? total : 0) : (validAmount ? received : 0))}</strong></div>
           {method === "mixed" ? <div className={`checkout-change ${!validSplitInputs || !Number.isSafeInteger(mixedTotal) || mixedRemaining < 0 ? "checkout-status-error" : canComplete ? "checkout-status-ready" : "checkout-status-pending"}`} aria-live="polite">
             <strong>{!validSplitInputs || !Number.isSafeInteger(mixedTotal) ? (si ? "වලංගු නොවන මුදල" : "Invalid amount") : t(mixedRemaining < 0 ? "Overpayment" : creditRemainder ? "Credit balance on this bill" : "Remaining to pay")}</strong>
             <strong>{validSplitInputs && Number.isSafeInteger(mixedTotal) ? formatMixedMoney(Math.abs(mixedRemaining)) : "—"}</strong>
-          </div> : <div className={`checkout-change ${method === "cash" && !validAmount ? "checkout-status-error" : canComplete ? "checkout-status-ready" : "checkout-status-pending"}`} aria-live="polite"><strong>{method === "credit" ? (si ? "ගෙවීමට ඇති මුදල" : "Amount due") : method === "mobile" ? t("Payment Status") : method === "card" ? t("Card Status") : (!validAmount ? (si ? "වලංගු නොවන මුදල" : "Invalid amount") : received < total ? (si ? "ගෙවීමට ඉතිරි මුදල" : "Remaining to pay") : t("Change"))}</strong><strong>{method === "credit" ? formatMoney(total) : method === "mobile" ? (mobileConfirmed ? t("Manually confirmed") : t("Awaiting verification")) : method === "card" ? (cardReady ? t("Terminal confirmed") : t("Awaiting confirmation")) : !validAmount ? "—" : formatMoney(received < total ? Math.round((total - received) * 100) / 100 : change)}</strong></div>}
+          </div> : <div id={method === "cash" ? "checkout-cash-status" : undefined} className={`checkout-change ${method === "cash" && !validAmount ? "checkout-status-error" : canComplete ? "checkout-status-ready" : "checkout-status-pending"}`} aria-live="polite"><strong>{method === "credit" ? (si ? "ගෙවීමට ඇති මුදල" : "Amount due") : method === "mobile" ? t("Payment Status") : method === "card" ? t("Card Status") : (!validAmount ? (si ? "වලංගු නොවන මුදල" : "Invalid amount") : received < total ? (si ? "ගෙවීමට ඉතිරි මුදල" : "Remaining to pay") : t("Change"))}</strong><strong>{method === "credit" ? formatMoney(total) : method === "mobile" ? (mobileConfirmed ? t("Manually confirmed") : t("Awaiting verification")) : method === "card" ? (cardReady ? t("Terminal confirmed") : t("Awaiting confirmation")) : !validAmount ? "—" : formatMoney(received < total ? Math.round((total - received) * 100) / 100 : change)}</strong></div>}
           <div className="checkout-receipt-options">
             <div className="checkout-receipt-heading">{t("Receipt Options")}</div>
             <FormControlLabel control={<Checkbox checked={printReceipt} disabled={frozen} onChange={e => setPrintReceipt(e.target.checked)} />} label={<span><Print fontSize="small" /> {t("Show receipt to print")}</span>} />
@@ -415,18 +419,25 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
           </details>
           {registers && (method === "card" || method === "mobile" || (method === "mixed" && hasMixedNonCash)) && total > 0 && <TextField
             select fullWidth size="small" label={si ? "ගෙවීම් ගිණුම" : "Payment account"}
-            value={accountId} onChange={event => { setAccountId(event.target.value); setMixedConfirmed(false); setWarning(""); }} disabled={busy || retryPending}
+            value={accountId} onChange={event => {
+              if (frozen || event.target.value === accountId) return;
+              setAccountId(event.target.value);
+              setCardConfirmed(false);
+              setMobileConfirmed(false);
+              setMixedConfirmed(false);
+              setWarning("");
+            }} disabled={busy || retryPending}
           >
             <MenuItem value="">{si ? "තෝරන්න" : "Select account"}</MenuItem>
             {paymentAccounts?.map(account => <MenuItem key={account.id} value={account.id}>{account.name}</MenuItem>)}
           </TextField>}
-          {warning && <Alert severity="warning">{t(warning)}</Alert>}
+          {warning && !canComplete && warning !== settlementReason && <Alert severity="warning" role="alert">{t(warning)}</Alert>}
           {paymentError && <Alert severity="error">{paymentError}</Alert>}
           </div>
           </div>
           <div className="checkout-settlement">
-            {busy ? <div className="checkout-settlement-message" role="status">{si ? "ගනුදෙනුව සකසමින් පවතී…" : "Processing payment…"}</div> : retryPending ? <div className="checkout-settlement-message pending" role="status">{si ? "එම ගනුදෙනුව නැවත පරීක්ෂා කරන්න." : "Payment status uncertain. Retry the same sale."}</div> : blockedReason && <div className="checkout-settlement-message pending" id="checkout-blocked-reason">{blockedReason}</div>}
-            <button type="button" className="checkout-complete pos-pay-button" aria-keyshortcuts="F10" aria-describedby={!busy && !retryPending && blockedReason ? "checkout-blocked-reason" : undefined} disabled={busy || (!canComplete && !retryPending)} onClick={complete}><CheckCircle /> {busy ? (si ? "සකසමින්…" : "Processing…") : retryPending ? (si ? "නැවත පරීක්ෂා කරන්න" : "Retry sale") : t("Complete Sale (F10)").replace(/\s*\(F10\)$/, "")} <kbd>F10</kbd></button>
+            {busy ? <div className="checkout-settlement-message" role="status">{si ? "ගනුදෙනුව සකසමින් පවතී…" : "Processing payment…"}</div> : retryPending ? <div className="checkout-settlement-message pending" role="status">{si ? "එම ගනුදෙනුව නැවත පරීක්ෂා කරන්න." : "Payment status uncertain. Retry the same sale."}</div> : settlementReason && <div className="checkout-settlement-message pending" id="checkout-blocked-reason">{settlementReason}</div>}
+            <button type="button" className="checkout-complete pos-pay-button" aria-keyshortcuts="F10" aria-describedby={!busy && !retryPending ? settlementReason ? "checkout-blocked-reason" : method === "cash" && !canComplete ? "checkout-cash-status" : undefined : undefined} disabled={busy || (!canComplete && !retryPending)} onClick={complete}><CheckCircle /> {busy ? (si ? "සකසමින්…" : "Processing…") : retryPending ? (si ? "නැවත පරීක්ෂා කරන්න" : "Retry sale") : t("Complete Sale (F10)").replace(/\s*\(F10\)$/, "")} <kbd>F10</kbd></button>
             <button type="button" className="checkout-cancel" aria-keyshortcuts="Escape" disabled={frozen} onClick={onBack}><ArrowBack /> {t("Back to Bill (Esc)").replace(/\s*\(Esc\)$/, "")} <kbd>Esc</kbd></button>
           </div>
         </section>

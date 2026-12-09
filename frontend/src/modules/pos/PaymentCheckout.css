@@ -266,7 +266,7 @@
 .checkout-refined .MuiOutlinedInput-root {border-radius:6px;background:#fff;}
 .checkout-refined .checkout-cash-modes {display:grid;grid-template-columns:1fr 1fr;gap:3px;background:#f1f4f2;border:1px solid var(--pos-border-section);padding:3px;border-radius:6px;}
 .checkout-refined .checkout-cash-modes button {border:1px solid transparent;background:transparent;border-radius:5px;min-height:32px;padding:4px;font:inherit;font-size:11px;cursor:pointer;}
-.checkout-refined .checkout-cash-modes button[aria-pressed=true] {background:#fff;border-color:var(--pos-border-card);color:var(--pos-primary,#006c14);font-weight:700;}
+.checkout-refined .checkout-cash-modes button[aria-pressed=true] {background:color-mix(in srgb,var(--pos-primary,#006c14) 8%,white);border-color:var(--pos-primary,#006c14);color:var(--pos-primary,#006c14);font-weight:700;}
 .checkout-refined .checkout-denominations {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;}
 .checkout-refined .checkout-denomination {display:grid;gap:4px;border:1px solid var(--pos-border-card);border-radius:8px;padding:5px;min-width:0;}
 .checkout-refined .checkout-denomination.used {background:color-mix(in srgb,var(--pos-primary,#006c14) 5%,white);border-color:color-mix(in srgb,var(--pos-primary,#006c14) 48%,white);}
@@ -364,11 +364,13 @@
 .checkout-refined .checkout-cash-actions .MuiButton-root {min-height:38px; margin:0;}
 .checkout-refined .checkout-denominations {grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px;}
 .checkout-refined .checkout-denomination {padding:5px; gap:3px; min-width:0;}
-.checkout-refined .checkout-denomination .checkout-denom-entry {display:grid;grid-template-columns:max-content auto minmax(0,1fr) 25px;gap:3px;align-items:center;}
-.checkout-refined .checkout-denom-entry > span {font-size:10px;color:#526477;}
-.checkout-refined .checkout-denom-entry > strong {font-size:11px;white-space:nowrap;}
+.checkout-refined .checkout-denomination .checkout-denom-heading {display:flex;align-items:baseline;justify-content:space-between;gap:4px;min-height:14px;flex-wrap:wrap;}
+.checkout-refined .checkout-denom-heading > strong {font-size:12px;white-space:nowrap;}
+.checkout-refined .checkout-denom-heading > strong span {font-size:10px;font-weight:400;color:#526477;}
+.checkout-refined .checkout-denom-heading > small {font-size:10px;line-height:1.2;min-width:0;overflow-wrap:anywhere;}
+.checkout-refined .checkout-denomination .checkout-denom-entry {display:grid;grid-template-columns:minmax(0,1fr) 30px;gap:4px;align-items:center;}
 .checkout-refined .checkout-denomination input {min-height:32px; padding:3px 1px; font-size:13px; font-weight:650;}
-.checkout-refined .checkout-denomination button {min-width:25px;width:25px;height:32px;padding:0;}
+.checkout-refined .checkout-denomination button {min-width:30px;width:30px;height:32px;padding:0;}
 .checkout-refined .checkout-denomination small {line-height:1.2;padding-right:2px;}
 .checkout-refined .checkout-mixed-overview {display:grid;grid-template-columns:1fr 1fr;gap:6px;}
 .checkout-refined .checkout-mixed-overview > span {display:grid;gap:4px;min-width:0;padding:8px;border:1px solid var(--pos-border-card);border-radius:6px;font-size:11px;}
@@ -402,11 +404,39 @@
   .checkout-refined .checkout-methods .checkout-method .checkout-method-check {font-size:13px!important;}
   .checkout-refined .checkout-denominations {grid-template-columns:repeat(2,minmax(0,1fr));}
   .checkout-refined .checkout-denomination input,.checkout-refined .checkout-denomination button {min-height:42px;}
-  .checkout-refined .checkout-denom-entry > strong {font-size:12px;}
-  .checkout-refined .checkout-denomination .checkout-denom-entry {grid-template-columns:max-content auto minmax(0,1fr) 38px;}
+  .checkout-refined .checkout-denom-heading > strong {font-size:12px;}
+  .checkout-refined .checkout-denomination .checkout-denom-entry {grid-template-columns:minmax(0,1fr) 38px;}
   .checkout-refined .checkout-denomination button {width:38px;min-width:38px;}
   .checkout-refined .checkout-cash-actions {position:static;}
   .checkout-refined .checkout-mixed-entry {grid-template-columns:minmax(0,1fr) auto;}
   .checkout-refined .checkout-mixed-entry label {grid-column:1/-1;}
   .checkout-refined .checkout-mixed-entry .MuiButton-root {min-height:40px;}
 }
+
+/* Final checkout UAT polish: one focus boundary, calculated cash distinct
+   from input, and equal-width quantity controls for every denomination. */
+.checkout-refined .checkout-cash-modes button {
+  display:flex; align-items:center; justify-content:center; gap:5px;
+  line-height:1.35;
+}
+.checkout-refined .checkout-cash-modes button svg {font-size:15px;flex:0 0 auto;}
+.checkout-refined .checkout-counted-amount {
+  min-height:54px; display:flex; justify-content:space-between; align-items:center;
+  gap:8px; padding:7px 10px; border:1px solid var(--pos-border-card);
+  border-radius:6px; background:color-mix(in srgb,var(--pos-primary,#006c14) 4%,white);
+  color:var(--pos-primary,#004535);
+}
+.checkout-refined .checkout-counted-amount > div {display:grid;gap:3px;min-width:0;}
+.checkout-refined .checkout-counted-amount span {font-size:11px;color:#526477;}
+.checkout-refined .checkout-counted-amount strong {font-size:22px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.checkout-refined .checkout-counted-amount > svg {font-size:22px;flex:0 0 auto;}
+/* MUI's outlined field supplies the visible focus ring, not its inner input. */
+.checkout-page.checkout-refined .MuiOutlinedInput-root input:focus-visible,
+.checkout-page.checkout-refined .MuiOutlinedInput-root textarea:focus-visible {outline:none;outline-offset:0;}
+.checkout-page.checkout-refined .MuiOutlinedInput-root.Mui-focused:not(.Mui-error) .MuiOutlinedInput-notchedOutline {
+  border-color:var(--pos-primary,#006c14);border-width:2px;
+}
+.checkout-page.checkout-refined .checkout-denomination input:focus-visible {
+  outline:2px solid var(--pos-primary,#006c14);outline-offset:-2px;
+}
+.checkout-refined .checkout-denomination input {font-variant-numeric:tabular-nums;}
