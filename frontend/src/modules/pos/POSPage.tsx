@@ -319,6 +319,12 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     return () => pointer.removeEventListener("change", refresh);
   }, []);
   const [numericEntry, setNumericEntry] = useState<{ productId: Product["id"]; unit: string; value: string } | null>(null);
+  // Native mobile input keeps an editing draft separate from the committed bill.
+  // Desktop retains the existing keypad and uncontrolled input behavior.
+  const [mobileQuantityDraft, setMobileQuantityDraft] = useState<{ productId: Product["id"]; unit: string; value: string } | null>(null);
+  useEffect(() => {
+    if (!mobileLayout) setMobileQuantityDraft(null);
+  }, [mobileLayout]);
   const [currentPage, setCurrentPage] = useState(0);
 
   const [cart, setCart] = useState<CartItem[]>(catalogProducts ? [] : [
@@ -534,6 +540,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
   };
 
   const removeProduct = (productId: Product["id"]) => {
+    setMobileQuantityDraft(previous => previous?.productId === productId ? null : previous);
     setLastAddedId(previous => previous === productId ? null : previous);
     setCart((previous) =>
       previous.filter(
@@ -543,6 +550,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
   };
 
   const resetBill = () => {
+    setMobileQuantityDraft(null);
     setMixedDraft(undefined);
     setNumericEntry(null);
     setLastAddedId(null);
@@ -1453,6 +1461,9 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                     const inGrams = entryUnit === "g";
                     const entryQuantity = (inGrams ? Math.round(quantity * 1000) : quantity) || "";
                     const lineTotal = product.price * quantity - (item.discount ?? 0);
+                    const mobileDraftValue = mobileQuantityDraft?.productId === product.id && mobileQuantityDraft.unit === entryUnit
+                      ? mobileQuantityDraft.value
+                      : String(entryQuantity);
 
                     return (
                       <tr key={product.id} className={lastAddedId === product.id ? "pos-last-added" : undefined}>
@@ -1497,7 +1508,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                                 </button>
 
                                 <input
-                                  key={`${product.id}-${quantity}`}
+                                  key={mobileLayout ? `${product.id}-mobile-pcs` : `${product.id}-${quantity}`}
                                   ref={input => {
                                     if (input) quantityInputs.current.set(product.id, input);
                                     else quantityInputs.current.delete(product.id);
@@ -1505,15 +1516,26 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                                   aria-label={si ? `${product.sinhalaName || product.name} ප්‍රමාණය` : `${product.name} quantity`}
                                   type="text"
                                   inputMode={numericTouch ? "none" : "numeric"}
-                                  defaultValue={quantity || ""}
-                                  onFocus={event => { setTouchTarget(current => current === "search" ? null : current); event.currentTarget.select(); if (numericTouch) openNumeric(product.id, product.unit, event.currentTarget.value); }}
+                                  value={mobileLayout ? mobileDraftValue : undefined}
+                                  defaultValue={mobileLayout ? undefined : quantity || ""}
+                                  enterKeyHint={mobileLayout ? "done" : undefined}
+                                  onFocus={event => {
+                                    setTouchTarget(current => current === "search" ? null : current);
+                                    if (!mobileLayout) event.currentTarget.select();
+                                    if (numericTouch) openNumeric(product.id, product.unit, event.currentTarget.value);
+                                  }}
                                   onClick={event => { if (numericTouch) openNumeric(product.id, product.unit, event.currentTarget.value); }}
-                                  onChange={event => { const value = event.currentTarget.value; setNumericEntry(previous => previous?.productId === product.id ? {...previous,value} : previous); }}
+                                  onChange={event => {
+                                    const value = event.currentTarget.value;
+                                    if (mobileLayout) setMobileQuantityDraft({ productId: product.id, unit: entryUnit, value });
+                                    else setNumericEntry(previous => previous?.productId === product.id ? {...previous,value} : previous);
+                                  }}
                                   onBlur={event => {
                                     setNumericEntry(previous => previous?.productId === product.id ? null : previous);
                                     const raw = event.currentTarget.value.trim();
                                     const value = Number(raw);
-                                    event.currentTarget.value = quantity ? String(quantity) : "";
+                                    if (mobileLayout) setMobileQuantityDraft(previous => previous?.productId === product.id ? null : previous);
+                                    else event.currentTarget.value = quantity ? String(quantity) : "";
                                     if (!raw && quantity === 0) return;
                                     if (!/^\d+$/.test(raw) || !Number.isSafeInteger(value) || value < 1) {
                                       setNotice(si ? "වලංගු ධන පූර්ණ සංඛ්‍යාවක් ඇතුළත් කරන්න." : "Enter a valid whole quantity greater than zero.", "warning");
@@ -1551,7 +1573,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                             ) : (
                               <div className="pos-measured-qty">
                                 <input
-                                  key={`${product.id}-${quantity}-${entryUnit}`}
+                                  key={mobileLayout ? `${product.id}-mobile-${entryUnit}` : `${product.id}-${quantity}-${entryUnit}`}
                                   ref={input => {
                                     if (input) quantityInputs.current.set(product.id, input);
                                     else quantityInputs.current.delete(product.id);
@@ -1561,16 +1583,27 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                                   inputMode={numericTouch ? "none" : inGrams ? "numeric" : "decimal"}
                                   min={inGrams ? 1 : 0.001}
                                   step={inGrams ? 1 : 0.001}
-                                  defaultValue={entryQuantity}
-                                  onFocus={event => { setTouchTarget(current => current === "search" ? null : current); event.currentTarget.select(); if (numericTouch) openNumeric(product.id, entryUnit, event.currentTarget.value); }}
+                                  value={mobileLayout ? mobileDraftValue : undefined}
+                                  defaultValue={mobileLayout ? undefined : entryQuantity}
+                                  enterKeyHint={mobileLayout ? "done" : undefined}
+                                  onFocus={event => {
+                                    setTouchTarget(current => current === "search" ? null : current);
+                                    if (!mobileLayout) event.currentTarget.select();
+                                    if (numericTouch) openNumeric(product.id, entryUnit, event.currentTarget.value);
+                                  }}
                                   onClick={event => { if (numericTouch) openNumeric(product.id, entryUnit, event.currentTarget.value); }}
-                                  onChange={event => { const value = event.currentTarget.value; setNumericEntry(previous => previous?.productId === product.id ? {...previous,value} : previous); }}
+                                  onChange={event => {
+                                    const value = event.currentTarget.value;
+                                    if (mobileLayout) setMobileQuantityDraft({ productId: product.id, unit: entryUnit, value });
+                                    else setNumericEntry(previous => previous?.productId === product.id ? {...previous,value} : previous);
+                                  }}
                                   onBlur={event => {
                                     setNumericEntry(previous => previous?.productId === product.id ? null : previous);
                                     const input = event.currentTarget;
                                     const value = input.valueAsNumber;
                                     const invalid = input.validity.badInput || input.validity.rangeUnderflow || input.validity.stepMismatch;
-                                    input.value = String(entryQuantity);
+                                    if (mobileLayout) setMobileQuantityDraft(previous => previous?.productId === product.id ? null : previous);
+                                    else input.value = String(entryQuantity);
                                     if (invalid) {
                                       setNotice(
                                         si ? "වලංගු ප්‍රමාණයක් ඇතුළත් කරන්න." : inGrams

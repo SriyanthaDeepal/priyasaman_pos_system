@@ -429,7 +429,7 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
         {/* Navigation context uses the free space between the two control groups. */}
         <Box sx={{minWidth:0, textAlign:"center", px:.5,
           "@container pos-global-header (max-width: 940px)": {flex:"1 1 100px", textAlign:"center"},
-          "@media (max-width:520px)": {px:0, minWidth:0},
+          "@media (max-width:520px)": {px:0, pt:.5, minWidth:0, alignSelf:"center"},
         }}>
           {pageLabel && (
             <Box sx={{
@@ -445,7 +445,7 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
                 },
                 "@container pos-global-header (min-width: 1040px)": {fontSize:22},
                 "@container pos-global-header (min-width: 1280px)": {fontSize:26},
-                "@media (max-width:520px)": {fontSize:16, overflowWrap:"normal", wordBreak:"normal"},
+                "@media (max-width:520px)": {fontSize:16, lineHeight:1.35, overflowWrap:"normal", wordBreak:"normal"},
                 overflow:"hidden", overflowWrap:"anywhere", textAlign:"center",
               }}>
                 {pageLabel}

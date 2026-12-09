@@ -2459,8 +2459,12 @@
   .pos-page.pos-mobile .pos-cart-table thead tr { background:#f0f2f5; }
   .pos-page.pos-mobile .pos-cart-table thead th { background:transparent !important; }
   .pos-page.pos-mobile .pos-cart-table tbody tr.pos-last-added {
-    background:color-mix(in srgb,var(--pos-primary,#006c14) 10%,white);
-    box-shadow:inset 3px 0 0 var(--pos-primary,#25844b);
+    background:#eaf8ed;
+    box-shadow:inset 3px 0 0 #25844b;
+  }
+  .pos-themed-root:not(.pos-theme-original) .pos-page.pos-mobile .pos-cart-table tbody tr.pos-last-added {
+    background:color-mix(in srgb,var(--pos-primary) 10%,white);
+    box-shadow:inset 3px 0 0 var(--pos-primary);
   }
   .pos-page.pos-mobile .pos-cart-table tbody tr.pos-last-added > td {
     background:transparent !important; box-shadow:none !important;
