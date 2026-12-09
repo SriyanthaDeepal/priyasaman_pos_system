@@ -311,10 +311,14 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
         sx={{
           minHeight: "64px !important",
           height: "64px",
-          justifyContent: "space-between",
-          gap: 0.75,
+          display:"grid",
+          gridTemplateColumns:"auto minmax(0,1fr) auto",
+          alignItems:"center",
+          gap: {xs:0.75,md:1.25},
           px: {xs:0.75, sm:1.25, md:1.5},
-          "@container pos-global-header (max-width: 940px)": {height:"auto", flexWrap:"wrap", py:.5, justifyContent:"space-between"},
+          "@container pos-global-header (max-width: 940px)": {
+            display:"flex", height:"auto", flexWrap:"wrap", py:.5, justifyContent:"space-between",
+          },
         }}
       >
         {/* =====================================
@@ -413,12 +417,21 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
           )}
           <SinglishTypingGuide open={language === "SI" && guideOpen} onClose={() => setGuideOpen(false)} />
 
+          <HeaderClock language={language} />
+        </Box>
+
+        {/* Navigation context uses the free space between the two control groups. */}
+        <Box sx={{minWidth:0, textAlign:"center", px:.5,
+          "@container pos-global-header (max-width: 940px)": {flex:"1 1 100px", textAlign:"center"},
+        }}>
           {pageLabel && (
-            <Typography component="span" title={pageLabel} sx={{fontSize: {xs:12,md:14}, fontWeight:700, minWidth:0, maxWidth:{xs:112,md:170}, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", borderLeft:"1px solid rgba(54,74,82,.15)", pl:1}}>
+            <Typography component="span" title={pageLabel} sx={{
+              display:"block", fontSize:{xs:16,md:20}, fontWeight:700, lineHeight:1.3,
+              color:"inherit", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap",
+            }}>
               {pageLabel}
             </Typography>
           )}
-          <HeaderClock language={language} />
         </Box>
 
         {/* =====================================
@@ -430,6 +443,7 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
             display: "flex",
             alignItems: "center",
             gap: {xs:.35,sm:.75,md:1},
+            justifySelf:"end",
             minWidth: 0,
             flexShrink: 0,
             flexWrap:"wrap",
@@ -467,11 +481,11 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
                   }}
                 >
                   {item.icon}
-                  <Typography component="span" sx={{display:"none", "@container pos-global-header (min-width: 1450px)": {display:"inline"}, fontSize:12, fontWeight:500, ml:.5, whiteSpace:"nowrap"}}>{t(item.label === "Local Database" ? "DB" : item.label === "Receipt Printer" ? "Printer" : item.label === "Barcode Scanner" ? "Scanner" : "Drawer")}</Typography>
+                  <Typography component="span" sx={{display:"none", "@container pos-global-header (min-width: 1280px)": {display:"inline"}, fontSize:12, fontWeight:500, ml:.5, whiteSpace:"nowrap"}}>{t(item.label === "Local Database" ? "DB" : item.label === "Receipt Printer" ? "Printer" : item.label === "Barcode Scanner" ? "Scanner" : "Drawer")}</Typography>
                   <Box sx={{
                     position: "absolute",
                     right:1,
-                    "@container pos-global-header (min-width: 1450px)": {right:"auto",left:20},
+                    "@container pos-global-header (min-width: 1280px)": {right:"auto",left:20},
                     bottom: 3,
                     width: 8,
                     height: 8,

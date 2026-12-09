@@ -2208,45 +2208,74 @@
   padding:6px 12px; min-height:42px;
 }
 
-/* Compact operational workspace: existing cashier actions move below the bill.
+/* Compact operational workspace: prominent cashier actions above the bill.
    Keep colors, panel contents, keyboard overlays and transaction handlers intact. */
-.pos-page .pos-bottom-actions {
+.pos-page .pos-top-actions {
   display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));
+  grid-template-columns:repeat(5,minmax(0,1fr));
   flex:0 0 auto;
   align-items:stretch;
   width:100%;
-  gap:clamp(4px,.5cqw,8px);
+  gap:clamp(6px,.65cqw,10px);
 }
-.pos-page .pos-bottom-actions .pos-action {
+.pos-page .pos-top-actions .pos-action {
   min-width:0;
-  min-height:var(--pos-control-height);
-  padding:5px 7px;
+  min-height:clamp(44px,4cqw,54px);
+  padding:6px clamp(8px,1cqw,16px);
+  justify-content:flex-start;
+  gap:clamp(8px,1cqw,14px);
   white-space:normal;
 }
-.pos-page .pos-bottom-actions .pos-action-label {
-  min-width:0;
-  flex-direction:row;
-  align-items:center;
-  flex-wrap:wrap;
-  justify-content:center;
-  gap:3px 7px;
-  text-align:center;
+.pos-page .pos-top-actions .pos-action > svg {
+  font-size:clamp(22px,1.9cqw,27px);
+  flex-shrink:0;
 }
-.pos-page .pos-bottom-actions .pos-action-label strong {overflow-wrap:anywhere;}
-.pos-page .pos-bottom-actions .pos-action-label small {white-space:nowrap;}
+.pos-page .pos-top-actions .pos-action-label {
+  min-width:0;
+  flex:1;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  gap:3px;
+  text-align:start;
+}
+.pos-page .pos-top-actions .pos-action-label strong {
+  font-size:clamp(12px,1.05cqw,16px);
+  font-weight:700;
+  line-height:1.25;
+  overflow-wrap:anywhere;
+}
+.pos-page .pos-action-key {
+  font:600 11px/1.1 Arial,Roboto,sans-serif;
+  color:inherit;
+  background:#ffffffbd;
+  border:1px solid currentColor;
+  border-radius:4px;
+  padding:2px 5px;
+  white-space:nowrap;
+  box-shadow:0 1px 1px #17213215;
+}
+@media (max-height:760px) {
+  .pos-page .pos-top-actions .pos-action {min-height:44px;padding-block:4px;}
+}
+@container pos-page (max-width:850px) {
+  .pos-page .pos-top-actions {grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));}
+}
+@media (max-width:900px) {
+  .pos-page .pos-top-actions {grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));}
+}
 .pos-page .pos-view-switch {background:#eef2ef;border-radius:999px;padding:3px;gap:2px;}
 .pos-page .pos-view-switch button {display:grid;place-items:center;width:34px;height:30px;min-height:30px;padding:0;border-radius:999px;color:#68776f;}
 .pos-page .pos-view-switch button svg {font-size:19px;}
 .pos-page .pos-view-switch button[aria-pressed="true"] {background:#fff;color:var(--pos-primary,#006c14);box-shadow:0 1px 4px #17213224;}
 .pos-page .pos-search-shortcut {font:inherit;font-size:var(--pos-font-xs);color:#627268;background:#f1f4f2;border-radius:4px;padding:2px 4px;flex:none;}
 @media (pointer:coarse) {
-  .pos-page .pos-bottom-actions .pos-action {min-height:44px;}
+  .pos-page .pos-top-actions .pos-action {min-height:44px;}
   .pos-page .pos-view-switch button {width:44px;height:44px;}
 }
 @container pos-page (max-width:520px) {
-  .pos-page .pos-bottom-actions {grid-template-columns:repeat(2,minmax(0,1fr));}
-  .pos-page .pos-bottom-actions .pos-action:last-child {grid-column:1/-1;}
+  .pos-page .pos-top-actions {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .pos-page .pos-top-actions .pos-action:last-child {grid-column:1/-1;}
 }
 
 /* Preserve the semantic page heading without taking up operational space. */
