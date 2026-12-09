@@ -1,3 +1,5 @@
+import { pluCategoryLabel } from './pluTemplate';
+
 const labels: Record<string,string> = {
   "Products": "භාණ්ඩ",
   "Product": "භාණ්ඩය",
@@ -158,6 +160,12 @@ const labels: Record<string,string> = {
   "No": "නැත",
   "(Optional)": "(අත්‍යවශ්‍ය නොවේ)",
   "Select a category": "කාණ්ඩයක් තෝරන්න",
+  "Select a category with an internal barcode range.": "අභ්‍යන්තර බාර්කෝඩ් පරාසයක් ඇති කාණ්ඩයක් තෝරන්න.",
+  "This category barcode range is full.": "මෙම කාණ්ඩයේ බාර්කෝඩ් පරාසය පිරී ඇත.",
+  "Internal barcode is outside the selected category range.": "අභ්‍යන්තර බාර්කෝඩ් එක තෝරාගත් කාණ්ඩයේ පරාසයට අයත් නොවේ.",
+  "Internal barcode range": "අභ්‍යන්තර බාර්කෝඩ් පරාසය",
+  "No existing barcode? Generate the next code in the selected category.": "බාර්කෝඩ් එකක් නැත්නම් තෝරාගත් කාණ්ඩයේ ඊළඟ අංකය සාදන්න.",
+  "Clear the barcode before generating a new one.": "අලුත් බාර්කෝඩ් එකක් සෑදීමට පෙර දැනට ඇති අංකය හිස් කරන්න.",
   "Select a unit": "ඒකකයක් තෝරන්න",
   "Upload Images": "ඡායාරූප එක් කරන්න",
   "Remove": "ඉවත් කරන්න",
@@ -200,4 +208,4 @@ const labels: Record<string,string> = {
   "SKU is already used by another product": "SKU වෙනත් භාණ්ඩයකට ලබා දී ඇත",
   "Maximum stock cannot be negative": "උපරිම තොගය ඍණ අගයක් විය නොහැක"
 };
-export const productText = (language: string, value: string) => language === 'SI' ? (labels[value] ?? value) : value;
+export const productText = (language: string, value: string) => language === 'SI' ? (labels[value] ?? pluCategoryLabel(value, language)) : value;
