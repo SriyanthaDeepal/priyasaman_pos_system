@@ -25,6 +25,7 @@ const fixtures: Record<string, unknown> = {
   "/auth/me": { userId: employee.user.id, branchId: branch.id, terminalId: terminal.id },
   "/branches": [branch],
   "/employees": [employee],
+  "/employees/card-terminal-options": { allowed: true, devices: [{ id: "preview-card-terminal", terminalId: terminal.id, code: "CARD-01 (Demo)", accountId: "preview-card-account" }], accounts: [{ id: "preview-card-account", name: "Demo receiving account", branchId: branch.id }] },
   "/dashboard/summary": summary,
   "/reports/summary": summary,
   "/dashboard/alerts": { stockAlerts: [] },

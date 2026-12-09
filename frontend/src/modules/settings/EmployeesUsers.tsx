@@ -9,13 +9,14 @@ type Employee = {
   id: string; active: boolean;
   user: { id: string; username: string; fullName: string; active: boolean };
   roleAssignment_membershipId_list: { branchId: string | null; role: { code: string; name: string } }[];
-  profile?: Partial<{ phone: string; email: string; joinedDate: string; address: string; nic: string; epfNumber: string; etfNumber: string; terminalId: string | null }>;
+  profile?: Partial<{ phone: string; email: string; joinedDate: string; address: string; nic: string; epfNumber: string; etfNumber: string; terminalId: string | null; cardTerminalId: string | null }>;
 };
 type Branch = { id: string; name: string; code: string; terminal_branchId_list: { id: string; name: string; code: string; active: boolean }[] };
+type CardOptions = { allowed: boolean; devices: { id: string; terminalId: string; code: string; accountId: string }[]; accounts: { id: string; name: string; branchId: string | null }[] };
 const emptyDraft = {
   fullName: "", phone: "", email: "", joinedDate: "", address: "", active: true,
   nic: "", epfNumber: "", etfNumber: "",
-  role: "CASHIER", branchId: "", terminalId: "", username: "", password: "",
+  role: "CASHIER", branchId: "", terminalId: "", cardTerminalId: "", cardTerminalCode: "", cardAccountId: "", username: "", password: "",
 };
 const roles = [
   ["ADMIN", "Administrator", "පරිපාලක"],
@@ -31,7 +32,7 @@ function draftFor(employee: Employee): typeof emptyDraft {
   const assignment = employee.roleAssignment_membershipId_list[0];
   const profile = employee.profile;
   return { ...emptyDraft, fullName: employee.user.fullName, username: employee.user.username, active: employee.active,
-    role: assignment?.role.code ?? "", branchId: assignment?.branchId ?? "", terminalId: profile?.terminalId ?? "",
+    role: assignment?.role.code ?? "", branchId: assignment?.branchId ?? "", terminalId: profile?.terminalId ?? "", cardTerminalId: profile?.cardTerminalId ?? "",
     nic: profile?.nic ?? "", epfNumber: profile?.epfNumber ?? "", etfNumber: profile?.etfNumber ?? "",
     phone: profile?.phone ?? "", email: profile?.email ?? "", joinedDate: profile?.joinedDate ?? "", address: profile?.address ?? "" };
 }
@@ -45,6 +46,7 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
   const [employees, setEmployees] = useState<Employee[]>();
   const [branches, setBranches] = useState<Branch[]>([]);
   const [userId, setUserId] = useState("");
+  const [cardOptions, setCardOptions] = useState<CardOptions>({ allowed: false, devices: [], accounts: [] });
   const [loadError, setLoadError] = useState("");
   const [retry, setRetry] = useState(0);
   const [selectedId, setSelectedId] = useState("");
@@ -56,6 +58,9 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
   const self = Boolean(selected && selected.user.id === userId);
   const activeCount = employees?.filter(isActive).length ?? 0;
   const terminals = branches.find(branch => branch.id === draft?.branchId)?.terminal_branchId_list.filter(terminal => terminal.active) ?? [];
+  const cardAccounts = cardOptions.accounts.filter(account => !account.branchId || account.branchId === draft?.branchId);
+  const cardDevices = cardOptions.devices.filter(device => device.terminalId === draft?.terminalId && cardAccounts.some(account => account.id === device.accountId));
+  const cardChanged = Boolean(draft && cardOptions.allowed && !self && draft.role === "CASHIER" && (draft.cardTerminalId !== (baseline?.cardTerminalId ?? "") || draft.cardTerminalId === "__new"));
   const assignmentChanged = Boolean(draft && (!selectedId || draft.role !== baseline?.role ||
     draft.branchId !== baseline?.branchId || draft.terminalId !== baseline?.terminalId));
 
@@ -65,8 +70,9 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
       retailRequest<Employee[]>("/employees", token),
       retailRequest<Branch[]>("/branches", token),
       retailRequest<{ userId: string }>("/auth/me", token),
-    ]).then(([staff, locations, identity]) => {
-      if (active) { setEmployees(staff); setBranches(locations); setUserId(identity.userId); setLoadError(""); }
+      retailRequest<CardOptions>("/employees/card-terminal-options", token),
+    ]).then(([staff, locations, identity, cards]) => {
+      if (active) { setEmployees(staff); setBranches(locations); setUserId(identity.userId); setCardOptions(cards); setLoadError(""); }
     }).catch(error => { if (active) setLoadError(requestMessage(error)); });
     return () => { active = false; };
   }, [token, refreshVersion, retry]);
@@ -91,6 +97,8 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
       if (assignmentChanged && draft.role === "CASHIER" && !terminals.some(terminal => terminal.id === draft.terminalId)) {
         fail("Select an active POS terminal for the cashier.", "මුදල් අයකැමි සඳහා සක්‍රිය POS පර්යන්තයක් තෝරන්න.");
       }
+      if (cardChanged && draft.cardTerminalId === "__new" && (!draft.cardTerminalCode.trim() || !cardAccounts.some(account => account.id === draft.cardAccountId))) fail("Enter a card terminal code and select its receiving account.", "කාඩ් පර්යන්ත අංකය හා ගිණුම තෝරන්න.");
+      if (cardChanged && draft.cardTerminalId && draft.cardTerminalId !== "__new" && !cardDevices.some(device => device.id === draft.cardTerminalId)) fail("Select an eligible card terminal.", "වලංගු කාඩ් පර්යන්තයක් තෝරන්න.");
       if (!/^[A-Za-z0-9._-]{3,100}$/.test(draft.username.trim())) fail("Enter a username of 3–100 letters, numbers, dots, underscores or hyphens.", "වලංගු පරිශීලක නාමයක් ඇතුළත් කරන්න.");
       if ((!selectedId || draft.password) && (draft.password.length < 12 || new TextEncoder().encode(draft.password).length > 72)) {
         fail("Use a password of at least 12 characters and at most 72 bytes.", "අවම අක්ෂර 12ක් සහ උපරිම බයිට් 72ක් සහිත මුරපදයක් ලබා දෙන්න.");
@@ -102,10 +110,12 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
       const payload = { fullName: fullName.trim(), phone: phone.trim(), email: email.trim() || undefined,
         joinedDate: joinedDate || undefined, address: address.trim(), active, username: username.trim(), password: password || undefined,
         terminalId: role === "CASHIER" ? terminalId || undefined : undefined,
-        ...(assignmentChanged ? { role, branchId: branchId || undefined } : {}) };
+        ...(assignmentChanged ? { role, branchId: branchId || undefined } : {}),
+        ...(cardChanged ? draft.cardTerminalId === "__new" ? { cardTerminalCode: draft.cardTerminalCode.trim(), cardAccountId: draft.cardAccountId } : { cardTerminalId: draft.cardTerminalId || null } : {}) };
       const saved = await retailRequest<Employee>(selectedId ? `/employees/${selectedId}` : "/employees", token, payload,
         undefined, selectedId ? "PATCH" : "POST");
       setEmployees(previous => [...(previous ?? []).filter(employee => employee.id !== saved.id), saved]);
+      if (cardChanged) { try { setCardOptions(await retailRequest<CardOptions>("/employees/card-terminal-options", token)); } catch { setRetry(previous => previous + 1); } }
       const next = draftFor(saved);
       setSelectedId(saved.id); setDraft(next); setBaseline(next); setEditing(false);
     },
@@ -150,6 +160,7 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
           [t("Role", "භූමිකාව"), roleName(draft.role)],
           [t("Branch", "ශාඛාව"), branches.find(branch => branch.id === draft.branchId)?.name],
           [t("POS terminal", "POS පර්යන්තය"), terminals.find(terminal => terminal.id === draft.terminalId)?.code],
+          [t("Card terminal", "කාඩ් පර්යන්තය"), cardOptions.devices.find(device => device.id === draft.cardTerminalId)?.code],
           [t("Username", "පරිශීලක නාමය"), draft.username],
           [t("Contact number", "දුරකථන අංකය"), draft.phone],
           [t("Email address", "විද්‍යුත් ලිපිනය"), draft.email],
@@ -182,23 +193,40 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
       <h3><Storefront aria-hidden="true"/>{t("Assignment","අනුයුක්ත කිරීම්")}</h3>
       <div className="st-profile-fields st-branch-form">
           <label>{t("Role", "භූමිකාව")}<PosDropdown value={draft.role} disabled={self} aria-label={t("Role", "භූමිකාව")}
-            onChange={e => edit({ role: e.target.value, terminalId: "" })}>
+            onChange={e => edit({ role: e.target.value, terminalId: "", cardTerminalId: "", cardTerminalCode: "", cardAccountId: "" })}>
             {!draft.role && <option value="" disabled>{t("Select a role", "භූමිකාවක් තෝරන්න")}</option>}
             {roles.map(([value, english, sinhala]) => <option key={value} value={value}>{t(english, sinhala)}</option>)}
           </PosDropdown></label>
           <label>{t("Branch", "ශාඛාව")}<PosDropdown compactMenu value={draft.branchId} disabled={self} aria-label={t("Branch", "ශාඛාව")}
-            onChange={e => edit({ branchId: e.target.value, terminalId: "" })}>
+            onChange={e => edit({ branchId: e.target.value, terminalId: "", cardTerminalId: "", cardTerminalCode: "", cardAccountId: "" })}>
             <option value="" disabled={draft.role !== "ADMIN"}>{draft.role === "ADMIN" ? t("All branches", "සියලු ශාඛා") : t("Select a branch", "ශාඛාවක් තෝරන්න")}</option>
             {branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name} · {branch.code}</option>)}
           </PosDropdown></label>
           {draft.role === "CASHIER" && <label className="st-branch-full">{t("POS terminal", "POS පර්යන්තය")}
             <PosDropdown compactMenu value={draft.terminalId} disabled={self || !draft.branchId} aria-label={t("POS terminal", "POS පර්යන්තය")}
-              onChange={e => edit({ terminalId: e.target.value })}>
+              onChange={e => edit({ terminalId: e.target.value, cardTerminalId: "", cardTerminalCode: "", cardAccountId: "" })}>
               <option value="" disabled>{t("Select a POS terminal", "POS පර්යන්තයක් තෝරන්න")}</option>
               {draft.terminalId && !terminals.some(terminal => terminal.id === draft.terminalId) && <option value={draft.terminalId} disabled>{t("Inactive terminal", "අක්‍රිය පර්යන්තය")}</option>}
               {terminals.map(terminal => <option key={terminal.id} value={terminal.id}>{terminal.name} · {terminal.code}</option>)}
             </PosDropdown>
           </label>}
+          {draft.role === "CASHIER" && cardOptions.allowed && <>
+            <label className="st-branch-full">{t("Card terminal", "කාඩ් පර්යන්තය")}
+              <PosDropdown value={draft.cardTerminalId} disabled={self || !draft.terminalId} onChange={event => edit({ cardTerminalId: event.target.value, cardTerminalCode: "", cardAccountId: "" })}>
+                <option value="">{t("Not assigned", "අනුයුක්ත කර නැත")}</option>
+                {draft.cardTerminalId && draft.cardTerminalId !== "__new" && !cardDevices.some(device => device.id === draft.cardTerminalId) && <option value={draft.cardTerminalId} disabled>{t("Unavailable card terminal", "කාඩ් පර්යන්තය ලබාගත නොහැක")}</option>}
+                {cardDevices.map(device => <option key={device.id} value={device.id}>{device.code} · {cardAccounts.find(account => account.id === device.accountId)?.name}</option>)}
+                <option value="__new">{t("Register new card terminal", "නව කාඩ් පර්යන්තයක් ලියාපදිංචි කරන්න")}</option>
+              </PosDropdown>
+            </label>
+            {draft.cardTerminalId === "__new" && <>
+              <label>{t("Card terminal code", "කාඩ් පර්යන්ත අංකය")}<input maxLength={80} value={draft.cardTerminalCode} onChange={event => edit({ cardTerminalCode: event.target.value })} /></label>
+              <label>{t("Receiving account", "ගෙවීම් ගිණුම")}<PosDropdown value={draft.cardAccountId} onChange={event => edit({ cardAccountId: event.target.value })}>
+                <option value="">{t("Select account", "ගිණුම තෝරන්න")}</option>
+                {cardAccounts.map(account => <option key={account.id} value={account.id}>{account.name}</option>)}
+              </PosDropdown></label>
+            </>}
+          </>}
       </div>
     </section>
     <section className="st-profile-card st-employee-access-card">
