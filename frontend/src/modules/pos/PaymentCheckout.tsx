@@ -240,7 +240,7 @@ export default function PaymentCheckout({ previewOnly = false, language = "EN", 
   const blockedReason = canComplete || retryPending ? "" :
     accountRequired && !accountId ? (si ? "ගෙවීම් ගිණුම තෝරන්න." : "Select the payment account.") :
     method === "cash" ? (!validAmount ? (si ? "දශම ස්ථාන දෙකක් දක්වා වලංගු මුදලක් ඇතුළත් කරන්න." : "Enter a valid cash amount with up to two decimal places.") : t("Enter a valid cash amount that covers the total.")) :
-    method === "mixed" ? (!validSplitInputs || !Number.isSafeInteger(mixedTotal) ? (si ? "වලංගු ගෙවීම් මුදල් ඇතුළත් කරන්න." : "Enter valid payment amounts.") : mixedRemaining < 0 ? t("Overpayment") : creditRemainder && !mixedSettlementReady ? t("Enter a partial payment and confirm the customer can use credit for the balance.") : hasMixedNonCash && !mixedConfirmed ? t("I confirm the non-cash payments entered above were received.") : t("Use at least two methods, match the bill total, and confirm the non-cash payments.")) :
+    method === "mixed" ? (!validSplitInputs || !Number.isSafeInteger(mixedTotal) ? (si ? "වලංගු ගෙවීම් මුදල් ඇතුළත් කරන්න." : "Enter valid payment amounts.") : mixedRemaining < 0 ? t("Overpayment") : creditRemainder && !mixedSettlementReady ? t("Enter a partial payment and confirm the customer can use credit for the balance.") : hasMixedNonCash && !mixedConfirmed ? (si ? "මුදල් නොවන ගෙවීම් ලැබී ඇති බව තහවුරු කරන්න." : "Confirm that the non-cash payments have been received.") : t("Use at least two methods, match the bill total, and confirm the non-cash payments.")) :
     method === "credit" ? (!creditCustomer?.creditEnabled ? t("Select a customer with credit enabled.") : (si ? "පවතින ණය සීමාව ප්‍රමාණවත් නැත." : "The available credit is insufficient.")) :
     method === "card" ? t("Confirm that the external card terminal approved the payment.") :
     t("Confirm that the QR or online transfer payment has been received.");
@@ -338,7 +338,7 @@ export default function PaymentCheckout({ previewOnly = false, language = "EN", 
           </div> : method === "mixed" ? <div className="checkout-cash">
             <h3><SwapHoriz color="success" /> {t("Mixed Payment")}</h3>
             <p className="checkout-mixed-help">{t(onChooseCreditCustomer ? "Split the payment or put the remaining balance on credit." : "Cash, card or mobile")}</p>
-            <div className="checkout-mixed-overview" aria-live="polite"><span>{t("Total Amount")}<strong>{formatMoney(total)}</strong></span><span className={mixedRemaining < 0 ? "over" : mixedRemaining === 0 ? "settled" : "pending"}>{t(mixedRemaining < 0 ? "Overpayment" : "Remaining to pay")}<strong>{formatMixedMoney(Math.abs(mixedRemaining))}</strong></span></div>
+            <div className="checkout-mixed-overview" aria-live="polite"><span>{t("Total Amount")}<strong>{formatMoney(total)}</strong></span><span className={!validSplitInputs || !Number.isSafeInteger(mixedTotal) || mixedRemaining < 0 ? "over" : mixedRemaining === 0 ? "settled" : "pending"}>{!validSplitInputs || !Number.isSafeInteger(mixedTotal) ? (si ? "වලංගු නොවන මුදල" : "Invalid amount") : t(mixedRemaining < 0 ? "Overpayment" : "Remaining to pay")}<strong>{validSplitInputs && Number.isSafeInteger(mixedTotal) ? formatMixedMoney(Math.abs(mixedRemaining)) : "—"}</strong></span></div>
             {mixedMethods.map(({ id, label }) => <div key={id} className="checkout-mixed-entry">
               <label htmlFor={`checkout-mixed-${id}`}>{id === "CASH" ? <Payments /> : id === "CARD" ? <CreditCard /> : <PhoneAndroid />}{t(label)}</label>
               <TextField id={`checkout-mixed-${id}`} fullWidth size="small" value={mixedAmounts[id]} placeholder="0.00" disabled={frozen}
@@ -416,7 +416,7 @@ export default function PaymentCheckout({ previewOnly = false, language = "EN", 
           </details>
           {registers && (method === "card" || method === "mobile" || (method === "mixed" && hasMixedNonCash)) && total > 0 && <TextField
             select fullWidth size="small" label={si ? "ගෙවීම් ගිණුම" : "Payment account"}
-            value={accountId} onChange={event => { setAccountId(event.target.value); setMixedConfirmed(false); }} disabled={busy || retryPending}
+            value={accountId} onChange={event => { setAccountId(event.target.value); setMixedConfirmed(false); setWarning(""); }} disabled={busy || retryPending}
           >
             <MenuItem value="">{si ? "තෝරන්න" : "Select account"}</MenuItem>
             {paymentAccounts?.map(account => <MenuItem key={account.id} value={account.id}>{account.name}</MenuItem>)}

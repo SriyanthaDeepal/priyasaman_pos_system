@@ -365,8 +365,8 @@
 .checkout-refined .checkout-cash-actions .MuiButton-root {min-height:38px; margin:0;}
 .checkout-refined .checkout-denominations {grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px;}
 .checkout-refined .checkout-denomination {padding:5px; gap:3px; min-width:0;}
-.checkout-refined .checkout-denomination .checkout-denom-entry {display:grid;grid-template-columns:max-content minmax(0,1fr) 25px;gap:3px;align-items:center;}
-.checkout-refined .checkout-denom-entry > span {display:none;}
+.checkout-refined .checkout-denomination .checkout-denom-entry {display:grid;grid-template-columns:max-content auto minmax(0,1fr) 25px;gap:3px;align-items:center;}
+.checkout-refined .checkout-denom-entry > span {font-size:10px;color:#526477;}
 .checkout-refined .checkout-denom-entry > strong {font-size:11px;white-space:nowrap;}
 .checkout-refined .checkout-denomination input {min-height:32px; padding:3px 1px; font-size:13px; font-weight:650;}
 .checkout-refined .checkout-denomination button {min-width:25px;width:25px;height:32px;padding:0;}
@@ -404,7 +404,7 @@
   .checkout-refined .checkout-denominations {grid-template-columns:repeat(2,minmax(0,1fr));}
   .checkout-refined .checkout-denomination input,.checkout-refined .checkout-denomination button {min-height:42px;}
   .checkout-refined .checkout-denom-entry > strong {font-size:12px;}
-  .checkout-refined .checkout-denomination .checkout-denom-entry {grid-template-columns:max-content minmax(0,1fr) 38px;}
+  .checkout-refined .checkout-denomination .checkout-denom-entry {grid-template-columns:max-content auto minmax(0,1fr) 38px;}
   .checkout-refined .checkout-denomination button {width:38px;min-width:38px;}
   .checkout-refined .checkout-cash-actions {position:static;}
   .checkout-refined .checkout-mixed-entry {grid-template-columns:minmax(0,1fr) auto;}
