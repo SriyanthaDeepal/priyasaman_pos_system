@@ -2452,3 +2452,41 @@
   .pos-billing-dialog .MuiDialogActions-root { padding:10px; }
   .pos-billing-dialog .MuiDialogActions-root .MuiButton-root { flex:1 1 auto; min-width:0; white-space:normal; }
 }
+
+/* Phone refinements: row-wide backgrounds, legible compact actions and
+   centered empty state. No desktop styles or transaction rules are changed. */
+@media (max-width:520px) {
+  .pos-page.pos-mobile .pos-cart-table thead tr { background:#f0f2f5; }
+  .pos-page.pos-mobile .pos-cart-table thead th { background:transparent !important; }
+  .pos-page.pos-mobile .pos-cart-table tbody tr.pos-last-added {
+    background:color-mix(in srgb,var(--pos-primary,#006c14) 10%,white);
+    box-shadow:inset 3px 0 0 var(--pos-primary,#25844b);
+  }
+  .pos-page.pos-mobile .pos-cart-table tbody tr.pos-last-added > td {
+    background:transparent !important; box-shadow:none !important;
+  }
+  .pos-page.pos-mobile .pos-cart-table-empty .pos-cart-table {
+    height:100%; display:flex; flex-direction:column;
+  }
+  .pos-page.pos-mobile .pos-cart-table-empty .pos-cart-table thead { height:auto; flex:none; }
+  .pos-page.pos-mobile .pos-cart-table-empty .pos-cart-table tbody { flex:1; min-height:0; display:flex; }
+  .pos-page.pos-mobile .pos-cart-table-empty .pos-cart-table tbody tr {
+    width:100%; flex:1; display:flex; align-items:center; justify-content:center;
+  }
+  .pos-page.pos-mobile .pos-cart-table-empty .pos-empty-cart { width:100%; }
+  .pos-page.pos-mobile .pos-top-actions { gap:5px; }
+  .pos-page.pos-mobile .pos-top-actions .pos-action {
+    min-height:58px; padding:6px 2px; gap:4px; min-width:0;
+  }
+  .pos-page.pos-mobile .pos-top-actions .pos-action > svg { font-size:22px; }
+  .pos-page.pos-mobile .pos-top-actions .pos-action-label { width:100%; min-width:0; }
+  .pos-page.pos-mobile .pos-top-actions .pos-action-label strong {
+    font-size:11px; line-height:1.3; overflow-wrap:normal; word-break:normal; text-align:center;
+  }
+  .pos-page.pos-mobile .pos-top-actions .pos-action:last-child .pos-action-label strong {
+    font-size:10px; overflow-wrap:anywhere;
+  }
+  .pos-page.pos-mobile .pos-pay-button { font-size:15px; }
+  .pos-page.pos-mobile .pos-search-field input { text-overflow:ellipsis; }
+  .pos-page.pos-mobile .pos-workspace > .pos-keyboard-overlay { max-height:calc(100dvh - 65px); }
+}

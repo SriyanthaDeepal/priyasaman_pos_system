@@ -308,10 +308,13 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
   const [searchKeyboardEnabled, setSearchKeyboardEnabled] = useState(false);
   // Browser fallback only: touch-first input is not proof of keyboard absence.
   // Replace with verified native keyboard presence when the desktop bridge is available.
-  const [numericTouch, setNumericTouch] = useState(() => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches);
+  const [coarsePointer, setCoarsePointer] = useState(() => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches);
+  // Phones use their OS keyboard for normal text and numeric entry.
+  // Keep the existing built-in numeric keypad on other touch terminals.
+  const numericTouch = coarsePointer && !mobileLayout;
   useEffect(() => {
     const pointer = window.matchMedia("(pointer: coarse)");
-    const refresh = () => setNumericTouch(pointer.matches);
+    const refresh = () => setCoarsePointer(pointer.matches);
     pointer.addEventListener("change", refresh);
     return () => pointer.removeEventListener("change", refresh);
   }, []);
@@ -1025,8 +1028,8 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
   const focusSearch = useCallback(() => {
     setNumericEntry(null);
     searchRef.current?.focus();
-    if (searchKeyboardEnabled) setTouchTarget("search");
-  }, [searchKeyboardEnabled]);
+    if (searchKeyboardEnabled && !mobileLayout) setTouchTarget("search");
+  }, [searchKeyboardEnabled, mobileLayout]);
 
   useEffect(() => {
     if(!billingRef)return;
@@ -1134,26 +1137,29 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             className="pos-action pos-action-blue"
             type="button"
             aria-keyshortcuts="F4"
+            aria-label={t("Hold Bill")}
             onClick={() => setModal("hold")}
           >
             <Pause />
-            <span className="pos-action-label"><strong>{t("Hold Bill")}</strong><kbd className="pos-action-key" aria-hidden="true">F4</kbd></span>
+            <span className="pos-action-label"><strong>{mobileLayout ? (si ? "රඳවන්න" : "Hold") : t("Hold Bill")}</strong><kbd className="pos-action-key" aria-hidden="true">F4</kbd></span>
           </button>
 
           <button
             className="pos-action pos-action-green"
             type="button"
             aria-keyshortcuts="F5"
+            aria-label={t("Recall Bill")}
             onClick={() => setModal("recall")}
           >
             <RestartAlt />
-            <span className="pos-action-label"><strong>{t("Recall Bill")}</strong><kbd className="pos-action-key" aria-hidden="true">F5</kbd></span>
+            <span className="pos-action-label"><strong>{mobileLayout ? (si ? "නැවත ගන්න" : "Recall") : t("Recall Bill")}</strong><kbd className="pos-action-key" aria-hidden="true">F5</kbd></span>
           </button>
 
           <button
             className="pos-action"
             type="button"
             aria-keyshortcuts="F6"
+            aria-label={t("Discount (F6)")}
             onClick={() => setModal("discount")}
           >
             <LocalOfferOutlined />
@@ -1164,16 +1170,18 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             className="pos-action pos-action-red"
             type="button"
             aria-keyshortcuts="F7"
+            aria-label={t("Clear Bill")}
             onClick={() => setModal("clear")}
           >
             <DeleteOutlined />
-            <span className="pos-action-label"><strong>{t("Clear Bill")}</strong><kbd className="pos-action-key" aria-hidden="true">F7</kbd></span>
+            <span className="pos-action-label"><strong>{mobileLayout ? (si ? "හිස් කරන්න" : "Clear") : t("Clear Bill")}</strong><kbd className="pos-action-key" aria-hidden="true">F7</kbd></span>
           </button>
 
           <button
             className="pos-action pos-action-customer"
             type="button"
             aria-keyshortcuts="F8"
+            aria-label={t("Customer (F8)")}
             onClick={() => {
               setCustomerInput(
                 customer === "Walk-in Customer"
@@ -1184,7 +1192,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             }}
           >
             <PersonAddAlt1 />
-            <span className="pos-action-label"><strong>{t("Customer (F8)").replace(/\s*\(F8\)$/, "")}</strong><kbd className="pos-action-key" aria-hidden="true">F8</kbd></span>
+            <span className="pos-action-label"><strong>{mobileLayout ? (si ? "පාරිභෝගික" : "Customer") : t("Customer (F8)").replace(/\s*\(F8\)$/, "")}</strong><kbd className="pos-action-key" aria-hidden="true">F8</kbd></span>
           </button>
         </div>
   );
@@ -1257,7 +1265,8 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                     ref={searchRef}
                     value={search}
                     onFocus={() => { if (mobileLayout && search.trim()) setMobileSearchOpen(true); }}
-                    onClick={() => { setNumericEntry(null); if (searchKeyboardEnabled) setTouchTarget("search"); if (mobileLayout && search.trim()) setMobileSearchOpen(true); }}
+                    onClick={() => { setNumericEntry(null); if (searchKeyboardEnabled && !mobileLayout) setTouchTarget("search"); if (mobileLayout && search.trim()) setMobileSearchOpen(true); }}
+                    inputMode={mobileLayout && touchTarget === "search" ? "none" : undefined}
                     aria-controls={mobileLayout ? "pos-mobile-product-results" : undefined}
                     onChange={(event) =>
                       changeSearch(event.target.value)
@@ -1285,10 +1294,11 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                     setTouchTarget(null);
                   } else {
                     setNumericEntry(null);
+                    if (mobileLayout) searchRef.current?.blur();
                     setSearchKeyboardEnabled(true);
                     setTouchTarget("search");
                   }
-                }} aria-pressed={searchKeyboardEnabled} aria-label={t("Toggle Sinhala touch keyboard")}>සිංහල</button>
+                }} aria-pressed={mobileLayout ? touchTarget === "search" : searchKeyboardEnabled} aria-label={t("Toggle Sinhala touch keyboard")}>සිංහල</button>
               </div>
 
               <div id="pos-mobile-product-results" className="pos-mobile-results" hidden={mobileLayout && (!mobileSearchOpen || !search.trim() || Boolean(modal) || Boolean(numericEntry))}>
@@ -1703,11 +1713,12 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
           <button
             className="pos-pay-button"
+            aria-keyshortcuts="F9"
             disabled={!canPay || paymentBusy}
             onClick={() => void startCheckout()}
           >
             <CreditCard />
-            {t("Proceed to Payment (F9)")}
+            {mobileLayout ? t("Proceed to Payment (F9)").replace(/\s*\(F9\)$/, "") : t("Proceed to Payment (F9)")}
           </button>
         </section>
         {touchTarget === "search" && !numericEntry && !modal && (
@@ -1716,8 +1727,8 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
               value={search}
               onChange={changeSearch}
               inputRef={searchRef}
-              onDone={() => setTouchTarget(null)}
-              onClose={() => { setSearchKeyboardEnabled(false); setTouchTarget(null); }}
+              onDone={() => { if (mobileLayout) { setSearchKeyboardEnabled(false); searchRef.current?.blur(); } setTouchTarget(null); }}
+              onClose={() => { if (mobileLayout) searchRef.current?.blur(); setSearchKeyboardEnabled(false); setTouchTarget(null); }}
             />
           </div>
         )}
@@ -1925,11 +1936,13 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                   </div>
                 </li>}
                 renderInput={params => <TextField {...params} autoFocus inputRef={customerRef}
+                  inputProps={{...params.inputProps, inputMode: mobileLayout && touchTarget === "customer" ? "none" : undefined}}
                   label={si ? "නම, දුරකථන අංකය හෝ කේතය" : "Name, phone or customer code"} />}
               /> : <TextField
                 fullWidth
                 label={t("Customer Name")}
                 inputRef={customerRef}
+                slotProps={{htmlInput:{inputMode:mobileLayout && touchTarget === "customer" ? "none" : undefined}}}
                 value={customerInput}
                 onChange={(event) =>
                   setCustomerInput(event.target.value)
@@ -1957,7 +1970,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
         </DialogContent>
 
         {modal !== "scan" && <DialogActions>
-          {modal === "customer" && <Button className={touchTarget === "customer" ? "pos-dialog-selected pos-customer-keyboard-toggle" : "pos-dialog-neutral pos-customer-keyboard-toggle"} variant="outlined" aria-pressed={touchTarget === "customer"} onClick={() => setTouchTarget(current => current === "customer" ? null : "customer")}>{t("⌨ Sinhala Touch Keyboard")}</Button>}
+          {modal === "customer" && <Button className={touchTarget === "customer" ? "pos-dialog-selected pos-customer-keyboard-toggle" : "pos-dialog-neutral pos-customer-keyboard-toggle"} variant="outlined" aria-pressed={touchTarget === "customer"} onClick={() => { if (mobileLayout) customerRef.current?.blur(); setTouchTarget(current => current === "customer" ? null : "customer"); }}>{t("⌨ Sinhala Touch Keyboard")}</Button>}
           <Button className="pos-dialog-neutral" variant="outlined" disabled={paymentBusy} onClick={() => { setTouchTarget(null); setModal(null); }}>
             {t("Cancel")}
           </Button>

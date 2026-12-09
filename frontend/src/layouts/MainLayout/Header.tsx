@@ -144,7 +144,7 @@ function HeaderClock({ language }: { language: Language }) {
 
 
   return (
-    <Box sx={{display:"flex", alignItems:"center", flexShrink:0, gap:.7, pl:.75, borderLeft:"1px solid rgba(54,74,82,.15)", whiteSpace:"nowrap"}}>
+    <Box sx={{display:"flex", alignItems:"center", flexShrink:0, gap:.7, pl:.75, borderLeft:"1px solid rgba(54,74,82,.15)", whiteSpace:"nowrap", "@media (max-width:520px)": {display:"none"}}}>
       <AccessTimeIcon fontSize="small" color="action" />
       <Box sx={{display:"flex", flexDirection:"column", gap:.15, "@container pos-global-header (min-width: 1450px)": {flexDirection:"row", alignItems:"center", gap:.75}}}>
         <Typography variant="body2" sx={{fontVariantNumeric:"tabular-nums", fontWeight:500, lineHeight:1.2}}>{formattedTime}</Typography>
@@ -319,6 +319,10 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
           "@container pos-global-header (max-width: 940px)": {
             display:"flex", height:"auto", flexWrap:"wrap", py:.5, justifyContent:"space-between",
           },
+          "@media (max-width:520px)": {
+            display:"grid", gridTemplateColumns:"auto minmax(0,1fr) auto",
+            height:"auto", minHeight:"56px !important", gap:.5, py:.5, px:.75,
+          },
         }}
       >
         {/* =====================================
@@ -333,6 +337,7 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
             flexWrap:"wrap",
             minWidth: 0,
             maxWidth:"100%",
+            "@media (max-width:520px)": {flexWrap:"nowrap", gap:.25},
           }}
         >
           {/* Mobile / tablet sidebar button */}
@@ -347,6 +352,7 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
               },
               color: "#142033",
               flexShrink: 0,
+              "@media (max-width:520px)": {padding:"6px"},
             }}
           >
             <MenuIcon />
@@ -380,7 +386,7 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
             >
               <LanguageIcon fontSize="small" />
 
-              <Typography variant="body2">
+              <Typography variant="body2" sx={{"@media (max-width:520px)": {fontSize:12}}}>
                 {language === "SI" ? "සිංහල" : "English"}
               </Typography>
 
@@ -423,6 +429,7 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
         {/* Navigation context uses the free space between the two control groups. */}
         <Box sx={{minWidth:0, textAlign:"center", px:.5,
           "@container pos-global-header (max-width: 940px)": {flex:"1 1 100px", textAlign:"center"},
+          "@media (max-width:520px)": {px:0, minWidth:0},
         }}>
           {pageLabel && (
             <Box sx={{
@@ -438,6 +445,7 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
                 },
                 "@container pos-global-header (min-width: 1040px)": {fontSize:22},
                 "@container pos-global-header (min-width: 1280px)": {fontSize:26},
+                "@media (max-width:520px)": {fontSize:16, overflowWrap:"normal", wordBreak:"normal"},
                 overflow:"hidden", overflowWrap:"anywhere", textAlign:"center",
               }}>
                 {pageLabel}
@@ -464,6 +472,7 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
             flexShrink: 0,
             flexWrap:"wrap",
             maxWidth:"100%",
+            "@media (max-width:520px)": {gap:.25, flexWrap:"nowrap"},
           }}
         >
           {/* Peripheral connections: neutral until actual health checks are supplied. */}
@@ -477,6 +486,7 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
               pr: { xs: 0.5, md: 1.5 },
               gap: { xs: 0.25, md: 1.25 },
               borderRight: { xs: 0, md: "1px solid rgba(54,74,82,.15)" },
+              "@media (max-width:520px)": {display:"none"},
             }}
           >
             {connectionItems.map((item) => (
@@ -528,6 +538,8 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
               borderRadius: 3,
               backgroundColor: sync.background,
               whiteSpace: "nowrap",
+              // Keep exceptional sync states visible on phones; omit routine Synced.
+              "@media (max-width:520px)": {display:effectiveSync === "synced" ? "none" : "flex", gap:0, px:.5, flexShrink:0},
             }}
           >
             <SyncOutlinedIcon
@@ -544,6 +556,7 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
                 fontSize: {xs:10,sm:12,md:14},
                 color: sync.color,
                 fontWeight: 700,
+                "@media (max-width:520px)": {position:"absolute",width:1,height:1,padding:0,margin:-1,overflow:"hidden",clip:"rect(0,0,0,0)",whiteSpace:"nowrap"},
               }}
             >
               {t(sync.label)}
@@ -656,6 +669,7 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
                 height: 36,
                 bgcolor: primary,
                 flexShrink: 0,
+                "@media (max-width:520px)": {width:32,height:32},
               }}
             >
               {name.charAt(0).toUpperCase()}
