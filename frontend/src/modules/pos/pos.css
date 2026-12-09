@@ -2490,3 +2490,13 @@
   .pos-page.pos-mobile .pos-search-field input { text-overflow:ellipsis; }
   .pos-page.pos-mobile .pos-workspace > .pos-keyboard-overlay { max-height:calc(100dvh - 65px); }
 }
+
+/* Mobile cart: align names and unit prices clear of the selected-row accent.
+   Keep the same grid, controls and full-width selection highlight. */
+@media (max-width:520px) {
+  .pos-page.pos-mobile .pos-cart-table thead tr > th:nth-child(2),
+  .pos-page.pos-mobile .pos-cart-table tbody tr > td:nth-child(2),
+  .pos-page.pos-mobile .pos-cart-table tbody tr > td:nth-child(3) {
+    padding-inline-start:8px;
+  }
+}

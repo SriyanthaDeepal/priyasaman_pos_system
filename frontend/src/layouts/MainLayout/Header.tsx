@@ -321,7 +321,7 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
           },
           "@media (max-width:520px)": {
             display:"grid", gridTemplateColumns:"auto minmax(0,1fr) auto",
-            height:"auto", minHeight:"56px !important", gap:.5, py:.5, px:.75,
+            height:"auto", minHeight:"60px !important", gap:.5, py:1, px:1,
           },
         }}
       >
@@ -365,7 +365,7 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
               onClick={handleLanguageMenuOpen}
               role="button"
               tabIndex={0}
-              aria-label="Select language"
+              aria-label={`Select language (${language === "SI" ? "සිංහල" : "English"})`}
               onKeyDown={(event) => {
                 if (
                   event.key === "Enter" ||
@@ -386,7 +386,7 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
             >
               <LanguageIcon fontSize="small" />
 
-              <Typography variant="body2" sx={{"@media (max-width:520px)": {fontSize:12}}}>
+              <Typography variant="body2" sx={{"@media (max-width:520px)": {fontSize:12}, "@media (max-width:340px)": {display:"none"}}}>
                 {language === "SI" ? "සිංහල" : "English"}
               </Typography>
 
@@ -538,14 +538,19 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
               borderRadius: 3,
               backgroundColor: sync.background,
               whiteSpace: "nowrap",
-              // Keep exceptional sync states visible on phones; omit routine Synced.
-              "@media (max-width:520px)": {display:effectiveSync === "synced" ? "none" : "flex", gap:0, px:.5, flexShrink:0},
+              // Compact status-only surface; all four existing sync states remain visible.
+              "@media (max-width:520px)": {
+                display:"inline-flex", justifyContent:"center", gap:0, p:0,
+                width:30, height:32, flexShrink:0, borderRadius:1.5,
+                border:"1px solid", borderColor:sync.color,
+              },
             }}
           >
             <SyncOutlinedIcon
               sx={{
                 fontSize: 16,
                 color: sync.color,
+                "@media (max-width:520px)": {fontSize:19},
               }}
             />
 
