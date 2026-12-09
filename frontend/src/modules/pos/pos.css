@@ -2568,16 +2568,12 @@
   .pos-unfinished-bill-dialog .MuiDialogContent-root { padding:12px !important; }
 }
 
-/* While the custom Sinhala keyboard is open, retain the same product list
-   and pagination but anchor the popup above the keyboard instead of search. */
+/* Preserve the normal downward-opening search dropdown while the keyboard
+   is visible. Limit only its height so it cannot cover the keyboard. */
 @media (max-width:520px) {
-  .pos-page.pos-mobile .pos-mobile-results.pos-mobile-results-above-keyboard:not([hidden]) {
-    position:fixed; top:auto; inset-inline:6px;
-    bottom:var(--pos-mobile-results-bottom,calc(44dvh + 5px));
-    max-height:var(--pos-mobile-results-max,0px);
-    min-height:0; z-index:26; overscroll-behavior:contain;
-  }
-  .pos-page.pos-mobile .pos-mobile-results.pos-mobile-results-above-keyboard:not([hidden]) {
+  .pos-page.pos-mobile .pos-mobile-results.pos-mobile-results-keyboard-open:not([hidden]) {
+    max-height:min(42dvh,300px,var(--pos-mobile-results-max,300px));
     box-sizing:border-box;
+    overscroll-behavior:contain;
   }
 }

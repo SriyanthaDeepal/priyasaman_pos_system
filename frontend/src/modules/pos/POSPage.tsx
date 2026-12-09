@@ -356,8 +356,8 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     const anchor = mobileSearchArea.current;
     if (!popup || !anchor) return;
     const viewport = window.visualViewport;
-    // Use the visible viewport and actual keyboard height: the result list
-    // grows upward from the keyboard, without moving the search bar or bill.
+    // Keep the original search-anchored dropdown. Only cap its height
+    // to the space above the bottom-docked keyboard.
     const fit = () => {
       const height = viewport?.height ?? window.innerHeight;
       const top = viewport?.offsetTop ?? 0;
@@ -368,7 +368,6 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
       anchor.style.setProperty("--pos-mobile-keyboard-max", keyboardMax + "px");
       anchor.style.setProperty("--pos-mobile-viewport-bottom", Math.max(0, window.innerHeight - bottom) + "px");
       const keyboardTop = popup.getBoundingClientRect().top;
-      anchor.style.setProperty("--pos-mobile-results-bottom", Math.max(0, Math.ceil(window.innerHeight - keyboardTop + 5)) + "px");
       anchor.style.setProperty("--pos-mobile-results-max", Math.max(0, Math.floor(keyboardTop - searchBottom - 10)) + "px");
     };
     fit();
@@ -389,7 +388,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     document.addEventListener("pointerdown", closeOutside);
     return () => {
       observer.disconnect();
-      for (const property of ["--pos-mobile-keyboard-max", "--pos-mobile-viewport-bottom", "--pos-mobile-results-bottom", "--pos-mobile-results-max"]) {
+      for (const property of ["--pos-mobile-keyboard-max", "--pos-mobile-viewport-bottom", "--pos-mobile-results-max"]) {
         anchor.style.removeProperty(property);
       }
       window.removeEventListener("resize", fit);
@@ -1385,7 +1384,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
               {mobileLayout && searchKeyboard}
               <div id="pos-mobile-product-results"
-                className={`pos-mobile-results${mobileLayout && touchTarget === "search" ? " pos-mobile-results-above-keyboard" : ""}`}
+                className={`pos-mobile-results${mobileLayout && touchTarget === "search" ? " pos-mobile-results-keyboard-open" : ""}`}
                 hidden={mobileLayout && (!mobileSearchOpen || !search.trim() || Boolean(modal) || Boolean(numericEntry))}>
               <div className={`pos-product-grid${listView ? " pos-product-grid-list" : ""}`}>
                 {visible.length === 0 ? (
