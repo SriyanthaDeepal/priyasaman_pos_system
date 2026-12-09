@@ -2480,12 +2480,12 @@
   .pos-page.pos-mobile .pos-cart-table-empty .pos-empty-cart { width:100%; }
   .pos-page.pos-mobile .pos-top-actions { gap:5px; }
   .pos-page.pos-mobile .pos-top-actions .pos-action {
-    min-height:58px; padding:6px 2px; gap:4px; min-width:0;
+    min-height:46px; padding:3px 2px; gap:2px; min-width:0;
   }
-  .pos-page.pos-mobile .pos-top-actions .pos-action > svg { font-size:22px; }
+  .pos-page.pos-mobile .pos-top-actions .pos-action > svg { font-size:19px; }
   .pos-page.pos-mobile .pos-top-actions .pos-action-label { width:100%; min-width:0; }
   .pos-page.pos-mobile .pos-top-actions .pos-action-label strong {
-    font-size:11px; line-height:1.3; overflow-wrap:normal; word-break:normal; text-align:center;
+    font-size:10px; line-height:1.2; overflow-wrap:normal; word-break:normal; text-align:center;
   }
   .pos-page.pos-mobile .pos-top-actions .pos-action:last-child .pos-action-label strong {
     font-size:10px; overflow-wrap:anywhere;
@@ -2550,4 +2550,20 @@
 @media(max-width:520px) {
   .pos-unit-price-dialog .pos-price-editor { gap:10px; }
   .pos-unit-price-dialog .pos-price-product,.pos-unit-price-dialog .pos-price-total { padding:9px; }
+}
+
+/* Unfinished-bill protection: share the approved billing dialog palette. */
+.pos-unfinished-bill-dialog .MuiDialogTitle-root { display:flex; align-items:center; gap:8px; padding:14px 16px; }
+.pos-unfinished-bill-dialog .MuiDialogContent-root { display:grid; gap:12px; padding:14px 16px !important; line-height:1.55; }
+.pos-unfinished-bill-dialog .pos-unfinished-note { display:flex; align-items:center; gap:8px; padding:10px; border-radius:7px; background:#f0f8f2; color:#315c40; font-size:.85rem; }
+.pos-unfinished-bill-dialog .pos-unfinished-note svg { flex-shrink:0; }
+.pos-unfinished-bill-dialog .MuiDialogActions-root { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:12px 16px; border-top:1px solid #dce3df; }
+.pos-unfinished-bill-dialog .MuiDialogActions-root .MuiButton-root { margin:0; min-width:0; min-height:44px; width:100%; white-space:normal; line-height:1.3; }
+.pos-unfinished-bill-dialog .MuiButton-root.pos-unfinished-hold { grid-column:1/-1; }
+.pos-unfinished-bill-dialog .MuiButton-root.pos-unfinished-discard:not(.Mui-disabled) { background:#fbf1f2; color:#b42332; border-color:#e2abb1; }
+.pos-unfinished-bill-dialog .MuiButton-root.pos-unfinished-discard:not(.Mui-disabled):hover { background:#fce8ec; }
+@media (max-width:520px) {
+  .pos-unfinished-bill-dialog.MuiPaper-root { margin:8px; width:calc(100% - 16px); max-width:calc(100% - 16px); max-height:calc(100dvh - 16px); }
+  .pos-unfinished-bill-dialog .MuiDialogTitle-root,.pos-unfinished-bill-dialog .MuiDialogActions-root { padding:10px 12px; }
+  .pos-unfinished-bill-dialog .MuiDialogContent-root { padding:12px !important; }
 }

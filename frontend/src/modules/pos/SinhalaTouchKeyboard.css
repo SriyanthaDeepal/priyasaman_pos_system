@@ -130,3 +130,44 @@
   --stk-done-top: color-mix(in srgb,var(--stk-accent) 85%,white);
   --stk-done-bottom: color-mix(in srgb,var(--stk-accent) 85%,black);
 }
+
+/* Mobile search popover: keep the search bar visible and retain every
+   character group, with scrolling confined to the keyboard body. */
+@media(max-width:520px) {
+  .pos-page.pos-mobile .pos-product-content > .pos-mobile-search-keyboard {
+    position:absolute; top:calc(100% + 5px); inset-inline:0; bottom:auto;
+    width:100%; min-width:0; height:auto; max-height:var(--pos-mobile-keyboard-max,70dvh);
+    z-index:25; pointer-events:auto;
+  }
+  .pos-mobile-search-keyboard > .stk-panel {
+    --stk-key-height:32px;
+    max-height:inherit; padding:6px; gap:4px;
+    box-shadow:0 7px 22px #183b2b26; overflow:hidden;
+  }
+  .pos-mobile-search-keyboard .stk-heading { font-size:13px; gap:4px; }
+  .pos-mobile-search-keyboard .stk-close { width:30px; height:30px; }
+  .pos-mobile-search-keyboard .stk-body { overscroll-behavior:contain; }
+  .pos-mobile-search-keyboard .stk-sinhala-layout { gap:5px; }
+  .pos-mobile-search-keyboard .stk-left-pane,.pos-mobile-search-keyboard .stk-right-pane { gap:3px; }
+  .pos-mobile-search-keyboard .stk-right-pane { padding:5px; }
+  .pos-mobile-search-keyboard .stk-label,.pos-mobile-search-keyboard .stk-variant-heading { font-size:11px; }
+  .pos-mobile-search-keyboard .stk-letter-grid,.pos-mobile-search-keyboard .stk-vowel-grid,
+  .pos-mobile-search-keyboard .stk-form-grid,.pos-mobile-search-keyboard .stk-joined-grid,
+  .pos-mobile-search-keyboard .stk-grid { gap:3px; }
+  .pos-mobile-search-keyboard .stk-letter-grid { grid-template-columns:repeat(10,minmax(0,1fr)); }
+  .pos-mobile-search-keyboard .stk-vowel-grid { grid-template-columns:repeat(9,minmax(0,1fr)); }
+  .pos-mobile-search-keyboard .stk-form-grid { grid-template-columns:repeat(7,minmax(0,1fr)); }
+  .pos-mobile-search-keyboard .stk-grid { grid-template-columns:repeat(auto-fit,minmax(31px,1fr)); }
+  .pos-mobile-search-keyboard .stk-key { font-size:16px; padding:2px 0; line-height:1.25; }
+  .pos-mobile-search-keyboard .stk-footer { display:grid; gap:4px; padding-top:4px; }
+  .pos-mobile-search-keyboard .stk-controls { display:grid; grid-template-columns:1.15fr .85fr 1.15fr 1.15fr; gap:3px; }
+  .pos-mobile-search-keyboard .stk-modes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:3px; margin:0; }
+  .pos-mobile-search-keyboard .stk-panel .stk-footer button { min-width:0; min-height:34px; padding:3px 2px; font-size:10px; line-height:1.2; white-space:normal; }
+  .pos-mobile-search-keyboard .stk-panel .stk-space { min-width:0; }
+  .pos-mobile-search-keyboard .stk-footer .MuiButton-startIcon { margin:0 2px 0 0; }
+  .pos-mobile-search-keyboard .stk-footer .MuiButton-startIcon svg { font-size:14px; }
+}
+@media(max-width:340px) {
+  .pos-mobile-search-keyboard .stk-letter-grid,.pos-mobile-search-keyboard .stk-vowel-grid { grid-template-columns:repeat(8,minmax(0,1fr)); }
+  .pos-mobile-search-keyboard .stk-form-grid { grid-template-columns:repeat(6,minmax(0,1fr)); }
+}

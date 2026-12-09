@@ -349,6 +349,42 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     setNumericEntry(previous => previous?.productId === productId && previous.unit === unit ? previous : { productId, unit, value });
   };
   const [modal, setModal] = useState<ModalType>(null);
+  const mobileKeyboardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!mobileLayout || touchTarget !== "search" || numericEntry || modal) return;
+    const popup = mobileKeyboardRef.current;
+    const anchor = mobileSearchArea.current;
+    if (!popup || !anchor) return;
+    const viewport = window.visualViewport;
+    const fit = () => {
+      const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+      const available = Math.max(0, Math.floor(bottom - popup.getBoundingClientRect().top - 8));
+      popup.style.setProperty("--pos-mobile-keyboard-max", available + "px");
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(anchor);
+    window.addEventListener("resize", fit);
+    window.addEventListener("scroll", fit, true);
+    viewport?.addEventListener("resize", fit);
+    viewport?.addEventListener("scroll", fit);
+    const closeOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !anchor.contains(event.target)) {
+        setSearchKeyboardEnabled(false);
+        setTouchTarget(null);
+        setMobileSearchOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", fit);
+      window.removeEventListener("scroll", fit, true);
+      viewport?.removeEventListener("resize", fit);
+      viewport?.removeEventListener("scroll", fit);
+      document.removeEventListener("pointerdown", closeOutside);
+    };
+  }, [mobileLayout, touchTarget, numericEntry, modal]);
   useEffect(() => {
     if (modal) { setTouchTarget(current => current === "search" ? null : current); setNumericEntry(null); }
     if (modal !== "unitPrice") setPriceKeyboardOpen(false);
@@ -1205,6 +1241,18 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
         </div>
   );
   const listView = mobileLayout || productView === "list";
+  const searchKeyboard = touchTarget === "search" && !numericEntry && !modal && (
+    <div className={mobileLayout ? "pos-keyboard-overlay pos-mobile-search-keyboard" : "pos-keyboard-overlay"}
+      ref={mobileLayout ? mobileKeyboardRef : undefined}>
+      <SinhalaTouchKeyboard
+        value={search}
+        onChange={changeSearch}
+        inputRef={searchRef}
+        onDone={() => { if (mobileLayout) { setSearchKeyboardEnabled(false); searchRef.current?.blur(); setMobileSearchOpen(Boolean(search.trim())); } setTouchTarget(null); }}
+        onClose={() => { if (mobileLayout) { searchRef.current?.blur(); setMobileSearchOpen(Boolean(search.trim())); } setSearchKeyboardEnabled(false); setTouchTarget(null); }}
+      />
+    </div>
+  );
 
   return (
     <div className={`pos-page${mobileLayout ? " pos-mobile" : ""}`} inert={paymentBusy}>
@@ -1254,9 +1302,17 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             </aside>
 
             <div className="pos-product-content" ref={mobileSearchArea} onKeyDown={event => {
-              if (mobileLayout && mobileSearchOpen && event.key === "Escape") {
-                event.preventDefault();
-                setMobileSearchOpen(false);
+              if (mobileLayout && event.key === "Escape") {
+                if (touchTarget === "search") {
+                  event.preventDefault();
+                  searchRef.current?.blur();
+                  setSearchKeyboardEnabled(false);
+                  setTouchTarget(null);
+                  setMobileSearchOpen(Boolean(search.trim()));
+                } else if (mobileSearchOpen) {
+                  event.preventDefault();
+                  setMobileSearchOpen(false);
+                }
               }
             }}>
               <div className="pos-product-toolbar"><h3>{si ? "භාණ්ඩ" : "Products"}</h3>
@@ -1298,6 +1354,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                 </button>
                 <button type="button" className="pos-scan-button pos-compact-language" onClick={() => {
                   if (touchTarget === "search") {
+                    if (mobileLayout) { searchRef.current?.blur(); setMobileSearchOpen(Boolean(search.trim())); }
                     setSearchKeyboardEnabled(false);
                     setTouchTarget(null);
                   } else {
@@ -1309,7 +1366,8 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                 }} aria-pressed={mobileLayout ? touchTarget === "search" : searchKeyboardEnabled} aria-label={t("Toggle Sinhala touch keyboard")}>සිංහල</button>
               </div>
 
-              <div id="pos-mobile-product-results" className="pos-mobile-results" hidden={mobileLayout && (!mobileSearchOpen || !search.trim() || Boolean(modal) || Boolean(numericEntry))}>
+              {mobileLayout && searchKeyboard}
+              <div id="pos-mobile-product-results" className="pos-mobile-results" hidden={mobileLayout && (!mobileSearchOpen || !search.trim() || Boolean(modal) || Boolean(numericEntry) || touchTarget === "search")}>
               <div className={`pos-product-grid${listView ? " pos-product-grid-list" : ""}`}>
                 {visible.length === 0 ? (
                   <div className="pos-empty-products">
@@ -1754,17 +1812,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             {mobileLayout ? t("Proceed to Payment (F9)").replace(/\s*\(F9\)$/, "") : t("Proceed to Payment (F9)")}
           </button>
         </section>
-        {touchTarget === "search" && !numericEntry && !modal && (
-          <div className="pos-keyboard-overlay">
-            <SinhalaTouchKeyboard
-              value={search}
-              onChange={changeSearch}
-              inputRef={searchRef}
-              onDone={() => { if (mobileLayout) { setSearchKeyboardEnabled(false); searchRef.current?.blur(); } setTouchTarget(null); }}
-              onClose={() => { if (mobileLayout) searchRef.current?.blur(); setSearchKeyboardEnabled(false); setTouchTarget(null); }}
-            />
-          </div>
-        )}
+        {!mobileLayout && searchKeyboard}
         {numericEntry && numericItem && numericTouch && !modal && (
           <div className="pos-keyboard-overlay pos-numeric-keyboard-overlay">
             <SinhalaTouchKeyboard

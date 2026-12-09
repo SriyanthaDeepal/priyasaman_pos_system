@@ -11,6 +11,7 @@ import type { StockEditorNavigation, InventoryProduct, InventoryView, StockOpera
 import type { ReactNode } from "react";
 
 import { Alert, Box, Dialog, DialogTitle, DialogContent, DialogActions, Button } from "@mui/material";
+import { ReceiptLongOutlined, ArrowBackOutlined, DeleteOutlined, Pause, InfoOutlined } from "@mui/icons-material";
 import { connectRegisterPrompt, newRequestKey, requestMessage, RetailRequestError, retailRequest, type Catalog, type LoginTerminal, type PostedSale, type Register, type RetailSession } from "../../retailApi";
 import { loadProducts, saveProductRows, type ProductData } from "../../modules/products/productApi";
 import { toCatalogProduct, type Product } from "../../modules/pos/productCatalog";
@@ -591,13 +592,16 @@ export default function MainLayout({
           <Button disabled={leavingStockEditor} variant="contained" color="success" onClick={() => void leaveStockEditor(true)}>{language === "SI" ? "සුරකින්න" : "Save and leave"}</Button>
         </DialogActions>
       </Dialog>
-      <Dialog open={pendingPage!==null} onClose={()=>{ if (!leavingBilling) setPendingPage(null); }} fullWidth maxWidth="xs" slotProps={{ paper: { className: "pos-dialog" } }}>
-        <DialogTitle>{language==="SI"?"අවසන් නොකළ බිල්පතක්":"Unfinished bill"}</DialogTitle>
-        <DialogContent>{language==="SI"?"මෙම බිල්පත රඳවා තබන්න, ඉවත් කරන්න හෝ බිල්පත වෙත ආපසු යන්න.":"There is an active bill. Hold it for later, discard it, or return to billing."}</DialogContent>
-        <DialogActions sx={{flexWrap:"wrap"}}>
-          <Button disabled={leavingBilling} onClick={()=>setPendingPage(null)}>{language==="SI"?"ආපසු යන්න":"Stay"}</Button>
-          <Button disabled={leavingBilling} color="error" onClick={()=>void leaveBilling(false)}>{language==="SI"?"ඉවත් කරන්න":"Discard bill"}</Button>
-          <Button disabled={leavingBilling} variant="contained" color="success" onClick={()=>void leaveBilling(true)}>{language==="SI"?"රඳවා තබන්න":"Hold bill"}</Button>
+      <Dialog open={pendingPage!==null} onClose={()=>{ if (!leavingBilling) setPendingPage(null); }} fullWidth maxWidth="xs" aria-labelledby="unfinished-bill-title" aria-describedby="unfinished-bill-description" slotProps={{ paper: { className: "pos-dialog pos-billing-dialog pos-unfinished-bill-dialog" } }}>
+        <DialogTitle id="unfinished-bill-title"><ReceiptLongOutlined fontSize="small" />{language==="SI"?"අවසන් නොකළ බිල්පතක්":"Unfinished bill"}</DialogTitle>
+        <DialogContent>
+          <Box id="unfinished-bill-description">{language==="SI"?"මෙම බිල්පත තවමත් අවසන් කර නොමැත. ඉදිරියට යාමට පෙර පහත ක්‍රියාවක් තෝරන්න.":"This bill is unfinished. Choose an action before leaving billing."}</Box>
+          <Box className="pos-unfinished-note"><InfoOutlined fontSize="small" />{language==="SI"?"බිල්පත රඳවා තැබීමෙන් පසුව නැවත ලබාගත හැක.":"A held bill can be recalled later."}</Box>
+        </DialogContent>
+        <DialogActions>
+          <Button className="pos-dialog-neutral" variant="outlined" startIcon={<ArrowBackOutlined />} disabled={leavingBilling} onClick={()=>setPendingPage(null)}>{language==="SI"?"ආපසු යන්න":"Return to bill"}</Button>
+          <Button className="pos-unfinished-discard" variant="outlined" startIcon={<DeleteOutlined />} disabled={leavingBilling} color="error" onClick={()=>void leaveBilling(false)}>{language==="SI"?"ඉවත් කරන්න":"Discard bill"}</Button>
+          <Button className="pos-dialog-confirm pos-unfinished-hold" startIcon={<Pause />} disabled={leavingBilling} variant="contained" color="success" onClick={()=>void leaveBilling(true)}>{language==="SI"?"රඳවා තබන්න":"Hold bill"}</Button>
         </DialogActions>
       </Dialog>
       {/* SIDEBAR */}
