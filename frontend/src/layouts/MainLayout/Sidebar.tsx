@@ -496,4 +496,10 @@ const translations: Record<string, string> = {
   "Point of Sale System": "විකුණුම් පද්ධතිය"
 };
 
+// Keep header navigation context in sync with the sidebar's localized labels.
+export function sidebarPageLabel(page: SidebarPage, language: SidebarProps["language"]): string {
+  const label = page === "settings" ? "Settings" : [...navigationItems, ...inventorySubItems].find(item => item.id === page)?.label ?? "Dashboard";
+  return language === "SI" ? translations[label] ?? label : label;
+}
+
 export default Sidebar;

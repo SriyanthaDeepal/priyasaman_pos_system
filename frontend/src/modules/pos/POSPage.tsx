@@ -31,6 +31,8 @@ import {
   CreditCard,
   DeleteOutlined,
   EditOutlined,
+  GridViewOutlined,
+  ViewListOutlined,
   LocalOfferOutlined,
   Pause,
   PersonAddAlt1,
@@ -1103,70 +1105,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
   return (
     <div className="pos-page" inert={paymentBusy}>
-      <div className="pos-topline">
-        <div className="pos-title-wrap">
-          <ShoppingCartOutlined className="pos-title-icon" />
-
-          <div>
-            <h1>
-              {t("Billing")} 
-            </h1>
-
-            <p>
-              {t("Scan barcode or select products to add to the bill")}
-            </p>
-          </div>
-        </div>
-
-        <div className="pos-main-actions">
-          <button
-            className="pos-action pos-action-blue"
-            onClick={() => setModal("hold")}
-          >
-            <Pause />
-            <span className="pos-action-label"><strong>{t("Hold Bill")}</strong><small>F4</small></span>
-          </button>
-
-          <button
-            className="pos-action pos-action-green"
-            onClick={() => setModal("recall")}
-          >
-            <RestartAlt />
-            <span className="pos-action-label"><strong>{t("Recall Bill")}</strong><small>F5</small></span>
-          </button>
-
-          <button
-            className="pos-action"
-            onClick={() => setModal("discount")}
-          >
-            <LocalOfferOutlined />
-            <span className="pos-action-label"><strong>{t("Discount (F6)").replace(/\s*\(F6\)$/, "")}</strong><small>F6</small></span>
-          </button>
-
-          <button
-            className="pos-action pos-action-red"
-            onClick={() => setModal("clear")}
-          >
-            <DeleteOutlined />
-            <span className="pos-action-label"><strong>{t("Clear Bill")}</strong><small>F7</small></span>
-          </button>
-
-          <button
-            className="pos-action pos-action-customer"
-            onClick={() => {
-              setCustomerInput(
-                customer === "Walk-in Customer"
-                  ? ""
-                  : customer
-              );
-              setModal("customer");
-            }}
-          >
-            <PersonAddAlt1 />
-            <span className="pos-action-label"><strong>{t("Customer (F8)").replace(/\s*\(F8\)$/, "")}</strong><small>F8</small></span>
-          </button>
-        </div>
-      </div>
+      <h1 className="pos-visually-hidden">{t("Billing")}</h1>
 
       <AppSnackbar
         open={Boolean(notice)}
@@ -1212,8 +1151,8 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             <div className="pos-product-content">
               <div className="pos-product-toolbar"><h3>{si ? "භාණ්ඩ" : "Products"}</h3>
               <div className="pos-view-switch" role="group" aria-label={si ? "භාණ්ඩ දර්ශනය" : "Product view"}>
-                <button type="button" aria-pressed={productView === "grid"} onClick={() => setProductView("grid")}>{si ? "කාඩ්පත්" : "Grid"}</button>
-                <button type="button" aria-pressed={productView === "list"} onClick={() => setProductView("list")}>{si ? "ලැයිස්තුව" : "List"}</button>
+                <button type="button" aria-pressed={productView === "grid"} aria-label={si ? "කාඩ්පත්" : "Card view"} title={si ? "කාඩ්පත්" : "Card view"} onClick={() => setProductView("grid")}><GridViewOutlined /></button>
+                <button type="button" aria-pressed={productView === "list"} aria-label={si ? "ලැයිස්තුව" : "List view"} title={si ? "ලැයිස්තුව" : "List view"} onClick={() => setProductView("list")}><ViewListOutlined /></button>
               </div>
               </div>
               <div className="pos-search-row">
@@ -1228,6 +1167,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                       changeSearch(event.target.value)
                     }
                     aria-label={t("Search products by name, barcode or SKU...")}
+                    aria-keyshortcuts="F3"
                     onKeyDown={event => {
                       if (event.key === "Enter" && !event.nativeEvent.isComposing && !event.repeat) {
                         event.preventDefault();
@@ -1236,6 +1176,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                     }}
                     placeholder={t("Search products by name, barcode or SKU...")}
                   />
+                  <kbd className="pos-search-shortcut" aria-hidden="true">F3</kbd>
                 </label>
 
                 <button type="button" className="pos-scan-button pos-compact-scan" onClick={() => setModal("scan")} aria-label={t("Scan (F2)")} title={t("Scan (F2)")}>
@@ -1246,7 +1187,6 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                   if (touchTarget === "search") {
                     setSearchKeyboardEnabled(false);
                     setTouchTarget(null);
-                    changeSearch("");
                   } else {
                     setNumericEntry(null);
                     setSearchKeyboardEnabled(true);
@@ -1677,7 +1617,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
               onChange={changeSearch}
               inputRef={searchRef}
               onDone={() => setTouchTarget(null)}
-              onClose={() => { setSearchKeyboardEnabled(false); setTouchTarget(null); changeSearch(""); }}
+              onClose={() => { setSearchKeyboardEnabled(false); setTouchTarget(null); }}
             />
           </div>
         )}
@@ -1713,6 +1653,55 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
           </div>
         )}
       </div>
+
+      <div className="pos-main-actions pos-bottom-actions" role="group" aria-label={si ? "බිල්පත් ක්‍රියා" : "Billing actions"}>
+          <button
+            className="pos-action pos-action-blue"
+            onClick={() => setModal("hold")}
+          >
+            <Pause />
+            <span className="pos-action-label"><strong>{t("Hold Bill")}</strong><small>F4</small></span>
+          </button>
+
+          <button
+            className="pos-action pos-action-green"
+            onClick={() => setModal("recall")}
+          >
+            <RestartAlt />
+            <span className="pos-action-label"><strong>{t("Recall Bill")}</strong><small>F5</small></span>
+          </button>
+
+          <button
+            className="pos-action"
+            onClick={() => setModal("discount")}
+          >
+            <LocalOfferOutlined />
+            <span className="pos-action-label"><strong>{t("Discount (F6)").replace(/\s*\(F6\)$/, "")}</strong><small>F6</small></span>
+          </button>
+
+          <button
+            className="pos-action pos-action-red"
+            onClick={() => setModal("clear")}
+          >
+            <DeleteOutlined />
+            <span className="pos-action-label"><strong>{t("Clear Bill")}</strong><small>F7</small></span>
+          </button>
+
+          <button
+            className="pos-action pos-action-customer"
+            onClick={() => {
+              setCustomerInput(
+                customer === "Walk-in Customer"
+                  ? ""
+                  : customer
+              );
+              setModal("customer");
+            }}
+          >
+            <PersonAddAlt1 />
+            <span className="pos-action-label"><strong>{t("Customer (F8)").replace(/\s*\(F8\)$/, "")}</strong><small>F8</small></span>
+          </button>
+        </div>
 
       {/* DIALOGS */}
       <Dialog

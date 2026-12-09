@@ -15,7 +15,7 @@ import { connectRegisterPrompt, newRequestKey, requestMessage, RetailRequestErro
 import { loadProducts, saveProductRows, type ProductData } from "../../modules/products/productApi";
 import { toCatalogProduct, type Product } from "../../modules/pos/productCatalog";
 
-import Sidebar from "./Sidebar";
+import Sidebar, { sidebarPageLabel } from "./Sidebar";
 import type { SidebarPage } from "./Sidebar";
 
 import Header from "./Header";
@@ -633,6 +633,7 @@ export default function MainLayout({
           }}
         >
           <Header
+            pageLabel={sidebarPageLabel(activePage, language)}
             session={session}
             primary={appliedTheme.primary}
             language={language}

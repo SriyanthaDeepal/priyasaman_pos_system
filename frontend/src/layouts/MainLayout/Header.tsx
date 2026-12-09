@@ -48,6 +48,7 @@ export type SyncStatus = "synced" | "syncing" | "offline" | "failed";
 const syncStates = { synced: { label: "Synced", color: "#2e7d32", background: "#dcf8e5" }, syncing: { label: "Syncing", color: "#a65d00", background: "#fff3dc" }, failed: { label: "Sync Failed", color: "#c62828", background: "#fde8e8" }, offline: { label: "Offline", color: "#626d78", background: "#e9ecef" } } as const;
 
 interface HeaderProps {
+  pageLabel?: string;
   session: RetailSession;
   primary: string;
   onLogout?: () => void;
@@ -121,7 +122,39 @@ const connectionColors: Record<ConnectionState, string> = {
   unknown: "#6b7280",
 };
 
-function Header({ session, primary, onMenuClick, connections, language, onLanguageChange, onLogout, syncStatus }: HeaderProps) {
+function HeaderClock({ language }: { language: Language }) {
+  const [currentTime, setCurrentTime] = useState(
+    () => new Date()
+  );
+  /* ==========================================
+     LIVE CLOCK
+     ========================================== */
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setCurrentTime(new Date());
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const formattedDate = language === "SI" ? `${currentTime.getFullYear()} ${["ජනවාරි","පෙබරවාරි","මාර්තු","අප්‍රේල්","මැයි","ජූනි","ජූලි","අගෝස්තු","සැප්තැම්බර්","ඔක්තෝබර්","නොවැම්බර්","දෙසැම්බර්"][currentTime.getMonth()]} ${currentTime.getDate()}, ${["ඉරිදා","සඳුදා","අඟහරුවාදා","බදාදා","බ්‍රහස්පතින්දා","සිකුරාදා","සෙනසුරාදා"][currentTime.getDay()]}` : currentTime.toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
+
+  const formattedTime = language === "SI" ? `${String(currentTime.getHours() % 12 || 12).padStart(2,"0")}:${String(currentTime.getMinutes()).padStart(2,"0")}:${String(currentTime.getSeconds()).padStart(2,"0")} ${currentTime.getHours() < 12 ? "පෙ.ව." : "ප.ව."}` : currentTime.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+
+  return (
+    <Box sx={{display:"flex", alignItems:"center", flexShrink:0, gap:.7, pl:.75, borderLeft:"1px solid rgba(54,74,82,.15)", whiteSpace:"nowrap"}}>
+      <AccessTimeIcon fontSize="small" color="action" />
+      <Box sx={{display:"flex", flexDirection:"column", gap:.15, "@container pos-global-header (min-width: 1450px)": {flexDirection:"row", alignItems:"center", gap:.75}}}>
+        <Typography variant="body2" sx={{fontVariantNumeric:"tabular-nums", fontWeight:500, lineHeight:1.2}}>{formattedTime}</Typography>
+        <Typography component="span" sx={{fontSize:11, lineHeight:1.2, color:"#344054"}}>{formattedDate}</Typography>
+      </Box>
+    </Box>
+  );
+}
+
+function Header({ session, primary, onMenuClick, connections, language, onLanguageChange, onLogout, syncStatus, pageLabel }: HeaderProps) {
   const t = (value: string) => language === "SI" ? (translations[value] ?? value) : value;
   const [online,setOnline]=useState(()=>navigator.onLine);
   useEffect(()=>{const update=()=>setOnline(navigator.onLine);window.addEventListener("online",update);window.addEventListener("offline",update);return()=>{window.removeEventListener("online",update);window.removeEventListener("offline",update);};},[]);
@@ -155,9 +188,7 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
   const branch=account?.token===session.token?account.branch:"";
   const terminal=account?.token===session.token?account.terminal:"";
     const [guideOpen, setGuideOpen] = useState(false);
-  const [currentTime, setCurrentTime] = useState(
-    () => new Date()
-  );
+
 
 
 
@@ -174,22 +205,6 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
     useState<NotificationItem[]>(()=>retailPreviewEnabled?initialNotifications:[]);
   const [notificationFilter,setNotificationFilter]=useState<"all"|"unread">("all");
   const visibleNotifications=notifications.filter(n=>notificationFilter==="all"||!n.read);
-
-  /* ==========================================
-     LIVE CLOCK
-     ========================================== */
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setCurrentTime(new Date());
-    }, 1000);
-
-    return () => window.clearInterval(timer);
-  }, []);
-
-  const formattedDate = language === "SI" ? `${currentTime.getFullYear()} ${["ජනවාරි","පෙබරවාරි","මාර්තු","අප්‍රේල්","මැයි","ජූනි","ජූලි","අගෝස්තු","සැප්තැම්බර්","ඔක්තෝබර්","නොවැම්බර්","දෙසැම්බර්"][currentTime.getMonth()]} ${currentTime.getDate()}, ${["ඉරිදා","සඳුදා","අඟහරුවාදා","බදාදා","බ්‍රහස්පතින්දා","සිකුරාදා","සෙනසුරාදා"][currentTime.getDay()]}` : currentTime.toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
-
-  const formattedTime = language === "SI" ? `${String(currentTime.getHours() % 12 || 12).padStart(2,"0")}:${String(currentTime.getMinutes()).padStart(2,"0")}:${String(currentTime.getSeconds()).padStart(2,"0")} ${currentTime.getHours() < 12 ? "පෙ.ව." : "ප.ව."}` : currentTime.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
   /* ==========================================
      NOTIFICATION STATUS
@@ -286,6 +301,8 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
         borderBottom: "1px solid rgba(0, 45, 32, 0.12)",
         backgroundColor: "#E1EEE6",
         position: "relative",
+        containerType: "inline-size",
+        containerName: "pos-global-header",
         zIndex: 1,
         boxShadow: "0 2px 5px rgba(0, 45, 32, 0.08)",
       }}
@@ -295,12 +312,9 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
           minHeight: "64px !important",
           height: "64px",
           justifyContent: "space-between",
-          gap: 1,
-          px: {
-            xs: 1.5,
-            sm: 2,
-            md: 3,
-          },
+          gap: 0.75,
+          px: {xs:0.75, sm:1.25, md:1.5},
+          "@container pos-global-header (max-width: 940px)": {height:"auto", flexWrap:"wrap", py:.5, justifyContent:"space-between"},
         }}
       >
         {/* =====================================
@@ -311,12 +325,10 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
           sx={{
             display: "flex",
             alignItems: "center",
-            gap: {
-              xs: 1,
-              sm: 2,
-              md: 3,
-            },
+            gap: {xs:.5,sm:.75,md:1},
+            flexWrap:"wrap",
             minWidth: 0,
+            maxWidth:"100%",
           }}
         >
           {/* Mobile / tablet sidebar button */}
@@ -401,37 +413,12 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
           )}
           <SinglishTypingGuide open={language === "SI" && guideOpen} onClose={() => setGuideOpen(false)} />
 
-          {/* Live Clock */}
-
-          <Box
-            sx={{
-              display: {
-                xs: "none",
-                sm: "flex",
-              },
-              alignItems: "center",
-              gap: 0.7,
-              pl: { sm: 1.5, md: 2 },
-              borderLeft: "1px solid rgba(54,74,82,.15)",
-              whiteSpace: "nowrap",
-            }}
-          >
-            <AccessTimeIcon
-              fontSize="small"
-              color="action"
-            />
-
-            <Typography
-              variant="body2"
-              sx={{
-                fontVariantNumeric: "tabular-nums",
-                fontWeight: 500,
-              }}
-            >
-              {formattedTime}
+          {pageLabel && (
+            <Typography component="span" title={pageLabel} sx={{fontSize: {xs:12,md:14}, fontWeight:700, minWidth:0, maxWidth:{xs:112,md:170}, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", borderLeft:"1px solid rgba(54,74,82,.15)", pl:1}}>
+              {pageLabel}
             </Typography>
-            <Typography variant="body2" sx={{display: {xs:"none", lg:"none", xl:"block"}, color:"#344054", whiteSpace:"nowrap"}}>{formattedDate}</Typography>
-          </Box>
+          )}
+          <HeaderClock language={language} />
         </Box>
 
         {/* =====================================
@@ -442,13 +429,11 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
           sx={{
             display: "flex",
             alignItems: "center",
-            gap: {
-              xs: 1,
-              sm: 1.5,
-              md: 2,
-            },
+            gap: {xs:.35,sm:.75,md:1},
             minWidth: 0,
             flexShrink: 0,
+            flexWrap:"wrap",
+            maxWidth:"100%",
           }}
         >
           {/* Peripheral connections: neutral until actual health checks are supplied. */}
@@ -482,11 +467,11 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
                   }}
                 >
                   {item.icon}
-                  <Typography component="span" sx={{display: {xs:"none", xl:"inline"}, fontSize:12, fontWeight:500, ml:.5, whiteSpace:"nowrap"}}>{t(item.label === "Local Database" ? "DB" : item.label === "Receipt Printer" ? "Printer" : item.label === "Barcode Scanner" ? "Scanner" : "Drawer")}</Typography>
+                  <Typography component="span" sx={{display:"none", "@container pos-global-header (min-width: 1450px)": {display:"inline"}, fontSize:12, fontWeight:500, ml:.5, whiteSpace:"nowrap"}}>{t(item.label === "Local Database" ? "DB" : item.label === "Receipt Printer" ? "Printer" : item.label === "Barcode Scanner" ? "Scanner" : "Drawer")}</Typography>
                   <Box sx={{
                     position: "absolute",
-                    right: {xs:1,xl:"auto"},
-                    left: {xs:"auto",xl:20},
+                    right:1,
+                    "@container pos-global-header (min-width: 1450px)": {right:"auto",left:20},
                     bottom: 3,
                     width: 8,
                     height: 8,
@@ -525,7 +510,8 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
             <Typography
               variant="body2"
               sx={{
-                display: { xs: "none", md: "block" },
+                display: "block",
+                fontSize: {xs:10,sm:12,md:14},
                 color: sync.color,
                 fontWeight: 700,
               }}
@@ -647,10 +633,8 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
 
             <Box
               sx={{
-                display: {
-                  xs: "none",
-                  md: "block",
-                },
+                display: "none",
+                "@container pos-global-header (min-width: 1200px)": {display:"block"},
                 minWidth: 0,
               }}
             >
