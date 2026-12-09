@@ -529,3 +529,14 @@
   .checkout-refined .checkout-method-fields {gap:10px;}
   .checkout-refined .checkout-cash {padding-top:10px;}
 }
+
+/* Card checkout is operational only; receiving-account configuration lives with administrator assignments. */
+.checkout-refined .checkout-card-payment .checkout-card-due {display:grid;gap:5px;border-radius:6px;padding:12px;}
+.checkout-refined .checkout-card-payment .checkout-card-due strong {font-size:clamp(20px,1.6vw,27px);font-variant-numeric:tabular-nums;}
+.checkout-refined .checkout-card-confirm-row {border:1px solid var(--pos-border-card);border-radius:8px;padding:8px;background:#f7f9f8;}
+.checkout-refined .checkout-card-confirm-row.confirmed {background:color-mix(in srgb,var(--pos-primary,#004535) 8%,white);border-color:var(--pos-primary,#004535);}
+.checkout-refined .checkout-card-confirm-row .MuiFormControlLabel-label {padding:3px 0;}
+.checkout-refined .checkout-card-confirm-row .MuiFormControlLabel-label > span {display:grid;gap:4px;}
+.checkout-refined .checkout-card-confirm-row small {font-size:12px;line-height:1.45;}
+.checkout-refined .checkout-card-payment .checkout-reset {align-self:flex-end;width:auto;min-height:36px;}
+.checkout-refined .checkout-summary .checkout-card-status strong:last-child {font-size:16px;line-height:1.45;}

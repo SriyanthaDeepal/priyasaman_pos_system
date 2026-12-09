@@ -987,6 +987,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             tax: tax.toFixed(2), total: grandTotal.toFixed(2),
           },
           unavailable: [],
+          cardTerminal: { id: 'preview-card-terminal', code: 'CARD-01 (Demo)', accountId: 'preview-card-account' },
           items: [],
         };
         setCheckoutQuote({ cart: request, quote: previewQuote, registers });
@@ -1036,6 +1037,8 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             amount,
             tendered: method === "cash" ? received.toFixed(2) : undefined,
             accountId: method === "cash" ? undefined : setup.accountId,
+            cardTerminalId: method === "card" ? setup.cardTerminalId : undefined,
+            reference: method === "card" ? setup.cardReference : undefined,
           }];
         if (method === "mixed" && payments.length < (setup.creditRemainder ? 1 : 2)) throw new Error("Enter the amounts received for this mixed payment.");
         if (payments.some(line => line.method !== "CASH" && !line.accountId)) throw new Error("Select the account receiving this payment.");
@@ -1456,6 +1459,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
         customer={customer}
         registers={checkoutQuote?.registers}
         paymentAccounts={catalog?.paymentAccounts}
+        cardTerminal={checkoutQuote?.quote.cardTerminal}
         creditCustomer={checkoutQuote?.quote.customer}
         mixedDraft={mixedDraft}
         resumeCredit={resumeCredit}

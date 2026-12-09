@@ -9,6 +9,7 @@ export type CatalogItem = {
   unit: string; price: string; stock: string; conversion: string; reorderLevel?: string | null; barcodes: string[];
 };
 export type PaymentAccount = { id: string; name: string };
+export type AssignedCardTerminal = { id: string; code: string; accountId: string };
 export type Catalog = { warehouseId: string; priceListId: string; warehouses: { id: string; name: string }[]; items: CatalogItem[]; paymentAccounts: PaymentAccount[] };
 export type CartRequest = {
   warehouseId: string;
@@ -21,6 +22,7 @@ export type Quote = {
   totals: { subtotal: string; discount: string; tax: string; total: string };
   unavailable: string[];
   couponDiscount?: string;
+  cardTerminal?: AssignedCardTerminal | null;
   items: { priceChanged: boolean }[];
   customer?: { id: string; creditEnabled: boolean; creditLimit: string; availableCredit: string | null } | null;
 };
@@ -30,7 +32,7 @@ export type CheckoutRequest = CartRequest & {
   heldBillId?: string;
   cashSessionId?: string;
   notes?: string;
-  payments: { method: 'CASH' | 'CARD' | 'MOBILE'; amount: string; tendered?: string; accountId?: string }[];
+  payments: { method: 'CASH' | 'CARD' | 'MOBILE'; amount: string; tendered?: string; accountId?: string; cardTerminalId?: string; reference?: string }[];
 };
 export type HeldBill = {
   id: string;

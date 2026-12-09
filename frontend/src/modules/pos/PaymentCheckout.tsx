@@ -5,9 +5,9 @@ import { Alert, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTi
 import "./PaymentCheckout.css";
 
 export type CheckoutItem = { id: number | string; name: string; emoji: string; thumbnailId?: string; quantity: number; price: number; unit: string };
-import type { CheckoutRequest, PaymentAccount, Quote, Register } from "../../retailApi";
+import type { CheckoutRequest, PaymentAccount, Quote, Register, AssignedCardTerminal } from "../../retailApi";
 
-export type PaymentSetup = { accountId: string; mixedPayments?: CheckoutRequest["payments"]; creditRemainder?: boolean };
+export type PaymentSetup = { accountId: string; cardTerminalId?: string; cardReference?: string; mixedPayments?: CheckoutRequest["payments"]; creditRemainder?: boolean };
 export type MixedPaymentDraft = Record<CheckoutRequest["payments"][number]["method"], string>;
 export type CheckoutMethod = "cash" | "card" | "mobile" | "credit" | "mixed";
 
@@ -27,6 +27,7 @@ type Props = {
   onBack: () => void;
   registers?: Register[];
   paymentAccounts?: PaymentAccount[];
+  cardTerminal?: AssignedCardTerminal | null;
   creditCustomer?: Quote["customer"];
   onChooseCreditCustomer?: (draft?: MixedPaymentDraft) => void;
   mixedDraft?: MixedPaymentDraft;
@@ -156,7 +157,7 @@ const translations: Record<string,string> = {
   "Enter a valid cash amount that covers the total.": "මුළු මුදලට ප්‍රමාණවත් මුදලක් ඇතුළත් කරන්න."
 };
 
-export default function PaymentCheckout({ language = "EN", itemCount, billDetails, couponCode, productDiscount, billDiscount, couponDiscount, subtotal, discount, tax, total, customer, onBack, onComplete, registers, paymentAccounts, creditCustomer, onChooseCreditCustomer, mixedDraft, resumeCredit, busy, retryPending, paymentError }: Props) {
+export default function PaymentCheckout({ language = "EN", itemCount, billDetails, couponCode, productDiscount, billDiscount, couponDiscount, subtotal, discount, tax, total, customer, onBack, onComplete, registers, paymentAccounts, cardTerminal, creditCustomer, onChooseCreditCustomer, mixedDraft, resumeCredit, busy, retryPending, paymentError }: Props) {
   const si = language === "SI";
   const t = (value:string) => si ? translations[value] ?? value : value;
   const formatMoney = (value:number) => si ? money(value).replace("Rs.", "රු.") : money(value);
@@ -186,7 +187,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
     setWarning("");
   };
   const [method, setMethod] = useState<CheckoutMethod>(mixedDraft ? "mixed" : resumeCredit ? "credit" : "cash");
-  const [cardNetwork, setCardNetwork] = useState("Visa");
+  const [cardNetwork, setCardNetwork] = useState("");
   const [cardReference, setCardReference] = useState("");
   const [cardConfirmed, setCardConfirmed] = useState(false);
   const [mobileType, setMobileType] = useState<"qr" | "transfer">("qr");
@@ -210,7 +211,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
   const mixedPayments = mixedMethods.flatMap(({ id }) => {
     const amount = mixedAmounts[id];
     return validMixedAmount.test(amount) && Number(amount) > 0 && Number.isSafeInteger(paymentUnits(Number(amount)))
-      ? [{ method: id, amount, accountId: id === "CASH" ? undefined : accountId }]
+      ? [{ method: id, amount, accountId: id === "CASH" ? undefined : id === "CARD" ? cardTerminal?.accountId : accountId, cardTerminalId: id === "CARD" ? cardTerminal?.id : undefined }]
       : [];
   });
   const mixedTotal = mixedPayments.reduce((sum, line) => sum + paymentUnits(Number(line.amount)), 0);
@@ -222,7 +223,8 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
     : mixedPayments.length >= 2 && mixedRemaining === 0;
   const mixedReady = mixedSettlementReady && (!hasMixedNonCash || mixedConfirmed)
     && validSplitInputs && Number.isSafeInteger(mixedTotal)
-    && (!hasMixedNonCash || !registers || Boolean(accountId));
+    && (!mixedPayments.some(line => line.method === "CARD") || Boolean(cardTerminal))
+    && (!mixedPayments.some(line => line.method === "MOBILE") || !registers || Boolean(accountId));
   const allocateRemaining = (id: keyof MixedPaymentDraft) => {
     if (frozen || !validSplitInputs || !Number.isSafeInteger(mixedTotal) || mixedRemaining <= 0) return;
     const units = paymentUnits(Number(mixedAmounts[id] || 0)) + mixedRemaining;
@@ -232,11 +234,12 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
     setWarning("");
   };
   const formatMixedMoney = (units: number) => `${si ? "රු." : "Rs."} ${(units / 10000).toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
-  const accountRequired = Boolean(registers && total > 0 && (method === "card" || method === "mobile" || (method === "mixed" && hasMixedNonCash)));
+  const accountRequired = Boolean(registers && total > 0 && (method === "mobile" || (method === "mixed" && mixedPayments.some(line => line.method === "MOBILE"))));
   const canComplete = itemCount > 0 && (!accountRequired || Boolean(accountId)) && (method === "credit" ? Boolean(creditCustomer?.creditEnabled && (unlimitedCredit || total <= creditAvailable))
-    : method === "mixed" ? mixedReady : method === "mobile" ? mobileConfirmed : method === "card" ? cardReady : validAmount && received >= total);
+    : method === "mixed" ? mixedReady : method === "mobile" ? mobileConfirmed : method === "card" ? Boolean(cardTerminal && cardReady) : validAmount && received >= total);
   const change = method === "cash" && validAmount ? Math.max(0, Math.round((received - total) * 100) / 100) : 0;
   const blockedReason = canComplete || retryPending ? "" :
+    (method === "card" || method === "mixed" && mixedPayments.some(line => line.method === "CARD")) && !cardTerminal ? (si ? "කාඩ් පර්යන්තයක් අනුයුක්ත කර නැත. පරිපාලක අමතන්න." : "No assigned card terminal. Contact the administrator.") :
     accountRequired && !accountId ? (si ? "ගෙවීම් ගිණුම තෝරන්න." : "Select the payment account.") :
     method === "cash" ? (!validAmount ? (si ? "දශම ස්ථාන දෙකක් දක්වා වලංගු මුදලක් ඇතුළත් කරන්න." : "Enter a valid cash amount with up to two decimal places.") : t("Enter a valid cash amount that covers the total.")) :
     method === "mixed" ? (!validSplitInputs || !Number.isSafeInteger(mixedTotal) ? (si ? "වලංගු ගෙවීම් මුදල් ඇතුළත් කරන්න." : "Enter valid payment amounts.") : mixedRemaining < 0 ? t("Overpayment") : creditRemainder && !mixedSettlementReady ? t("Enter a partial payment and confirm the customer can use credit for the balance.") : hasMixedNonCash && !mixedConfirmed ? (si ? "මුදල් නොවන ගෙවීම් ලැබී ඇති බව තහවුරු කරන්න." : "Confirm that the non-cash payments have been received.") : t("Use at least two methods, match the bill total, and confirm the non-cash payments.")) :
@@ -256,7 +259,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
       setWarning(blockedReason || (si ? "බිල පරීක්ෂා කරන්න." : "Review the bill."));
       return;
     }
-    onComplete(method === "credit" ? 0 : method === "cash" ? received : total, method === "card" ? `${notes}${notes ? " | " : ""}Card ${cardNetwork}${cardReference.trim() ? `, terminal reference: ${cardReference.trim()}` : ""}` : method === "mobile" ? `${notes}${notes ? " | " : ""}${mobileType === "qr" ? "QR payment" : "Online transfer"} (manually confirmed)` : notes, printReceipt, method, { accountId, mixedPayments: method === "mixed" ? mixedPayments : undefined, creditRemainder: method === "mixed" && creditRemainder });
+    onComplete(method === "credit" ? 0 : method === "cash" ? received : total, method === "card" ? `${cardNetwork ? `Card ${cardNetwork}${notes ? " | " : ""}` : ""}${notes}` : method === "mobile" ? `${notes}${notes ? " | " : ""}${mobileType === "qr" ? "QR payment" : "Online transfer"} (manually confirmed)` : notes, printReceipt, method, { accountId: method === "card" ? cardTerminal?.accountId ?? "" : accountId, cardTerminalId: method === "card" ? cardTerminal?.id : undefined, cardReference: method === "card" ? cardReference.trim() || undefined : undefined, mixedPayments: method === "mixed" ? mixedPayments : undefined, creditRemainder: method === "mixed" && creditRemainder });
   };
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
@@ -293,7 +296,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
             const allowed = option.id !== "voucher" && (option.id !== "credit" || Boolean(onChooseCreditCustomer));
             return (
             <button type="button" key={option.id} className={`checkout-method checkout-${option.tone} ${option.id === method ? "checkout-selected" : ""}`}
-              aria-pressed={option.id === method} disabled={!allowed || busy || retryPending} onClick={() => { if (allowed) { setMethod(option.id as CheckoutMethod); setWarning(""); } }}>
+              aria-pressed={option.id === method} disabled={!allowed || busy || retryPending} onClick={() => { if (allowed && option.id !== method) { setCardConfirmed(false); setMobileConfirmed(false); setMixedConfirmed(false); setMethod(option.id as CheckoutMethod); setWarning(""); } }}>
               {option.icon}<span>{option.id === "credit" ? (si ? "ණය" : "Credit") : option.id === "mixed" ? (si ? "මිශ්‍ර ගෙවීම්" : "Mixed payment") : t(option.label)}{option.id === "voucher" && <small>{t("Coming soon")}</small>}</span>
               {option.id === method && <CheckCircle className="checkout-method-check" />}
             </button>
@@ -335,17 +338,18 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
             </div>)}</div>}
           </div> : method === "card" ? <div className="checkout-cash checkout-card-payment">
             <h3><CreditCard color="success" /> {t("Card Payment")}</h3>
+            {!cardTerminal && <Alert severity="warning">{si ? "කාඩ් පර්යන්තයක් අනුයුක්ත කර නැත. පරිපාලක අමතන්න." : "No valid card terminal assigned. Contact the administrator."}</Alert>}
             <div className="checkout-card-due"><span>{t("Amount to charge on terminal")}</span><strong>{formatMoney(total)}</strong></div>
             
-            <label htmlFor="checkout-card-network">{t("Card Type")}</label>
+            <label htmlFor="checkout-card-network">{t("Card Type")} ({si ? "අවශ්‍ය නම්" : "Optional"})</label>
             <PosDropdown id="checkout-card-network" disabled={frozen} value={cardNetwork} onChange={e => { if (!frozen) { setCardNetwork(e.target.value); setCardConfirmed(false); setWarning(""); } }}>
-              <option>Visa</option><option>Mastercard</option><option value="Other card">{t("Other card")}</option>
+              <option value="">{si ? "සඳහන් කර නැත" : "Not specified"}</option><option>Visa</option><option>Mastercard</option><option value="Other card">{t("Other card")}</option>
             </PosDropdown>
             <label htmlFor="checkout-card-ref">{t("Terminal Transaction Reference (Optional)")}</label>
             <TextField id="checkout-card-ref" fullWidth size="small" disabled={frozen} value={cardReference} placeholder={t("Enter reference if available")} onChange={e => { setCardReference(e.target.value); setCardConfirmed(false); setWarning(""); }} slotProps={{ htmlInput: { maxLength: 80 } }} />
-            <FormControlLabel className="checkout-card-confirm" control={<Checkbox checked={cardConfirmed} disabled={frozen} onChange={e => { setCardConfirmed(e.target.checked); setWarning(""); }} />} label={t("I confirm the terminal shows an approved payment for this amount.")} />
+            <FormControlLabel className={`checkout-card-confirm checkout-card-confirm-row${cardConfirmed ? " confirmed" : ""}`} control={<Checkbox icon={<RadioButtonUnchecked />} checkedIcon={<CheckCircle />} checked={cardConfirmed} disabled={frozen || !cardTerminal} onChange={e => { setCardConfirmed(e.target.checked); setWarning(""); }} />} label={<span><strong>{si ? "ගෙවීම තහවුරු කරන්න" : "Confirm payment"}</strong><small>{t("I confirm the terminal shows an approved payment for this amount.")}</small></span>} />
             
-            <Button className="checkout-reset" variant="outlined" color="error" startIcon={<RestartAlt />} onClick={() => { setCardReference(""); setCardConfirmed(false); setWarning(""); }}>{t("Reset Card Details")}</Button>
+            <Button className="checkout-reset" variant="outlined" color="error" startIcon={<RestartAlt />} disabled={frozen} onClick={() => { setCardNetwork(""); setCardReference(""); setCardConfirmed(false); setWarning(""); }}>{t("Reset Card Details")}</Button>
           </div> : method === "mixed" ? <div className="checkout-cash">
             <h3><SwapHoriz color="success" /> {t("Mixed Payment")}</h3>
             <p className="checkout-mixed-help">{t(onChooseCreditCustomer ? "Split the payment or put the remaining balance on credit." : "Cash, card or mobile")}</p>
@@ -412,7 +416,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
           {method === "mixed" ? <div className={`checkout-change ${!validSplitInputs || !Number.isSafeInteger(mixedTotal) || mixedRemaining < 0 ? "checkout-status-error" : canComplete ? "checkout-status-ready" : "checkout-status-pending"}`} aria-live="polite">
             <strong>{!validSplitInputs || !Number.isSafeInteger(mixedTotal) ? (si ? "වලංගු නොවන මුදල" : "Invalid amount") : t(mixedRemaining < 0 ? "Overpayment" : creditRemainder ? "Credit balance on this bill" : "Remaining to pay")}</strong>
             <strong>{validSplitInputs && Number.isSafeInteger(mixedTotal) ? formatMixedMoney(Math.abs(mixedRemaining)) : "—"}</strong>
-          </div> : <div id={method === "cash" ? "checkout-cash-status" : undefined} className={`checkout-change ${method === "cash" && !validAmount ? "checkout-status-error" : canComplete ? "checkout-status-ready" : "checkout-status-pending"}`} aria-live="polite"><strong>{method === "credit" ? (si ? "ගෙවීමට ඇති මුදල" : "Amount due") : method === "mobile" ? t("Payment Status") : method === "card" ? t("Card Status") : (!validAmount ? (si ? "වලංගු නොවන මුදල" : "Invalid amount") : received < total ? (si ? "ගෙවීමට ඉතිරි මුදල" : "Remaining to pay") : t("Change"))}</strong><strong>{method === "credit" ? formatMoney(total) : method === "mobile" ? (mobileConfirmed ? t("Manually confirmed") : t("Awaiting verification")) : method === "card" ? (cardReady ? t("Terminal confirmed") : t("Awaiting confirmation")) : !validAmount ? "—" : formatMoney(received < total ? Math.round((total - received) * 100) / 100 : change)}</strong></div>}
+          </div> : <div id={method === "cash" ? "checkout-cash-status" : undefined} className={`checkout-change ${method === "card" ? "checkout-card-status " : ""}${method === "cash" && !validAmount ? "checkout-status-error" : canComplete ? "checkout-status-ready" : "checkout-status-pending"}`} aria-live="polite"><strong>{method === "credit" ? (si ? "ගෙවීමට ඇති මුදල" : "Amount due") : method === "mobile" ? t("Payment Status") : method === "card" ? t("Card Status") : (!validAmount ? (si ? "වලංගු නොවන මුදල" : "Invalid amount") : received < total ? (si ? "ගෙවීමට ඉතිරි මුදල" : "Remaining to pay") : t("Change"))}</strong><strong>{method === "credit" ? formatMoney(total) : method === "mobile" ? (mobileConfirmed ? t("Manually confirmed") : t("Awaiting verification")) : method === "card" ? (cardReady ? (si ? "තහවුරු කර ඇත" : "Manually confirmed") : t("Awaiting confirmation")) : !validAmount ? "—" : formatMoney(received < total ? Math.round((total - received) * 100) / 100 : change)}</strong></div>}
           <div className="checkout-receipt-options">
             <div className="checkout-receipt-heading">{t("Receipt Options")}</div>
             <FormControlLabel control={<Checkbox icon={<RadioButtonUnchecked />} checkedIcon={<CheckCircle />} checked={printReceipt} disabled={frozen} onChange={e => setPrintReceipt(e.target.checked)} />} label={<span><Print fontSize="small" /> {t("Show receipt to print")}</span>} />
@@ -426,7 +430,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
             <label htmlFor="checkout-notes"><EditNote aria-hidden="true" /><span>{si ? "සටහන්" : "Notes"} <small>{si ? "(අවශ්‍ය නම්)" : "(Optional)"}</small></span></label>
             <TextField id="checkout-notes" fullWidth multiline minRows={1} maxRows={4} disabled={frozen} placeholder={si ? "සටහනක් එක් කරන්න..." : "Add a note..."} value={notes} onChange={e => setNotes(e.target.value)} />
           </div>
-          {registers && (method === "card" || method === "mobile" || (method === "mixed" && hasMixedNonCash)) && total > 0 && <TextField
+          {registers && (method === "mobile" || (method === "mixed" && mixedPayments.some(line => line.method === "MOBILE"))) && total > 0 && <TextField
             select fullWidth size="small" label={si ? "ගෙවීම් ගිණුම" : "Payment account"}
             value={accountId} onChange={event => {
               if (frozen || event.target.value === accountId) return;
