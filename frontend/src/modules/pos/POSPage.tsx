@@ -351,19 +351,30 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
   const [modal, setModal] = useState<ModalType>(null);
   const mobileKeyboardRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!mobileLayout || touchTarget !== "search" || numericEntry || modal) return;
+    if (!active || !mobileLayout || touchTarget !== "search" || numericEntry || modal) return;
     const popup = mobileKeyboardRef.current;
     const anchor = mobileSearchArea.current;
     if (!popup || !anchor) return;
     const viewport = window.visualViewport;
+    // Use the visible viewport and actual keyboard height: the result list
+    // grows upward from the keyboard, without moving the search bar or bill.
     const fit = () => {
-      const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
-      const available = Math.max(0, Math.floor(bottom - popup.getBoundingClientRect().top - 8));
-      popup.style.setProperty("--pos-mobile-keyboard-max", available + "px");
+      const height = viewport?.height ?? window.innerHeight;
+      const top = viewport?.offsetTop ?? 0;
+      const bottom = top + height;
+      const searchBottom = Math.max(top, anchor.getBoundingClientRect().bottom);
+      const available = Math.max(0, bottom - searchBottom);
+      const keyboardMax = Math.max(0, Math.floor(Math.min(height * 0.44, available - Math.min(72, available * 0.25))));
+      anchor.style.setProperty("--pos-mobile-keyboard-max", keyboardMax + "px");
+      anchor.style.setProperty("--pos-mobile-viewport-bottom", Math.max(0, window.innerHeight - bottom) + "px");
+      const keyboardTop = popup.getBoundingClientRect().top;
+      anchor.style.setProperty("--pos-mobile-results-bottom", Math.max(0, Math.ceil(window.innerHeight - keyboardTop + 5)) + "px");
+      anchor.style.setProperty("--pos-mobile-results-max", Math.max(0, Math.floor(keyboardTop - searchBottom - 10)) + "px");
     };
     fit();
     const observer = new ResizeObserver(fit);
     observer.observe(anchor);
+    observer.observe(popup);
     window.addEventListener("resize", fit);
     window.addEventListener("scroll", fit, true);
     viewport?.addEventListener("resize", fit);
@@ -378,13 +389,16 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     document.addEventListener("pointerdown", closeOutside);
     return () => {
       observer.disconnect();
+      for (const property of ["--pos-mobile-keyboard-max", "--pos-mobile-viewport-bottom", "--pos-mobile-results-bottom", "--pos-mobile-results-max"]) {
+        anchor.style.removeProperty(property);
+      }
       window.removeEventListener("resize", fit);
       window.removeEventListener("scroll", fit, true);
       viewport?.removeEventListener("resize", fit);
       viewport?.removeEventListener("scroll", fit);
       document.removeEventListener("pointerdown", closeOutside);
     };
-  }, [mobileLayout, touchTarget, numericEntry, modal]);
+  }, [active, mobileLayout, touchTarget, numericEntry, modal]);
   useEffect(() => {
     if (modal) { setTouchTarget(current => current === "search" ? null : current); setNumericEntry(null); }
     if (modal !== "unitPrice") setPriceKeyboardOpen(false);
@@ -1359,7 +1373,10 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                     setTouchTarget(null);
                   } else {
                     setNumericEntry(null);
-                    if (mobileLayout) searchRef.current?.blur();
+                    if (mobileLayout) {
+                      searchRef.current?.blur();
+                      setMobileSearchOpen(Boolean(search.trim()));
+                    }
                     setSearchKeyboardEnabled(true);
                     setTouchTarget("search");
                   }
@@ -1367,7 +1384,9 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
               </div>
 
               {mobileLayout && searchKeyboard}
-              <div id="pos-mobile-product-results" className="pos-mobile-results" hidden={mobileLayout && (!mobileSearchOpen || !search.trim() || Boolean(modal) || Boolean(numericEntry) || touchTarget === "search")}>
+              <div id="pos-mobile-product-results"
+                className={`pos-mobile-results${mobileLayout && touchTarget === "search" ? " pos-mobile-results-above-keyboard" : ""}`}
+                hidden={mobileLayout && (!mobileSearchOpen || !search.trim() || Boolean(modal) || Boolean(numericEntry))}>
               <div className={`pos-product-grid${listView ? " pos-product-grid-list" : ""}`}>
                 {visible.length === 0 ? (
                   <div className="pos-empty-products">
@@ -1380,7 +1399,10 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                       className="pos-product-card"
                       disabled={product.stock <= 0}
                       onClick={() => {
-                        if (addProduct(product)) changeSearch("");
+                        if (addProduct(product)) {
+                          if (mobileLayout) setSearchKeyboardEnabled(false);
+                          changeSearch("");
+                        }
                       }}
                     >
                       <div

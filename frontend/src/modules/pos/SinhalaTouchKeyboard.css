@@ -131,18 +131,19 @@
   --stk-done-bottom: color-mix(in srgb,var(--stk-accent) 85%,black);
 }
 
-/* Mobile search popover: keep the search bar visible and retain every
-   character group, with scrolling confined to the keyboard body. */
+/* Mobile search keyboard: dock at the visible viewport bottom and keep
+   every existing character group accessible through internal scrolling. */
 @media(max-width:520px) {
   .pos-page.pos-mobile .pos-product-content > .pos-mobile-search-keyboard {
-    position:absolute; top:calc(100% + 5px); inset-inline:0; bottom:auto;
-    width:100%; min-width:0; height:auto; max-height:var(--pos-mobile-keyboard-max,70dvh);
+    position:fixed; top:auto; inset-inline:6px;
+    bottom:calc(var(--pos-mobile-viewport-bottom,0px) + env(safe-area-inset-bottom,0px));
+    width:auto; min-width:0; height:auto; max-height:var(--pos-mobile-keyboard-max,44dvh);
     z-index:25; pointer-events:auto;
   }
   .pos-mobile-search-keyboard > .stk-panel {
     --stk-key-height:32px;
     max-height:inherit; padding:6px; gap:4px;
-    box-shadow:0 7px 22px #183b2b26; overflow:hidden;
+    box-shadow:0 -6px 22px #183b2b26; overflow:hidden;
   }
   .pos-mobile-search-keyboard .stk-heading { font-size:13px; gap:4px; }
   .pos-mobile-search-keyboard .stk-close { width:30px; height:30px; }

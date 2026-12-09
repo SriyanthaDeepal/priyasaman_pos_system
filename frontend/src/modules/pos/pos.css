@@ -2567,3 +2567,17 @@
   .pos-unfinished-bill-dialog .MuiDialogTitle-root,.pos-unfinished-bill-dialog .MuiDialogActions-root { padding:10px 12px; }
   .pos-unfinished-bill-dialog .MuiDialogContent-root { padding:12px !important; }
 }
+
+/* While the custom Sinhala keyboard is open, retain the same product list
+   and pagination but anchor the popup above the keyboard instead of search. */
+@media (max-width:520px) {
+  .pos-page.pos-mobile .pos-mobile-results.pos-mobile-results-above-keyboard:not([hidden]) {
+    position:fixed; top:auto; inset-inline:6px;
+    bottom:var(--pos-mobile-results-bottom,calc(44dvh + 5px));
+    max-height:var(--pos-mobile-results-max,0px);
+    min-height:0; z-index:26; overscroll-behavior:contain;
+  }
+  .pos-page.pos-mobile .pos-mobile-results.pos-mobile-results-above-keyboard:not([hidden]) {
+    box-sizing:border-box;
+  }
+}
