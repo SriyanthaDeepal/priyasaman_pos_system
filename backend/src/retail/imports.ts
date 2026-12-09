@@ -118,6 +118,7 @@ export class RetailImports {
           displayName,
           previousBarcode,
           updateVariantId,
+          generatedPlu,
         } = row;
         const currentVariant = await tx.variant.findUnique({
           where: { businessId_sku: { businessId, sku } },
@@ -175,6 +176,7 @@ export class RetailImports {
           priceListId,
           baseUnitId,
           categoryId: categoryId ?? null,
+          generatedPlu: generatedPlu ?? false,
           description: description ?? null,
           brand: brand ?? null,
           sinhalaName: sinhalaName ?? null,
