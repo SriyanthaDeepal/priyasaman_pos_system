@@ -35,7 +35,7 @@ import {
   retailValidation,
   type RetailIdentity,
 } from './auth.js';
-import { CARD_DEVICE, cardDeviceDetails, eligibleCardAccount } from './card-terminals.js';
+import { CARD_DEVICE, cardDeviceDetails, eligibleCardAccount, type CardTerminalMode } from './card-terminals.js';
 
 const additionalRoles = {
   INVENTORY_OFFICER: { name: 'Inventory Officer', permissions: ['inventory.manage', 'products.manage'] },
@@ -54,6 +54,7 @@ class EmployeeProfileDto {
   @IsOptional() @IsUUID() cardTerminalId?: string | null;
   @IsOptional() @IsString() @Length(1, 80) cardTerminalCode?: string;
   @IsOptional() @IsUUID() cardAccountId?: string;
+  @IsOptional() @IsIn(['STANDALONE', 'INTEGRATED']) cardTerminalMode?: CardTerminalMode;
   @IsOptional() @IsBoolean() active?: boolean;
 }
 
@@ -198,7 +199,7 @@ export class RetailAdministration {
     const terminalId = input.terminalId ?? null;
     let cardTerminalId = assignment && terminalId && previous.terminalId === terminalId && typeof previous.cardTerminalId === 'string'
       ? previous.cardTerminalId : null;
-    const requested = input.cardTerminalId !== undefined || input.cardTerminalCode !== undefined || input.cardAccountId !== undefined;
+    const requested = input.cardTerminalId !== undefined || input.cardTerminalCode !== undefined || input.cardAccountId !== undefined || input.cardTerminalMode !== undefined;
     if (requested) {
       await this.requireCardAdmin(tx, identity);
       if (member.user.id === userId) throw new ConflictException('You cannot change your own card terminal assignment');
@@ -213,7 +214,7 @@ export class RetailAdministration {
         if (devices.some(device => cardDeviceDetails(device.configuration)?.code.toLowerCase() === code.toLowerCase()))
           throw new ConflictException('Card terminal code already exists. Select the registered terminal.');
         const device = await tx.device.create({ data: { businessId, terminalId, deviceType: CARD_DEVICE,
-          configuration: { code, accountId: account.id, active: true } } });
+          configuration: { code, accountId: account.id, active: true, mode: input.cardTerminalMode ?? 'STANDALONE' } } });
         cardTerminalId = device.id;
       } else if (input.cardTerminalId) {
         if (!assignment?.branchId || !terminalId) throw new BadRequestException('Assign a cashier POS terminal first');
@@ -222,8 +223,18 @@ export class RetailAdministration {
         const details = device && cardDeviceDetails(device.configuration);
         if (!device || !details || !await eligibleCardAccount(tx, businessId, assignment.branchId, details.accountId))
           throw new BadRequestException('Card terminal or its receiving account is unavailable');
+        if (input.cardTerminalMode && input.cardTerminalMode !== details.mode) {
+          await tx.device.update({ where: { id: device.id }, data: { configuration: {
+            ...jsonObject(device.configuration), mode: input.cardTerminalMode,
+          } as Prisma.InputJsonObject } });
+          await tx.auditLog.create({ data: { businessId, userId, action: 'card-terminal.mode.change',
+            details: { cardTerminalId: device.id, previousMode: details.mode, mode: input.cardTerminalMode } } });
+        }
         cardTerminalId = device.id;
-      } else cardTerminalId = null;
+      } else {
+        if (input.cardTerminalMode !== undefined) throw new BadRequestException('Select a card terminal before changing its mode');
+        cardTerminalId = null;
+      }
     }
     const profile = {
       ...previous, phone: input.phone ?? "", email: input.email ?? "", joinedDate: input.joinedDate ?? "",

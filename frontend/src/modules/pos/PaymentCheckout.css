@@ -540,3 +540,27 @@
 .checkout-refined .checkout-card-confirm-row small {font-size:12px;line-height:1.45;}
 .checkout-refined .checkout-card-payment .checkout-reset {align-self:flex-end;width:auto;min-height:36px;}
 .checkout-refined .checkout-summary .checkout-card-status strong:last-child {font-size:16px;line-height:1.45;}
+
+/* Adaptive card checkout: terminal identity, amount, then operational actions. */
+.checkout-refined .checkout-terminal-identity {display:flex;align-items:center;gap:10px;border:1px solid var(--pos-border-card);border-radius:8px;padding:10px;background:#f7f9f8;min-width:0;}
+.checkout-refined .checkout-terminal-icon {display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:6px;color:var(--pos-primary,#004535);background:color-mix(in srgb,var(--pos-primary,#004535) 9%,white);}
+.checkout-refined .checkout-terminal-identity > div {display:grid;gap:3px;flex:1;min-width:0;overflow-wrap:anywhere;}
+.checkout-refined .checkout-terminal-identity strong {font-size:14px;color:var(--pos-primary,#004535);}
+.checkout-refined .checkout-terminal-identity small {font-size:11px;color:#526477;}
+.checkout-refined .checkout-terminal-unavailable {display:flex;align-items:center;gap:4px;color:#865900;font-size:11px;}
+.checkout-refined .checkout-terminal-unavailable svg {font-size:17px;flex-shrink:0;}
+.checkout-refined .checkout-card-charge {display:grid;justify-items:center;text-align:center;gap:5px;padding:14px 6px 16px;}
+.checkout-refined .checkout-card-charge span {font-size:12px;color:#526477;}
+.checkout-refined .checkout-card-charge strong {font-size:clamp(25px,2.1vw,34px);color:var(--pos-primary,#004535);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;max-width:100%;}
+.checkout-refined .checkout-card-metadata {display:grid;gap:9px;}
+.checkout-refined .checkout-card-metadata > label {display:grid;gap:5px;min-width:0;}
+.checkout-refined .checkout-card-metadata .MuiInputBase-input {font-size:14px;}
+.checkout-refined .checkout-card-confirm-row {margin:3px 0 0;min-height:54px;}
+.checkout-refined .checkout-card-reset-small {align-self:flex-end;min-height:34px;text-transform:none;box-shadow:none;}
+.checkout-refined .checkout-terminal-send {min-height:46px;border-radius:8px;text-transform:none;font-weight:650;}
+.checkout-refined .checkout-terminal-message {display:flex;align-items:center;gap:8px;padding:10px;border:1px solid #e5d6b7;border-radius:6px;background:#fff8e9;color:#865900;font-size:12px;line-height:1.5;}
+.checkout-refined .checkout-terminal-message svg {font-size:20px;flex:0 0 auto;}
+.checkout-refined .checkout-terminal-empty {display:grid;justify-items:center;text-align:center;gap:10px;border:1px solid var(--pos-border-card);border-radius:8px;padding:24px 12px;background:#f7f9f8;}
+.checkout-refined .checkout-terminal-empty svg {font-size:36px;color:#75867c;}
+.checkout-refined .checkout-terminal-empty small {color:#526477;line-height:1.5;}
+@container checkout-workspace (max-width:560px) {.checkout-refined .checkout-terminal-identity {flex-wrap:wrap;}.checkout-refined .checkout-card-charge {padding:10px 4px;}}

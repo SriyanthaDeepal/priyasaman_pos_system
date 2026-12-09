@@ -1,6 +1,6 @@
 import PosDropdown from "../../components/common/PosDropdown";
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowBack, CheckCircle, CreditCard, LocalAtm, Payments, PhoneAndroid, Print, PictureAsPdf, Email, Sms, Redeem, AccountBalanceWallet, SwapHoriz, RestartAlt, QrCode2, AccountBalance, ReceiptLong, Calculate, Close, EditNote, RadioButtonUnchecked } from "@mui/icons-material";
+import { ArrowBack, CheckCircle, CreditCard, LocalAtm, Payments, PhoneAndroid, Print, PictureAsPdf, Email, Sms, Redeem, AccountBalanceWallet, SwapHoriz, RestartAlt, QrCode2, AccountBalance, ReceiptLong, Calculate, Close, EditNote, RadioButtonUnchecked, Send, LinkOff } from "@mui/icons-material";
 import { Alert, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, TextField } from "@mui/material";
 import "./PaymentCheckout.css";
 
@@ -204,7 +204,10 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
   const validAmount = Number.isFinite(received) && received >= 0
     && Number.isSafeInteger(Math.round(received * 100))
     && (cashMode === "count" || amount === "" || validCashAmount.test(amount));
-  const cardReady = cardConfirmed;
+  const integratedCard = cardTerminal?.mode === 'INTEGRATED';
+  const standaloneCard = cardTerminal?.mode === 'STANDALONE';
+  // No provider adapter is installed. Never interpret manual input as a verified integrated payment.
+  const cardReady = Boolean(standaloneCard && cardConfirmed);
   const creditAvailable = Number(creditCustomer?.availableCredit ?? 0);
   const unlimitedCredit = creditCustomer?.creditEnabled === true && creditCustomer.availableCredit === null;
   const validSplitInputs = Object.values(mixedAmounts).every(value => value === "" || (validMixedAmount.test(value) && Number.isSafeInteger(paymentUnits(Number(value)))));
@@ -223,7 +226,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
     : mixedPayments.length >= 2 && mixedRemaining === 0;
   const mixedReady = mixedSettlementReady && (!hasMixedNonCash || mixedConfirmed)
     && validSplitInputs && Number.isSafeInteger(mixedTotal)
-    && (!mixedPayments.some(line => line.method === "CARD") || Boolean(cardTerminal))
+    && (!mixedPayments.some(line => line.method === "CARD") || standaloneCard)
     && (!mixedPayments.some(line => line.method === "MOBILE") || !registers || Boolean(accountId));
   const allocateRemaining = (id: keyof MixedPaymentDraft) => {
     if (frozen || !validSplitInputs || !Number.isSafeInteger(mixedTotal) || mixedRemaining <= 0) return;
@@ -240,6 +243,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
   const change = method === "cash" && validAmount ? Math.max(0, Math.round((received - total) * 100) / 100) : 0;
   const blockedReason = canComplete || retryPending ? "" :
     (method === "card" || method === "mixed" && mixedPayments.some(line => line.method === "CARD")) && !cardTerminal ? (si ? "කාඩ් පර්යන්තයක් අනුයුක්ත කර නැත. පරිපාලක අමතන්න." : "No assigned card terminal. Contact the administrator.") :
+    integratedCard && (method === "card" || method === "mixed" && mixedPayments.some(line => line.method === "CARD")) ? (si ? "කාඩ් ගෙවීම් සේවාව සම්බන්ධ කර නැත." : "Integrated card payment provider is not connected.") :
     accountRequired && !accountId ? (si ? "ගෙවීම් ගිණුම තෝරන්න." : "Select the payment account.") :
     method === "cash" ? (!validAmount ? (si ? "දශම ස්ථාන දෙකක් දක්වා වලංගු මුදලක් ඇතුළත් කරන්න." : "Enter a valid cash amount with up to two decimal places.") : t("Enter a valid cash amount that covers the total.")) :
     method === "mixed" ? (!validSplitInputs || !Number.isSafeInteger(mixedTotal) ? (si ? "වලංගු ගෙවීම් මුදල් ඇතුළත් කරන්න." : "Enter valid payment amounts.") : mixedRemaining < 0 ? t("Overpayment") : creditRemainder && !mixedSettlementReady ? t("Enter a partial payment and confirm the customer can use credit for the balance.") : hasMixedNonCash && !mixedConfirmed ? (si ? "මුදල් නොවන ගෙවීම් ලැබී ඇති බව තහවුරු කරන්න." : "Confirm that the non-cash payments have been received.") : t("Use at least two methods, match the bill total, and confirm the non-cash payments.")) :
@@ -338,31 +342,45 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
             </div>)}</div>}
           </div> : method === "card" ? <div className="checkout-cash checkout-card-payment">
             <h3><CreditCard color="success" /> {t("Card Payment")}</h3>
-            {!cardTerminal && <Alert severity="warning">{si ? "කාඩ් පර්යන්තයක් අනුයුක්ත කර නැත. පරිපාලක අමතන්න." : "No valid card terminal assigned. Contact the administrator."}</Alert>}
-            <div className="checkout-card-due"><span>{t("Amount to charge on terminal")}</span><strong>{formatMoney(total)}</strong>{cardTerminal && <small>{si ? "කාඩ් පර්යන්තය" : "Assigned card terminal"}: {cardTerminal.code}</small>}</div>
-            
-            <label htmlFor="checkout-card-network">{t("Card Type")} ({si ? "අවශ්‍ය නම්" : "Optional"})</label>
-            <PosDropdown id="checkout-card-network" disabled={frozen} value={cardNetwork} onChange={e => { if (!frozen) { setCardNetwork(e.target.value); setCardConfirmed(false); setWarning(""); } }}>
-              <option value="">{si ? "සඳහන් කර නැත" : "Not specified"}</option><option>Visa</option><option>Mastercard</option><option value="Other card">{t("Other card")}</option>
-            </PosDropdown>
-            <label htmlFor="checkout-card-ref">{t("Terminal Transaction Reference (Optional)")}</label>
-            <TextField id="checkout-card-ref" fullWidth size="small" disabled={frozen} value={cardReference} placeholder={t("Enter reference if available")} onChange={e => { setCardReference(e.target.value); setCardConfirmed(false); setWarning(""); }} slotProps={{ htmlInput: { maxLength: 80 } }} />
-            <FormControlLabel className={`checkout-card-confirm checkout-card-confirm-row${cardConfirmed ? " confirmed" : ""}`} control={<Checkbox icon={<RadioButtonUnchecked />} checkedIcon={<CheckCircle />} checked={cardConfirmed} disabled={frozen || !cardTerminal} onChange={e => { setCardConfirmed(e.target.checked); setWarning(""); }} />} label={<span><strong>{si ? "ගෙවීම තහවුරු කරන්න" : "Confirm payment"}</strong><small>{t("I confirm the terminal shows an approved payment for this amount.")}</small></span>} />
-            
-            <Button className="checkout-reset" variant="outlined" color="error" startIcon={<RestartAlt />} disabled={frozen} onClick={() => { setCardNetwork(""); setCardReference(""); setCardConfirmed(false); setWarning(""); }}>{t("Reset Card Details")}</Button>
+            {cardTerminal ? <>
+              <div className="checkout-terminal-identity">
+                <span className="checkout-terminal-icon"><CreditCard /></span>
+                <div><strong>{cardTerminal.code}</strong><small>{integratedCard ? (si ? "ඒකාබද්ධ පර්යන්තය" : "Integrated terminal") : (si ? "ස්වාධීන පර්යන්තය" : "Standalone terminal")}</small></div>
+                {integratedCard && <span className="checkout-terminal-unavailable"><LinkOff /> {si ? "සම්බන්ධ නැත" : "Not connected"}</span>}
+              </div>
+              <div className="checkout-card-charge"><span>{t("Amount to charge on terminal")}</span><strong>{formatMoney(total)}</strong></div>
+              {integratedCard ? <>
+                <Button variant="contained" disableElevation fullWidth disabled startIcon={<Send />} className="checkout-terminal-send">{si ? "මුදල යන්ත්‍රයට යවන්න" : "Send amount to terminal"}</Button>
+                <div className="checkout-terminal-message" role="status"><LinkOff /><span>{si ? "ගෙවීම් සේවාව සම්බන්ධ කර නැත. පරිපාලක අමතන්න." : "Payment provider not connected. Contact the administrator."}</span></div>
+              </> : standaloneCard ? <>
+                <div className="checkout-card-metadata">
+                  <label htmlFor="checkout-card-network">{t("Card Type")} ({si ? "අවශ්‍ය නම්" : "Optional"})
+                    <PosDropdown id="checkout-card-network" disabled={frozen} value={cardNetwork} onChange={e => { if (!frozen) { setCardNetwork(e.target.value); setCardConfirmed(false); setWarning(""); } }}>
+                      <option value="">{si ? "සඳහන් කර නැත" : "Not specified"}</option><option>Visa</option><option>Mastercard</option><option value="Other card">{t("Other card")}</option>
+                    </PosDropdown>
+                  </label>
+                  <label htmlFor="checkout-card-ref">{t("Terminal Transaction Reference (Optional)")}
+                    <TextField id="checkout-card-ref" fullWidth size="small" disabled={frozen} value={cardReference} placeholder={t("Enter reference if available")} onChange={e => { setCardReference(e.target.value); setCardConfirmed(false); setWarning(""); }} slotProps={{ htmlInput: { maxLength: 80 } }} />
+                  </label>
+                </div>
+                <FormControlLabel className={`checkout-card-confirm checkout-card-confirm-row${cardReady ? " confirmed" : ""}`} control={<Checkbox icon={<RadioButtonUnchecked />} checkedIcon={<CheckCircle />} checked={cardReady} disabled={frozen} onChange={e => { setCardConfirmed(e.target.checked); setWarning(""); }} />} label={<span><strong>{cardReady ? (si ? "ගෙවීම තහවුරු කර ඇත" : "Payment confirmed") : (si ? "ගෙවීම තහවුරු කරන්න" : "Confirm payment")}</strong><small>{t("I confirm the terminal shows an approved payment for this amount.")}</small></span>} />
+                <Button className="checkout-card-reset-small" variant="text" color="error" size="small" startIcon={<RestartAlt />} disabled={frozen} onClick={() => { setCardNetwork(""); setCardReference(""); setCardConfirmed(false); setWarning(""); }}>{t("Reset Card Details")}</Button>
+              </> : <Alert severity="warning">{si ? "පර්යන්ත සැකසුම් වලංගු නොවේ." : "Invalid terminal configuration."}</Alert>}
+            </> : <div className="checkout-terminal-empty"><CreditCard /><strong>{si ? "කාඩ් පර්යන්තයක් අනුයුක්ත කර නැත" : "No card terminal assigned"}</strong><small>{si ? "පරිපාලක අමතන්න හෝ වෙනත් ගෙවීමේ ක්‍රමයක් භාවිත කරන්න." : "Contact the administrator or use another payment method."}</small></div>}
           </div> : method === "mixed" ? <div className="checkout-cash">
             <h3><SwapHoriz color="success" /> {t("Mixed Payment")}</h3>
             <p className="checkout-mixed-help">{t(onChooseCreditCustomer ? "Split the payment or put the remaining balance on credit." : "Cash, card or mobile")}</p>
             <div className="checkout-mixed-overview" aria-live="polite"><span>{t("Total Amount")}<strong>{formatMoney(total)}</strong></span><span className={!validSplitInputs || !Number.isSafeInteger(mixedTotal) || mixedRemaining < 0 ? "over" : mixedRemaining === 0 ? "settled" : "pending"}>{!validSplitInputs || !Number.isSafeInteger(mixedTotal) ? (si ? "වලංගු නොවන මුදල" : "Invalid amount") : t(mixedRemaining < 0 ? "Overpayment" : "Remaining to pay")}<strong>{validSplitInputs && Number.isSafeInteger(mixedTotal) ? formatMixedMoney(Math.abs(mixedRemaining)) : "—"}</strong></span></div>
             {mixedMethods.map(({ id, label }) => <div key={id} className="checkout-mixed-entry">
               <label htmlFor={`checkout-mixed-${id}`}>{id === "CASH" ? <Payments /> : id === "CARD" ? <CreditCard /> : <PhoneAndroid />}{t(label)}</label>
-              <TextField id={`checkout-mixed-${id}`} fullWidth size="small" value={mixedAmounts[id]} placeholder="0.00" disabled={frozen}
+              <TextField id={`checkout-mixed-${id}`} fullWidth size="small" value={mixedAmounts[id]} placeholder="0.00" disabled={frozen || (id === "CARD" && !standaloneCard)}
                 error={mixedAmounts[id] !== "" && (!validMixedAmount.test(mixedAmounts[id]) || !Number.isSafeInteger(paymentUnits(Number(mixedAmounts[id]))))}
                 onChange={event => { setMixedAmounts(previous => ({ ...previous, [id]: event.target.value })); setMixedConfirmed(false); setWarning(""); }}
                 slotProps={{ htmlInput: { inputMode: "decimal", "aria-label": t(label) } }} />
-              <Button variant="outlined" color="success" disabled={frozen || !validSplitInputs || !Number.isSafeInteger(mixedTotal) || mixedRemaining <= 0} onClick={() => allocateRemaining(id)} aria-label={`${si ? "ඉතිරි මුදල යොදන්න" : "Allocate remaining to"} ${t(label)}`}>{si ? "ඉතිරිය" : "Remaining"}</Button>
+              <Button variant="outlined" color="success" disabled={frozen || (id === "CARD" && !standaloneCard) || !validSplitInputs || !Number.isSafeInteger(mixedTotal) || mixedRemaining <= 0} onClick={() => allocateRemaining(id)} aria-label={`${si ? "ඉතිරි මුදල යොදන්න" : "Allocate remaining to"} ${t(label)}`}>{si ? "ඉතිරිය" : "Remaining"}</Button>
             </div>)}
             <Button className="checkout-reset" variant="outlined" color="error" disabled={frozen} startIcon={<RestartAlt />} onClick={() => { setMixedAmounts({ CASH: "", CARD: "", MOBILE: "" }); setMixedConfirmed(false); setCreditRemainder(false); setWarning(""); }}>{t("Reset Amount")}</Button>
+            {!standaloneCard && <small className="checkout-mixed-help">{integratedCard ? (si ? "ඒකාබද්ධ කාඩ් ගෙවීම් සේවාව සම්බන්ධ කර නැත." : "Integrated card payment provider is not connected.") : (si ? "කාඩ් පර්යන්තයක් අනුයුක්ත කර නැත." : "No card terminal assigned.")}</small>}
             {hasMixedNonCash && <FormControlLabel className="checkout-card-confirm"
               control={<Checkbox checked={mixedConfirmed} disabled={busy || retryPending} onChange={event => { setMixedConfirmed(event.target.checked); setWarning(""); }} />}
               label={t("I confirm the non-cash payments entered above were received.")} />}
@@ -416,7 +434,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
           {method === "mixed" ? <div className={`checkout-change ${!validSplitInputs || !Number.isSafeInteger(mixedTotal) || mixedRemaining < 0 ? "checkout-status-error" : canComplete ? "checkout-status-ready" : "checkout-status-pending"}`} aria-live="polite">
             <strong>{!validSplitInputs || !Number.isSafeInteger(mixedTotal) ? (si ? "වලංගු නොවන මුදල" : "Invalid amount") : t(mixedRemaining < 0 ? "Overpayment" : creditRemainder ? "Credit balance on this bill" : "Remaining to pay")}</strong>
             <strong>{validSplitInputs && Number.isSafeInteger(mixedTotal) ? formatMixedMoney(Math.abs(mixedRemaining)) : "—"}</strong>
-          </div> : <div id={method === "cash" ? "checkout-cash-status" : undefined} className={`checkout-change ${method === "card" ? "checkout-card-status " : ""}${method === "cash" && !validAmount ? "checkout-status-error" : canComplete ? "checkout-status-ready" : "checkout-status-pending"}`} aria-live="polite"><strong>{method === "credit" ? (si ? "ගෙවීමට ඇති මුදල" : "Amount due") : method === "mobile" ? t("Payment Status") : method === "card" ? t("Card Status") : (!validAmount ? (si ? "වලංගු නොවන මුදල" : "Invalid amount") : received < total ? (si ? "ගෙවීමට ඉතිරි මුදල" : "Remaining to pay") : t("Change"))}</strong><strong>{method === "credit" ? formatMoney(total) : method === "mobile" ? (mobileConfirmed ? t("Manually confirmed") : t("Awaiting verification")) : method === "card" ? (cardReady ? (si ? "තහවුරු කර ඇත" : "Manually confirmed") : t("Awaiting confirmation")) : !validAmount ? "—" : formatMoney(received < total ? Math.round((total - received) * 100) / 100 : change)}</strong></div>}
+          </div> : <div id={method === "cash" ? "checkout-cash-status" : undefined} className={`checkout-change ${method === "card" ? "checkout-card-status " : ""}${method === "cash" && !validAmount ? "checkout-status-error" : canComplete ? "checkout-status-ready" : "checkout-status-pending"}`} aria-live="polite"><strong>{method === "credit" ? (si ? "ගෙවීමට ඇති මුදල" : "Amount due") : method === "mobile" ? t("Payment Status") : method === "card" ? t("Card Status") : (!validAmount ? (si ? "වලංගු නොවන මුදල" : "Invalid amount") : received < total ? (si ? "ගෙවීමට ඉතිරි මුදල" : "Remaining to pay") : t("Change"))}</strong><strong>{method === "credit" ? formatMoney(total) : method === "mobile" ? (mobileConfirmed ? t("Manually confirmed") : t("Awaiting verification")) : method === "card" ? (!cardTerminal ? (si ? "පර්යන්තයක් නොමැත" : "No terminal assigned") : integratedCard ? (si ? "සම්බන්ධ නැත" : "Not connected") : cardReady ? (si ? "තහවුරු කර ඇත" : "Manually confirmed") : t("Awaiting confirmation")) : !validAmount ? "—" : formatMoney(received < total ? Math.round((total - received) * 100) / 100 : change)}</strong></div>}
           <div className="checkout-receipt-options">
             <div className="checkout-receipt-heading">{t("Receipt Options")}</div>
             <FormControlLabel control={<Checkbox icon={<RadioButtonUnchecked />} checkedIcon={<CheckCircle />} checked={printReceipt} disabled={frozen} onChange={e => setPrintReceipt(e.target.checked)} />} label={<span><Print fontSize="small" /> {t("Show receipt to print")}</span>} />

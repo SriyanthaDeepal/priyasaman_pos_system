@@ -2,7 +2,7 @@ import ManagementDirectory, { ManagementEdit } from "./ManagementDirectory";
 import { useEffect, useImperativeHandle, useState, type Ref } from "react";
 import { Add, ArrowBack, BadgeOutlined, CheckCircleOutlined, GroupsOutlined, PersonOffOutlined, PersonOutlineOutlined, Storefront, ShieldOutlined } from "@mui/icons-material";
 import PosDropdown from "../../components/common/PosDropdown";
-import { requestMessage, retailRequest } from "../../retailApi";
+import { requestMessage, retailRequest, type CardTerminalMode } from "../../retailApi";
 import type { SettingsEditor } from "./settingsEditor";
 
 type Employee = {
@@ -12,11 +12,11 @@ type Employee = {
   profile?: Partial<{ phone: string; email: string; joinedDate: string; address: string; nic: string; epfNumber: string; etfNumber: string; terminalId: string | null; cardTerminalId: string | null }>;
 };
 type Branch = { id: string; name: string; code: string; terminal_branchId_list: { id: string; name: string; code: string; active: boolean }[] };
-type CardOptions = { allowed: boolean; devices: { id: string; terminalId: string; code: string; accountId: string }[]; accounts: { id: string; name: string; branchId: string | null }[] };
+type CardOptions = { allowed: boolean; devices: { id: string; terminalId: string; code: string; accountId: string; mode: CardTerminalMode }[]; accounts: { id: string; name: string; branchId: string | null }[] };
 const emptyDraft = {
   fullName: "", phone: "", email: "", joinedDate: "", address: "", active: true,
   nic: "", epfNumber: "", etfNumber: "",
-  role: "CASHIER", branchId: "", terminalId: "", cardTerminalId: "", cardTerminalCode: "", cardAccountId: "", username: "", password: "",
+  role: "CASHIER", branchId: "", terminalId: "", cardTerminalId: "", cardTerminalCode: "", cardAccountId: "", cardTerminalMode: "" as CardTerminalMode | "", username: "", password: "",
 };
 const roles = [
   ["ADMIN", "Administrator", "පරිපාලක"],
@@ -60,7 +60,9 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
   const terminals = branches.find(branch => branch.id === draft?.branchId)?.terminal_branchId_list.filter(terminal => terminal.active) ?? [];
   const cardAccounts = cardOptions.accounts.filter(account => !account.branchId || account.branchId === draft?.branchId);
   const cardDevices = cardOptions.devices.filter(device => device.terminalId === draft?.terminalId && cardAccounts.some(account => account.id === device.accountId));
-  const cardChanged = Boolean(draft && cardOptions.allowed && !self && draft.role === "CASHIER" && (draft.cardTerminalId !== (baseline?.cardTerminalId ?? "") || draft.cardTerminalId === "__new"));
+  const selectedCardDevice = cardDevices.find(device => device.id === draft?.cardTerminalId);
+  const cardModeChanged = Boolean(draft?.cardTerminalMode && selectedCardDevice && draft.cardTerminalMode !== selectedCardDevice.mode);
+  const cardChanged = Boolean(draft && cardOptions.allowed && !self && draft.role === "CASHIER" && (draft.cardTerminalId !== (baseline?.cardTerminalId ?? "") || draft.cardTerminalId === "__new" || cardModeChanged));
   const assignmentChanged = Boolean(draft && (!selectedId || draft.role !== baseline?.role ||
     draft.branchId !== baseline?.branchId || draft.terminalId !== baseline?.terminalId));
 
@@ -111,7 +113,7 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
         joinedDate: joinedDate || undefined, address: address.trim(), active, username: username.trim(), password: password || undefined,
         terminalId: role === "CASHIER" ? terminalId || undefined : undefined,
         ...(assignmentChanged ? { role, branchId: branchId || undefined } : {}),
-        ...(cardChanged ? draft.cardTerminalId === "__new" ? { cardTerminalCode: draft.cardTerminalCode.trim(), cardAccountId: draft.cardAccountId } : { cardTerminalId: draft.cardTerminalId || null } : {}) };
+        ...(cardChanged ? draft.cardTerminalId === "__new" ? { cardTerminalCode: draft.cardTerminalCode.trim(), cardAccountId: draft.cardAccountId, cardTerminalMode: draft.cardTerminalMode || "STANDALONE" } : { cardTerminalId: draft.cardTerminalId || null, ...(draft.cardTerminalId && draft.cardTerminalMode ? { cardTerminalMode: draft.cardTerminalMode } : {}) } : {}) };
       const saved = await retailRequest<Employee>(selectedId ? `/employees/${selectedId}` : "/employees", token, payload,
         undefined, selectedId ? "PATCH" : "POST");
       setEmployees(previous => [...(previous ?? []).filter(employee => employee.id !== saved.id), saved]);
@@ -193,18 +195,18 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
       <h3><Storefront aria-hidden="true"/>{t("Assignment","අනුයුක්ත කිරීම්")}</h3>
       <div className="st-profile-fields st-branch-form">
           <label>{t("Role", "භූමිකාව")}<PosDropdown value={draft.role} disabled={self} aria-label={t("Role", "භූමිකාව")}
-            onChange={e => edit({ role: e.target.value, terminalId: "", cardTerminalId: "", cardTerminalCode: "", cardAccountId: "" })}>
+            onChange={e => edit({ role: e.target.value, terminalId: "", cardTerminalId: "", cardTerminalCode: "", cardAccountId: "", cardTerminalMode: "" })}>
             {!draft.role && <option value="" disabled>{t("Select a role", "භූමිකාවක් තෝරන්න")}</option>}
             {roles.map(([value, english, sinhala]) => <option key={value} value={value}>{t(english, sinhala)}</option>)}
           </PosDropdown></label>
           <label>{t("Branch", "ශාඛාව")}<PosDropdown compactMenu value={draft.branchId} disabled={self} aria-label={t("Branch", "ශාඛාව")}
-            onChange={e => edit({ branchId: e.target.value, terminalId: "", cardTerminalId: "", cardTerminalCode: "", cardAccountId: "" })}>
+            onChange={e => edit({ branchId: e.target.value, terminalId: "", cardTerminalId: "", cardTerminalCode: "", cardAccountId: "", cardTerminalMode: "" })}>
             <option value="" disabled={draft.role !== "ADMIN"}>{draft.role === "ADMIN" ? t("All branches", "සියලු ශාඛා") : t("Select a branch", "ශාඛාවක් තෝරන්න")}</option>
             {branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name} · {branch.code}</option>)}
           </PosDropdown></label>
           {draft.role === "CASHIER" && <label className="st-branch-full">{t("POS terminal", "POS පර්යන්තය")}
             <PosDropdown compactMenu value={draft.terminalId} disabled={self || !draft.branchId} aria-label={t("POS terminal", "POS පර්යන්තය")}
-              onChange={e => edit({ terminalId: e.target.value, cardTerminalId: "", cardTerminalCode: "", cardAccountId: "" })}>
+              onChange={e => edit({ terminalId: e.target.value, cardTerminalId: "", cardTerminalCode: "", cardAccountId: "", cardTerminalMode: "" })}>
               <option value="" disabled>{t("Select a POS terminal", "POS පර්යන්තයක් තෝරන්න")}</option>
               {draft.terminalId && !terminals.some(terminal => terminal.id === draft.terminalId) && <option value={draft.terminalId} disabled>{t("Inactive terminal", "අක්‍රිය පර්යන්තය")}</option>}
               {terminals.map(terminal => <option key={terminal.id} value={terminal.id}>{terminal.name} · {terminal.code}</option>)}
@@ -212,13 +214,20 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
           </label>}
           {draft.role === "CASHIER" && cardOptions.allowed && <>
             <label className="st-branch-full">{t("Card terminal", "කාඩ් පර්යන්තය")}
-              <PosDropdown value={draft.cardTerminalId} disabled={self || !draft.terminalId} onChange={event => edit({ cardTerminalId: event.target.value, cardTerminalCode: "", cardAccountId: "" })}>
+              <PosDropdown value={draft.cardTerminalId} disabled={self || !draft.terminalId} onChange={event => edit({ cardTerminalId: event.target.value, cardTerminalCode: "", cardAccountId: "", cardTerminalMode: "" })}>
                 <option value="">{t("Not assigned", "අනුයුක්ත කර නැත")}</option>
                 {draft.cardTerminalId && draft.cardTerminalId !== "__new" && !cardDevices.some(device => device.id === draft.cardTerminalId) && <option value={draft.cardTerminalId} disabled>{t("Unavailable card terminal", "කාඩ් පර්යන්තය ලබාගත නොහැක")}</option>}
                 {cardDevices.map(device => <option key={device.id} value={device.id}>{device.code} · {cardAccounts.find(account => account.id === device.accountId)?.name}</option>)}
                 <option value="__new">{t("Register new card terminal", "නව කාඩ් පර්යන්තයක් ලියාපදිංචි කරන්න")}</option>
               </PosDropdown>
             </label>
+            {(draft.cardTerminalId === "__new" || selectedCardDevice) && <label className="st-branch-full">{t("Card terminal operating mode", "කාඩ් පර්යන්ත ක්‍රියාකාරී ක්‍රමය")}
+              <PosDropdown value={draft.cardTerminalMode || selectedCardDevice?.mode || "STANDALONE"} disabled={self} onChange={event => edit({ cardTerminalMode: event.target.value as CardTerminalMode })}>
+                <option value="STANDALONE">{t("Standalone — manual confirmation", "ස්වාධීන — අතින් තහවුරු කිරීම")}</option>
+                <option value="INTEGRATED">{t("Integrated — provider connection required", "ඒකාබද්ධ — සේවා සම්බන්ධතාව අවශ්‍යයි")}</option>
+              </PosDropdown>
+              <small>{t("Mode applies to this device and every cashier assigned to it. Integrated payments require a verified provider connection.", "මෙම ක්‍රමය පර්යන්තයට හා එයට අනුයුක්ත සියලු මුදල් අයකැමියන්ට අදාළ වේ. ඒකාබද්ධ ගෙවීම් සඳහා සේවා සම්බන්ධතාව අවශ්‍යයි.")}</small>
+            </label>}
             {draft.cardTerminalId === "__new" && <>
               <label>{t("Card terminal code", "කාඩ් පර්යන්ත අංකය")}<input maxLength={80} value={draft.cardTerminalCode} onChange={event => edit({ cardTerminalCode: event.target.value })} /></label>
               <label>{t("Receiving account", "ගෙවීම් ගිණුම")}<PosDropdown value={draft.cardAccountId} onChange={event => edit({ cardAccountId: event.target.value })}>

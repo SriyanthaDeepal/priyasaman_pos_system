@@ -16,7 +16,7 @@ function fixture() {
 describe('cashier card terminal resolution', () => {
   it('resolves the assigned active device and eligible account from the authenticated session', async () => {
     const f = fixture();
-    await expect(assignedCardTerminal(f.tx, identity)).resolves.toEqual({ id: 'card', code: 'CARD-01', accountId: 'bank' });
+    await expect(assignedCardTerminal(f.tx, identity)).resolves.toEqual({ id: 'card', code: 'CARD-01', accountId: 'bank', mode: 'STANDALONE' });
     expect(f.device.findFirst).toHaveBeenCalledWith({ where: { id: 'card', businessId: 'business', terminalId: 'pos', deviceType: 'CARD_TERMINAL' } });
     expect(f.financialAccount.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ id: 'bank', businessId: 'business', active: true, currency: 'LKR', OR: [{ branchId: 'branch' }, { branchId: null }] }) }));
   });
@@ -36,6 +36,12 @@ describe('cashier card terminal resolution', () => {
     await expect(assignedCardTerminal(f.tx, identity)).resolves.toBeNull();
     f.financialAccount.findFirst.mockResolvedValueOnce(null);
     await expect(assignedCardTerminal(f.tx, identity)).resolves.toBeNull();
+  });
+  it('returns integrated mode only from persisted device configuration', async () => {
+    const f = fixture();
+    f.device.findFirst.mockResolvedValueOnce({ id: 'card', configuration: { code: 'CARD-01', accountId: 'bank', active: true, mode: 'INTEGRATED' } });
+    await expect(assignedCardTerminal(f.tx, identity)).resolves.toEqual({ id: 'card', code: 'CARD-01', accountId: 'bank', mode: 'INTEGRATED' });
+    expect(cardDeviceDetails({ code: 'CARD-01', accountId: 'bank', active: true, mode: 'invalid' })).toBeNull();
   });
   it('does not accept inactive or incomplete card configuration', () => {
     expect(cardDeviceDetails({ code: 'CARD-01', accountId: 'bank', active: false })).toBeNull();

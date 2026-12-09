@@ -2,12 +2,15 @@ import type { Prisma } from '../generated/prisma/client.js';
 import type { RetailIdentity } from './auth.js';
 
 export const CARD_DEVICE = 'CARD_TERMINAL';
+export type CardTerminalMode = 'STANDALONE' | 'INTEGRATED';
 const objectValue = (value?: Prisma.JsonValue) =>
   value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 export function cardDeviceDetails(configuration: Prisma.JsonValue) {
   const config = objectValue(configuration);
-  return typeof config.code === 'string' && typeof config.accountId === 'string' && config.active === true
-    ? { code: config.code, accountId: config.accountId } : null;
+  // Legacy registered terminals are standalone. Reject malformed modes.
+  const mode: CardTerminalMode | null = config.mode === undefined || config.mode === 'STANDALONE' ? 'STANDALONE' : config.mode === 'INTEGRATED' ? 'INTEGRATED' : null;
+  return typeof config.code === 'string' && typeof config.accountId === 'string' && config.active === true && mode
+    ? { code: config.code, accountId: config.accountId, mode } : null;
 }
 export async function eligibleCardAccount(tx: Prisma.TransactionClient, businessId: string, branchId: string, accountId: string) {
   const business = await tx.business.findUniqueOrThrow({ where: { id: businessId }, select: { currency: true } });
@@ -35,5 +38,5 @@ export async function assignedCardTerminal(tx: Prisma.TransactionClient, identit
   const details = cardDeviceDetails(device.configuration);
   if (!details) return null;
   const account = await eligibleCardAccount(tx, businessId, branchId, details.accountId);
-  return account ? { id: device.id, code: details.code, accountId: account.id } : null;
+  return account ? { id: device.id, code: details.code, accountId: account.id, mode: details.mode } : null;
 }

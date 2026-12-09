@@ -4,6 +4,9 @@ export const retailPreviewEnabled = typeof window !== "undefined" &&
 export const previewKey = (key: string) => retailPreviewEnabled ? `preview:${key}` : key;
 export const previewSession = { token: "local-ui-preview", fullName: "Preview operator", terminalId: "preview-terminal" };
 
+// Preview-only configuration; never used for live payment posting.
+const previewCardMode = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("cardMode") : null;
+export const previewCardTerminal = previewCardMode === "none" ? null : { id: "preview-card-terminal", code: "CARD-01", accountId: "preview-card-account", mode: previewCardMode === "standalone" ? "STANDALONE" as const : "INTEGRATED" as const };
 const terminal = { id: previewSession.terminalId, code: "POS-01", name: "Front counter", active: true };
 const warehouse = { id: "preview-warehouse", code: "WH-001", name: "Main Warehouse", storageType: "GENERAL" };
 const branch = { id: "preview-branch", code: "BR-001", name: "Main Branch", phone: "", address: "", hours: null,
@@ -25,7 +28,7 @@ const fixtures: Record<string, unknown> = {
   "/auth/me": { userId: employee.user.id, branchId: branch.id, terminalId: terminal.id },
   "/branches": [branch],
   "/employees": [employee],
-  "/employees/card-terminal-options": { allowed: true, devices: [{ id: "preview-card-terminal", terminalId: terminal.id, code: "CARD-01", accountId: "preview-card-account" }], accounts: [{ id: "preview-card-account", name: "Receiving account 01", branchId: branch.id }] },
+  "/employees/card-terminal-options": { allowed: true, devices: previewCardTerminal ? [{ ...previewCardTerminal, terminalId: terminal.id }] : [], accounts: [{ id: "preview-card-account", name: "Receiving account 01", branchId: branch.id }] },
   "/dashboard/summary": summary,
   "/reports/summary": summary,
   "/dashboard/alerts": { stockAlerts: [] },

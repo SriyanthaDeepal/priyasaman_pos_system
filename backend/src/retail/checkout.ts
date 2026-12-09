@@ -636,6 +636,11 @@ export class RetailCheckout {
         for (const line of input.payments) {
           if (line.method === 'CARD' && (!cardTerminal || line.cardTerminalId !== cardTerminal.id || line.accountId !== cardTerminal.accountId))
             throw new BadRequestException('Assigned card terminal or receiving account is unavailable or changed. Contact the administrator and reopen checkout; do not charge the customer again.');
+          // Integrated tenders require a verified provider result. No provider
+          // adapter is installed yet, so never accept a manual confirmation
+          // for this mode, even through a direct or mixed checkout request.
+          if (line.method === 'CARD' && cardTerminal?.mode === 'INTEGRATED')
+            throw new BadRequestException('Integrated card payment is unavailable until a payment provider is connected and verified.');
           if (line.method !== 'CARD' && line.cardTerminalId) throw new BadRequestException('Card terminal is only valid for card payments');
           const cash = line.method === 'CASH';
           const paid = money(line.amount);

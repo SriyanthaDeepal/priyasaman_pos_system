@@ -9,7 +9,8 @@ export type CatalogItem = {
   unit: string; price: string; stock: string; conversion: string; reorderLevel?: string | null; barcodes: string[];
 };
 export type PaymentAccount = { id: string; name: string };
-export type AssignedCardTerminal = { id: string; code: string; accountId: string };
+export type CardTerminalMode = 'STANDALONE' | 'INTEGRATED';
+export type AssignedCardTerminal = { id: string; code: string; accountId: string; mode: CardTerminalMode };
 export type Catalog = { warehouseId: string; priceListId: string; warehouses: { id: string; name: string }[]; items: CatalogItem[]; paymentAccounts: PaymentAccount[] };
 export type CartRequest = {
   warehouseId: string;

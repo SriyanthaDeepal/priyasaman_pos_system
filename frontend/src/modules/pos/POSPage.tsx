@@ -55,7 +55,7 @@ import { saleInvoice } from "../sales/saleBarcode";
 import { ensureRetailRegister, heldBillLabel, newRequestKey, requestMessage, RetailRequestError, retailPages, retailRequest } from "../../retailApi";
 import type { CartRequest, Catalog, CheckoutRequest, CustomerChoice, HeldBill, PostedSale, Quote, Register } from "../../retailApi";
 import AppSnackbar from "../../components/common/AppSnackbar";
-import { retailPreviewEnabled } from "../../retailPreview";
+import { retailPreviewEnabled, previewCardTerminal } from "../../retailPreview";
 
 // Preserve real thumbnails and existing product-specific icons. Only replace generic fallbacks.
 const billingProductFallback = (product: Product): string => {
@@ -987,7 +987,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             tax: tax.toFixed(2), total: grandTotal.toFixed(2),
           },
           unavailable: [],
-          cardTerminal: { id: 'preview-card-terminal', code: 'CARD-01', accountId: 'preview-card-account' },
+          cardTerminal: previewCardTerminal,
           items: [],
         };
         setCheckoutQuote({ cart: request, quote: previewQuote, registers });
