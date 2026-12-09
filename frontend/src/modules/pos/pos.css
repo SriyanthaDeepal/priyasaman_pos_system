@@ -2568,11 +2568,11 @@
   .pos-unfinished-bill-dialog .MuiDialogContent-root { padding:12px !important; }
 }
 
-/* Preserve the normal downward-opening search dropdown while the keyboard
-   is visible. Limit only its height so it cannot cover the keyboard. */
+/* Preserve the normal search-anchored dropdown and its ordinary height.
+   Overlay the bill and the upper keyboard area without resizing either. */
 @media (max-width:520px) {
   .pos-page.pos-mobile .pos-mobile-results.pos-mobile-results-keyboard-open:not([hidden]) {
-    max-height:min(42dvh,300px,var(--pos-mobile-results-max,300px));
+    z-index:26;
     box-sizing:border-box;
     overscroll-behavior:contain;
   }
