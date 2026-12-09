@@ -346,3 +346,68 @@
   .checkout-refined .checkout-details .checkout-totals {display:none;}
   .checkout-refined .checkout-details.checkout-bill-expanded .checkout-totals {display:grid;}
 }
+
+/* UAT refinement: quick tender entry, compact controls, and clear settlement feedback. */
+.checkout-refined .checkout-methods .checkout-method {
+  flex-direction:row; justify-content:flex-start; align-items:center; text-align:left;
+  min-height:52px; padding:8px 8px; gap:7px; line-height:1.35;
+}
+.checkout-refined .checkout-methods .checkout-method > svg:not(.checkout-method-check) {font-size:22px; flex:0 0 auto;}
+.checkout-refined .checkout-methods .checkout-method > span {min-width:0; flex:1; overflow-wrap:anywhere;}
+.checkout-refined .checkout-methods .checkout-method small {display:block; font-size:9px; font-weight:500;}
+.checkout-refined .checkout-methods .checkout-method .checkout-method-check {
+  position:static; font-size:16px!important; flex:0 0 auto;
+}
+.checkout-refined .checkout-cash {gap:6px;}
+.checkout-refined .checkout-cash h3 {font-size:16px;}
+.checkout-refined #checkout-amount {padding:8px 10px; font-size:22px; font-variant-numeric:tabular-nums;}
+.checkout-refined .checkout-cash-actions {position:sticky; top:0; z-index:2; padding:3px 0; background:#fff;}
+.checkout-refined .checkout-cash-actions .MuiButton-root {min-height:38px; margin:0;}
+.checkout-refined .checkout-denominations {grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px;}
+.checkout-refined .checkout-denomination {padding:5px; gap:3px; min-width:0;}
+.checkout-refined .checkout-denomination .checkout-denom-entry {display:grid;grid-template-columns:max-content minmax(0,1fr) 25px;gap:3px;align-items:center;}
+.checkout-refined .checkout-denom-entry > span {display:none;}
+.checkout-refined .checkout-denom-entry > strong {font-size:11px;white-space:nowrap;}
+.checkout-refined .checkout-denomination input {min-height:32px; padding:3px 1px; font-size:13px; font-weight:650;}
+.checkout-refined .checkout-denomination button {min-width:25px;width:25px;height:32px;padding:0;}
+.checkout-refined .checkout-denomination small {line-height:1.2;padding-right:2px;}
+.checkout-refined .checkout-mixed-overview {display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.checkout-refined .checkout-mixed-overview > span {display:grid;gap:4px;min-width:0;padding:8px;border:1px solid var(--pos-border-card);border-radius:6px;font-size:11px;}
+.checkout-refined .checkout-mixed-overview > span strong {font-size:17px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.checkout-refined .checkout-mixed-overview .pending {color:#865900;background:#fff4df;}
+.checkout-refined .checkout-mixed-overview .over {color:#b42332;background:#fce8ec;}
+.checkout-refined .checkout-mixed-overview .settled {color:#005b32;background:#eaf8ed;}
+.checkout-refined .checkout-mixed-entry {display:grid;grid-template-columns:minmax(95px,1fr) minmax(0,1.2fr) auto;gap:6px;align-items:center;}
+.checkout-refined .checkout-mixed-entry label {display:flex;gap:5px;align-items:center;line-height:1.35;min-width:0;font-size:12px;overflow-wrap:anywhere;}
+.checkout-refined .checkout-mixed-entry label svg {color:var(--pos-primary,#006c14);font-size:21px;flex:0 0 auto;}
+.checkout-refined .checkout-mixed-entry .MuiInputBase-input {font-size:15px;padding:8px 9px;font-variant-numeric:tabular-nums;}
+.checkout-refined .checkout-mixed-entry .MuiButton-root {min-height:36px;min-width:0;padding:5px 7px;font-size:11px;line-height:1.3;border-radius:6px;text-transform:none;}
+.checkout-refined .checkout-summary-payable {display:grid;gap:5px;align-items:start;}
+.checkout-refined .checkout-summary-payable strong {font-size:clamp(22px,1.8vw,30px);color:var(--pos-primary,#004535);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.checkout-refined .checkout-summary-received strong {font-size:17px;font-variant-numeric:tabular-nums;}
+.checkout-refined .checkout-summary .checkout-change {display:grid;gap:5px;align-items:start;padding:12px;}
+.checkout-refined .checkout-summary .checkout-change strong:first-child {font-size:13px;}
+.checkout-refined .checkout-summary .checkout-change strong:last-child {font-size:clamp(22px,1.8vw,30px);font-variant-numeric:tabular-nums;line-height:1.3;overflow-wrap:anywhere;}
+.checkout-refined .checkout-notes summary {cursor:pointer;font-size:12px;color:var(--pos-primary,#004535);padding:8px 2px;}
+.checkout-refined .checkout-notes .MuiTextField-root {margin-top:3px;}
+.checkout-refined .checkout-settlement-message {font-size:11px;line-height:1.45;padding:5px 7px;overflow-wrap:anywhere;}
+.checkout-refined .checkout-settlement-message.pending {color:#865900;background:#fff8e9;border-radius:5px;}
+.checkout-refined .MuiCheckbox-root.Mui-checked:not(.Mui-disabled) {color:var(--pos-primary,#006c14);}
+@container checkout-workspace (max-width:1280px) {
+  .checkout-refined .checkout-denominations {grid-template-columns:repeat(3,minmax(0,1fr));}
+  .checkout-refined .checkout-methods .checkout-method {padding:6px;gap:4px;}
+}
+@container checkout-workspace (max-width:560px) {
+  .checkout-refined .checkout-methods .checkout-method {min-height:48px; font-size:11px;}
+  .checkout-refined .checkout-methods .checkout-method > svg:not(.checkout-method-check) {font-size:18px;}
+  .checkout-refined .checkout-methods .checkout-method .checkout-method-check {font-size:13px!important;}
+  .checkout-refined .checkout-denominations {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .checkout-refined .checkout-denomination input,.checkout-refined .checkout-denomination button {min-height:42px;}
+  .checkout-refined .checkout-denom-entry > strong {font-size:12px;}
+  .checkout-refined .checkout-denomination .checkout-denom-entry {grid-template-columns:max-content minmax(0,1fr) 38px;}
+  .checkout-refined .checkout-denomination button {width:38px;min-width:38px;}
+  .checkout-refined .checkout-cash-actions {position:static;}
+  .checkout-refined .checkout-mixed-entry {grid-template-columns:minmax(0,1fr) auto;}
+  .checkout-refined .checkout-mixed-entry label {grid-column:1/-1;}
+  .checkout-refined .checkout-mixed-entry .MuiButton-root {min-height:40px;}
+}

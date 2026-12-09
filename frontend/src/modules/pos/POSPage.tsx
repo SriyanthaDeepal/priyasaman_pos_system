@@ -448,7 +448,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     setCustomer(choice?.name ?? "Walk-in Customer");
     setTouchTarget(null);
     setModal(null);
-    if (mixedDraft && choice) void startCheckout(choice);
+    if ((mixedDraft || resumeCredit) && choice) void startCheckout(choice);
   };
   const draftId = useRef<string | null>(null);
 
@@ -461,6 +461,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     return () => onCheckoutChange?.(false);
   }, [active, checkoutOpen, onCheckoutChange]);
   const [mixedDraft, setMixedDraft] = useState<MixedPaymentDraft>();
+  const [resumeCredit, setResumeCredit] = useState(false);
   const [checkoutQuote, setCheckoutQuote] = useState<{ cart: CartRequest; quote: Quote; registers: Register[] }>();
   const [paymentError, setPaymentError] = useState("");
   const [paymentBusy, setPaymentBusy] = useState(false);
@@ -601,6 +602,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
   const resetBill = () => {
     setMobileQuantityDraft(null);
     setMixedDraft(undefined);
+    setResumeCredit(false);
     setNumericEntry(null);
     setLastAddedId(null);
     pendingQuantityFocus.current = null;
@@ -1457,9 +1459,11 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
         paymentAccounts={catalog?.paymentAccounts}
         creditCustomer={checkoutQuote?.quote.customer}
         mixedDraft={mixedDraft}
+        resumeCredit={resumeCredit}
         onChooseCreditCustomer={checkoutQuote ? draft => {
           if (paymentLock.current || checkoutAttempt.current) return;
           setMixedDraft(draft);
+          setResumeCredit(!draft);
           setCheckoutOpen(false);
           setCustomerInput("");
           setModal("customer");
@@ -1470,6 +1474,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
         onBack={() => {
           if (!paymentLock.current && !checkoutAttempt.current) {
             setMixedDraft(undefined);
+            setResumeCredit(false);
             setCheckoutOpen(false);
           }
         }}
