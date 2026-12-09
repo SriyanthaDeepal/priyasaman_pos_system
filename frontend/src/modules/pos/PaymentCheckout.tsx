@@ -1,6 +1,6 @@
 import PosDropdown from "../../components/common/PosDropdown";
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowBack, CheckCircle, CreditCard, LocalAtm, Payments, PhoneAndroid, Print, PictureAsPdf, Email, Sms, Redeem, AccountBalanceWallet, SwapHoriz, RestartAlt, QrCode2, AccountBalance, ReceiptLong, Calculate } from "@mui/icons-material";
+import { ArrowBack, CheckCircle, CreditCard, LocalAtm, Payments, PhoneAndroid, Print, PictureAsPdf, Email, Sms, Redeem, AccountBalanceWallet, SwapHoriz, RestartAlt, QrCode2, AccountBalance, ReceiptLong, Calculate, Close } from "@mui/icons-material";
 import { Alert, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, TextField } from "@mui/material";
 import "./PaymentCheckout.css";
 
@@ -450,10 +450,25 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
           </div>
         </section>
       </div>
-      <Dialog open={confirmCountMode && !frozen} onClose={() => setConfirmCountMode(false)} fullWidth maxWidth="xs" aria-labelledby="checkout-count-switch-title" slotProps={{ paper: { className: "pos-dialog" } }}>
-        <DialogTitle id="checkout-count-switch-title">{si ? "මුදල් ගණන් කරන්න" : "Switch to cash counting"}</DialogTitle>
-        <DialogContent>{si ? "ඇතුළත් කළ මුදල ඉවත් කර මුදල් ගණන් කිරීම ආරම්භ කරන්නද?" : "Replace the manually entered amount and start counting cash?"}</DialogContent>
-        <DialogActions><Button onClick={() => setConfirmCountMode(false)}>{t("Cancel")}</Button><Button color="success" variant="contained" onClick={() => changeCashMode("count", true)}>{si ? "ගණන් කරන්න" : "Start counting"}</Button></DialogActions>
+      <Dialog open={confirmCountMode && !frozen} onClose={() => setConfirmCountMode(false)}
+        container={() => document.querySelector<HTMLElement>(".pos-themed-root") ?? document.body}
+        fullWidth maxWidth="xs" aria-labelledby="checkout-count-switch-title" aria-describedby="checkout-count-switch-description"
+        slotProps={{ paper: { className: "pos-dialog checkout-count-switch-dialog" } }}>
+        <DialogTitle id="checkout-count-switch-title">
+          <span className="checkout-count-switch-icon"><Calculate aria-hidden="true" /></span>
+          <span>{si ? "මුදල් ගණන් කරන්න" : "Switch to cash counting"}</span>
+        </DialogTitle>
+        <DialogContent>
+          <p id="checkout-count-switch-description">{si ? "දැනට ඇතුළත් කර ඇති මුදල ඉවත් කර මුදල් ගණන් කිරීම ආරම්භ කරන්නද?" : "Clear the entered amount and start counting cash?"}</p>
+          <div className="checkout-count-switch-amount">
+            <span>{si ? "ඇතුළත් කළ මුදල" : "Entered amount"}</span>
+            <strong>{validCashAmount.test(amount) && validAmount ? formatMoney(Number(amount)) : (si ? "වලංගු නොවන මුදල" : "Invalid amount")}</strong>
+          </div>
+        </DialogContent>
+        <DialogActions>
+          <Button autoFocus variant="outlined" className="checkout-count-switch-cancel" startIcon={<Close />} onClick={() => setConfirmCountMode(false)}>{t("Cancel")}</Button>
+          <Button variant="contained" disableElevation className="checkout-count-switch-confirm" startIcon={<CheckCircle />} onClick={() => changeCashMode("count", true)}>{si ? "ගණන් කරන්න" : "Start counting"}</Button>
+        </DialogActions>
       </Dialog>
       <Dialog open={mobileDisplayOpen && method === "mobile"} onClose={() => setMobileDisplayOpen(false)} fullWidth maxWidth="xs" aria-labelledby="checkout-mobile-display-title" slotProps={{ paper: { className: "pos-dialog" } }}>
         <DialogTitle id="checkout-mobile-display-title">{mobileType === "qr" ? t("Customer QR Display") : t("Store Bank Details")}</DialogTitle>

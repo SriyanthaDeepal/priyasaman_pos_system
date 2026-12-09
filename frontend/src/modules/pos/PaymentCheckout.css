@@ -460,3 +460,61 @@
 /* Show zero only while an empty amount/count field is not being edited. */
 .checkout-refined .checkout-denomination input:focus::placeholder,
 .checkout-refined #checkout-amount:focus::placeholder {opacity:0;}
+
+/* Cash entry mode confirmation: compact, theme-aware, and consistent with
+   billing dialogs. The portal is mounted in the themed application root. */
+.pos-dialog.checkout-count-switch-dialog.MuiPaper-root {
+  --checkout-dialog-primary:var(--pos-primary,#004535);
+  width:calc(100% - 24px); max-width:400px; margin:12px;
+  max-height:calc(100dvh - 24px); border:1px solid #c0c9ce;
+  border-radius:14px; background:#fff;
+}
+.pos-dialog.checkout-count-switch-dialog .MuiDialogTitle-root {
+  display:flex;align-items:center;gap:10px;padding:14px 16px;
+  background:#fff;color:var(--checkout-dialog-primary);border-bottom:1px solid #dce3df;
+  font-size:18px;font-weight:700;line-height:1.4;
+}
+.checkout-count-switch-dialog .checkout-count-switch-icon {
+  display:flex;align-items:center;justify-content:center;flex:0 0 36px;height:36px;
+  border-radius:8px;background:color-mix(in srgb,var(--checkout-dialog-primary) 8%,white);
+  color:var(--checkout-dialog-primary);
+}
+.checkout-count-switch-dialog .checkout-count-switch-icon svg {font-size:23px;}
+.pos-dialog.checkout-count-switch-dialog .MuiDialogContent-root {
+  display:grid;gap:12px;padding:14px 16px !important;line-height:1.55;min-width:0;
+}
+.checkout-count-switch-dialog .MuiDialogContent-root p {margin:0;font-size:14px;overflow-wrap:anywhere;}
+.checkout-count-switch-dialog .checkout-count-switch-amount {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;
+  border:1px solid #d0ddd4;border-radius:6px;padding:10px 12px;
+  background:color-mix(in srgb,var(--checkout-dialog-primary) 4%,white);
+}
+.checkout-count-switch-dialog .checkout-count-switch-amount > span {font-size:13px;color:#526477;}
+.checkout-count-switch-dialog .checkout-count-switch-amount > strong {
+  min-width:0;overflow-wrap:anywhere;color:var(--checkout-dialog-primary);font-size:18px;font-variant-numeric:tabular-nums;
+}
+.pos-dialog.checkout-count-switch-dialog .MuiDialogActions-root {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px 16px;
+  border-top:1px solid #dce3df;
+}
+.pos-dialog.checkout-count-switch-dialog .MuiDialogActions-root .MuiButton-root {
+  margin:0;width:100%;min-width:0;min-height:44px;padding:7px 8px;border-radius:8px;
+  text-transform:none;font-size:13px;font-weight:650;white-space:normal;line-height:1.35;box-shadow:none;
+}
+.pos-dialog.checkout-count-switch-dialog .MuiButton-root.checkout-count-switch-cancel {
+  background:#f7f9f8;color:#34444d;border:1px solid #c0c9ce;
+}
+.pos-dialog.checkout-count-switch-dialog .MuiButton-root.checkout-count-switch-confirm {
+  background:color-mix(in srgb,var(--checkout-dialog-primary) 85%,black);color:#fff;
+  border:1px solid transparent;
+}
+.pos-dialog.checkout-count-switch-dialog .MuiButton-root:hover {filter:brightness(.96);box-shadow:none;}
+.pos-dialog.checkout-count-switch-dialog .MuiButton-root:focus-visible {
+  outline:2px solid var(--checkout-dialog-primary);outline-offset:2px;
+}
+.checkout-count-switch-dialog .MuiButton-startIcon {margin-left:0;margin-right:5px;}
+@media(max-width:520px) {
+  .pos-dialog.checkout-count-switch-dialog .MuiDialogTitle-root,
+  .pos-dialog.checkout-count-switch-dialog .MuiDialogActions-root {padding:10px 12px;}
+  .pos-dialog.checkout-count-switch-dialog .MuiDialogContent-root {padding:12px !important;}
+}
