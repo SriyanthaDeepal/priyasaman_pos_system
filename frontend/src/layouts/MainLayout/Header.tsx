@@ -425,12 +425,28 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
           "@container pos-global-header (max-width: 940px)": {flex:"1 1 100px", textAlign:"center"},
         }}>
           {pageLabel && (
-            <Typography component="span" title={pageLabel} sx={{
-              display:"block", fontSize:{xs:16,md:20}, fontWeight:700, lineHeight:1.3,
-              color:"inherit", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap",
+            <Box sx={{
+              display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center",
+              gap:.5, minWidth:0, maxWidth:"100%",
             }}>
-              {pageLabel}
-            </Typography>
+              <Typography component="span" title={pageLabel} sx={{
+                display:"-webkit-box", WebkitLineClamp:2, WebkitBoxOrient:"vertical",
+                fontSize:18, fontWeight:750, lineHeight:1.15, maxWidth:"100%",
+                color:"#004535",
+                ".pos-themed-root:not(.pos-theme-original) &": {
+                  color:"color-mix(in srgb, var(--pos-primary, #006c14) 58%, black)",
+                },
+                "@container pos-global-header (min-width: 1040px)": {fontSize:22},
+                "@container pos-global-header (min-width: 1280px)": {fontSize:26},
+                overflow:"hidden", overflowWrap:"anywhere", textAlign:"center",
+              }}>
+                {pageLabel}
+              </Typography>
+              <Box aria-hidden="true" sx={{
+                width:44, maxWidth:"65%", height:3, flexShrink:0, borderRadius:2,
+                backgroundColor:"var(--pos-accent, #ff9200)",
+              }} />
+            </Box>
           )}
         </Box>
 
