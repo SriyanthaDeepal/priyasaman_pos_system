@@ -35,6 +35,7 @@ import {
   retailValidation,
   type RetailIdentity,
 } from './auth.js';
+import { assignedCardTerminal } from './card-terminals.js';
 import { moveInventory } from './inventory.js';
 import { heldScope } from './held-bills.js';
 import { ListQuery } from './catalog.js';
@@ -71,6 +72,7 @@ class Tender {
   @Matches(amount) amount: string;
   @IsOptional() @Matches(amount) tendered?: string;
   @IsOptional() @IsUUID() accountId?: string;
+  @IsOptional() @IsUUID() cardTerminalId?: string;
   @IsOptional() @IsString() @Length(1, 100) reference?: string;
 }
 
@@ -520,6 +522,7 @@ export class RetailCheckout {
         totals,
         couponDiscount,
         unavailable,
+        cardTerminal: await assignedCardTerminal(tx, identity),
         customer: customer ? {
           ...customer,
           availableCredit: customer.creditEnabled && customer.creditLimit.isZero() ? null
@@ -558,6 +561,7 @@ export class RetailCheckout {
         tendered: line.tendered ?? null,
         accountId: line.accountId ?? null,
         reference: line.reference ?? null,
+        ...(line.cardTerminalId ? { cardTerminalId: line.cardTerminalId } : {}),
       })),
     };
     return this.posting.post(
@@ -627,12 +631,16 @@ export class RetailCheckout {
             true,
             input,
           );
+        const cardTerminal = input.payments.some(line => line.method === 'CARD') ? await assignedCardTerminal(tx, identity) : null;
         const tenders = [];
         for (const line of input.payments) {
+          if (line.method === 'CARD' && (!cardTerminal || line.cardTerminalId !== cardTerminal.id || line.accountId !== cardTerminal.accountId))
+            throw new BadRequestException('Assigned card terminal or receiving account changed. Review the assignment before completing the sale.');
+          if (line.method !== 'CARD' && line.cardTerminalId) throw new BadRequestException('Card terminal is only valid for card payments');
           const cash = line.method === 'CASH';
           const paid = money(line.amount);
           const tendered = money(line.tendered ?? line.amount);
-          const accountId = cash ? session?.register.accountId : line.accountId;
+          const accountId = cash ? session?.register.accountId : line.method === 'CARD' ? cardTerminal?.accountId : line.accountId;
           if (
             !accountId ||
             paid.lte(0) ||
@@ -784,6 +792,10 @@ export class RetailCheckout {
           await tx.salePayment.create({
             data: { businessId, saleId: sale.id, paymentId: payment.id },
           });
+          if (cardTerminal) await tx.auditLog.create({ data: { businessId, userId: cashierId, documentId: document.id,
+            action: 'sale.card-terminal', details: { paymentId: payment.id, cardTerminalId: cardTerminal.id,
+              cardTerminalCode: cardTerminal.code, accountId: cardTerminal.accountId,
+              tenders: input.payments.filter(line => line.method === 'CARD').map(line => ({ amount: line.amount, reference: line.reference ?? null })) } } });
           await tx.paymentLine.createMany({
             data: tenders.map(({ line, account, paid, tendered }) => ({
               businessId,

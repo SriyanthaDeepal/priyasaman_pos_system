@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   ConflictException,
+  ForbiddenException,
   Controller,
   Get,
   Injectable,
@@ -34,6 +35,7 @@ import {
   retailValidation,
   type RetailIdentity,
 } from './auth.js';
+import { CARD_DEVICE, cardDeviceDetails, eligibleCardAccount } from './card-terminals.js';
 
 const additionalRoles = {
   INVENTORY_OFFICER: { name: 'Inventory Officer', permissions: ['inventory.manage', 'products.manage'] },
@@ -49,6 +51,9 @@ class EmployeeProfileDto {
   @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) @IsDateString({ strict: true }) joinedDate?: string;
   @IsOptional() @IsString() @Length(0, 500) address?: string;
   @IsOptional() @IsUUID() terminalId?: string;
+  @IsOptional() @IsUUID() cardTerminalId?: string | null;
+  @IsOptional() @IsString() @Length(1, 80) cardTerminalCode?: string;
+  @IsOptional() @IsUUID() cardAccountId?: string;
   @IsOptional() @IsBoolean() active?: boolean;
 }
 
@@ -153,14 +158,81 @@ export class RetailAdministration {
     });
   }
 
-  private async employeeProfile(tx: Prisma.TransactionClient, businessId: string, id: string, input: EmployeeProfileDto) {
+  private async requireCardAdmin(tx: Prisma.TransactionClient, identity: RetailIdentity) {
+    await requireTenantPermission(tx, { businessId: identity.businessId, userId: identity.userId }, 'employees.manage');
+    await requireTenantPermission(tx, { businessId: identity.businessId, userId: identity.userId }, 'settings.manage');
+    const admin = await tx.membership.findFirst({ where: { businessId: identity.businessId, userId: identity.userId, active: true,
+      roleAssignment_membershipId_list: { some: { businessId: identity.businessId, branchId: null, role: { code: 'ADMIN' } } } } });
+    if (!admin) throw new ForbiddenException('Only an administrator can configure card terminal assignments');
+  }
+
+  cardTerminalOptions(identity: RetailIdentity) {
+    const { businessId } = identity;
+    return this.db.transaction(async tx => {
+      await requireTenantPermission(tx, { businessId, userId: identity.userId }, 'employees.manage');
+      const admin = await tx.membership.findFirst({ where: { businessId, userId: identity.userId, active: true,
+        roleAssignment_membershipId_list: { some: { businessId, branchId: null, role: { code: 'ADMIN' } } } } });
+      if (!admin) return { allowed: false, devices: [], accounts: [] };
+      await this.requireCardAdmin(tx, identity);
+      const business = await tx.business.findUniqueOrThrow({ where: { id: businessId }, select: { currency: true } });
+      const accounts = await tx.financialAccount.findMany({ where: { businessId, active: true, currency: business.currency,
+        ledgerAccount: { active: true, code: { in: ['1130', '1140'] } } },
+        select: { id: true, name: true, branchId: true }, orderBy: { name: 'asc' } });
+      const devices = await tx.device.findMany({ where: { businessId, deviceType: CARD_DEVICE, terminal: { businessId, active: true } },
+        select: { id: true, terminalId: true, configuration: true } });
+      return { allowed: true, accounts, devices: devices.flatMap(device => {
+        const details = cardDeviceDetails(device.configuration);
+        return details ? [{ id: device.id, terminalId: device.terminalId, ...details }] : [];
+      }) };
+    });
+  }
+
+  private async employeeProfile(tx: Prisma.TransactionClient, identity: RetailIdentity, id: string, input: EmployeeProfileDto) {
+    const { businessId, userId } = identity;
     const settings = await tx.businessSetting.findUnique({ where: { businessId } });
     const preferences = jsonObject(settings?.preferences);
     const profiles = jsonObject(preferences.employeeProfiles);
+    const previous = jsonObject(profiles[id]);
+    const member = await tx.membership.findFirstOrThrow({ where: { id, businessId }, select: employeeSelect });
+    const assignment = member.roleAssignment_membershipId_list.find(row => row.role.code === 'CASHIER' && row.branchId);
+    const terminalId = input.terminalId ?? (input instanceof EmployeeEditDto && typeof previous.terminalId === 'string' && assignment ? previous.terminalId : null);
+    let cardTerminalId = assignment && terminalId && previous.terminalId === terminalId && typeof previous.cardTerminalId === 'string'
+      ? previous.cardTerminalId : null;
+    const requested = input.cardTerminalId !== undefined || input.cardTerminalCode !== undefined || input.cardAccountId !== undefined;
+    if (requested) {
+      await this.requireCardAdmin(tx, identity);
+      if (member.user.id === userId) throw new ConflictException('You cannot change your own card terminal assignment');
+      if (input.cardTerminalCode !== undefined || input.cardAccountId !== undefined) {
+        if (input.cardTerminalId || !assignment?.branchId || !terminalId || !input.cardTerminalCode?.trim() || !input.cardAccountId)
+          throw new BadRequestException('Select a cashier POS terminal, card terminal code and receiving account');
+        await this.validateEmployeeTerminal(tx, businessId, 'CASHIER', assignment.branchId, terminalId);
+        const account = await eligibleCardAccount(tx, businessId, assignment.branchId, input.cardAccountId);
+        if (!account) throw new BadRequestException('Receiving account unavailable for this branch');
+        const code = input.cardTerminalCode.trim();
+        const devices = await tx.device.findMany({ where: { businessId, deviceType: CARD_DEVICE } });
+        if (devices.some(device => cardDeviceDetails(device.configuration)?.code.toLowerCase() === code.toLowerCase()))
+          throw new ConflictException('Card terminal code already exists. Select the registered terminal.');
+        const device = await tx.device.create({ data: { businessId, terminalId, deviceType: CARD_DEVICE,
+          configuration: { code, accountId: account.id, active: true } } });
+        cardTerminalId = device.id;
+      } else if (input.cardTerminalId) {
+        if (!assignment?.branchId || !terminalId) throw new BadRequestException('Assign a cashier POS terminal first');
+        await this.validateEmployeeTerminal(tx, businessId, 'CASHIER', assignment.branchId, terminalId);
+        const device = await tx.device.findFirst({ where: { id: input.cardTerminalId, businessId, terminalId, deviceType: CARD_DEVICE } });
+        const details = device && cardDeviceDetails(device.configuration);
+        if (!device || !details || !await eligibleCardAccount(tx, businessId, assignment.branchId, details.accountId))
+          throw new BadRequestException('Card terminal or its receiving account is unavailable');
+        cardTerminalId = device.id;
+      } else cardTerminalId = null;
+    }
     const profile = {
-      phone: input.phone ?? "", email: input.email ?? "", joinedDate: input.joinedDate ?? "",
-      address: input.address ?? "", terminalId: input.terminalId ?? null,
+      ...previous, phone: input.phone ?? "", email: input.email ?? "", joinedDate: input.joinedDate ?? "",
+      address: input.address ?? "", terminalId, cardTerminalId,
     };
+    if ((previous.cardTerminalId ?? null) !== cardTerminalId) {
+      await tx.auditLog.create({ data: { businessId, userId, action: 'employee.card-terminal.assign',
+        details: { membershipId: id, previousCardTerminalId: previous.cardTerminalId ?? null, cardTerminalId, terminalId } } });
+    }
     const next = { ...preferences, employeeProfiles: { ...profiles, [id]: profile } } as Prisma.InputJsonObject;
     await tx.businessSetting.upsert({
       where: { businessId },
@@ -236,7 +308,7 @@ export class RetailAdministration {
           where: { id: membership.id },
           select: employeeSelect,
         });
-        const profile = await this.employeeProfile(tx, businessId, membership.id, input);
+        const profile = await this.employeeProfile(tx, identity, membership.id, input);
         return { ...employee, profile };
       });
     } catch (error) {
@@ -290,7 +362,7 @@ export class RetailAdministration {
         if (input.active === false || input.role || passwordHash) {
           await tx.authSession.updateMany({ where: { membershipId: id, businessId, revokedAt: null, ...(self ? { id: { not: identity.sessionId } } : {}) }, data: { revokedAt: new Date() } });
         }
-        const profile = await this.employeeProfile(tx, businessId, id, input);
+        const profile = await this.employeeProfile(tx, identity, id, input);
         await tx.auditLog.create({ data: { businessId, userId, action: 'employee.update', details: { membershipId: id } } });
         const employee = await tx.membership.findUniqueOrThrow({ where: { businessId_id: { businessId, id } }, select: employeeSelect });
         return { ...employee, profile };
@@ -548,6 +620,11 @@ export class RetailEmployeesController {
   @Get()
   list(@Identity() identity: RetailIdentity) {
     return this.administration.employees(identity);
+  }
+
+  @Get('card-terminal-options')
+  cardTerminalOptions(@Identity() identity: RetailIdentity) {
+    return this.administration.cardTerminalOptions(identity);
   }
 
   @Post()
