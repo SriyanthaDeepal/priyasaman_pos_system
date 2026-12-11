@@ -1,6 +1,7 @@
 import { newRequestKey, retailRequest, type Catalog } from '../../retailApi';
 import type { InventoryProduct } from '../inventory/InventoryPage';
 import { pluRange } from './pluTemplate';
+import type { PricingRule } from './PricingRules';
 
 type ReferenceRow = { id: string; name: string; code?: string };
 type Unit = { id: string; unitId: string; conversion: string; barcode_productUnitId_list: { value: string }[];
@@ -33,6 +34,8 @@ export async function loadProducts(token: string) {
     pageAll<Product>('/products', token),
     pageAll<ReferenceRow>('/suppliers', token).catch(() => []),
   ]);
+  const pricing = await retailRequest<{variantId:string;config:{wholesale:number|null;rules:PricingRule[]}}[]>('/product-pricing-config',token);
+  const pricingByVariant=new Map(pricing.map(row=>[row.variantId,row.config]));
   const balances = await pageAll<Balance>(`/inventory/balances?warehouseId=${catalog.warehouseId}`, token);
   const priceList = reference.priceLists.find(row => row.id === catalog.priceListId);
   const stock = new Map(balances.map(row => [row.variantId, row]));
@@ -45,6 +48,7 @@ export async function loadProducts(token: string) {
       Date.parse(row.effectiveFrom) <= Date.now() && (!row.effectiveTo || Date.parse(row.effectiveTo) > Date.now()));
     const unitRef = reference.units.find(row => row.id === variant.baseUnitId);
     return {
+      wholesale: pricingByVariant.get(variant.id)?.wholesale ?? undefined, pricingRules: pricingByVariant.get(variant.id)?.rules ?? [],
       id: variant.sku, variantId: variant.id, familyId: family.id, name: family.name, variantName: variant.displayName || 'Default',
       thumbnailId: family.images?.[0]?.fileId,
       category: reference.categories.find(row => row.id === family.categoryId && row.name !== 'Uncategorized')?.name ?? 'Others',
@@ -164,6 +168,7 @@ export async function saveProductRows(token: string, data: ProductData, rows: In
     const delta = row.stock === previousStock ? 0 : Number((row.stock - liveStock).toFixed(6));
     const warehouseId = data.catalog.warehouseId;
     const variantId = saved.variant.id;
+    if(row.wholesale!==old?.wholesale||JSON.stringify(row.pricingRules??[])!==JSON.stringify(old?.pricingRules??[]))await retailRequest('/product-pricing-config/'+variantId,token,{wholesale:row.wholesale??null,rules:row.pricingRules??[]});
     for (const offer of offers.sort((left, right) => Number(left.preferred) - Number(right.preferred))) {
       await retailRequest(`/products/variants/${variantId}/suppliers`, token, {
         supplierId: data.suppliers.find(supplier => supplier.name === offer.supplier)?.id,

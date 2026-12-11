@@ -1,0 +1,15 @@
+import { useEffect,useState } from "react";
+import { Dialog,DialogContent,DialogTitle,DialogActions,Button } from "@mui/material";
+import { retailRequest } from "../../retailApi";
+type Session={id:string;url:string;qr:string;expires:number;slots:number};
+export default function MobileImageUpload({token,draft,slots,language,onClose,onAccept}:{token?:string;draft:string;slots:number;language:"EN"|"SI";onClose:()=>void;onAccept:(images:string[])=>void}){
+ const [session,setSession]=useState<Session|null>(null),[images,setImages]=useState<string[]>([]),[error,setError]=useState(""),[now,setNow]=useState(Date.now()),[attempt,setAttempt]=useState(0);
+ const si=language==="SI",t=(en:string,s:string)=>si?s:en;
+ useEffect(()=>{let cancelled=false;let id:string|undefined;let timer:ReturnType<typeof setInterval>|undefined;setSession(null);setImages([]);setError("");if(!token||slots<1){setError("A connected POS session and available image slots are required.");return}
+ const close=(sid:string)=>retailRequest("/product-image-upload/"+sid+"/close",token,{}).catch(()=>undefined);
+ void retailRequest<Session>("/product-image-upload",token,{draft,slots}).then(s=>{id=s.id;if(cancelled){void close(s.id);return}setSession(s);const poll=async()=>{try{const r=await retailRequest<{images:string[]}>("/product-image-upload/"+s.id,token);if(!cancelled)setImages(r.images)}catch(e){if(!cancelled){setError(e instanceof Error?e.message:"Upload session ended");if(timer)clearInterval(timer)}}};timer=setInterval(()=>{setNow(Date.now());void poll()},1500)}).catch(e=>{if(!cancelled)setError(e instanceof Error?e.message:"Upload session failed")});
+ return ()=>{cancelled=true;if(timer)clearInterval(timer);if(id)void close(id)};
+ },[token,draft,slots,attempt]);
+ const remaining=session?Math.max(0,Math.ceil((session.expires-now)/1000)):0;
+ return <Dialog open onClose={onClose} maxWidth="xs" fullWidth><DialogTitle>{t("Upload from mobile","දුරකථනයෙන් ඡායාරූප එක් කරන්න")}</DialogTitle><DialogContent sx={{textAlign:"center"}}>{session&&<><img src={session.qr} alt="Mobile upload QR code" style={{width:210,maxWidth:"100%"}}/><p>{t("Scan with your phone camera on the same Wi-Fi or hotspot.","එකම Wi-Fi හෝ hotspot ජාලයේ දුරකථනයෙන් QR කේතය ස්කෑන් කරන්න.")}</p><small style={{overflowWrap:"anywhere"}}>{session.url}</small><p>{Math.floor(remaining/60)}:{String(remaining%60).padStart(2,"0")} · {images.length}/{slots}</p><div style={{display:"flex",gap:6,justifyContent:"center",flexWrap:"wrap"}}>{images.map((src,i)=><img key={i} src={src} alt={"Received image "+(i+1)} style={{width:64,height:64,objectFit:"contain"}}/>)}</div></>}{!session&&!error&&<p>{t("Creating upload session…","සම්බන්ධතාව සාදමින්…")}</p>}{error&&<p role="alert">{error}</p>}</DialogContent><DialogActions><Button onClick={onClose}>{t("Close","වසන්න")}</Button>{error&&<Button onClick={()=>setAttempt(v=>v+1)}>{t("Retry","නැවත උත්සාහ කරන්න")}</Button>}<Button disabled={!images.length} onClick={()=>onAccept(images)}>{t("Add received images","ඡායාරූප එක් කරන්න")}</Button></DialogActions></Dialog>
+}

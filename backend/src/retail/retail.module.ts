@@ -58,6 +58,9 @@ import {
   RetailProductDetailsController,
 } from './product-details.js';
 
+import { MobileImageUploadController, MobileImageUpload } from './mobile-image-upload.js';
+import { ProductPricingConfigController } from './product-pricing-config.js';
+
 @Module({
   controllers: [
     RetailAuthController,
@@ -87,6 +90,8 @@ import {
     RetailPurchaseReturnsController,
     RetailAccountingController,
     RetailProductDetailsController,
+    MobileImageUploadController,
+    ProductPricingConfigController,
   ],
   providers: [
     RetailAuth,
@@ -115,6 +120,7 @@ import {
     RetailPurchaseReturns,
     RetailAccounting,
     RetailProductDetails,
+    MobileImageUpload,
     { provide: APP_FILTER, useClass: RetailDatabaseErrors },
   ],
 })

@@ -152,7 +152,6 @@ export class RetailProductDetails {
       await requireTenantPermission(tx, identity, 'products.manage');
       const product = await tx.product.findFirst({ where: { id: productId, businessId }, include: { category: true } });
       if (!product) throw new NotFoundException('Product unavailable');
-      if (input.generatedPlu) await recordGeneratedPlu(tx, identity, product.category?.name ?? '', input.barcode);
       return tx.productImage.findMany({
         where: {
           businessId,
@@ -322,6 +321,10 @@ export class RetailProductDetails {
         !(await tx.product.findFirst({ where: { id: productId, businessId } }))
       )
         throw new NotFoundException('Product unavailable');
+      if (input.generatedPlu) {
+        const product = await tx.product.findFirstOrThrow({where:{id:productId,businessId},include:{category:true}});
+        await recordGeneratedPlu(tx, identity, product.category?.name ?? '', input.barcode);
+      }
       const variant = await tx.variant.create({
         data: {
           businessId,
