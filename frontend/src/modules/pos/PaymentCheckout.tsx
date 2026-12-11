@@ -1,4 +1,3 @@
-import PosDropdown from "../../components/common/PosDropdown";
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowBack, CheckCircle, CreditCard, LocalAtm, Payments, PhoneAndroid, Print, PictureAsPdf, Email, Sms, Redeem, AccountBalanceWallet, SwapHoriz, RestartAlt, QrCode2, AccountBalance, ReceiptLong, Calculate, Close, EditNote, RadioButtonUnchecked, Send, LinkOff } from "@mui/icons-material";
 import { Alert, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, TextField } from "@mui/material";
@@ -187,7 +186,6 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
     setWarning("");
   };
   const [method, setMethod] = useState<CheckoutMethod>(mixedDraft ? "mixed" : resumeCredit ? "credit" : "cash");
-  const [cardNetwork, setCardNetwork] = useState("");
   const [cardReference, setCardReference] = useState("");
   const [cardConfirmed, setCardConfirmed] = useState(false);
   const [mobileType, setMobileType] = useState<"qr" | "transfer">("qr");
@@ -263,7 +261,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
       setWarning(blockedReason || (si ? "බිල පරීක්ෂා කරන්න." : "Review the bill."));
       return;
     }
-    onComplete(method === "credit" ? 0 : method === "cash" ? received : total, method === "card" ? `${cardNetwork ? `Card ${cardNetwork}${notes ? " | " : ""}` : ""}${notes}` : method === "mobile" ? `${notes}${notes ? " | " : ""}${mobileType === "qr" ? "QR payment" : "Online transfer"} (manually confirmed)` : notes, printReceipt, method, { accountId: method === "card" ? cardTerminal?.accountId ?? "" : accountId, cardTerminalId: method === "card" ? cardTerminal?.id : undefined, cardReference: method === "card" ? cardReference.trim() || undefined : undefined, mixedPayments: method === "mixed" ? mixedPayments : undefined, creditRemainder: method === "mixed" && creditRemainder });
+    onComplete(method === "credit" ? 0 : method === "cash" ? received : total, method === "mobile" ? `${notes}${notes ? " | " : ""}${mobileType === "qr" ? "QR payment" : "Online transfer"} (manually confirmed)` : notes, printReceipt, method, { accountId: method === "card" ? cardTerminal?.accountId ?? "" : accountId, cardTerminalId: method === "card" ? cardTerminal?.id : undefined, cardReference: method === "card" ? cardReference.trim() || undefined : undefined, mixedPayments: method === "mixed" ? mixedPayments : undefined, creditRemainder: method === "mixed" && creditRemainder });
   };
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
@@ -354,17 +352,12 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
                 <div className="checkout-terminal-message" role="status"><LinkOff /><span>{si ? "ගෙවීම් සේවාව සම්බන්ධ කර නැත. පරිපාලක අමතන්න." : "Payment provider not connected. Contact the administrator."}</span></div>
               </> : standaloneCard ? <>
                 <div className="checkout-card-metadata">
-                  <label htmlFor="checkout-card-network">{t("Card Type")} ({si ? "අවශ්‍ය නම්" : "Optional"})
-                    <PosDropdown id="checkout-card-network" disabled={frozen} value={cardNetwork} onChange={e => { if (!frozen) { setCardNetwork(e.target.value); setCardConfirmed(false); setWarning(""); } }}>
-                      <option value="">{si ? "සඳහන් කර නැත" : "Not specified"}</option><option>Visa</option><option>Mastercard</option><option value="Other card">{t("Other card")}</option>
-                    </PosDropdown>
-                  </label>
                   <label htmlFor="checkout-card-ref">{t("Terminal Transaction Reference (Optional)")}
                     <TextField id="checkout-card-ref" fullWidth size="small" disabled={frozen} value={cardReference} placeholder={t("Enter reference if available")} onChange={e => { setCardReference(e.target.value); setCardConfirmed(false); setWarning(""); }} slotProps={{ htmlInput: { maxLength: 80 } }} />
                   </label>
                 </div>
                 <FormControlLabel className={`checkout-card-confirm checkout-card-confirm-row${cardReady ? " confirmed" : ""}`} control={<Checkbox icon={<RadioButtonUnchecked />} checkedIcon={<CheckCircle />} checked={cardReady} disabled={frozen} onChange={e => { setCardConfirmed(e.target.checked); setWarning(""); }} />} label={<span><strong>{cardReady ? (si ? "ගෙවීම තහවුරු කර ඇත" : "Payment confirmed") : (si ? "ගෙවීම තහවුරු කරන්න" : "Confirm payment")}</strong><small>{t("I confirm the terminal shows an approved payment for this amount.")}</small></span>} />
-                <Button className="checkout-card-reset-small" variant="text" color="error" size="small" startIcon={<RestartAlt />} disabled={frozen} onClick={() => { setCardNetwork(""); setCardReference(""); setCardConfirmed(false); setWarning(""); }}>{t("Reset Card Details")}</Button>
+                <Button className="checkout-card-reset-small" variant="text" color="error" size="small" startIcon={<RestartAlt />} disabled={frozen} onClick={() => { setCardReference(""); setCardConfirmed(false); setWarning(""); }}>{t("Reset Card Details")}</Button>
               </> : <Alert severity="warning">{si ? "පර්යන්ත සැකසුම් වලංගු නොවේ." : "Invalid terminal configuration."}</Alert>}
             </> : <div className="checkout-terminal-empty"><CreditCard /><strong>{si ? "කාඩ් පර්යන්තයක් අනුයුක්ත කර නැත" : "No card terminal assigned"}</strong><small>{si ? "පරිපාලක අමතන්න හෝ වෙනත් ගෙවීමේ ක්‍රමයක් භාවිත කරන්න." : "Contact the administrator or use another payment method."}</small></div>}
           </div> : method === "mixed" ? <div className="checkout-cash">
