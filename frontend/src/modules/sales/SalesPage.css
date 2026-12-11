@@ -319,3 +319,38 @@
 .sales-page .sales-actions.sales-actions-refined .sales-return-action:last-child,.sales-page .sales-actions.sales-actions-refined .danger:nth-child(2){grid-column:1/-1}
 @container (max-width:1000px){.sales-page .sales-scan-invoice span{display:none}}
 @media(max-height:760px){.sales-page .sales-actions.sales-actions-refined button{min-height:34px}.sales-page .sales-totals .sales-settlement{padding:5px}.sales-page .sales-details-title{padding-bottom:6px}}
+
+/* Approved semantic color hierarchy: category, state and selection are independent. */
+.sales-page .sales-stat.green{background:#f0f8f2;border-color:#cfe5d5;--sales-kpi:#176a37}
+.sales-page .sales-stat.blue{background:#eff5fb;border-color:#d0dfef;--sales-kpi:#245d98}
+.sales-page .sales-stat.purple{background:#f6f1fa;border-color:#e3d7ef;--sales-kpi:#7952a0}
+.sales-page .sales-stat.orange{background:#fff7ea;border-color:#efdfc1;--sales-kpi:#986012}
+.sales-page .sales-stat>svg{color:var(--sales-kpi);background:color-mix(in srgb,var(--sales-kpi) 8%,white)}
+.sales-page .sales-stat strong{color:var(--sales-kpi)}
+.sales-page .sales-table .sales-pill{background:transparent}
+.sales-page .sales-pill.method-cash{color:#16733d}
+.sales-page .sales-pill.method-card{color:#245fa8}
+.sales-page .sales-pill.method-qr-payment{color:#08737d}
+.sales-page .sales-pill.method-online-transfer{color:#7650b0}
+.sales-page .sales-pill.method-credit{color:#875b13}
+.sales-page .sales-pill.method-mixed-payment{color:#4e596c}
+.sales-page .sales-pill.method-exchange{color:#4b6595}
+.sales-page .sales-pill.method-unpaid{color:#58655d}
+.sales-page .sales-pill.method-gift-voucher{color:#934577}
+.sales-page .sales-status.status-completed{background:#e8f5eb;color:#216e39}
+.sales-page .sales-status.status-pending{background:#fcf2da;color:#805a08}
+.sales-page .sales-status.status-held{background:#eaf0fa;color:#315f98}
+.sales-page .sales-status.status-returned{background:#fff0e4;color:#934d17}
+.sales-page .sales-status.status-voided{background:#fae9eb;color:#a83240}
+.sales-page .sales-table tbody tr.selected{background:#f0f5f1}
+.sales-page .sales-table tbody tr.selected td:first-child{box-shadow:inset 3px 0 0 var(--pos-primary,#147449)}
+.sales-page .sales-table th{background:#e9edf0;color:#283847}
+.sales-page .sales-filter-actions .sales-tabs button:nth-child(1){--tab-fg:#004535;--tab-bg:#e4f1e8}
+.sales-page .sales-filter-actions .sales-tabs button:nth-child(2){--tab-fg:#216e39;--tab-bg:#e8f5eb}
+.sales-page .sales-filter-actions .sales-tabs button:nth-child(3){--tab-fg:#805a08;--tab-bg:#fcf2da}
+.sales-page .sales-filter-actions .sales-tabs button:nth-child(4){--tab-fg:#315f98;--tab-bg:#eaf0fa}
+.sales-page .sales-filter-actions .sales-tabs button:nth-child(5){--tab-fg:#934d17;--tab-bg:#fff0e4}
+.sales-page .sales-filter-actions .sales-tabs button:nth-child(6){--tab-fg:#a83240;--tab-bg:#fae9eb}
+.sales-page .sales-filter-actions .sales-tabs button{color:var(--tab-fg);background:#fff;border-color:#d9e0dc}
+.sales-page .sales-filter-actions .sales-tabs button.active{color:var(--tab-fg);background:var(--tab-bg);border-color:var(--tab-fg)}
+.sales-page .sales-totals .sales-settlement.change{background:#f1f5f2;color:#365347}

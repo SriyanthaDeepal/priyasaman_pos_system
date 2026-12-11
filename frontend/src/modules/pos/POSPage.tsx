@@ -48,7 +48,7 @@ import { matchesProductSearch, matchesSinglish } from "./singlishSearch";
 import type { Product } from "./productCatalog";
 import ProductThumbnail from "../products/ProductThumbnail";
 import SinhalaTouchKeyboard from "./SinhalaTouchKeyboard";
-import BarcodeScanner from "../../components/common/BarcodeScanner/BarcodeScanner";
+import BarcodeScannerDialog from "../../components/common/BarcodeScanner/BarcodeScannerDialog";
 import PaymentCheckout from "./PaymentCheckout";
 import type { CheckoutMethod, MixedPaymentDraft, PaymentSetup } from "./PaymentCheckout";
 import { saleInvoice } from "../sales/saleBarcode";
@@ -1925,8 +1925,15 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
 
       {/* DIALOGS */}
+      <BarcodeScannerDialog open={modal === "scan"} title={t("Scan Barcode")} language={language} disabled={paymentBusy}
+        label={t("Barcode or SKU")} placeholder={t("Barcode or SKU")} submitLabel={t("Add Product")}
+        onClose={()=>{if(!paymentLock.current)setModal(null);}}
+        onScan={code=>{
+          if (!processBarcode(code)) throw new Error(si ? "භාණ්ඩය බිලට එක් කළ නොහැක. බාර්කෝඩ් එක සහ තොගය පරීක්ෂා කරන්න." : "Unable to add product. Check the barcode and available stock.");
+          setModal(null);
+        }}/>
       <Dialog
-        open={modal !== null}
+        open={modal !== null && modal !== "scan"}
         onClose={() => { if (!paymentLock.current) setModal(null); }}
         fullWidth
         maxWidth="xs"
@@ -1946,7 +1953,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             alignItems: "center",
           }}
         >
-          <Box sx={{display:"flex",alignItems:"center",gap:1}}>{modal === "scan" && <QrCodeScanner fontSize="small" />}{modal === "unitPrice" && <LocalOfferOutlined fontSize="small" />}{modal ? t(modalTitle[modal]) : ""}</Box>
+          <Box sx={{display:"flex",alignItems:"center",gap:1}}>{modal === "unitPrice" && <LocalOfferOutlined fontSize="small" />}{modal ? t(modalTitle[modal]) : ""}</Box>
 
           <IconButton aria-label={si ? "වසන්න" : "Close dialog"} disabled={paymentBusy} onClick={() => setModal(null)}>
             <Close />
@@ -1994,14 +2001,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             </Box>
             <Typography variant="caption" color="text.secondary">{si ? "මෙම මිල වෙනස් කිරීම අදාළ වන්නේ මෙම බිල්පතට පමණි." : "Applies to this bill line only; the catalog price is unchanged."}</Typography>
           </Box>}
-          {modal === "scan" && (
-            <BarcodeScanner cameraFirst compact autoFocus={false} language={si ? "SI" : "EN"} onClose={() => setModal(null)}
-              label={t("Barcode or SKU")} placeholder={t("Barcode or SKU")} submitLabel={t("Add Product")}
-              onScan={code => {
-                if (!processBarcode(code)) throw new Error(si ? "භාණ්ඩය බිලට එක් කළ නොහැක. බාර්කෝඩ් එක සහ තොගය පරීක්ෂා කරන්න." : "Unable to add product. Check the barcode and available stock.");
-                setModal(null);
-              }} />
-          )}
+
 
           {modal === "hold" && (
             <Box sx={{ display: "grid", gap: 2 }}>
