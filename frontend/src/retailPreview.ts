@@ -32,6 +32,36 @@ export const previewCustomers = [
   {id:"preview-customer-2",name:"Kamal Silva",code:"CUS-002",phone:"000 000 0002",creditEnabled:true,creditLimit:"5000",availableCredit:"5000"},
   {id:"preview-customer-3",name:"Sunil Fernando",code:"CUS-003",phone:"000 000 0003",creditEnabled:false,creditLimit:"0",availableCredit:"0"},
 ];
+// Synthetic documents use the same read contracts as the sales workspace.
+const previewDay = () => new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Colombo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+const sampleSales = () => {
+  const cases = [
+    {method:"CASH",total:750,paid:750,tendered:1000},
+    {method:"CARD",total:1250,paid:1250},
+    {method:"MOBILE",total:500,paid:500,notes:"QR payment"},
+    {method:"MOBILE",total:1000,paid:1000,notes:"Online transfer"},
+    {method:"CREDIT",total:1500,paid:0},
+    {method:"MIXED",total:750,paid:750},
+    {method:"MIXED",total:1250,paid:500},
+    {method:"CASH",total:500,paid:500,returnType:"SALE_RETURN"},
+    {method:"CARD",total:750,paid:750,returnType:"SALE_CANCEL"},
+    {method:"EXCHANGE",total:250,paid:0},
+    {method:"GIFT_VOUCHER",total:500,paid:500},
+  ];
+  return cases.map((entry,index) => {
+    const id = "preview-sale-"+(index+1);
+    const day=previewDay();
+    const item={id:id+"-item",nameSnapshot:"Sugar",quantity:String(entry.total/250),conversion:"1",variantId:"sugar",unitPrice:"250",total:String(entry.total)};
+    const line=(method:string,amount:number,tendered?:number)=>({method,amount:String(amount),tendered:tendered===undefined?null:String(tendered),change:tendered===undefined?null:String(tendered-amount)});
+    const lines=entry.method==="MIXED" ? [line("CASH",entry.paid-200),line("CARD",200)] : entry.paid ? [line(entry.method,entry.paid,entry.tendered)] : [];
+    return {id,warehouseId:warehouse.id,subtotal:String(entry.total),discount:"0",tax:"0",total:String(entry.total),outstanding:String(entry.method==="EXCHANGE"||entry.returnType?0:entry.total-entry.paid),notes:entry.notes??null,
+      document:{number:String(9842-index).padStart(6,"0"),documentType:entry.method==="EXCHANGE"?"EXCHANGE":"SALE",businessDate:day,createdAt:day+"T"+String(11-Math.floor(index/6)).padStart(2,"0")+":"+String(55-index%6*8).padStart(2,"0")+":00+05:30"},
+      customer:entry.method==="CREDIT"||entry.method==="MIXED"?previewCustomers[index%2]:null,cashier:{fullName:index%2?"Cashier 01":"Cashier 02"},
+      saleItem_saleId_list:[item],salePayment_saleId_list:lines.length?[{payment:{paymentLine_paymentId_list:lines}}]:[],
+      salesReturn_saleId_list:entry.returnType?[{id:id+"-return",total:String(entry.total),document:{documentType:entry.returnType},returnItem_returnId_list:[{saleItemId:item.id,quantity:item.quantity}]}]:[]};
+  });
+};
+const sampleHeldBills=()=>[{id:"preview-held-001",createdAt:previewDay()+"T09:15:00+05:30",discount:"0",couponDiscount:"0",customer:previewCustomers[0],cashier:{fullName:"Cashier 01"},heldBillItem_heldBillId_list:[{productUnitId:"sugar-unit",quantity:"3",price:"250",discount:"0",variant:{displayName:null,product:{name:"Sugar"}}}]}];
 const fixtures: Record<string, unknown> = {
   "/pos/customers": previewCustomers,
   "/auth/me": { userId: employee.user.id, branchId: branch.id, terminalId: terminal.id },
@@ -49,5 +79,22 @@ const fixtures: Record<string, unknown> = {
 
 export function previewResponse(path: string): unknown {
   const route = path.split("?")[0];
+  const query=new URLSearchParams(path.split("?")[1]??"");
+  const from=query.get("from")??"";
+  const to=query.get("to")??"9999-12-31";
+  const rows=sampleSales().filter(row=>row.document.businessDate>=from&&row.document.businessDate<=to);
+  if(route==="/held-bills") return structuredClone(sampleHeldBills());
+  if(route==="/sales") {
+    const search=(query.get("search")??"").toLowerCase();
+    return structuredClone(rows.filter(row=>!search||row.document.number.toLowerCase().includes(search)||row.customer?.name.toLowerCase().includes(search)));
+  }
+  if(route==="/sales/summary"){
+    const filtered=rows.filter(row=>{const time=row.document.createdAt.slice(11,16);return (!query.get("timeFrom")||time>=query.get("timeFrom")!)&&(!query.get("timeTo")||time<=query.get("timeTo")!);});
+    const sales=filtered.filter(row=>!row.salesReturn_saleId_list.length);
+    const net=sales.reduce((sum,row)=>sum+Number(row.total),0);
+    return {netSales:String(net),transactionCount:sales.length,averageSaleValue:String(sales.length?net/sales.length:0),returnCount:filtered.filter(row=>row.salesReturn_saleId_list.some(entry=>entry.document.documentType==="SALE_RETURN")).length};
+  }
+  const receipt=route.match(/^\/sales\/([^/]+)\/receipt$/);
+  if(receipt) return structuredClone(sampleSales().find(row=>row.id===receipt[1]));
   return Object.hasOwn(fixtures, route) ? structuredClone(fixtures[route]) : undefined;
 }
