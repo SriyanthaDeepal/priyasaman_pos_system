@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowBack, CheckCircle, CreditCard, LocalAtm, Payments, PhoneAndroid, Print, PictureAsPdf, Email, Sms, Redeem, AccountBalanceWallet, SwapHoriz, RestartAlt, QrCode2, AccountBalance, ReceiptLong, Calculate, Close, EditNote, RadioButtonUnchecked, Send, LinkOff, PersonOutline, InfoOutlined } from "@mui/icons-material";
+import { ArrowBack, CheckCircle, CreditCard, LocalAtm, Payments, PhoneAndroid, Print, PictureAsPdf, Email, Sms, Redeem, AccountBalanceWallet, SwapHoriz, RestartAlt, QrCode2, AccountBalance, ReceiptLong, Calculate, Close, EditNote, RadioButtonUnchecked, Send, LinkOff, PersonOutlined, InfoOutlined } from "@mui/icons-material";
 import { Alert, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, TextField } from "@mui/material";
 import "./PaymentCheckout.css";
 
@@ -395,7 +395,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
           </div> : method === "credit" ? <div className="checkout-cash checkout-credit-payment">
             <div className="checkout-card-charge"><span>{si ? "ණයට ලබා දෙන මුදල" : "Credit Amount"}</span><strong>{formatMoney(total)}</strong></div>
             <div className="checkout-terminal-identity">
-              <span className="checkout-terminal-icon"><PersonOutline /></span>
+              <span className="checkout-terminal-icon"><PersonOutlined /></span>
               <div><strong>{creditCustomer ? customer : (si ? "පාරිභෝගිකයා" : "Customer")}</strong><small>{creditCustomer ? (creditCustomerPhone || (si ? "ලියාපදිංචි පාරිභෝගිකයා" : "Registered customer")) : (si ? "පාරිභෝගිකයෙකු තෝරා නැත" : "No customer selected")}</small></div>
               {onChooseCreditCustomer && <Button color="success" variant="outlined" size="small" disabled={frozen} onClick={() => onChooseCreditCustomer()} sx={{textTransform:"none", flexShrink:0}}>{creditCustomer ? (si ? "වෙනස් කරන්න" : "Change") : (si ? "තෝරන්න" : "Select")}</Button>}
             </div>
