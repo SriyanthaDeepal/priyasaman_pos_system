@@ -125,7 +125,6 @@ const translations: Record<string,string> = {
   "Display Payment QR": "ගෙවීමේ QR එක පෙන්වන්න",
   "Display Bank Details": "බැංකු විස්තර පෙන්වන්න",
   "I confirm this payment has been received and verified.": "මෙම ගෙවීම ලැබී ඇති බව පරීක්ෂා කර තහවුරු කරමි.",
-  "Reset Payment Details": "මුල් තත්වයට",
   "Payment Summary": "ගෙවීම් සාරාංශය",
   "Payment Status": "ගෙවීමේ තත්වය",
   "Card Status": "කාඩ් ගෙවීමේ තත්වය",
@@ -419,7 +418,6 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
                 </div> : <div className="checkout-terminal-message" role="status"><LinkOff /><span>{mobileType === "qr" ? (si ? "QR ගෙවීම් කේතය සකසා නැත. පරිපාලක අමතන්න." : "Merchant QR not configured. Contact the administrator.") : (si ? "බැංකු ගිණුම අනුයුක්ත කර නැත හෝ විස්තර අසම්පූර්ණයි." : "Receiving bank account not assigned or details incomplete.")}</span></div>}
             </div>
             <FormControlLabel className={`checkout-card-confirm checkout-card-confirm-row${mobileReady ? " confirmed" : ""}`} control={<Checkbox icon={<RadioButtonUnchecked />} checkedIcon={<CheckCircle />} checked={mobileReady} disabled={frozen || !mobileAvailable} onChange={e => { setMobileConfirmed(e.target.checked); setWarning(""); }} />} label={<span><strong>{mobileReady ? (si ? "ගෙවීම තහවුරු කර ඇත" : "Payment confirmed") : (si ? "ගෙවීම තහවුරු කරන්න" : "Confirm payment")}</strong><small>{t("I confirm this payment has been received and verified.")}</small></span>} />
-            <Button className="checkout-card-reset-small" variant="text" color="error" size="small" disabled={frozen} startIcon={<RestartAlt />} onClick={() => { setMobileConfirmed(false); setWarning(""); }}>{t("Reset Payment Details")}</Button>
           </div>}
           </fieldset>
         </section>
