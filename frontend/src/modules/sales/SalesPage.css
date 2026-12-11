@@ -439,3 +439,7 @@
 /* Keep status at the left edge and payment at the right edge. */
 .sales-page .sales-filter-actions>.sales-status-trigger{margin-left:0;margin-right:auto}
 .sales-page .sales-filter-actions>.sales-payment-trigger:not(.sales-status-trigger){margin-left:auto;margin-right:0}
+
+/* Equal-height sales status and payment filter controls. */
+.sales-page .sales-filter-actions>.sales-payment-trigger{box-sizing:border-box;height:42px;min-height:42px;padding:0 14px;display:inline-flex;align-items:center;justify-content:space-between;gap:8px;border-radius:7px;font-size:12px;line-height:1.35}
+.sales-page .sales-filter-actions>.sales-payment-trigger svg{font-size:17px;flex-shrink:0}
