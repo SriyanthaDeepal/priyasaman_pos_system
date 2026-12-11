@@ -1104,7 +1104,25 @@
 @container(max-width:620px){.products-page--editing .products-editor{grid-template-columns:minmax(0,1fr)}.products-editor-footer{grid-column:1}.products-page--editing .products-stock-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.products-page--editing .products-price-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-height:800px){.products-page.products-page--editing{--product-control:33px;--product-gap:6px;--product-section-space:10px;padding:9px}.products-page--editing .products-editor>div{padding:8px}.products-page--editing .products-editor .products-preview{height:110px;min-height:90px}.products-page--editing .products-editor .products-info textarea{height:42px;min-height:40px}.products-page--editing .products-editor .products-panel+.products-panel{padding-top:var(--product-section-space)}.products-page--editing .products-editor .products-image-panel .products-preview{min-height:100px;flex-basis:100px}}
 
-.products-page--editing .products-editor .products-info{flex:1 0 auto!important}
-.products-page--editing .products-editor .products-info textarea{height:clamp(48px,7vh,76px)}
+.products-page--editing .products-editor .products-info{flex:1 0 auto!important;justify-content:space-between!important;gap:clamp(7px,1.1vh,14px)}
+.products-page--editing .products-editor .products-info-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.products-page--editing .products-editor .products-info-heading h2{min-width:0;padding:0}
+.products-page--editing .products-editor .products-info-heading .products-active-inline{flex:0 0 auto;display:flex;flex-direction:row-reverse;align-items:center;gap:3px;white-space:nowrap;margin:0;color:var(--pos-primary,#004535);font-size:11px;font-weight:500}
+.products-page--editing .products-editor .products-info-heading .MuiSwitch-root{flex-shrink:0}
+.products-page--editing .products-editor .products-info-heading .MuiSwitch-input{height:100%!important;min-height:0!important}
+.products-page--editing .products-editor .products-info .products-char-count{margin-top:-6px}
+.products-page--editing .products-editor .products-info .product-category-selector{gap:clamp(7px,1.1vh,14px)}
+.products-page--editing .products-editor .products-preview-placeholder .products-empty-icon,.products-page--editing .products-editor .products-barcode-empty>svg,.products-page--editing .products-editor .products-rules-empty>svg{font-size:40px!important;color:#8ea89a;width:40px;height:40px}
+.products-page--editing .products-editor .products-preview-placeholder{color:#526b5d;gap:6px}
+.products-page--editing .products-editor .products-preview-placeholder strong{font-size:12px;font-weight:550;color:#526b5d}
+.products-page--editing .products-editor .products-preview-placeholder small{font-size:11px;color:#65796d}
+.products-page--editing .products-editor .products-rules-empty{flex:1 1 auto;min-height:72px}
+.products-page--editing .products-editor .products-rules>.products-outline-action{margin-top:auto;flex-shrink:0}
+.products-page--editing .products-editor .products-rules h2,.products-page--editing .products-editor .products-rules>small{flex-shrink:0}
+.products-page--editing .products-editor .pos-dropdown,.products-page--editing .products-editor .pos-dropdown .MuiOutlinedInput-root,.products-page--editing .products-editor .pos-dropdown button,.products-page--editing .products-editor .pos-dropdown select{border-radius:5px!important}
+.products-page--editing .products-editor-footer button{height:36px;min-height:36px}
+.products-page--editing .products-editor .products-info .product-category-selector>label{min-width:0}
+
+.products-page--editing .products-editor .products-info textarea{height:clamp(64px,10vh,105px)}
 .products-page--editing .products-editor .products-pricing{margin-bottom:2px}
-@media(max-height:800px){.products-page--editing .products-editor .products-info textarea{height:44px}}
+@media(max-height:800px){.products-page--editing .products-editor .products-info textarea{height:58px}.products-page--editing .products-editor .products-info,.products-page--editing .products-editor .products-info .product-category-selector{gap:6px}}
