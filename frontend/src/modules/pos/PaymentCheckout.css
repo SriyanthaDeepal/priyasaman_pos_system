@@ -556,6 +556,12 @@
 .checkout-refined .checkout-card-metadata > label {display:grid;gap:5px;min-width:0;}
 .checkout-refined .checkout-card-metadata .MuiInputBase-input {font-size:14px;}
 .checkout-refined .checkout-card-confirm-row {margin:3px 0 0;min-height:54px;}
+/* Separate optional reference entry from the required confirmation.
+   Existing parent gap is 6px; add 8px on desktop and 5px on compact screens. */
+.checkout-refined .checkout-card-payment .checkout-card-metadata {margin-bottom:8px;}
+@container checkout-workspace (max-width:560px) {
+  .checkout-refined .checkout-card-payment .checkout-card-metadata {margin-bottom:5px;}
+}
 .checkout-refined .checkout-card-reset-small {align-self:flex-end;min-height:34px;text-transform:none;box-shadow:none;}
 .checkout-refined .checkout-terminal-send {min-height:46px;border-radius:8px;text-transform:none;font-weight:650;}
 .checkout-refined .checkout-terminal-message {display:flex;align-items:center;gap:8px;padding:10px;border:1px solid #e5d6b7;border-radius:6px;background:#fff8e9;color:#865900;font-size:12px;line-height:1.5;}
