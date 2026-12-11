@@ -354,3 +354,20 @@
 .sales-page .sales-filter-actions .sales-tabs button{color:var(--tab-fg);background:#fff;border-color:#d9e0dc}
 .sales-page .sales-filter-actions .sales-tabs button.active{color:var(--tab-fg);background:var(--tab-bg);border-color:var(--tab-fg)}
 .sales-page .sales-totals .sales-settlement.change{background:#f1f5f2;color:#365347}
+
+/* UX acceptance refinements: preserve desktop geometry and KPI styling. */
+.sales-page .sales-filter-actions .sales-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:34px;padding:4px 7px;font-size:12px;line-height:1.35;font-weight:600;background:var(--tab-bg);border-color:color-mix(in srgb,var(--tab-fg) 22%,white);color:var(--tab-fg);white-space:nowrap}
+.sales-page .sales-filter-actions .sales-tabs button svg{font-size:16px;flex-shrink:0}
+.sales-page .sales-filter-actions .sales-tabs button.active{border-color:var(--tab-fg);box-shadow:inset 0 0 0 1px var(--tab-fg);font-weight:700}
+.sales-page .sales-filter-actions .sales-tabs button:focus-visible{outline:2px solid var(--tab-fg);outline-offset:2px}
+.sales-page .sales-table .sales-pill{font-size:12px;font-weight:650;gap:5px}
+.sales-page .sales-table .sales-pill svg{font-size:18px}
+.sales-page .sales-table tbody tr.selected{background:#dff2e4}
+.sales-page .sales-table tbody tr.selected td:first-child{box-shadow:inset 3px 0 0 var(--pos-primary,#147449)}
+.sales-page .sales-table .sales-status{display:inline-grid;grid-template-columns:16px minmax(0,1fr);align-items:center;text-align:left;min-width:110px;width:max-content;max-width:100%;gap:5px;font-size:12px;font-weight:650;padding:4px 7px}
+.sales-page .sales-status svg{font-size:16px}
+.sales-page .sales-status.status-completed{background:#e4f4e8}
+.sales-page .sales-actions.sales-actions-refined button{font-size:clamp(13px,1cqw,15px);font-weight:700;gap:8px}
+.sales-page .sales-actions.sales-actions-refined button svg{font-size:23px}
+.sales-page .sales-actions.sales-actions-refined .sales-receipt-main,.sales-page .sales-actions.sales-actions-refined .sales-receipt-menu-trigger{background:#e8f4eb}
+@container (max-width:1000px){.sales-page .sales-filter-actions .sales-tabs button{font-size:11px;padding:4px 6px;gap:3px}.sales-page .sales-filter-actions .sales-tabs button svg{font-size:14px}.sales-page .sales-table .sales-status{min-width:100px}}
