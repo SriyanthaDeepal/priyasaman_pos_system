@@ -1463,6 +1463,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
         cardTerminal={checkoutQuote?.quote.cardTerminal}
         mobilePayment={checkoutQuote?.quote.mobilePayment}
         creditCustomer={checkoutQuote?.quote.customer}
+        creditCustomerPhone={selectedCustomer?.id === checkoutQuote?.quote.customer?.id ? selectedCustomer?.phone : undefined}
         mixedDraft={mixedDraft}
         resumeCredit={resumeCredit}
         onChooseCreditCustomer={checkoutQuote ? draft => {
@@ -2046,7 +2047,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                 disablePortal
                 forcePopupIcon={false}
                 className="pos-customer-search"
-                options={customerDirectory ? [{ id: "", name: t("Walk-in Customer") }, ...customerDirectory.rows] : []}
+                options={customerDirectory ? (resumeCredit || mixedDraft ? customerDirectory.rows : [{ id: "", name: t("Walk-in Customer") }, ...customerDirectory.rows]) : []}
                 value={selectedCustomer ?? null}
                 inputValue={customerInput}
                 loading={!customerDirectory}
@@ -2063,13 +2064,14 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                 isOptionEqualToValue={(row, value) => row.id === value.id}
                 filterOptions={(rows, { inputValue }) => {
                   const query = inputValue.trim().toLowerCase();
-                  return rows.filter(row => `${row.name} ${row.code ?? ""} ${row.phone ?? ""}`.toLowerCase().includes(query)
+                  return rows.filter(row => `${row.name} ${row.code ?? ""} ${row.phone ?? ""} ${row.id}`.toLowerCase().includes(query)
                     || matchesSinglish(query, row.name)).slice(0, 51);
                 }}
                 slotProps={{ paper: { className: "pos-customer-options" }, popper: { className: "pos-customer-results-popper" } }}
                 renderOption={({ key, ...optionProps }, row) => <li key={key} {...optionProps}>
                   <div><strong>{row.name}</strong>
                     {row.id && <small>{[row.code, row.phone].filter(Boolean).join(" · ")}</small>}
+                     {(resumeCredit || mixedDraft) && row.creditEnabled !== undefined && <small style={{color:row.creditEnabled ? "var(--pos-primary,#004535)" : "#a33b36"}}>{row.creditEnabled ? (si ? "ණය පහසුකම ඇත" : "Credit enabled") : (si ? "ණය පහසුකම නැත" : "Credit disabled")}</small>}
                   </div>
                 </li>}
                 renderInput={params => <TextField {...params} autoFocus inputRef={customerRef}
