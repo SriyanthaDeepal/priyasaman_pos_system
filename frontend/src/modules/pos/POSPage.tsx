@@ -1046,7 +1046,11 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
   const completePayment = async (received: number, notes: string, printReceipt: boolean, method: CheckoutMethod, setup: PaymentSetup) => {
     if (!canPay || paymentLock.current) return;
     if (retailPreviewEnabled) {
-      setPaymentError(si ? "මෙය පෙරදසුනක් පමණි. විකිණීමක් සුරකිනු නොලැබේ." : "UI preview only. No payment or sale has been recorded.");
+      // Complete the local UI workflow only; never post a sale or emit a posted-sale event in preview.
+      setInvoiceNumber(previous => previous + 1);
+      resetBill();
+      setPaymentError("");
+      setCheckoutOpen(false);
       return;
     }
     if (!thumbnailToken || !catalogProducts) {
@@ -1503,10 +1507,12 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
         busy={paymentBusy}
         retryPending={retryPending}
         paymentError={paymentError}
+        previewOnly={retailPreviewEnabled}
         onBack={() => {
-          if (!paymentLock.current && !checkoutAttempt.current) {
+          if (!paymentLock.current && !checkoutAttempt.current && (retailPreviewEnabled || !mixedPaymentPending.current)) {
             setMixedDraft(undefined);
             setResumeCredit(false);
+            setPaymentError("");
             setCheckoutOpen(false);
           }
         }}

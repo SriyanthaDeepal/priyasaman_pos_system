@@ -27,6 +27,7 @@ type Props = {
   total: number;
   customer: string;
   onBack: () => void;
+  previewOnly?: boolean;
   onMixedPendingChange?: (pending: boolean) => void;
   registers?: Register[];
   mobilePayment?: AssignedMobilePayment | null;
@@ -229,7 +230,7 @@ function CheckoutCustomerList({ token, si, disabled, selectedId, onSelect, onClo
   </div>;
 }
 
-export default function PaymentCheckout({ language = "EN", itemCount, billDetails, couponCode, productDiscount, billDiscount, couponDiscount, subtotal, discount, tax, total: billTotal, customer, onBack, onMixedPendingChange, onComplete, registers, mobilePayment, cardTerminal, creditCustomer, creditCustomerPhone, customerToken, onChooseCreditCustomer, onApplyCreditCustomer, mixedDraft, resumeCredit, busy, retryPending, paymentError }: Props) {
+export default function PaymentCheckout({ language = "EN", itemCount, billDetails, couponCode, productDiscount, billDiscount, couponDiscount, subtotal, discount, tax, total: billTotal, customer, onBack, previewOnly = false, onMixedPendingChange, onComplete, registers, mobilePayment, cardTerminal, creditCustomer, creditCustomerPhone, customerToken, onChooseCreditCustomer, onApplyCreditCustomer, mixedDraft, resumeCredit, busy, retryPending, paymentError }: Props) {
   const si = language === "SI";
   const t = (value:string) => si ? translations[value] ?? value : value;
   const formatMoney = (value:number) => si ? money(value).replace("Rs.", "රු.") : money(value);
@@ -342,8 +343,8 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
   const back = () => {
     if (applyingCredit || frozen) return;
     if (customerPickerOpen) { setCustomerPickerOpen(false); return; }
-    if (mixedStep) { if (!editingLine && ((method === "card" && cardConfirmed) || (method === "mobile" && mobileConfirmed))) { setWarning(si ? "ලැබුණු ගෙවීම තහවුරු කරන්න." : "Confirm the received payment before returning."); return; } returnToMixed(); return; }
-    if (method === "mixed" && hasConfirmed) { setWarning(si ? "තහවුරු කළ ගෙවීම් පවතී. බිල අවසන් කරන්න හෝ කළමනාකරු අමතන්න." : "Confirmed payments exist. Complete the bill or contact a manager for reconciliation."); return; }
+    if (mixedStep) { if (!previewOnly && !editingLine && ((method === "card" && cardConfirmed) || (method === "mobile" && mobileConfirmed))) { setWarning(si ? "ලැබුණු ගෙවීම තහවුරු කරන්න." : "Confirm the received payment before returning."); return; } returnToMixed(); return; }
+    if (!previewOnly && method === "mixed" && hasConfirmed) { setWarning(si ? "තහවුරු කළ ගෙවීම් පවතී. බිල අවසන් කරන්න හෝ කළමනාකරු අමතන්න." : "Confirmed payments exist. Complete the bill or contact a manager for reconciliation."); return; }
     onBack();
   };
   const formatMixedMoney = (units: number) => `${si ? "රු." : "Rs."} ${(units / 10000).toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
@@ -367,7 +368,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
   // The summary already shows the ordinary cash balance and invalid cash
   // input has inline feedback. Keep additional explanations for requirements
   // that cannot be inferred from the displayed balance.
-  const settlementReason = method === "cash" && itemCount > 0 && validPortion ? "" : blockedReason;
+  const settlementReason = excessExternal || !validPortion || (method === "credit" && Boolean(activeCreditCustomer) && !canComplete) ? blockedReason : "";
 
   const complete = async () => {
     if (busy || applyingCredit || customerPickerOpen) return;
@@ -605,7 +606,6 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
             <TextField id="checkout-notes" fullWidth multiline minRows={1} maxRows={4} disabled={frozen} placeholder={si ? "සටහනක් එක් කරන්න..." : "Add a note..."} value={notes} onChange={e => setNotes(e.target.value)} />
           </div>
           {excessExternal && <Alert severity="warning">{si ? "ඉතිරි බිල් මුදල" : "Remaining bill balance"}: {formatMixedMoney(stepAvailable)} · {si ? "ආපසු ලබා දිය යුතු මුදල" : "Potential cash payout"}: {formatMixedMoney(paymentUnits(total) - stepAvailable)}. {si ? "මෙම ගෙවීම අය නොකරන්න." : "Do not collect this payment until cash payout is enabled."}</Alert>}
-          {editingLine && (method === "card" || method === "mobile") && <Alert severity="info">{si ? "ලැබුණු සැබෑ ගෙවීම පමණක් නිවැරදි කරන්න. නැවත මුදල් අය නොකරන්න." : "Correct the actual payment received. Do not charge the customer again."}</Alert>}
           {warning && (method === "mixed" || hasConfirmed || !canComplete) && warning !== settlementReason && <Alert severity="warning" role="alert">{t(warning)}</Alert>}
           {paymentError && <Alert severity="error">{paymentError}</Alert>}
           </div>
