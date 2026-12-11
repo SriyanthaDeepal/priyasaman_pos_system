@@ -467,6 +467,8 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
   const [paymentBusy, setPaymentBusy] = useState(false);
   const [retryPending, setRetryPending] = useState(false);
   const paymentLock = useRef(false);
+  const mixedPaymentPending = useRef(false);
+  const onMixedPendingChange = useCallback((pending: boolean) => { mixedPaymentPending.current = pending; }, []);
   const checkoutAttempt = useRef<{ key: string; body: CheckoutRequest } | null>(null);
 
   const searchRef = useRef<HTMLInputElement>(null);
@@ -1115,7 +1117,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
   useEffect(() => {
     if(!billingRef)return;
-    billingRef.current={hasBill:()=>cart.length>0,paymentPending:()=>paymentLock.current||checkoutAttempt.current!==null,hold:holdSale,discard:clearSale};
+    billingRef.current={hasBill:()=>cart.length>0,paymentPending:()=>paymentLock.current||checkoutAttempt.current!==null||mixedPaymentPending.current,hold:holdSale,discard:clearSale};
     return ()=>{billingRef.current=null;};
   });
   useEffect(() => {
@@ -1504,6 +1506,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             setCheckoutOpen(false);
           }
         }}
+        onMixedPendingChange={onMixedPendingChange}
         onComplete={completePayment}
       />
     );
