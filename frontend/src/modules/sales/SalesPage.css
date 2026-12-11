@@ -410,3 +410,28 @@
 .sales-page .sales-table .sales-pill svg{justify-self:center;margin:0}
 .sales-page .sales-pagination .pos-dropdown{min-width:76px}
 @container (max-width:1000px){.sales-page .sales-table .sales-pill{width:140px}}
+
+/* Status filter shares the payment menu pattern; retain the second toolbar and both filter positions. */
+.sales-page .sales-filter-actions{display:flex;align-items:center;justify-content:space-between}
+.sales-page .sales-status-trigger,.sales-status-option{--filter-fg:#004535;--filter-bg:#e4f1e8}
+.sales-status-trigger.filter-completed,.sales-status-option.filter-completed{--filter-fg:#216e39;--filter-bg:#e4f4e8}
+.sales-status-trigger.filter-pending,.sales-status-option.filter-pending{--filter-fg:#805a08;--filter-bg:#fcf2da}
+.sales-status-trigger.filter-held,.sales-status-option.filter-held{--filter-fg:#315f98;--filter-bg:#eaf0fa}
+.sales-status-trigger.filter-returned,.sales-status-option.filter-returned{--filter-fg:#934d17;--filter-bg:#fff0e4}
+.sales-status-trigger.filter-voided,.sales-status-option.filter-voided{--filter-fg:#a83240;--filter-bg:#fae9eb}
+.sales-page .sales-status-trigger{color:var(--filter-fg);background:white;border:1px solid #d3ddd6;gap:6px;white-space:nowrap;min-height:34px}
+.sales-page .sales-status-trigger.selected{color:var(--filter-fg);background:var(--filter-bg);border-color:var(--filter-fg)}
+.sales-page .sales-status-trigger svg{font-size:17px;flex-shrink:0}
+.sales-status-option.MuiMenuItem-root{display:flex;gap:9px;align-items:center;color:var(--filter-fg);min-height:36px;font-size:13px}
+.sales-status-option.MuiMenuItem-root.Mui-selected{background:var(--filter-bg)}
+.sales-status-option.MuiMenuItem-root:hover,.sales-status-option.MuiMenuItem-root.Mui-selected:hover{background:var(--filter-bg)}
+.sales-status-option svg{font-size:18px;flex-shrink:0}
+.sales-status-option-label{flex:1}
+.sales-status-option-count{font-variant-numeric:tabular-nums;font-weight:600}
+.sales-status-option-check{width:18px;flex-shrink:0}
+/* Exact existing Billing selection values, including the customized theme variant. */
+.sales-page .sales-table tbody tr.selected{background:transparent}
+.sales-page .sales-table tbody tr.selected>td{background:#eaf8ed}
+.sales-page .sales-table tbody tr.selected>td:first-child{box-shadow:inset 3px 0 0 #25844b}
+.pos-themed-root:not(.pos-theme-original) .sales-page .sales-table tbody tr.selected>td{background:color-mix(in srgb,var(--pos-primary) 10%,white)}
+.pos-themed-root:not(.pos-theme-original) .sales-page .sales-table tbody tr.selected>td:first-child{box-shadow:inset 3px 0 0 var(--pos-primary)}

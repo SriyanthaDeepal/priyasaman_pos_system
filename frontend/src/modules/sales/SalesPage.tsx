@@ -220,6 +220,7 @@ export default function SalesPage({onNewSale,onReturnRefund,onShowReceipt,onReca
   const [cashier,setCashier]=useState("All Cashiers");
   const [method,setMethod]=useState("All Payment Methods");
   const [paymentAnchor,setPaymentAnchor]=useState<HTMLElement|null>(null);
+  const [statusAnchor,setStatusAnchor]=useState<HTMLElement|null>(null);
   const [receiptAnchor,setReceiptAnchor]=useState<HTMLElement|null>(null);
   const [status,setStatus]=useState("All Sales");
   const [date,setDate]=useState("today");
@@ -327,6 +328,10 @@ export default function SalesPage({onNewSale,onReturnRefund,onShowReceipt,onReca
       && (method === "All Payment Methods" || sale.method === method)
       && (status === "All Sales" || sale.status === status));
   }, [periodSales, search, cashier, method, status, language]);
+  const statusOptions = ["All Sales","Completed","Pending","Held","Returned","Voided"] as const;
+  const statusCount = (v:string)=>periodSales.filter(row=>v==="All Sales"||row.status===v).length;
+  const statusIcon = (v:string)=>v==="All Sales"?<ReceiptLong/>:v==="Completed"?<CheckCircle/>:v==="Pending"?<AccessTime/>:v==="Held"?<PauseCircleOutlined/>:v==="Returned"?<Replay/>:<Close/>;
+  const statusClass = (v:string)=>v==="All Sales"?"all":v.toLowerCase();
   const pages=Math.max(1,Math.ceil(filtered.length/perPage));
   const rows=filtered.slice((Math.min(page,pages)-1)*perPage,Math.min(page,pages)*perPage);
   const active=rows.find(s=>s.invoice===selected)??rows[0]??null;
@@ -426,7 +431,10 @@ export default function SalesPage({onNewSale,onReturnRefund,onShowReceipt,onReca
           <div className="sales-date-menu-actions"><button type="button" onClick={()=>{setDraftTimeFrom("");setDraftTimeTo("");setDraftTimeEnabled(false);setTimeEditor(null);setDraftDateFrom(daysAgo(0));setDraftDateTo(daysAgo(0));setDraftDate("today");setDate("today");setTimeFrom("");setTimeTo("");setPage(1)}}>{t("Reset")}</button><button type="button" disabled={invalidDraftDate} onClick={applyDatePicker}>{t("Apply")}</button></div>
         </div>}</div><button type="button" className="sales-scan-invoice" aria-label={t("Scan Invoice")} title={t("Scan Invoice")} onClick={()=>setScanOpen(true)}><QrCodeScanner/><span>{si?"ස්කෑන්":"Scan"}</span></button><button className="sales-new" onClick={onNewSale} aria-keyshortcuts="F2"><PointOfSale/><span>{t("New Sale (F2)").replace(/\s*\(F2\)$/, "")}</span><kbd>F2</kbd></button></div>
         <div className="sales-filter-actions">
-          <div className="sales-tabs">{["All Sales","Completed","Pending","Held","Returned","Voided"].map(v=><button key={v} type="button" className={status===v?"active":""} aria-pressed={status===v} onClick={()=>{setStatus(v);setPage(1)}}>{v==="All Sales"?<ReceiptLong/>:v==="Completed"?<CheckCircle/>:v==="Pending"?<AccessTime/>:v==="Held"?<PauseCircleOutlined/>:v==="Returned"?<Replay/>:<Close/>}<span>{t(v)}{` (${periodSales.filter(row => v === "All Sales" || row.status === v).length})`}</span></button>)}</div>
+          <button type="button" className={"sales-payment-trigger sales-status-trigger filter-"+statusClass(status)+(status!=="All Sales"?" selected":"")} aria-haspopup="menu" aria-expanded={Boolean(statusAnchor)} aria-controls={statusAnchor?"sales-status-menu":undefined} onClick={e=>setStatusAnchor(e.currentTarget)}>{statusIcon(status)}<span>{t(status)} ({statusCount(status)})</span><KeyboardArrowDown/></button>
+          <Menu id="sales-status-menu" anchorEl={statusAnchor} open={Boolean(statusAnchor)} onClose={()=>setStatusAnchor(null)} anchorOrigin={{vertical:"bottom",horizontal:"left"}} transformOrigin={{vertical:"top",horizontal:"left"}} slotProps={{paper:{sx:{mt:.5,borderRadius:2,minWidth:215,maxHeight:"min(420px,70vh)",boxShadow:"0 8px 24px rgba(15,35,50,.16)"}},list:{dense:true}}}>
+            {statusOptions.map(v=><MenuItem key={v} selected={status===v} className={"sales-status-option filter-"+statusClass(v)} onClick={()=>{setStatus(v);setPage(1);setStatusAnchor(null)}}>{statusIcon(v)}<span className="sales-status-option-label">{t(v)}</span><span className="sales-status-option-count">{statusCount(v)}</span>{status===v?<CheckCircle className="sales-status-option-check"/>:<span className="sales-status-option-check"/>}</MenuItem>)}
+          </Menu>
           <button type="button" className={"sales-payment-trigger"+(method!=="All Payment Methods"?" selected":"")} aria-haspopup="menu" aria-expanded={Boolean(paymentAnchor)} aria-controls={paymentAnchor?"sales-payment-menu":undefined} onClick={e=>setPaymentAnchor(e.currentTarget)}><FilterList/>{t(method==="All Payment Methods"?"All Payments":method)}<KeyboardArrowDown/></button>
           <Menu id="sales-payment-menu" anchorEl={paymentAnchor} open={Boolean(paymentAnchor)} onClose={()=>setPaymentAnchor(null)} anchorOrigin={{vertical:"bottom",horizontal:"right"}} transformOrigin={{vertical:"top",horizontal:"right"}} slotProps={{paper:{sx:{mt:.5,borderRadius:2,minWidth:215,maxHeight:"min(420px,70vh)",boxShadow:"0 8px 24px rgba(15,35,50,.16)"}},list:{dense:true}}}>
             {([["All Payment Methods",<FilterList/>],["Cash",<Payments/>],["Card",<CreditCard/>],["QR Payment",<QrCode2/>],["Online Transfer",<AccountBalance/>],["Credit",<AccountBalanceWallet/>],["Mixed Payment",<SwapHoriz/>],["Exchange",<SwapHoriz/>],["Gift Voucher",<CardGiftcard/>]] as const).map(([name,icon])=><MenuItem key={name} selected={method===name} onClick={()=>{setMethod(name);setPage(1);setPaymentAnchor(null)}} sx={{gap:1.2,fontSize:13,fontWeight:method===name?750:500,py:1,"&.Mui-selected":{backgroundColor:"#e0f8e7",color:"#086b2a"},"&.Mui-focusVisible":{outline:"none"}}}>{icon}<span style={{flex:1}}>{t(name==="All Payment Methods"?"All Payments":name)}</span>{method===name&&<CheckCircle sx={{fontSize:16,color:"#13853a"}}/>}</MenuItem>)}
