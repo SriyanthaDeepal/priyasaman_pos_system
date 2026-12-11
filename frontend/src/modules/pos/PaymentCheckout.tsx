@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowBack, CheckCircle, CreditCard, LocalAtm, Payments, PhoneAndroid, Print, PictureAsPdf, Email, Sms, Redeem, AccountBalanceWallet, SwapHoriz, RestartAlt, QrCode2, AccountBalance, ReceiptLong, Calculate, Close, EditNote, RadioButtonUnchecked, Send, LinkOff } from "@mui/icons-material";
+import { ArrowBack, CheckCircle, CreditCard, LocalAtm, Payments, PhoneAndroid, Print, PictureAsPdf, Email, Sms, Redeem, AccountBalanceWallet, SwapHoriz, RestartAlt, QrCode2, AccountBalance, ReceiptLong, Calculate, Close, EditNote, RadioButtonUnchecked, Send, LinkOff, PersonOutline, InfoOutlined } from "@mui/icons-material";
 import { Alert, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, TextField } from "@mui/material";
 import "./PaymentCheckout.css";
 
@@ -28,6 +28,7 @@ type Props = {
   mobilePayment?: AssignedMobilePayment | null;
   cardTerminal?: AssignedCardTerminal | null;
   creditCustomer?: Quote["customer"];
+  creditCustomerPhone?: string | null;
   onChooseCreditCustomer?: (draft?: MixedPaymentDraft) => void;
   mixedDraft?: MixedPaymentDraft;
   resumeCredit?: boolean;
@@ -155,7 +156,7 @@ const translations: Record<string,string> = {
   "Enter a valid cash amount that covers the total.": "මුළු මුදලට ප්‍රමාණවත් මුදලක් ඇතුළත් කරන්න."
 };
 
-export default function PaymentCheckout({ language = "EN", itemCount, billDetails, couponCode, productDiscount, billDiscount, couponDiscount, subtotal, discount, tax, total, customer, onBack, onComplete, registers, mobilePayment, cardTerminal, creditCustomer, onChooseCreditCustomer, mixedDraft, resumeCredit, busy, retryPending, paymentError }: Props) {
+export default function PaymentCheckout({ language = "EN", itemCount, billDetails, couponCode, productDiscount, billDiscount, couponDiscount, subtotal, discount, tax, total, customer, onBack, onComplete, registers, mobilePayment, cardTerminal, creditCustomer, creditCustomerPhone, onChooseCreditCustomer, mixedDraft, resumeCredit, busy, retryPending, paymentError }: Props) {
   const si = language === "SI";
   const t = (value:string) => si ? translations[value] ?? value : value;
   const formatMoney = (value:number) => si ? money(value).replace("Rs.", "රු.") : money(value);
@@ -391,18 +392,20 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
                 {creditCustomer ? (si ? "පාරිභෝගිකයා වෙනස් කරන්න" : "Change customer") : (si ? "පාරිභෝගිකයා තෝරන්න" : "Choose customer")}
               </Button>}
             </>}
-          </div> : method === "credit" ? <div className="checkout-cash">
-            <h3><AccountBalanceWallet /> {t("Credit / Customer")}</h3>
-            {creditCustomer?.creditEnabled ? <>
-              <strong>{customer}</strong>
-              <div className="checkout-card-due"><span>{si ? "පවතින ණය සීමාව" : "Available credit"}</span><strong>{unlimitedCredit ? (si ? "සීමාවක් නැත" : "Unlimited") : formatMoney(creditAvailable)}</strong></div>
-              {!unlimitedCredit && total > creditAvailable && <Alert severity="warning">{si ? "පවතින ණය සීමාව ප්‍රමාණවත් නැත." : "This bill exceeds the customer's available credit."}</Alert>}
-            </> : <Alert severity="info">{creditCustomer
-              ? (si ? "මෙම පාරිභෝගිකයාට ණය විකිණීම් සක්‍රීය කර නැත. පාරිභෝගික විස්තරවලින් එය සක්‍රීය කරන්න." : `Credit sales are disabled for ${customer}. Enable credit sales in Customers.`)
-              : (si ? "ණය විකිණීම සඳහා ලියාපදිංචි පාරිභෝගිකයෙකු තෝරන්න." : "Select a saved customer to use credit.")}</Alert>}
-            {onChooseCreditCustomer && <Button color="success" variant="outlined" disabled={frozen} onClick={() => onChooseCreditCustomer()}>
-              {creditCustomer ? (si ? "පාරිභෝගිකයා වෙනස් කරන්න" : "Change customer") : (si ? "පාරිභෝගිකයා තෝරන්න" : "Choose customer")}
-            </Button>}
+          </div> : method === "credit" ? <div className="checkout-cash checkout-credit-payment">
+            <div className="checkout-card-charge"><span>{si ? "ණයට ලබා දෙන මුදල" : "Credit Amount"}</span><strong>{formatMoney(total)}</strong></div>
+            <div className="checkout-terminal-identity">
+              <span className="checkout-terminal-icon"><PersonOutline /></span>
+              <div><strong>{creditCustomer ? customer : (si ? "පාරිභෝගිකයා" : "Customer")}</strong><small>{creditCustomer ? (creditCustomerPhone || (si ? "ලියාපදිංචි පාරිභෝගිකයා" : "Registered customer")) : (si ? "පාරිභෝගිකයෙකු තෝරා නැත" : "No customer selected")}</small></div>
+              {onChooseCreditCustomer && <Button color="success" variant="outlined" size="small" disabled={frozen} onClick={() => onChooseCreditCustomer()} sx={{textTransform:"none", flexShrink:0}}>{creditCustomer ? (si ? "වෙනස් කරන්න" : "Change") : (si ? "තෝරන්න" : "Select")}</Button>}
+            </div>
+            <div className={creditCustomer?.creditEnabled && (unlimitedCredit || total <= creditAvailable) ? "checkout-terminal-identity" : "checkout-terminal-message"} role="status">
+              {creditCustomer?.creditEnabled && (unlimitedCredit || total <= creditAvailable) ? <CheckCircle color="success" /> : <InfoOutlined />}
+              <div style={{display:"grid",gap:4,minWidth:0}}>
+                <strong>{!creditCustomer ? (si ? "පාරිභෝගිකයෙකු තෝරන්න" : "Customer required") : !creditCustomer.creditEnabled ? (si ? "ණය පහසුකම අක්‍රීයයි" : "Credit disabled") : !unlimitedCredit && total > creditAvailable ? (si ? "ණය සීමාව ප්‍රමාණවත් නැත" : "Insufficient available credit") : (si ? "ණය පහසුකම සක්‍රීයයි" : "Credit enabled")}</strong>
+                <small>{!creditCustomer ? (si ? "ණය පහසුකම ඇති පාරිභෝගිකයෙකු තෝරන්න." : "Select a registered customer eligible for credit.") : !creditCustomer.creditEnabled ? (si ? "මෙම පාරිභෝගිකයාට ණය පහසුකම නැත." : "Credit sales are unavailable for this customer.") : `${si ? "පවතින ණය සීමාව" : "Available credit"}: ${unlimitedCredit ? (si ? "සීමාවක් නැත" : "Unlimited") : formatMoney(creditAvailable)}`}</small>
+              </div>
+            </div>
           </div> : <div className="checkout-cash checkout-mobile-payment">
             <h3><PhoneAndroid color="success" /> {t("Mobile Payment")}</h3>
             <div className="checkout-card-charge"><span>{t("Amount to Pay")}</span><strong>{formatMoney(total)}</strong></div>
