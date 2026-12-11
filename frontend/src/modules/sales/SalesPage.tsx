@@ -236,7 +236,7 @@ export default function SalesPage({onNewSale,onReturnRefund,onShowReceipt,onReca
   const [dateTo,setDateTo]=useState(daysAgo(0));
   const [timeFrom,setTimeFrom]=useState("");
   const [timeTo,setTimeTo]=useState("");
-  const openDatePicker=()=>{setDraftDate(date);setDraftDateFrom(dateFrom);setDraftDateTo(dateTo);setDraftTimeFrom(timeFrom);setDraftTimeTo(timeTo);setDraftTimeEnabled(Boolean(timeFrom||timeTo));setTimeEditor(null);setDateMenuOpen(true)};
+  const openDatePicker=()=>{setDraftDate(date);const [start,end]=periodBounds(date,dateFrom,dateTo);setDraftDateFrom(start);setDraftDateTo(end);setDraftTimeFrom(timeFrom);setDraftTimeTo(timeTo);setDraftTimeEnabled(Boolean(timeFrom||timeTo));setTimeEditor(null);setDateMenuOpen(true)};
   const closeDatePicker=()=>{setTimeEditor(null);setDateMenuOpen(false)};
   const invalidDateRange=draftDate==="custom"&&(!draftDateFrom||!draftDateTo||draftDateTo<draftDateFrom);
   const invalidTimeRange=draftTimeEnabled&&Boolean(draftTimeFrom&&draftTimeTo&&draftTimeTo<draftTimeFrom);
@@ -391,10 +391,10 @@ export default function SalesPage({onNewSale,onReturnRefund,onShowReceipt,onReca
           <div className="sales-date-menu-title"><CalendarMonth/>{t("Date & Time Filter")}</div>
           <div className="sales-date-body">
             <div className="sales-date-presets">{[["today","Today"],["week","This Week"],["month","This Month"],["custom","Custom"]].map(([value,label])=><button type="button" key={value} aria-pressed={draftDate===value} className={draftDate===value?"selected":""} onClick={()=>{setDraftDate(value);setTimeEditor(null);if(value!=="custom"){const [start,end]=periodBounds(value,draftDateFrom,draftDateTo);setDraftDateFrom(start);setDraftDateTo(end);if(!draftTimeEnabled){setDate(value);setTimeFrom("");setTimeTo("");setPage(1);closeDatePicker()}}}}>{value==="custom"?(si?"වෙනත් දින":"Custom"):t(label)}</button>)}</div>
-            {draftDate==="custom"?<>
-              <div className="sales-time-fields sales-custom-dates"><label>{t("From date")}<input type="date" value={draftDateFrom} onChange={e=>{const day=e.target.value;setDraftDateFrom(day);setDraftDateTo(day);}}/></label><label>{t("To date")}<input type="date" min={draftDateFrom||undefined} value={draftDateTo} onChange={e=>setDraftDateTo(e.target.value)}/></label></div>
+            {<>
+              <div className="sales-time-fields sales-custom-dates"><label>{t("From date")}<input type="date" value={draftDateFrom} onChange={e=>{const day=e.target.value;setDraftDate("custom");setDraftDateFrom(day);setDraftDateTo(day);}}/></label><label>{t("To date")}<input type="date" min={draftDateFrom||undefined} value={draftDateTo} onChange={e=>{setDraftDate("custom");setDraftDateTo(e.target.value)}}/></label></div>
               {invalidDateRange&&<p className="sales-date-error" role="alert">{si?"වලංගු දින පරාසයක් තෝරන්න.":"Select a valid date range."}</p>}
-            </>:<div className="sales-date-preview">{periodBounds(draftDate,draftDateFrom,draftDateTo).join(" – ")}</div>}
+            </>}
             <label className="sales-time-toggle"><input type="checkbox" checked={draftTimeEnabled} onChange={e=>{setDraftTimeEnabled(e.target.checked);setTimeEditor(null)}}/><AccessTime/><span>{si?"වේලාව අනුව තෝරන්න":"Filter by time"}</span></label>
             {draftTimeEnabled&&<><div className="sales-time-fields sales-time-editors"><BoundedTimePicker language={language} label={t("From")} value={draftTimeFrom} onChange={setDraftTimeFrom} expanded={timeEditor==="from"} onExpandedChange={v=>setTimeEditor(v?"from":null)} singleEditor/><BoundedTimePicker language={language} label={t("To")} value={draftTimeTo} onChange={setDraftTimeTo} expanded={timeEditor==="to"} onExpandedChange={v=>setTimeEditor(v?"to":null)} singleEditor/></div>
             {invalidTimeRange&&<p className="sales-date-error" role="alert">{si?"අවසාන වේලාව ආරම්භක වේලාවට පෙර විය නොහැක.":"End time must not precede start time."}</p>}</>}

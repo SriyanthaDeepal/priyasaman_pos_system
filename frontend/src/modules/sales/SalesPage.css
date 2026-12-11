@@ -387,3 +387,17 @@
 .sales-page .sales-date-menu-actions button{flex:1;border-radius:6px}
 .sales-page .sales-date-menu-actions button:last-child{flex:1.5;background:var(--pos-primary,#004535);color:white;border-color:var(--pos-primary,#004535)}
 .sales-page .sales-date-menu-actions button:disabled{background:#edf2ee;color:#87978b;border-color:#dce3df;opacity:1}
+
+/* Full-content date filter at normal desktop heights; compact editor, no arbitrary 65vh cap. */
+.sales-page .sales-date-menu{width:min(380px,calc(100vw - 24px));max-height:none;overflow:visible;padding:10px 12px}
+.sales-page .sales-date-body{overflow:visible;min-height:0;padding:0}
+.sales-page .sales-date-menu-title{margin-bottom:8px}
+.sales-page .sales-custom-dates{margin-top:8px}
+.sales-page .sales-time-toggle{margin-top:7px;padding:7px 0 6px}
+.sales-page .sales-date-menu-actions{margin-top:8px;padding-top:8px}
+.sales-page .sales-date-error{margin:5px 0;font-size:11px}
+@media(max-height:640px){
+ .sales-page .sales-date-menu{position:fixed;inset:8px auto auto 50%;transform:translateX(-50%);max-height:calc(100dvh - 16px);overflow:hidden;z-index:1300}
+ .sales-page .sales-date-body{overflow-y:auto}
+ .sales-page .sales-date-menu-actions{flex-shrink:0}
+}
