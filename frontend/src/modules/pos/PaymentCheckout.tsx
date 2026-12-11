@@ -534,13 +534,13 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
                   <span className="checkout-terminal-icon">{id === "CASH" ? <Payments /> : id === "CARD" ? <CreditCard /> : <PhoneAndroid />}</span>
                   <span className="checkout-mixed-method-label"><strong>{t(label)}</strong><small>{line ? (si ? "තහවුරු කර ඇත" : "Confirmed") : unavailable ? (si ? "ලබා ගත නොහැක" : "Unavailable") : (si ? "ගෙවීම එක් කරන්න" : "Add payment")}</small></span>
                   {!editableAmount && <strong>{formatMoney(Number(line?.amount ?? 0))}</strong>}
-                  {line ? <CheckCircle color="success" /> : <ChevronRight />}
                 </button>
                 {editableAmount && <TextField size="small" value={mixedDraftAmounts[id]} placeholder={(line ? Number(line.amount) : unallocated / 10000).toFixed(2)}
                   onFocus={cancelAutoNavigation} onBlur={cancelAutoNavigation}
                   onKeyDown={event => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); cancelAutoNavigation(); const draft = event.currentTarget.querySelector("input")?.value ?? mixedDraftAmounts[id]; if (validMixedAmount.test(draft) && Number(draft) > 0 && Number.isSafeInteger(paymentUnits(Number(draft)))) openMixedStep(id === "CARD" ? "card" : "mobile", draft); } }}
                   onChange={event => { const draft = event.target.value; cancelAutoNavigation(); setMixedDraftAmounts(previous => ({ ...previous, [id]: draft })); setWarning(""); if (validMixedAmount.test(draft) && Number(draft) > 0 && Number.isSafeInteger(paymentUnits(Number(draft)))) { navigationTimer.current = setTimeout(() => { navigationTimer.current = null; latestMixedOpen.current(id === "CARD" ? "card" : "mobile", draft); }, 1200); } }}
                   slotProps={{htmlInput:{inputMode:"decimal",maxLength:20,"aria-label":`${t(label)} ${si ? "මුදල" : "amount"}`}}} />}
+                <button type="button" tabIndex={-1} aria-label={si ? "ගෙවීම විවෘත කරන්න" : "Open payment"} className="checkout-mixed-end-icon" disabled={!canOpen} onClick={open}>{line ? <CheckCircle color="success" /> : <ChevronRight />}</button>
               </div>;
             })}
             <button type="button" className={`checkout-mixed-method-row${creditAllocation ? " is-confirmed" : ""}`} disabled={frozen || !onChooseCreditCustomer || !mixedPayments.length || (!creditAllocation && unallocated <= 0)} onClick={() => openMixedStep("credit")}>
