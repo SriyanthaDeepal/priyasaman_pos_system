@@ -74,6 +74,7 @@ const fixtures: Record<string, unknown> = {
   "/cash-registers": [{ id: "preview-register", name: "POS-01", cashSession_registerId_list: [{ id: "preview-register-session" }] }],
   "/pos/catalog": { warehouseId: warehouse.id, priceListId: "preview-price-list", warehouses: [warehouse], items: sampleProducts, paymentAccounts: [] },
   "/products/reference": { categories: [], units: [], priceLists: [] },
+  "/product-pricing-config": [], // Preview-only: no persisted pricing rules; the editor can configure draft rules.
   "/products": [], "/inventory/balances": [], "/suppliers": [], "/customers": [], "/purchases/orders": [],
 };
 
