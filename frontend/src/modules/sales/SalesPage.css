@@ -371,3 +371,19 @@
 .sales-page .sales-actions.sales-actions-refined button svg{font-size:23px}
 .sales-page .sales-actions.sales-actions-refined .sales-receipt-main,.sales-page .sales-actions.sales-actions-refined .sales-receipt-menu-trigger{background:#e8f4eb}
 @container (max-width:1000px){.sales-page .sales-filter-actions .sales-tabs button{font-size:11px;padding:4px 6px;gap:3px}.sales-page .sales-filter-actions .sales-tabs button svg{font-size:14px}.sales-page .sales-table .sales-status{min-width:100px}}
+
+/* Compact date/time filter. Scroll only the content; keep final actions visible. */
+.sales-page .sales-date-menu{width:min(360px,calc(100vw - 30px));max-height:min(510px,65dvh);display:flex;flex-direction:column;overflow:hidden;padding:12px;border-radius:10px}
+.sales-page .sales-date-menu-title{display:flex;align-items:center;gap:7px;flex-shrink:0;margin-bottom:10px}
+.sales-page .sales-date-menu-title svg,.sales-page .sales-time-toggle svg{font-size:18px;color:var(--pos-primary,#004535)}
+.sales-page .sales-date-body{min-height:0;overflow-y:auto;scrollbar-width:thin;padding:2px}
+.sales-page .sales-date-presets{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.sales-page .sales-date-presets button{border-radius:6px;padding:5px 3px;min-height:34px}
+.sales-page .sales-custom-dates,.sales-page .sales-date-preview{margin-top:10px}
+.sales-page .sales-date-preview{background:#f5f8f6;color:#344b3e;border-radius:6px;text-align:center;padding:9px;font-size:12px;font-variant-numeric:tabular-nums}
+.sales-page .sales-time-toggle{display:flex;align-items:center;gap:7px;padding:10px 0 7px;margin-top:8px;border-top:1px solid #dce3df;font-size:12px;font-weight:600;cursor:pointer}
+.sales-page .sales-time-toggle input{accent-color:var(--pos-primary,#004535);width:16px;height:16px;margin:0}
+.sales-page .sales-date-menu-actions{flex-shrink:0;background:white;border-top:1px solid #dce3df;padding-top:10px;margin-top:10px}
+.sales-page .sales-date-menu-actions button{flex:1;border-radius:6px}
+.sales-page .sales-date-menu-actions button:last-child{flex:1.5;background:var(--pos-primary,#004535);color:white;border-color:var(--pos-primary,#004535)}
+.sales-page .sales-date-menu-actions button:disabled{background:#edf2ee;color:#87978b;border-color:#dce3df;opacity:1}

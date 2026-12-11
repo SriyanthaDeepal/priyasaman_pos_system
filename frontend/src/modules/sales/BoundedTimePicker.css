@@ -8,3 +8,14 @@
 .sales-bounded-wheel strong{user-select:none;min-width:30px;text-align:center}
 .sales-bounded-wheel:hover{background:#eefaf1;border-radius:8px}
 .sales-bounded-unit button{touch-action:manipulation}
+
+.sales-bounded-unit input[type=number]{width:100%;min-width:0;box-sizing:border-box;text-align:center;font:inherit;font-size:19px;font-weight:700;color:#004535;border:1px solid #d3e2d7;background:white;border-radius:5px;padding:3px;appearance:textfield;-moz-appearance:textfield}
+.sales-bounded-unit input::-webkit-inner-spin-button,.sales-bounded-unit input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.sales-time-editors .single-editor{display:contents}
+.sales-time-editors .single-editor>.sales-bounded-label{grid-row:1}
+.sales-time-editors .single-editor>.sales-bounded-trigger{grid-row:2}
+.sales-time-editors .single-editor>.sales-bounded-panel{grid-column:1/-1;grid-row:3;margin-top:0}
+.single-editor .sales-bounded-columns{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
+.single-editor .sales-bounded-period{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.single-editor .sales-bounded-period>span{grid-column:1/-1;text-align:center}
+.single-editor .sales-bounded-actions{margin-top:6px}
