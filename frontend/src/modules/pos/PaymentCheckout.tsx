@@ -275,13 +275,14 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
   const [mixedPayments, setMixedPayments] = useState<CheckoutRequest["payments"]>([]);
   const [creditAllocation, setCreditAllocation] = useState<{ amount: number; customerId: string } | null>(null);
   const mixedTotal = mixedPayments.reduce((sum, line) => sum + paymentUnits(Number(line.amount)), 0);
-  const mixedRemaining = paymentUnits(billTotal) - mixedTotal;
+  const mixedRemaining = previewOnly ? Math.max(0, paymentUnits(billTotal) - mixedTotal) : paymentUnits(billTotal) - mixedTotal;
+  const previewPayout = previewOnly ? Math.max(0, mixedTotal - paymentUnits(billTotal)) : 0;
   const unallocated = mixedRemaining - (creditAllocation?.amount ?? 0);
   const editingLine = mixedStep ? mixedPayments.find(line => line.method === method.toUpperCase()) : undefined;
   const editingCredit = mixedStep && method === "credit" ? creditAllocation : null;
-  const stepAvailable = unallocated + (editingLine ? paymentUnits(Number(editingLine.amount)) : 0) + (editingCredit?.amount ?? 0);
+  const stepAvailable = Math.max(0, paymentUnits(billTotal) - mixedTotal + (editingLine ? paymentUnits(Number(editingLine.amount)) : 0) - (creditAllocation?.amount ?? 0) + (editingCredit?.amount ?? 0));
   const total = mixedStep ? Number(portion || 0) : billTotal;
-  const validPortion = !mixedStep || method === "cash" || (validMixedAmount.test(portion) && Number.isSafeInteger(paymentUnits(total)) && paymentUnits(total) > 0 && paymentUnits(total) <= stepAvailable);
+  const validPortion = !mixedStep || method === "cash" || (validMixedAmount.test(portion) && Number.isSafeInteger(paymentUnits(total)) && paymentUnits(total) > 0 && (paymentUnits(total) <= stepAvailable || (previewOnly && (method === "card" || method === "mobile"))));
   const hasConfirmed = mixedPayments.length > 0 || creditAllocation !== null;
   useEffect(() => { onMixedPendingChange?.(hasConfirmed || (mixedStep && (cardConfirmed || mobileConfirmed))); return () => onMixedPendingChange?.(false); }, [hasConfirmed, mixedStep, cardConfirmed, mobileConfirmed, onMixedPendingChange]);
   const [notes, setNotes] = useState("");
@@ -318,7 +319,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
     if (method !== "mixed") return;
     const existing = mixedPayments.find(line => line.method === next.toUpperCase());
     const previousCredit = next === "credit" ? creditAllocation : null;
-    const available = unallocated + (existing ? paymentUnits(Number(existing.amount)) : 0) + (previousCredit?.amount ?? 0);
+    const available = Math.max(0, paymentUnits(billTotal) - mixedTotal + (existing ? paymentUnits(Number(existing.amount)) : 0) - (creditAllocation?.amount ?? 0) + (previousCredit?.amount ?? 0));
     if (frozen || available <= 0 || (next === "card" && !standaloneCard) ||
       (next === "mobile" && !accountId) || (next === "credit" && (!onChooseCreditCustomer || !mixedPayments.length))) return;
     const draft = enteredDraft ?? (next === "card" ? mixedDraftAmounts.CARD : next === "mobile" ? mixedDraftAmounts.MOBILE : "");
@@ -349,7 +350,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
   };
   const formatMixedMoney = (units: number) => `${si ? "රු." : "Rs."} ${(units / 10000).toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
   const accountRequired = Boolean(registers && total > 0 && (method === "mobile" || (method === "mixed" && mixedPayments.some(line => line.method === "MOBILE"))));
-  const excessExternal = mixedStep && (method === "card" || method === "mobile") && paymentUnits(total) > stepAvailable;
+  const excessExternal = !previewOnly && mixedStep && (method === "card" || method === "mobile") && paymentUnits(total) > stepAvailable;
   const canComplete = !applyingCredit && validPortion && !customerPickerOpen && itemCount > 0 && (!accountRequired || Boolean(accountId)) && (method === "credit" ? Boolean(activeCreditCustomer?.creditEnabled && (unlimitedCredit || total <= creditAvailable))
     : method === "mixed" ? mixedReady : method === "mobile" ? mobileReady : method === "card" ? Boolean(cardTerminal && cardReady) : validAmount && (mixedStep ? cashAllocation > 0 : received >= total));
   const change = method === "cash" && validAmount ? Math.max(0, Math.round((received - total) * 100) / 100) : 0;
@@ -548,6 +549,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
               <span className="checkout-terminal-icon"><AccountBalanceWallet /></span><span className="checkout-mixed-method-label"><strong>{si ? "ණය" : "Credit"}</strong><small>{creditAllocation ? customer : (si ? "ඉතිරි මුදල ණයට" : "Remaining balance on credit")}</small></span>
               <strong>{formatMixedMoney(creditAllocation?.amount ?? 0)}</strong>{creditAllocation ? <CheckCircle color="success" /> : <ChevronRight />}
             </button>
+            {previewPayout > 0 && <div className="checkout-card-due"><span>{si ? "ආපසු ලබා දිය යුතු මුදල්" : "Cash to return"}</span><strong>{formatMixedMoney(previewPayout)}</strong></div>}
             {mixedPayments.some(line => line.method === "CASH" && Number(line.tendered) > Number(line.amount)) && <div className="checkout-card-due"><span>{t("Change")}</span><strong>{formatMoney(mixedPayments.filter(line => line.method === "CASH").reduce((sum,line) => sum + Number(line.tendered ?? line.amount) - Number(line.amount),0))}</strong></div>}
           </div> : method === "credit" ? <div className="checkout-cash checkout-credit-payment">
             <div className="checkout-card-charge"><span>{si ? "ණයට ලබා දෙන මුදල" : "Credit Amount"}</span><strong>{formatMoney(total)}</strong></div>

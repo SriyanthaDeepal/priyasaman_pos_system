@@ -55,7 +55,7 @@ import { saleInvoice } from "../sales/saleBarcode";
 import { ensureRetailRegister, heldBillLabel, newRequestKey, requestMessage, RetailRequestError, retailPages, retailRequest } from "../../retailApi";
 import type { CartRequest, Catalog, CheckoutRequest, CustomerChoice, HeldBill, PostedSale, Quote, Register } from "../../retailApi";
 import AppSnackbar from "../../components/common/AppSnackbar";
-import { retailPreviewEnabled, previewCardTerminal, previewMobilePayment } from "../../retailPreview";
+import { retailPreviewEnabled, previewCardTerminal, previewMobilePayment, previewCustomers } from "../../retailPreview";
 
 // Preserve real thumbnails and existing product-specific icons. Only replace generic fallbacks.
 const billingProductFallback = (product: Product): string => {
@@ -992,7 +992,9 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
           cardTerminal: previewCardTerminal,
           mobilePayment: previewMobilePayment,
           items: [],
+          customer: previewCustomers.find(row => row.id === (choice?.id ?? selectedCustomer?.id)) ?? null,
         };
+        request.customerId = previewQuote.customer?.id;
         setCheckoutQuote({ cart: request, quote: previewQuote, registers });
         setCheckoutOpen(true);
         return;
@@ -1018,7 +1020,16 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     if (!checkoutOpen || !checkoutQuote || !thumbnailToken || !choice.id || paymentLock.current || checkoutAttempt.current) {
       throw new Error(si ? "දැනට පාරිභෝගිකයා වෙනස් කළ නොහැක." : "The customer cannot be changed right now.");
     }
-    if (retailPreviewEnabled) throw new Error(si ? "ණය තොරතුරු තහවුරු කිරීමට සජීවී සම්බන්ධතාවක් අවශ්‍යයි." : "A live connection is required to validate customer credit.");
+    if (retailPreviewEnabled) {
+      const sample = previewCustomers.find(row => row.id === choice.id);
+      if (!sample) throw new Error("Customer unavailable.");
+      if (!validateOnly) {
+        setCheckoutQuote({ ...checkoutQuote, cart: { ...checkoutQuote.cart, customerId: sample.id }, quote: { ...checkoutQuote.quote, customer: sample } });
+        setSelectedCustomer(choice);
+        setCustomer(choice.name);
+      }
+      return sample;
+    }
     paymentLock.current = true;
     setPaymentBusy(true);
     setPaymentError("");
