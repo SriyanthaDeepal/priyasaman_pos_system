@@ -5,8 +5,9 @@ export const previewKey = (key: string) => retailPreviewEnabled ? `preview:${key
 export const previewSession = { token: "local-ui-preview", fullName: "Preview operator", terminalId: "preview-terminal" };
 
 // Preview-only configuration; never used for live payment posting.
+// Temporarily default to standalone for visual acceptance; explicit cardMode=integrated still works.
 const previewCardMode = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("cardMode") : null;
-export const previewCardTerminal = previewCardMode === "none" ? null : { id: "preview-card-terminal", code: "CARD-01", accountId: "preview-card-account", mode: previewCardMode === "standalone" ? "STANDALONE" as const : "INTEGRATED" as const };
+export const previewCardTerminal = previewCardMode === "none" ? null : { id: "preview-card-terminal", code: "CARD-01", accountId: "preview-card-account", mode: previewCardMode === "integrated" ? "INTEGRATED" as const : "STANDALONE" as const };
 const terminal = { id: previewSession.terminalId, code: "POS-01", name: "Front counter", active: true };
 const warehouse = { id: "preview-warehouse", code: "WH-001", name: "Main Warehouse", storageType: "GENERAL" };
 const branch = { id: "preview-branch", code: "BR-001", name: "Main Branch", phone: "", address: "", hours: null,
