@@ -1,6 +1,8 @@
 import { createCipheriv, randomBytes } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
-import { decryptReceivingNumber, validMerchantQr } from './mobile-payments.js';
+import { describe, expect, it, vi } from 'vitest';
+import type { Prisma } from '../generated/prisma/client.js';
+import type { RetailIdentity } from './auth.js';
+import { assignedMobilePayment, decryptReceivingNumber, validMerchantQr } from './mobile-payments.js';
 
 describe('assigned mobile payment details', () => {
   it('decrypts only authenticated bank numbers for the correct business', () => {
@@ -13,6 +15,18 @@ describe('assigned mobile payment details', () => {
     expect(decryptReceivingNumber(envelope, 'business-one', key)).toBe('000012345678');
     expect(decryptReceivingNumber(envelope, 'other-business', key)).toBeNull();
     expect(decryptReceivingNumber(envelope, 'business-one', 'bad-key')).toBeNull();
+  });
+  it('does not resolve a receiving account for an invalid session or mismatched terminal', async () => {
+    const identity: RetailIdentity = { businessId: 'business', branchId: 'branch', terminalId: 'pos', userId: 'cashier', sessionId: 'session' };
+    const authSession = { findFirst: vi.fn(async (_query: unknown) => ({ membershipId: 'employee' } as { membershipId: string } | null)) };
+    const businessSetting = { findUnique: vi.fn(async () => ({ preferences: { employeeProfiles: { employee: { terminalId: 'other', mobileAccountId: 'bank' } } } })) };
+    const bankAccount = { findMany: vi.fn() };
+    const tx = { authSession, businessSetting, bankAccount } as unknown as Prisma.TransactionClient;
+    authSession.findFirst.mockResolvedValueOnce(null);
+    await expect(assignedMobilePayment(tx, identity)).resolves.toBeNull();
+    expect(businessSetting.findUnique).not.toHaveBeenCalled();
+    await expect(assignedMobilePayment(tx, identity)).resolves.toBeNull();
+    expect(bankAccount.findMany).not.toHaveBeenCalled();
   });
   it('rejects non-PNG, oversized and malformed QR assets', () => {
     expect(validMerchantQr('https://example.com/qr.png')).toBe(false);

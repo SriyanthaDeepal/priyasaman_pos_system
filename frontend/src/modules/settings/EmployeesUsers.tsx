@@ -257,9 +257,11 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
                   const file = input.files?.[0];
                   if (!file) return;
                   if (file.type !== "image/png" || file.size > 32768) { input.value = ""; setLoadError(t("Use a PNG up to 32 KB.", "32 KB දක්වා PNG ගොනුවක් භාවිත කරන්න.")); return; }
-                  const selectedAccount = draft.mobileAccountId;
+                  // An asynchronous file read must never update a different employee or account.
+                  const originalDraft = draft;
                   const reader = new FileReader();
-                  reader.onload = () => { const value = reader.result; if (typeof value === "string") setDraft(previous => previous && previous.mobileAccountId === selectedAccount ? { ...previous, mobileQrImage: value } : previous); };
+                  reader.onload = () => { const value = reader.result; if (typeof value === "string") setDraft(previous => previous === originalDraft ? { ...previous, mobileQrImage: value } : previous); };
+                  reader.onerror = () => setLoadError(t("Could not read the QR image.", "QR රූපය කියවිය නොහැක."));
                   reader.readAsDataURL(file);
                 }} />
               </label>

@@ -809,6 +809,9 @@ export class RetailCheckout {
             action: 'sale.card-terminal', details: { paymentId: payment.id, cardTerminalId: cardTerminal.id,
               cardTerminalCode: cardTerminal.code, accountId: cardTerminal.accountId,
               tenders: input.payments.filter(line => line.method === 'CARD').map(line => ({ amount: line.amount, reference: line.reference ?? null })) } } });
+          if (mobilePayment) await tx.auditLog.create({ data: { businessId, userId: cashierId, documentId: document.id,
+            action: 'sale.mobile-payment', details: { paymentId: payment.id, accountId: mobilePayment.accountId,
+              tenders: input.payments.filter(line => line.method === 'MOBILE').map(line => ({ amount: line.amount, paymentType: line.mobilePaymentType ?? null })) } } });
           await tx.paymentLine.createMany({
             data: tenders.map(({ line, account, paid, tendered }) => ({
               businessId,
