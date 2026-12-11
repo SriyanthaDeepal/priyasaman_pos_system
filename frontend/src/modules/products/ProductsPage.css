@@ -1126,3 +1126,14 @@
 .products-page--editing .products-editor .products-info textarea{height:clamp(64px,10vh,105px)}
 .products-page--editing .products-editor .products-pricing{margin-bottom:2px}
 @media(max-height:800px){.products-page--editing .products-editor .products-info textarea{height:58px}.products-page--editing .products-editor .products-info,.products-page--editing .products-editor .products-info .product-category-selector{gap:6px}}
+
+/* Shared compact switch: inset thumb, fully enclosed rounded track. */
+.products-page--editing .products-editor .products-compact-switch.MuiSwitch-root{width:34px;height:18px;padding:0;flex:0 0 34px;overflow:visible;box-sizing:border-box;vertical-align:middle}
+.products-page--editing .products-editor .products-compact-switch .MuiSwitch-switchBase{padding:2px;margin:0;color:#87958c;transition:transform 150ms ease;transform:translateX(0)}
+.products-page--editing .products-editor .products-compact-switch .MuiSwitch-switchBase.Mui-checked{transform:translateX(16px);color:var(--pos-primary,#25844b)}
+.products-page--editing .products-editor .products-compact-switch .MuiSwitch-thumb{width:14px;height:14px;box-shadow:none;background:currentColor}
+.products-page--editing .products-editor .products-compact-switch .MuiSwitch-track{border-radius:9px;background:#dce3df;opacity:1;transition:background-color 150ms ease}
+.products-page--editing .products-editor .products-compact-switch .MuiSwitch-switchBase.Mui-checked+.MuiSwitch-track{background:color-mix(in srgb,var(--pos-primary,#25844b) 30%,white);opacity:1}
+.products-page--editing .products-editor .products-compact-switch .MuiSwitch-input{height:100%!important;min-height:0!important;width:300%;border-radius:0}
+.products-page--editing .products-editor .products-compact-switch .MuiSwitch-switchBase.Mui-focusVisible .MuiSwitch-thumb{outline:2px solid var(--pos-primary,#25844b);outline-offset:2px}
+.products-page--editing .products-editor .products-info-heading .products-active-inline{gap:6px}
