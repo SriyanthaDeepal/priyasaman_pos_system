@@ -401,3 +401,12 @@
  .sales-page .sales-date-body{overflow-y:auto}
  .sales-page .sales-date-menu-actions{flex-shrink:0}
 }
+
+/* UX-06, UX-08, UX-10: primary billing action, consistent tender alignment and adaptive pagination. */
+.sales-page .sales-new{background:#ffa726;border-color:#ed9819;color:#382500;font-weight:700}
+.sales-page .sales-new:hover{background:#ffb442;border-color:#d98913;color:#382500;box-shadow:none;transform:none}
+.sales-page .sales-new kbd{background:transparent;color:inherit;border-color:#93600e}
+.sales-page .sales-table .sales-pill{display:inline-grid;grid-template-columns:18px minmax(0,1fr);align-items:center;text-align:left;width:156px;max-width:100%;white-space:normal;gap:6px;padding-inline:4px}
+.sales-page .sales-table .sales-pill svg{justify-self:center;margin:0}
+.sales-page .sales-pagination .pos-dropdown{min-width:76px}
+@container (max-width:1000px){.sales-page .sales-table .sales-pill{width:140px}}
