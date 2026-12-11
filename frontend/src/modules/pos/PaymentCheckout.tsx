@@ -525,7 +525,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
                   {!editableAmount && <strong>{formatMoney(Number(line?.amount ?? 0))}</strong>}
                   {line ? <CheckCircle color="success" /> : <ChevronRight />}
                 </button>
-                {editableAmount && id !== "CASH" && <TextField size="small" value={mixedDraftAmounts[id]} placeholder={(line ? Number(line.amount) : unallocated / 10000).toFixed(2)}
+                {editableAmount && <TextField size="small" value={mixedDraftAmounts[id]} placeholder={(line ? Number(line.amount) : unallocated / 10000).toFixed(2)}
                   onChange={event => { setMixedDraftAmounts(previous => ({ ...previous, [id]: event.target.value })); setWarning(""); }}
                   slotProps={{htmlInput:{inputMode:"decimal",maxLength:20,"aria-label":`${t(label)} ${si ? "මුදල" : "amount"}`}}} />}
               </div>;
