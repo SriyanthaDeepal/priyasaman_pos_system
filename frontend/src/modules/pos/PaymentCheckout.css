@@ -593,3 +593,24 @@
 .checkout-refined .checkout-mobile-qr-inline img {width:clamp(130px,24vh,192px);max-width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:white;}
 .checkout-refined .checkout-mobile-qr-inline small {font-size:12px;line-height:1.45;color:#526477;}
 @container checkout-workspace (max-width:560px) {.checkout-refined .checkout-mobile-inline-details {margin-bottom:5px;}.checkout-refined .checkout-mobile-types-refined button {min-height:44px;padding:7px;gap:5px;}.checkout-refined .checkout-mobile-types-refined button.is-active {padding:6px;}.checkout-refined .checkout-mobile-bank-inline dl {gap:7px;}}
+
+/* Inline customer selection shares checkout identity colors and spacing. */
+.checkout-refined .checkout-customer-picker{display:grid;gap:8px;min-width:0;align-content:start}
+.checkout-refined .checkout-customer-search{display:flex;align-items:center;gap:6px;color:#526477;min-width:0}
+.checkout-refined .checkout-customer-search .MuiTextField-root{flex:1;min-width:0}
+.checkout-refined .checkout-customer-search .MuiInputBase-input{font-size:13px;font-weight:400;padding:9px 11px}
+.checkout-refined .checkout-customer-close{display:grid;place-items:center;border:0;background:transparent;color:inherit;cursor:pointer;min-width:32px;min-height:36px}
+.checkout-refined .checkout-customer-results{display:grid;gap:8px;max-height:204px;overflow:auto;min-width:0;scrollbar-width:thin}
+.checkout-refined .checkout-customer-result{display:flex;align-items:center;gap:8px;text-align:left;width:100%;min-width:0;min-height:60px;padding:8px;border:1px solid transparent;border-radius:6px;background:#f3f5f4;color:#20362e;cursor:pointer;font:inherit}
+.checkout-refined .checkout-customer-result:hover,.checkout-refined .checkout-customer-result[aria-pressed=true]{border-color:var(--pos-primary,#004535);background:color-mix(in srgb,var(--pos-primary,#004535) 7%,white)}
+.checkout-refined .checkout-customer-result:disabled{opacity:.65;cursor:wait}
+.checkout-refined .checkout-customer-result>svg{flex-shrink:0;color:#628075}
+.checkout-refined .checkout-customer-result-name{display:grid;gap:3px;flex:1;min-width:0;overflow-wrap:anywhere}
+.checkout-refined .checkout-customer-result-name strong{font-size:13px}
+.checkout-refined .checkout-customer-result-name small{font-size:11px;color:#526477}
+.checkout-refined .checkout-customer-result>small{font-size:10px;max-width:40%;overflow-wrap:anywhere;text-align:right}
+.checkout-refined .checkout-customer-result .credit-yes{color:var(--pos-primary,#004535)}
+.checkout-refined .checkout-customer-result .credit-no{color:#a33b36}
+.checkout-refined .checkout-customer-result .credit-unknown{color:#865900}
+.checkout-refined .checkout-customer-picker>.MuiButton-root{justify-self:end;text-transform:none;font-size:12px}
+@container checkout-workspace (max-width:560px){.checkout-refined .checkout-customer-results{max-height:190px}.checkout-refined .checkout-customer-result{gap:5px;padding:7px}}

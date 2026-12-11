@@ -1,10 +1,13 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { ArrowBack, CheckCircle, CreditCard, LocalAtm, Payments, PhoneAndroid, Print, PictureAsPdf, Email, Sms, Redeem, AccountBalanceWallet, SwapHoriz, RestartAlt, QrCode2, AccountBalance, ReceiptLong, Calculate, Close, EditNote, RadioButtonUnchecked, Send, LinkOff, PersonOutlined, InfoOutlined } from "@mui/icons-material";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowBack, CheckCircle, CreditCard, LocalAtm, Payments, PhoneAndroid, Print, PictureAsPdf, Email, Sms, Redeem, AccountBalanceWallet, SwapHoriz, RestartAlt, QrCode2, AccountBalance, ReceiptLong, Calculate, Close, EditNote, RadioButtonUnchecked, Send, LinkOff, PersonOutlined, InfoOutlined, Search, ChevronRight } from "@mui/icons-material";
 import { Alert, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, TextField } from "@mui/material";
 import "./PaymentCheckout.css";
+import { retailPages, requestMessage } from "../../retailApi";
+import { matchesSinglish } from "./singlishSearch";
+import SinhalaTouchKeyboard from "./SinhalaTouchKeyboard";
 
 export type CheckoutItem = { id: number | string; name: string; emoji: string; thumbnailId?: string; quantity: number; price: number; unit: string };
-import type { CheckoutRequest, Quote, Register, AssignedCardTerminal, AssignedMobilePayment } from "../../retailApi";
+import type { CheckoutRequest, Quote, Register, AssignedCardTerminal, AssignedMobilePayment, CustomerChoice } from "../../retailApi";
 
 export type PaymentSetup = { accountId: string; cardTerminalId?: string; cardReference?: string; mobilePaymentType?: "QR" | "TRANSFER"; mixedPayments?: CheckoutRequest["payments"]; creditRemainder?: boolean };
 export type MixedPaymentDraft = Record<CheckoutRequest["payments"][number]["method"], string>;
@@ -29,7 +32,8 @@ type Props = {
   cardTerminal?: AssignedCardTerminal | null;
   creditCustomer?: Quote["customer"];
   creditCustomerPhone?: string | null;
-  onChooseCreditCustomer?: (draft?: MixedPaymentDraft) => void;
+  customerToken?: string;
+  onChooseCreditCustomer?: (choice: CustomerChoice) => Promise<void>;
   mixedDraft?: MixedPaymentDraft;
   resumeCredit?: boolean;
   busy?: boolean;
@@ -156,7 +160,74 @@ const translations: Record<string,string> = {
   "Enter a valid cash amount that covers the total.": "මුළු මුදලට ප්‍රමාණවත් මුදලක් ඇතුළත් කරන්න."
 };
 
-export default function PaymentCheckout({ language = "EN", itemCount, billDetails, couponCode, productDiscount, billDiscount, couponDiscount, subtotal, discount, tax, total, customer, onBack, onComplete, registers, mobilePayment, cardTerminal, creditCustomer, creditCustomerPhone, onChooseCreditCustomer, mixedDraft, resumeCredit, busy, retryPending, paymentError }: Props) {
+function CheckoutCustomerList({ token, si, disabled, selectedId, onSelect, onClose }: {
+  token: string; si: boolean; disabled: boolean; selectedId?: string;
+  onSelect: (choice: CustomerChoice) => Promise<void>; onClose: () => void;
+}) {
+  const [search, setSearch] = useState("");
+  const [rows, setRows] = useState<CustomerChoice[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [selectionError, setSelectionError] = useState("");
+  const [reload, setReload] = useState(0);
+  const [keyboard, setKeyboard] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const selecting = useRef(false);
+  useEffect(() => {
+    let current = true;
+    setLoading(true);
+    setLoadError("");
+    void retailPages<CustomerChoice>("/pos/customers", token).then(
+      result => { if (current) { setRows(result); setLoading(false); } },
+      error => { if (current) { setRows([]); setLoadError(requestMessage(error)); setLoading(false); } },
+    );
+    return () => { current = false; };
+  }, [token, reload]);
+  const query = search.trim().toLowerCase();
+  const normalizedPhone = query.replace(/[\s-]/g, "");
+  const results = rows.filter(row => row.id && (
+    [row.name, row.code, row.phone, row.id].filter(Boolean).join(" ").toLowerCase().includes(query) ||
+    (/^[+\d]+$/.test(normalizedPhone) && (row.phone ?? "").replace(/[\s-]/g, "").includes(normalizedPhone)) ||
+    matchesSinglish(query, row.name)
+  ));
+  const choose = async (choice: CustomerChoice) => {
+    if (disabled || selecting.current) return;
+    selecting.current = true;
+    setSelectionError("");
+    try { await onSelect(choice); }
+    catch (error) { setSelectionError(requestMessage(error)); }
+    finally { selecting.current = false; }
+  };
+  return <div className="checkout-customer-picker">
+    <div className="checkout-customer-search">
+      <Search fontSize="small" aria-hidden="true" />
+      <TextField fullWidth size="small" autoFocus inputRef={inputRef} value={search} disabled={disabled}
+        placeholder={si ? "නම, දුරකථන අංකය හෝ කේතය" : "Name, phone or customer code"}
+        slotProps={{ htmlInput: { "aria-label": si ? "පාරිභෝගිකයන් සොයන්න" : "Search customers", inputMode: keyboard ? "none" : undefined } }}
+        onChange={event => setSearch(event.target.value)} />
+      <button type="button" className="checkout-customer-close" aria-label={si ? "ලැයිස්තුව වසන්න" : "Close customer list"} disabled={disabled} onClick={onClose}><Close fontSize="small" /></button>
+    </div>
+    {loading ? <small role="status">{si ? "පාරිභෝගිකයන් පූරණය වෙමින් පවතී…" : "Loading customers…"}</small> :
+      loadError ? <Alert severity="error" action={<Button color="inherit" size="small" disabled={disabled} onClick={() => setReload(value => value + 1)}>{si ? "නැවත උත්සාහ කරන්න" : "Retry"}</Button>}>{loadError}</Alert> :
+      <div className="checkout-customer-results" aria-label={si ? "පාරිභෝගික ලැයිස්තුව" : "Customer results"}>
+        {results.map(row => <button type="button" key={row.id} disabled={disabled} className="checkout-customer-result"
+          aria-pressed={row.id === selectedId} onClick={() => void choose(row)}>
+          <PersonOutlined fontSize="small" />
+          <span className="checkout-customer-result-name"><strong>{row.name}</strong><small>{[row.phone, row.code].filter(Boolean).join(" · ")}</small></span>
+          <small className={row.creditEnabled === true ? "credit-yes" : row.creditEnabled === false ? "credit-no" : "credit-unknown"}>
+            {row.creditEnabled === true ? (si ? "ණය පහසුකම ඇත" : "Credit enabled") : row.creditEnabled === false ? (si ? "ණය පහසුකම නැත" : "Credit disabled") : (si ? "තහවුරු කළ යුතුයි" : "Check credit")}
+          </small>
+          <ChevronRight fontSize="small" />
+        </button>)}
+        {!results.length && <small role="status">{si ? "ගැළපෙන පාරිභෝගිකයන් හමු නොවීය." : "No matching customers."}</small>}
+      </div>}
+    {selectionError && <Alert severity="error" role="alert">{selectionError}</Alert>}
+    <Button size="small" variant="text" color="success" disabled={disabled} onClick={() => setKeyboard(value => !value)}>{si ? "සිංහල යතුරුපුවරුව" : "Sinhala keyboard"}</Button>
+    {keyboard && !disabled && <SinhalaTouchKeyboard value={search} onChange={setSearch} inputRef={inputRef} onClose={() => setKeyboard(false)} />}
+  </div>;
+}
+
+export default function PaymentCheckout({ language = "EN", itemCount, billDetails, couponCode, productDiscount, billDiscount, couponDiscount, subtotal, discount, tax, total, customer, onBack, onComplete, registers, mobilePayment, cardTerminal, creditCustomer, creditCustomerPhone, customerToken, onChooseCreditCustomer, mixedDraft, resumeCredit, busy, retryPending, paymentError }: Props) {
   const si = language === "SI";
   const t = (value:string) => si ? translations[value] ?? value : value;
   const formatMoney = (value:number) => si ? money(value).replace("Rs.", "රු.") : money(value);
@@ -196,6 +267,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
   const [notes, setNotes] = useState("");
   const [printReceipt, setPrintReceipt] = useState(true);
   const [warning, setWarning] = useState("");
+  const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
   const accountId = mobilePayment?.accountId ?? "";
   const mobileAvailable = Boolean(mobilePayment && (mobileType === "transfer" || mobilePayment.qrImage));
   const mobileReady = mobileAvailable && mobileConfirmed;
@@ -237,10 +309,11 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
   };
   const formatMixedMoney = (units: number) => `${si ? "රු." : "Rs."} ${(units / 10000).toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
   const accountRequired = Boolean(registers && total > 0 && (method === "mobile" || (method === "mixed" && mixedPayments.some(line => line.method === "MOBILE"))));
-  const canComplete = itemCount > 0 && (!accountRequired || Boolean(accountId)) && (method === "credit" ? Boolean(creditCustomer?.creditEnabled && (unlimitedCredit || total <= creditAvailable))
+  const canComplete = !customerPickerOpen && itemCount > 0 && (!accountRequired || Boolean(accountId)) && (method === "credit" ? Boolean(creditCustomer?.creditEnabled && (unlimitedCredit || total <= creditAvailable))
     : method === "mixed" ? mixedReady : method === "mobile" ? mobileReady : method === "card" ? Boolean(cardTerminal && cardReady) : validAmount && received >= total);
   const change = method === "cash" && validAmount ? Math.max(0, Math.round((received - total) * 100) / 100) : 0;
   const blockedReason = canComplete || retryPending ? "" :
+    customerPickerOpen ? (si ? "පාරිභෝගිකයා තෝරන්න හෝ ලැයිස්තුව වසන්න." : "Select a customer or close the list.") :
     (method === "card" || method === "mixed" && mixedPayments.some(line => line.method === "CARD")) && !cardTerminal ? (si ? "කාඩ් පර්යන්තයක් අනුයුක්ත කර නැත. පරිපාලක අමතන්න." : "No assigned card terminal. Contact the administrator.") :
     integratedCard && (method === "card" || method === "mixed" && mixedPayments.some(line => line.method === "CARD")) ? (si ? "කාඩ් ගෙවීම් සේවාව සම්බන්ධ කර නැත." : "Integrated card payment provider is not connected.") :
     (method === "mobile" && !mobileAvailable) || (accountRequired && !accountId) ? (si ? "ජංගම ගෙවීම් පහසුකම සකසා නැත. පරිපාලක අමතන්න." : "Mobile payment facility unavailable. Contact the administrator.") :
@@ -255,7 +328,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
   const settlementReason = method === "cash" && itemCount > 0 ? "" : blockedReason;
 
   const complete = () => {
-    if (busy) return;
+    if (busy || customerPickerOpen) return;
     if (!canComplete && !retryPending) {
       // Explicit keyboard attempts still receive a reason, even when the
       // ordinary insufficient-cash hint is omitted from the footer.
@@ -267,12 +340,24 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing || event.repeat || document.querySelector('[role="dialog"], [role="listbox"]')) return;
-      if (event.key === "Escape" && !frozen) { event.preventDefault(); onBack(); }
+      if (event.key === "Escape" && !frozen) { event.preventDefault(); if (customerPickerOpen) setCustomerPickerOpen(false); else onBack(); }
       if (event.key === "F10") { event.preventDefault(); complete(); }
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
   });
+
+  const customerPicker = customerPickerOpen && customerToken && onChooseCreditCustomer ? <CheckoutCustomerList
+    token={customerToken} si={si} disabled={frozen} selectedId={creditCustomer?.id}
+    onClose={() => setCustomerPickerOpen(false)}
+    onSelect={async choice => {
+      await onChooseCreditCustomer(choice);
+      setCardConfirmed(false);
+      setMobileConfirmed(false);
+      setMixedConfirmed(false);
+      setWarning("");
+      setCustomerPickerOpen(false);
+    }} /> : null;
 
   return (
     <div className="checkout-page pos-page checkout-refined">
@@ -299,7 +384,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
             const allowed = option.id !== "voucher" && (option.id !== "credit" || Boolean(onChooseCreditCustomer));
             return (
             <button type="button" key={option.id} className={`checkout-method checkout-${option.tone} ${option.id === method ? "checkout-selected" : ""}`}
-              aria-pressed={option.id === method} disabled={!allowed || busy || retryPending} onClick={() => { if (allowed && option.id !== method) { setCardConfirmed(false); setMobileConfirmed(false); setMixedConfirmed(false); setMethod(option.id as CheckoutMethod); setWarning(""); } }}>
+              aria-pressed={option.id === method} disabled={!allowed || busy || retryPending} onClick={() => { if (allowed && option.id !== method) { setCardConfirmed(false); setMobileConfirmed(false); setMixedConfirmed(false); setCustomerPickerOpen(false); setMethod(option.id as CheckoutMethod); setWarning(""); } }}>
               {option.icon}<span>{option.id === "credit" ? (si ? "ණය" : "Credit") : option.id === "mixed" ? (si ? "මිශ්‍ර ගෙවීම්" : "Mixed payment") : t(option.label)}{option.id === "voucher" && <small>{t("Coming soon")}</small>}</span>
               {option.id === method && <CheckCircle className="checkout-method-check" />}
             </button>
@@ -373,14 +458,14 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
                 slotProps={{ htmlInput: { inputMode: "decimal", "aria-label": t(label) } }} />
               <Button variant="outlined" color="success" disabled={frozen || (id === "MOBILE" && !accountId) || (id === "CARD" && !standaloneCard) || !validSplitInputs || !Number.isSafeInteger(mixedTotal) || mixedRemaining <= 0} onClick={() => allocateRemaining(id)} aria-label={`${si ? "ඉතිරි මුදල යොදන්න" : "Allocate remaining to"} ${t(label)}`}>{si ? "ඉතිරිය" : "Remaining"}</Button>
             </div>)}
-            <Button className="checkout-reset" variant="outlined" color="error" disabled={frozen} startIcon={<RestartAlt />} onClick={() => { setMixedAmounts({ CASH: "", CARD: "", MOBILE: "" }); setMixedConfirmed(false); setCreditRemainder(false); setWarning(""); }}>{t("Reset Amount")}</Button>
+            <Button className="checkout-reset" variant="outlined" color="error" disabled={frozen} startIcon={<RestartAlt />} onClick={() => { setMixedAmounts({ CASH: "", CARD: "", MOBILE: "" }); setMixedConfirmed(false); setCreditRemainder(false); setCustomerPickerOpen(false); setWarning(""); }}>{t("Reset Amount")}</Button>
             {!standaloneCard && <small className="checkout-mixed-help">{integratedCard ? (si ? "ඒකාබද්ධ කාඩ් ගෙවීම් සේවාව සම්බන්ධ කර නැත." : "Integrated card payment provider is not connected.") : (si ? "කාඩ් පර්යන්තයක් අනුයුක්ත කර නැත." : "No card terminal assigned.")}</small>}
             {mixedPayments.some(line => line.method === "MOBILE") && mobilePayment && <div className="checkout-mobile-bank-inline"><strong>{si ? "බැංකු මුදල් මාරුව" : "Bank transfer"}</strong><dl><dt>{si ? "බැංකුව" : "Bank"}</dt><dd>{mobilePayment.bankName}</dd><dt>{si ? "ගිණුමේ නම" : "Account holder"}</dt><dd>{mobilePayment.holder}</dd><dt>{si ? "ගිණුම් අංකය" : "Account number"}</dt><dd>{mobilePayment.accountNumber}</dd><dt>{si ? "ශාඛාව" : "Branch"}</dt><dd>{mobilePayment.branch}</dd></dl></div>}
             {hasMixedNonCash && <FormControlLabel className="checkout-card-confirm"
               control={<Checkbox checked={mixedConfirmed} disabled={busy || retryPending} onChange={event => { setMixedConfirmed(event.target.checked); setWarning(""); }} />}
               label={t("I confirm the non-cash payments entered above were received.")} />}
             {onChooseCreditCustomer && <FormControlLabel className="checkout-card-confirm"
-              control={<Checkbox checked={creditRemainder} disabled={busy || retryPending} onChange={event => { setCreditRemainder(event.target.checked); setWarning(""); }} />}
+              control={<Checkbox checked={creditRemainder} disabled={busy || retryPending} onChange={event => { setCreditRemainder(event.target.checked); setCustomerPickerOpen(false); setWarning(""); }} />}
               label={t("Put remaining balance on credit")} />}
             {creditRemainder && <>
               {creditCustomer && <strong>{customer}</strong>}
@@ -388,17 +473,19 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
                 ? (si ? "මෙම පාරිභෝගිකයාට ණය විකිණීම් සක්‍රීය කර නැත." : "Credit sales are disabled for this customer.")
                 : t("Select a customer with credit enabled.")}</Alert>}
               {creditCustomer?.creditEnabled && !creditCoversRemainder && <Alert severity="warning">{t("The remaining balance exceeds the customer's available credit.")}</Alert>}
-              {onChooseCreditCustomer && <Button color="success" variant="outlined" disabled={frozen} onClick={() => onChooseCreditCustomer(mixedAmounts)}>
+              {onChooseCreditCustomer && <Button color="success" variant="outlined" disabled={frozen} aria-expanded={customerPickerOpen} onClick={() => setCustomerPickerOpen(value => !value)}>
                 {creditCustomer ? (si ? "පාරිභෝගිකයා වෙනස් කරන්න" : "Change customer") : (si ? "පාරිභෝගිකයා තෝරන්න" : "Choose customer")}
               </Button>}
+              {customerPicker}
             </>}
           </div> : method === "credit" ? <div className="checkout-cash checkout-credit-payment">
             <div className="checkout-card-charge"><span>{si ? "ණයට ලබා දෙන මුදල" : "Credit Amount"}</span><strong>{formatMoney(total)}</strong></div>
             <div className="checkout-terminal-identity">
               <span className="checkout-terminal-icon"><PersonOutlined /></span>
               <div><strong>{creditCustomer ? customer : (si ? "පාරිභෝගිකයා" : "Customer")}</strong><small>{creditCustomer ? (creditCustomerPhone || (si ? "ලියාපදිංචි පාරිභෝගිකයා" : "Registered customer")) : (si ? "පාරිභෝගිකයෙකු තෝරා නැත" : "No customer selected")}</small></div>
-              {onChooseCreditCustomer && <Button color="success" variant="outlined" size="small" disabled={frozen} onClick={() => onChooseCreditCustomer()} sx={{textTransform:"none", flexShrink:0}}>{creditCustomer ? (si ? "වෙනස් කරන්න" : "Change") : (si ? "තෝරන්න" : "Select")}</Button>}
+              {onChooseCreditCustomer && <Button color="success" variant="outlined" size="small" disabled={frozen} aria-expanded={customerPickerOpen} onClick={() => setCustomerPickerOpen(value => !value)} sx={{textTransform:"none", flexShrink:0}}>{creditCustomer ? (si ? "වෙනස් කරන්න" : "Change") : (si ? "තෝරන්න" : "Select")}</Button>}
             </div>
+            {customerPicker}
             <div className={creditCustomer?.creditEnabled && (unlimitedCredit || total <= creditAvailable) ? "checkout-terminal-identity" : "checkout-terminal-message"} role="status">
               {creditCustomer?.creditEnabled && (unlimitedCredit || total <= creditAvailable) ? <CheckCircle color="success" /> : <InfoOutlined />}
               <div style={{display:"grid",gap:4,minWidth:0}}>
@@ -454,7 +541,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
           <div className="checkout-settlement">
             {busy ? <div className="checkout-settlement-message" role="status">{si ? "ගනුදෙනුව සකසමින් පවතී…" : "Processing payment…"}</div> : retryPending ? <div className="checkout-settlement-message pending" role="status">{si ? "එම ගනුදෙනුව නැවත පරීක්ෂා කරන්න." : "Payment status uncertain. Retry the same sale."}</div> : settlementReason && <div className="checkout-settlement-message pending" id="checkout-blocked-reason">{settlementReason}</div>}
             <button type="button" className="checkout-complete pos-pay-button" aria-keyshortcuts="F10" aria-describedby={!busy && !retryPending ? settlementReason ? "checkout-blocked-reason" : method === "cash" && !canComplete ? "checkout-cash-status" : undefined : undefined} disabled={busy || (!canComplete && !retryPending)} onClick={complete}><CheckCircle /> {busy ? (si ? "සකසමින්…" : "Processing…") : retryPending ? (si ? "නැවත පරීක්ෂා කරන්න" : "Retry sale") : t("Complete Sale (F10)").replace(/\s*\(F10\)$/, "")} <kbd>F10</kbd></button>
-            <button type="button" className="checkout-cancel" aria-keyshortcuts="Escape" disabled={frozen} onClick={onBack}><ArrowBack /> {t("Back to Bill (Esc)").replace(/\s*\(Esc\)$/, "")} <kbd>Esc</kbd></button>
+            <button type="button" className="checkout-cancel" aria-keyshortcuts="Escape" disabled={frozen} onClick={() => customerPickerOpen ? setCustomerPickerOpen(false) : onBack()}><ArrowBack /> {t("Back to Bill (Esc)").replace(/\s*\(Esc\)$/, "")} <kbd>Esc</kbd></button>
           </div>
         </section>
       </div>

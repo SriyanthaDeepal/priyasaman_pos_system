@@ -1012,6 +1012,32 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     }
   };
 
+  const selectCheckoutCustomer = async (choice: CustomerChoice) => {
+    if (!checkoutOpen || !checkoutQuote || !thumbnailToken || !choice.id || paymentLock.current || checkoutAttempt.current) {
+      throw new Error(si ? "දැනට පාරිභෝගිකයා වෙනස් කළ නොහැක." : "The customer cannot be changed right now.");
+    }
+    if (retailPreviewEnabled) throw new Error(si ? "ණය තොරතුරු තහවුරු කිරීමට සජීවී සම්බන්ධතාවක් අවශ්‍යයි." : "A live connection is required to validate customer credit.");
+    paymentLock.current = true;
+    setPaymentBusy(true);
+    setPaymentError("");
+    try {
+      const request: CartRequest = { ...checkoutQuote.cart, customerId: choice.id };
+      const quote = await retailRequest<Quote>("/pos/quote", thumbnailToken, request);
+      if (quote.customer?.id !== choice.id) throw new Error(si ? "පාරිභෝගිකයා තහවුරු කළ නොහැක." : "Unable to validate the selected customer.");
+      if (quote.items.some(item => item.priceChanged) || quote.unavailable.length ||
+        (["subtotal", "discount", "tax", "total"] as const).some(key => Number(quote.totals[key]) !== Number(checkoutQuote.quote.totals[key])) ||
+        Number(quote.couponDiscount ?? 0) !== Number(checkoutQuote.quote.couponDiscount ?? 0)) {
+        throw new Error(si ? "බිලේ වෙනසක් ඇත. නැවත බිල පරීක්ෂා කරන්න." : "The bill has changed. Return to billing to review it.");
+      }
+      setCheckoutQuote({ ...checkoutQuote, cart: request, quote });
+      setSelectedCustomer(choice);
+      setCustomer(choice.name);
+    } finally {
+      paymentLock.current = false;
+      setPaymentBusy(false);
+    }
+  };
+
   const completePayment = async (received: number, notes: string, printReceipt: boolean, method: CheckoutMethod, setup: PaymentSetup) => {
     if (!canPay || paymentLock.current) return;
     if (retailPreviewEnabled) {
@@ -1466,14 +1492,8 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
         creditCustomerPhone={selectedCustomer?.id === checkoutQuote?.quote.customer?.id ? selectedCustomer?.phone : undefined}
         mixedDraft={mixedDraft}
         resumeCredit={resumeCredit}
-        onChooseCreditCustomer={checkoutQuote ? draft => {
-          if (paymentLock.current || checkoutAttempt.current) return;
-          setMixedDraft(draft);
-          setResumeCredit(!draft);
-          setCheckoutOpen(false);
-          setCustomerInput("");
-          setModal("customer");
-        } : undefined}
+        customerToken={thumbnailToken}
+        onChooseCreditCustomer={checkoutQuote && thumbnailToken ? selectCheckoutCustomer : undefined}
         busy={paymentBusy}
         retryPending={retryPending}
         paymentError={paymentError}
