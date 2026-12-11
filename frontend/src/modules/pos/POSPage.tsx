@@ -1014,7 +1014,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     }
   };
 
-  const selectCheckoutCustomer = async (choice: CustomerChoice) => {
+  const selectCheckoutCustomer = async (choice: CustomerChoice, validateOnly = false) => {
     if (!checkoutOpen || !checkoutQuote || !thumbnailToken || !choice.id || paymentLock.current || checkoutAttempt.current) {
       throw new Error(si ? "දැනට පාරිභෝගිකයා වෙනස් කළ නොහැක." : "The customer cannot be changed right now.");
     }
@@ -1031,9 +1031,12 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
         Number(quote.couponDiscount ?? 0) !== Number(checkoutQuote.quote.couponDiscount ?? 0)) {
         throw new Error(si ? "බිලේ වෙනසක් ඇත. නැවත බිල පරීක්ෂා කරන්න." : "The bill has changed. Return to billing to review it.");
       }
-      setCheckoutQuote({ ...checkoutQuote, cart: request, quote });
-      setSelectedCustomer(choice);
-      setCustomer(choice.name);
+      if (!validateOnly) {
+        setCheckoutQuote({ ...checkoutQuote, cart: request, quote });
+        setSelectedCustomer(choice);
+        setCustomer(choice.name);
+      }
+      return quote.customer;
     } finally {
       paymentLock.current = false;
       setPaymentBusy(false);
@@ -1496,6 +1499,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
         resumeCredit={resumeCredit}
         customerToken={thumbnailToken}
         onChooseCreditCustomer={checkoutQuote && thumbnailToken ? selectCheckoutCustomer : undefined}
+        onApplyCreditCustomer={checkoutQuote && thumbnailToken ? async choice => { await selectCheckoutCustomer(choice); } : undefined}
         busy={paymentBusy}
         retryPending={retryPending}
         paymentError={paymentError}
