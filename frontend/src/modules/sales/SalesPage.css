@@ -435,3 +435,7 @@
 .sales-page .sales-table tbody tr.selected>td:first-child{box-shadow:inset 3px 0 0 #25844b}
 .pos-themed-root:not(.pos-theme-original) .sales-page .sales-table tbody tr.selected>td{background:color-mix(in srgb,var(--pos-primary) 10%,white)}
 .pos-themed-root:not(.pos-theme-original) .sales-page .sales-table tbody tr.selected>td:first-child{box-shadow:inset 3px 0 0 var(--pos-primary)}
+
+/* Keep status at the left edge and payment at the right edge. */
+.sales-page .sales-filter-actions>.sales-status-trigger{margin-left:0;margin-right:auto}
+.sales-page .sales-filter-actions>.sales-payment-trigger:not(.sales-status-trigger){margin-left:auto;margin-right:0}
