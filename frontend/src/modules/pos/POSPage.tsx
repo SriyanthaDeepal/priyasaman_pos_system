@@ -1070,7 +1070,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             reference: method === "card" ? setup.cardReference : undefined,
             mobilePaymentType: method === "mobile" ? setup.mobilePaymentType : undefined,
           }];
-        if (method === "mixed" && payments.length < (setup.creditRemainder ? 1 : 2)) throw new Error("Enter the amounts received for this mixed payment.");
+        if (method === "mixed" && payments.length < 1) throw new Error("Enter the amounts received for this mixed payment.");
         if (payments.some(line => line.method !== "CASH" && !line.accountId)) throw new Error("Select the account receiving this payment.");
         // The list is scoped by the server to the signed-in terminal and
         // employee. Recheck it before a new posting; never alter an uncertain retry.
