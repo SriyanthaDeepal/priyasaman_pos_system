@@ -36,6 +36,7 @@ import {
   type RetailIdentity,
 } from './auth.js';
 import { CARD_DEVICE, cardDeviceDetails, eligibleCardAccount, type CardTerminalMode } from './card-terminals.js';
+import { receivingBank, validMerchantQr } from './mobile-payments.js';
 
 const additionalRoles = {
   INVENTORY_OFFICER: { name: 'Inventory Officer', permissions: ['inventory.manage', 'products.manage'] },
@@ -55,6 +56,8 @@ class EmployeeProfileDto {
   @IsOptional() @IsString() @Length(1, 80) cardTerminalCode?: string;
   @IsOptional() @IsUUID() cardAccountId?: string;
   @IsOptional() @IsIn(['STANDALONE', 'INTEGRATED']) cardTerminalMode?: CardTerminalMode;
+  @IsOptional() @IsUUID() mobileAccountId?: string | null;
+  @IsOptional() @IsString() @Length(1, 44000) mobileQrImage?: string | null;
   @IsOptional() @IsBoolean() active?: boolean;
 }
 
@@ -173,7 +176,7 @@ export class RetailAdministration {
       await requireTenantPermission(tx, { businessId, userId: identity.userId }, 'employees.manage');
       const admin = await tx.membership.findFirst({ where: { businessId, userId: identity.userId, active: true,
         roleAssignment_membershipId_list: { some: { businessId, branchId: null, role: { code: 'ADMIN' } } } } });
-      if (!admin) return { allowed: false, devices: [], accounts: [] };
+      if (!admin) return { allowed: false, devices: [], accounts: [], mobileAccounts: [] };
       await this.requireCardAdmin(tx, identity);
       const business = await tx.business.findUniqueOrThrow({ where: { id: businessId }, select: { currency: true } });
       const accounts = await tx.financialAccount.findMany({ where: { businessId, active: true, currency: business.currency,
@@ -181,7 +184,13 @@ export class RetailAdministration {
         select: { id: true, name: true, branchId: true }, orderBy: { name: 'asc' } });
       const devices = await tx.device.findMany({ where: { businessId, deviceType: CARD_DEVICE, terminal: { businessId, active: true } },
         select: { id: true, terminalId: true, configuration: true } });
-      return { allowed: true, accounts, devices: devices.flatMap(device => {
+      const bankAccounts = await tx.bankAccount.findMany({ where: { businessId, account: { businessId, active: true, currency: business.currency,
+        accountType: 'BANK', ledgerAccount: { active: true, code: '1130' } } },
+        select: { accountId: true, bankName: true, lastFour: true, bankBranch: true, account: { select: { name: true, branchId: true } } } });
+      const mobileAccounts = bankAccounts.filter(bank => bank.bankBranch?.trim()).map(bank => ({
+        id: bank.accountId, name: bank.account.name + ' · ' + bank.bankName + ' · •••• ' + bank.lastFour, branchId: bank.account.branchId,
+      }));
+      return { allowed: true, accounts, mobileAccounts, devices: devices.flatMap(device => {
         const details = cardDeviceDetails(device.configuration);
         return details ? [{ id: device.id, terminalId: device.terminalId, ...details }] : [];
       }) };
@@ -236,9 +245,36 @@ export class RetailAdministration {
         cardTerminalId = null;
       }
     }
+    let mobileAccountId = assignment && terminalId && previous.terminalId === terminalId && typeof previous.mobileAccountId === 'string'
+      ? previous.mobileAccountId : null;
+    let mobileQrImage = mobileAccountId && validMerchantQr(previous.mobileQrImage) ? previous.mobileQrImage : null;
+    if (input.mobileAccountId !== undefined || input.mobileQrImage !== undefined) {
+      await this.requireCardAdmin(tx, identity);
+      if (member.user.id === userId) throw new ConflictException('You cannot change your own mobile payment assignment');
+      if (input.mobileAccountId !== undefined && input.mobileAccountId !== mobileAccountId) {
+        mobileAccountId = input.mobileAccountId;
+        mobileQrImage = null;
+      }
+      if (mobileAccountId) {
+        if (!assignment?.branchId || !terminalId) throw new BadRequestException('Assign a cashier POS terminal first');
+        await this.validateEmployeeTerminal(tx, businessId, 'CASHIER', assignment.branchId, terminalId);
+        if (!await receivingBank(tx, businessId, assignment.branchId, mobileAccountId))
+          throw new BadRequestException('Receiving bank account is unavailable or its account number, holder or branch is incomplete');
+      }
+      if (input.mobileQrImage !== undefined) {
+        if (input.mobileQrImage !== null && (!mobileAccountId || !validMerchantQr(input.mobileQrImage)))
+          throw new BadRequestException('Select a receiving account and upload its merchant QR as a square PNG (up to 32 KB)');
+        mobileQrImage = input.mobileQrImage;
+      }
+      if (!mobileAccountId) mobileQrImage = null;
+    }
+    if ((previous.mobileAccountId ?? null) !== mobileAccountId || (previous.mobileQrImage ?? null) !== mobileQrImage) {
+      await tx.auditLog.create({ data: { businessId, userId, action: 'employee.mobile-payment.assign',
+        details: { membershipId: id, terminalId, previousAccountId: previous.mobileAccountId ?? null, accountId: mobileAccountId, qrConfigured: Boolean(mobileQrImage) } } });
+    }
     const profile = {
       ...previous, phone: input.phone ?? "", email: input.email ?? "", joinedDate: input.joinedDate ?? "",
-      address: input.address ?? "", terminalId, cardTerminalId,
+      address: input.address ?? "", terminalId, cardTerminalId, mobileAccountId, mobileQrImage,
     };
     if ((previous.cardTerminalId ?? null) !== cardTerminalId) {
       await tx.auditLog.create({ data: { businessId, userId, action: 'employee.card-terminal.assign',
@@ -471,13 +507,13 @@ export class RetailAdministration {
       const preferences = jsonObject(settings?.preferences);
       const profiles = jsonObject(preferences.employeeProfiles);
       const profile = jsonObject(profiles[id]);
-      if (typeof profile.cardTerminalId === 'string' && (input.role !== 'CASHIER' ||
+      if ((typeof profile.cardTerminalId === 'string' || typeof profile.mobileAccountId === 'string') && (input.role !== 'CASHIER' ||
           !previous.some(row => row.roleId === role.id && row.branchId === input.branchId))) {
         await tx.businessSetting.update({ where: { businessId }, data: {
-          preferences: { ...preferences, employeeProfiles: { ...profiles, [id]: { ...profile, cardTerminalId: null } } } as Prisma.InputJsonObject,
+          preferences: { ...preferences, employeeProfiles: { ...profiles, [id]: { ...profile, cardTerminalId: null, mobileAccountId: null, mobileQrImage: null } } } as Prisma.InputJsonObject,
         } });
         await tx.auditLog.create({ data: { businessId, userId, action: 'employee.card-terminal.assign',
-          details: { membershipId: id, previousCardTerminalId: profile.cardTerminalId, cardTerminalId: null } } });
+          details: { membershipId: id, previousCardTerminalId: profile.cardTerminalId ?? null, cardTerminalId: null, previousMobileAccountId: profile.mobileAccountId ?? null, mobileAccountId: null } } });
       }
       await tx.authSession.updateMany({
         where: { businessId, membershipId: id, revokedAt: null },

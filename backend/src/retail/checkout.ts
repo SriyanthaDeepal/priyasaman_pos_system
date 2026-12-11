@@ -36,6 +36,7 @@ import {
   type RetailIdentity,
 } from './auth.js';
 import { assignedCardTerminal } from './card-terminals.js';
+import { assignedMobilePayment } from './mobile-payments.js';
 import { moveInventory } from './inventory.js';
 import { heldScope } from './held-bills.js';
 import { ListQuery } from './catalog.js';
@@ -73,6 +74,7 @@ class Tender {
   @IsOptional() @Matches(amount) tendered?: string;
   @IsOptional() @IsUUID() accountId?: string;
   @IsOptional() @IsUUID() cardTerminalId?: string;
+  @IsOptional() @IsIn(['QR', 'TRANSFER']) mobilePaymentType?: 'QR' | 'TRANSFER';
   @IsOptional() @IsString() @Length(1, 100) reference?: string;
 }
 
@@ -523,6 +525,7 @@ export class RetailCheckout {
         couponDiscount,
         unavailable,
         cardTerminal: await assignedCardTerminal(tx, identity),
+        mobilePayment: await assignedMobilePayment(tx, identity),
         customer: customer ? {
           ...customer,
           availableCredit: customer.creditEnabled && customer.creditLimit.isZero() ? null
@@ -562,6 +565,7 @@ export class RetailCheckout {
         accountId: line.accountId ?? null,
         reference: line.reference ?? null,
         ...(line.cardTerminalId ? { cardTerminalId: line.cardTerminalId } : {}),
+        ...(line.mobilePaymentType ? { mobilePaymentType: line.mobilePaymentType } : {}),
       })),
     };
     return this.posting.post(
@@ -632,8 +636,12 @@ export class RetailCheckout {
             input,
           );
         const cardTerminal = input.payments.some(line => line.method === 'CARD') ? await assignedCardTerminal(tx, identity) : null;
+        const mobilePayment = input.payments.some(line => line.method === 'MOBILE') ? await assignedMobilePayment(tx, identity) : null;
         const tenders = [];
         for (const line of input.payments) {
+          if (line.method === 'MOBILE' && (!mobilePayment || line.accountId !== mobilePayment.accountId || !line.mobilePaymentType || (line.mobilePaymentType === 'QR' && !mobilePayment.qrImage)))
+            throw new BadRequestException('Mobile payment assignment is unavailable or changed. Contact the administrator; do not charge the customer again.');
+          if (line.method !== 'MOBILE' && line.mobilePaymentType) throw new BadRequestException('Mobile payment type is only valid for mobile payments');
           if (line.method === 'CARD' && (!cardTerminal || line.cardTerminalId !== cardTerminal.id || line.accountId !== cardTerminal.accountId))
             throw new BadRequestException('Assigned card terminal or receiving account is unavailable or changed. Contact the administrator and reopen checkout; do not charge the customer again.');
           // Integrated tenders require a verified provider result. No provider
@@ -645,7 +653,7 @@ export class RetailCheckout {
           const cash = line.method === 'CASH';
           const paid = money(line.amount);
           const tendered = money(line.tendered ?? line.amount);
-          const accountId = cash ? session?.register.accountId : line.method === 'CARD' ? cardTerminal?.accountId : line.accountId;
+          const accountId = cash ? session?.register.accountId : line.method === 'CARD' ? cardTerminal?.accountId : mobilePayment?.accountId;
           if (
             !accountId ||
             paid.lte(0) ||

@@ -573,3 +573,23 @@
 .checkout-refined .checkout-terminal-empty svg {font-size:36px;color:#75867c;}
 .checkout-refined .checkout-terminal-empty small {color:#526477;line-height:1.5;}
 @container checkout-workspace (max-width:560px) {.checkout-refined .checkout-terminal-identity {flex-wrap:wrap;}.checkout-refined .checkout-card-charge {padding:10px 4px;}}
+
+/* Mobile payment reuses the standalone card amount, confirmation and reset. */
+.checkout-refined .checkout-mobile-payment .checkout-mobile-types-refined {gap:8px;}
+.checkout-refined .checkout-mobile-types-refined button {display:flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:8px;min-height:48px;padding:9px 10px;border:1px solid var(--pos-border-card);border-radius:8px;background:#fff;color:var(--pos-primary,#004535);font:inherit;font-size:12px;font-weight:650;text-align:start;}
+.checkout-refined .checkout-mobile-types-refined button.is-active {border:2px solid var(--pos-primary,#004535);background:color-mix(in srgb,var(--pos-primary,#004535) 8%,white);padding:8px 9px;}
+.checkout-refined .checkout-mobile-types-refined button span {min-width:0;flex:1;overflow-wrap:anywhere;}
+.checkout-refined .checkout-mobile-types-refined button svg {font-size:21px;flex-shrink:0;}
+.checkout-refined .checkout-mobile-types-refined button .checkout-mobile-type-check {font-size:17px;}
+.checkout-refined .checkout-mobile-types-refined button:disabled {opacity:.65;cursor:not-allowed;}
+.checkout-refined .checkout-mobile-inline-details {margin-bottom:8px;min-width:0;}
+.checkout-refined .checkout-mobile-bank-inline,.checkout-refined .checkout-mobile-qr-inline {border:1px solid var(--pos-border-card);border-radius:8px;background:#f7f9f8;padding:12px;min-width:0;}
+.checkout-refined .checkout-mobile-bank-heading {display:flex;align-items:center;gap:9px;color:var(--pos-primary,#004535);}
+.checkout-refined .checkout-mobile-bank-inline dl {display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:9px 12px;margin:12px 0 0;border-top:1px solid var(--pos-border-section);padding-top:12px;align-items:start;font-size:13px;}
+.checkout-refined .checkout-mobile-bank-inline dt {color:#526477;}
+.checkout-refined .checkout-mobile-bank-inline dd {margin:0;text-align:right;font-weight:650;overflow-wrap:anywhere;}
+.checkout-refined .checkout-mobile-bank-number {font-variant-numeric:tabular-nums;font-size:15px;user-select:text;}
+.checkout-refined .checkout-mobile-qr-inline {display:grid;justify-items:center;text-align:center;gap:6px;background:white;}
+.checkout-refined .checkout-mobile-qr-inline img {width:clamp(130px,24vh,192px);max-width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:white;}
+.checkout-refined .checkout-mobile-qr-inline small {font-size:12px;line-height:1.45;color:#526477;}
+@container checkout-workspace (max-width:560px) {.checkout-refined .checkout-mobile-inline-details {margin-bottom:5px;}.checkout-refined .checkout-mobile-types-refined button {min-height:44px;padding:7px;gap:5px;}.checkout-refined .checkout-mobile-types-refined button.is-active {padding:6px;}.checkout-refined .checkout-mobile-bank-inline dl {gap:7px;}}

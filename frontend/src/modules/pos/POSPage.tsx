@@ -55,7 +55,7 @@ import { saleInvoice } from "../sales/saleBarcode";
 import { ensureRetailRegister, heldBillLabel, newRequestKey, requestMessage, RetailRequestError, retailPages, retailRequest } from "../../retailApi";
 import type { CartRequest, Catalog, CheckoutRequest, CustomerChoice, HeldBill, PostedSale, Quote, Register } from "../../retailApi";
 import AppSnackbar from "../../components/common/AppSnackbar";
-import { retailPreviewEnabled, previewCardTerminal } from "../../retailPreview";
+import { retailPreviewEnabled, previewCardTerminal, previewMobilePayment } from "../../retailPreview";
 
 // Preserve real thumbnails and existing product-specific icons. Only replace generic fallbacks.
 const billingProductFallback = (product: Product): string => {
@@ -988,6 +988,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
           },
           unavailable: [],
           cardTerminal: previewCardTerminal,
+          mobilePayment: previewMobilePayment,
           items: [],
         };
         setCheckoutQuote({ cart: request, quote: previewQuote, registers });
@@ -1039,6 +1040,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             accountId: method === "cash" ? undefined : setup.accountId,
             cardTerminalId: method === "card" ? setup.cardTerminalId : undefined,
             reference: method === "card" ? setup.cardReference : undefined,
+            mobilePaymentType: method === "mobile" ? setup.mobilePaymentType : undefined,
           }];
         if (method === "mixed" && payments.length < (setup.creditRemainder ? 1 : 2)) throw new Error("Enter the amounts received for this mixed payment.");
         if (payments.some(line => line.method !== "CASH" && !line.accountId)) throw new Error("Select the account receiving this payment.");
@@ -1458,8 +1460,8 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
         total={totals ? Number(totals.total) : grandTotal}
         customer={customer}
         registers={checkoutQuote?.registers}
-        paymentAccounts={catalog?.paymentAccounts}
         cardTerminal={checkoutQuote?.quote.cardTerminal}
+        mobilePayment={checkoutQuote?.quote.mobilePayment}
         creditCustomer={checkoutQuote?.quote.customer}
         mixedDraft={mixedDraft}
         resumeCredit={resumeCredit}

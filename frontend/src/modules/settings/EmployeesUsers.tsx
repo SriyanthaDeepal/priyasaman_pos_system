@@ -9,14 +9,14 @@ type Employee = {
   id: string; active: boolean;
   user: { id: string; username: string; fullName: string; active: boolean };
   roleAssignment_membershipId_list: { branchId: string | null; role: { code: string; name: string } }[];
-  profile?: Partial<{ phone: string; email: string; joinedDate: string; address: string; nic: string; epfNumber: string; etfNumber: string; terminalId: string | null; cardTerminalId: string | null }>;
+  profile?: Partial<{ phone: string; email: string; joinedDate: string; address: string; nic: string; epfNumber: string; etfNumber: string; terminalId: string | null; cardTerminalId: string | null; mobileAccountId: string | null; mobileQrImage: string | null }>;
 };
 type Branch = { id: string; name: string; code: string; terminal_branchId_list: { id: string; name: string; code: string; active: boolean }[] };
-type CardOptions = { allowed: boolean; devices: { id: string; terminalId: string; code: string; accountId: string; mode: CardTerminalMode }[]; accounts: { id: string; name: string; branchId: string | null }[] };
+type CardOptions = { allowed: boolean; devices: { id: string; terminalId: string; code: string; accountId: string; mode: CardTerminalMode }[]; accounts: { id: string; name: string; branchId: string | null }[]; mobileAccounts?: { id: string; name: string; branchId: string | null }[] };
 const emptyDraft = {
   fullName: "", phone: "", email: "", joinedDate: "", address: "", active: true,
   nic: "", epfNumber: "", etfNumber: "",
-  role: "CASHIER", branchId: "", terminalId: "", cardTerminalId: "", cardTerminalCode: "", cardAccountId: "", cardTerminalMode: "" as CardTerminalMode | "", username: "", password: "",
+  role: "CASHIER", branchId: "", terminalId: "", cardTerminalId: "", cardTerminalCode: "", cardAccountId: "", cardTerminalMode: "" as CardTerminalMode | "", mobileAccountId: "", mobileQrImage: "", username: "", password: "",
 };
 const roles = [
   ["ADMIN", "Administrator", "පරිපාලක"],
@@ -32,7 +32,7 @@ function draftFor(employee: Employee): typeof emptyDraft {
   const assignment = employee.roleAssignment_membershipId_list[0];
   const profile = employee.profile;
   return { ...emptyDraft, fullName: employee.user.fullName, username: employee.user.username, active: employee.active,
-    role: assignment?.role.code ?? "", branchId: assignment?.branchId ?? "", terminalId: profile?.terminalId ?? "", cardTerminalId: profile?.cardTerminalId ?? "",
+    role: assignment?.role.code ?? "", branchId: assignment?.branchId ?? "", terminalId: profile?.terminalId ?? "", cardTerminalId: profile?.cardTerminalId ?? "", mobileAccountId: profile?.mobileAccountId ?? "", mobileQrImage: profile?.mobileQrImage ?? "",
     nic: profile?.nic ?? "", epfNumber: profile?.epfNumber ?? "", etfNumber: profile?.etfNumber ?? "",
     phone: profile?.phone ?? "", email: profile?.email ?? "", joinedDate: profile?.joinedDate ?? "", address: profile?.address ?? "" };
 }
@@ -63,6 +63,9 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
   const selectedCardDevice = cardDevices.find(device => device.id === draft?.cardTerminalId);
   const cardModeChanged = Boolean(draft?.cardTerminalMode && selectedCardDevice && draft.cardTerminalMode !== selectedCardDevice.mode);
   const cardChanged = Boolean(draft && cardOptions.allowed && !self && draft.role === "CASHIER" && (draft.cardTerminalId !== (baseline?.cardTerminalId ?? "") || draft.cardTerminalId === "__new" || cardModeChanged));
+  const mobileAccounts = (cardOptions.mobileAccounts ?? []).filter(account => !account.branchId || account.branchId === draft?.branchId);
+  const mobileChanged = Boolean(draft && cardOptions.allowed && !self && draft.role === "CASHIER" &&
+    (draft.mobileAccountId !== (baseline?.mobileAccountId ?? "") || draft.mobileQrImage !== (baseline?.mobileQrImage ?? "")));
   const assignmentChanged = Boolean(draft && (!selectedId || draft.role !== baseline?.role ||
     draft.branchId !== baseline?.branchId || draft.terminalId !== baseline?.terminalId));
 
@@ -101,6 +104,8 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
       }
       if (cardChanged && draft.cardTerminalId === "__new" && (!draft.cardTerminalCode.trim() || !cardAccounts.some(account => account.id === draft.cardAccountId))) fail("Enter a card terminal code and select its receiving account.", "කාඩ් පර්යන්ත අංකය හා ගිණුම තෝරන්න.");
       if (cardChanged && draft.cardTerminalId && draft.cardTerminalId !== "__new" && !cardDevices.some(device => device.id === draft.cardTerminalId)) fail("Select an eligible card terminal.", "වලංගු කාඩ් පර්යන්තයක් තෝරන්න.");
+      if (mobileChanged && draft.mobileAccountId && !mobileAccounts.some(account => account.id === draft.mobileAccountId)) fail("Select an eligible receiving bank account.", "වලංගු බැංකු ගිණුමක් තෝරන්න.");
+      if (mobileChanged && draft.mobileQrImage && (!draft.mobileAccountId || draft.mobileQrImage.length > 44000 || !draft.mobileQrImage.startsWith("data:image/png;base64,"))) fail("Select a bank account and a merchant QR PNG up to 32 KB.", "බැංකු ගිණුම සහ QR PNG ගොනුව තෝරන්න.");
       if (!/^[A-Za-z0-9._-]{3,100}$/.test(draft.username.trim())) fail("Enter a username of 3–100 letters, numbers, dots, underscores or hyphens.", "වලංගු පරිශීලක නාමයක් ඇතුළත් කරන්න.");
       if ((!selectedId || draft.password) && (draft.password.length < 12 || new TextEncoder().encode(draft.password).length > 72)) {
         fail("Use a password of at least 12 characters and at most 72 bytes.", "අවම අක්ෂර 12ක් සහ උපරිම බයිට් 72ක් සහිත මුරපදයක් ලබා දෙන්න.");
@@ -113,7 +118,8 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
         joinedDate: joinedDate || undefined, address: address.trim(), active, username: username.trim(), password: password || undefined,
         terminalId: role === "CASHIER" ? terminalId || undefined : undefined,
         ...(assignmentChanged ? { role, branchId: branchId || undefined } : {}),
-        ...(cardChanged ? draft.cardTerminalId === "__new" ? { cardTerminalCode: draft.cardTerminalCode.trim(), cardAccountId: draft.cardAccountId, cardTerminalMode: draft.cardTerminalMode || "STANDALONE" } : { cardTerminalId: draft.cardTerminalId || null, ...(draft.cardTerminalId && draft.cardTerminalMode ? { cardTerminalMode: draft.cardTerminalMode } : {}) } : {}) };
+        ...(cardChanged ? draft.cardTerminalId === "__new" ? { cardTerminalCode: draft.cardTerminalCode.trim(), cardAccountId: draft.cardAccountId, cardTerminalMode: draft.cardTerminalMode || "STANDALONE" } : { cardTerminalId: draft.cardTerminalId || null, ...(draft.cardTerminalId && draft.cardTerminalMode ? { cardTerminalMode: draft.cardTerminalMode } : {}) } : {}),
+        ...(mobileChanged ? { mobileAccountId: draft.mobileAccountId || null, mobileQrImage: draft.mobileQrImage || null } : {}) };
       const saved = await retailRequest<Employee>(selectedId ? `/employees/${selectedId}` : "/employees", token, payload,
         undefined, selectedId ? "PATCH" : "POST");
       setEmployees(previous => [...(previous ?? []).filter(employee => employee.id !== saved.id), saved]);
@@ -195,18 +201,18 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
       <h3><Storefront aria-hidden="true"/>{t("Assignment","අනුයුක්ත කිරීම්")}</h3>
       <div className="st-profile-fields st-branch-form">
           <label>{t("Role", "භූමිකාව")}<PosDropdown value={draft.role} disabled={self} aria-label={t("Role", "භූමිකාව")}
-            onChange={e => edit({ role: e.target.value, terminalId: "", cardTerminalId: "", cardTerminalCode: "", cardAccountId: "", cardTerminalMode: "" })}>
+            onChange={e => edit({ role: e.target.value, terminalId: "", cardTerminalId: "", cardTerminalCode: "", cardAccountId: "", cardTerminalMode: "", mobileAccountId: "", mobileQrImage: "" })}>
             {!draft.role && <option value="" disabled>{t("Select a role", "භූමිකාවක් තෝරන්න")}</option>}
             {roles.map(([value, english, sinhala]) => <option key={value} value={value}>{t(english, sinhala)}</option>)}
           </PosDropdown></label>
           <label>{t("Branch", "ශාඛාව")}<PosDropdown compactMenu value={draft.branchId} disabled={self} aria-label={t("Branch", "ශාඛාව")}
-            onChange={e => edit({ branchId: e.target.value, terminalId: "", cardTerminalId: "", cardTerminalCode: "", cardAccountId: "", cardTerminalMode: "" })}>
+            onChange={e => edit({ branchId: e.target.value, terminalId: "", cardTerminalId: "", cardTerminalCode: "", cardAccountId: "", cardTerminalMode: "", mobileAccountId: "", mobileQrImage: "" })}>
             <option value="" disabled={draft.role !== "ADMIN"}>{draft.role === "ADMIN" ? t("All branches", "සියලු ශාඛා") : t("Select a branch", "ශාඛාවක් තෝරන්න")}</option>
             {branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name} · {branch.code}</option>)}
           </PosDropdown></label>
           {draft.role === "CASHIER" && <label className="st-branch-full">{t("POS terminal", "POS පර්යන්තය")}
             <PosDropdown compactMenu value={draft.terminalId} disabled={self || !draft.branchId} aria-label={t("POS terminal", "POS පර්යන්තය")}
-              onChange={e => edit({ terminalId: e.target.value, cardTerminalId: "", cardTerminalCode: "", cardAccountId: "", cardTerminalMode: "" })}>
+              onChange={e => edit({ terminalId: e.target.value, cardTerminalId: "", cardTerminalCode: "", cardAccountId: "", cardTerminalMode: "", mobileAccountId: "", mobileQrImage: "" })}>
               <option value="" disabled>{t("Select a POS terminal", "POS පර්යන්තයක් තෝරන්න")}</option>
               {draft.terminalId && !terminals.some(terminal => terminal.id === draft.terminalId) && <option value={draft.terminalId} disabled>{t("Inactive terminal", "අක්‍රිය පර්යන්තය")}</option>}
               {terminals.map(terminal => <option key={terminal.id} value={terminal.id}>{terminal.name} · {terminal.code}</option>)}
@@ -235,6 +241,31 @@ export default function EmployeesUsers({ token, language, refreshVersion, editor
                 {cardAccounts.map(account => <option key={account.id} value={account.id}>{account.name}</option>)}
               </PosDropdown></label>
             </>}
+          </>}
+          {draft.role === "CASHIER" && cardOptions.allowed && <>
+            <label className="st-branch-full">{t("Mobile payment receiving account", "ජංගම ගෙවීම් ගිණුම")}
+              <PosDropdown value={draft.mobileAccountId} disabled={self || !draft.terminalId} onChange={event => edit({ mobileAccountId: event.target.value, mobileQrImage: "" })}>
+                <option value="">{t("Not assigned", "අනුයුක්ත කර නැත")}</option>
+                {draft.mobileAccountId && !mobileAccounts.some(account => account.id === draft.mobileAccountId) && <option value={draft.mobileAccountId} disabled>{t("Unavailable bank account", "බැංකු ගිණුම ලබාගත නොහැක")}</option>}
+                {mobileAccounts.map(account => <option key={account.id} value={account.id}>{account.name}</option>)}
+              </PosDropdown>
+            </label>
+            {draft.mobileAccountId && <div className="st-branch-full">
+              <label>{t("Merchant QR (optional)", "වෙළඳසැලේ QR කේතය (අවශ්‍ය නම්)")}
+                <input type="file" accept="image/png" disabled={self} onChange={event => {
+                  const input = event.currentTarget;
+                  const file = input.files?.[0];
+                  if (!file) return;
+                  if (file.type !== "image/png" || file.size > 32768) { input.value = ""; setLoadError(t("Use a PNG up to 32 KB.", "32 KB දක්වා PNG ගොනුවක් භාවිත කරන්න.")); return; }
+                  const selectedAccount = draft.mobileAccountId;
+                  const reader = new FileReader();
+                  reader.onload = () => { const value = reader.result; if (typeof value === "string") setDraft(previous => previous && previous.mobileAccountId === selectedAccount ? { ...previous, mobileQrImage: value } : previous); };
+                  reader.readAsDataURL(file);
+                }} />
+              </label>
+              <small>{t("Use the bank-issued merchant QR that settles to this assigned account. Verify it before saving. Square PNG, up to 32 KB.", "මෙම ගිණුමට මුදල් ලැබෙන බැංකුවෙන් නිකුත් කළ QR කේතය භාවිත කරන්න. සුරැකීමට පෙර පරීක්ෂා කරන්න.")}</small>
+              {draft.mobileQrImage && <div style={{display:"flex",alignItems:"center",gap:12,marginTop:8}}><img src={draft.mobileQrImage} alt={t("Configured merchant QR", "QR කේතය")} style={{width:84,height:84,objectFit:"contain"}} /><button type="button" disabled={self} onClick={() => edit({ mobileQrImage: "" })}>{t("Remove QR", "QR ඉවත් කරන්න")}</button></div>}
+            </div>}
           </>}
       </div>
     </section>

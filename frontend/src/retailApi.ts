@@ -9,6 +9,7 @@ export type CatalogItem = {
   unit: string; price: string; stock: string; conversion: string; reorderLevel?: string | null; barcodes: string[];
 };
 export type PaymentAccount = { id: string; name: string };
+export type AssignedMobilePayment = { accountId: string; bankName: string; holder: string; accountNumber: string; branch: string; qrImage: string | null };
 export type CardTerminalMode = 'STANDALONE' | 'INTEGRATED';
 export type AssignedCardTerminal = { id: string; code: string; accountId: string; mode: CardTerminalMode };
 export type Catalog = { warehouseId: string; priceListId: string; warehouses: { id: string; name: string }[]; items: CatalogItem[]; paymentAccounts: PaymentAccount[] };
@@ -24,6 +25,7 @@ export type Quote = {
   unavailable: string[];
   couponDiscount?: string;
   cardTerminal?: AssignedCardTerminal | null;
+  mobilePayment?: AssignedMobilePayment | null;
   items: { priceChanged: boolean }[];
   customer?: { id: string; creditEnabled: boolean; creditLimit: string; availableCredit: string | null } | null;
 };
@@ -33,7 +35,7 @@ export type CheckoutRequest = CartRequest & {
   heldBillId?: string;
   cashSessionId?: string;
   notes?: string;
-  payments: { method: 'CASH' | 'CARD' | 'MOBILE'; amount: string; tendered?: string; accountId?: string; cardTerminalId?: string; reference?: string }[];
+  payments: { method: 'CASH' | 'CARD' | 'MOBILE'; amount: string; tendered?: string; accountId?: string; cardTerminalId?: string; mobilePaymentType?: 'QR' | 'TRANSFER'; reference?: string }[];
 };
 export type HeldBill = {
   id: string;
