@@ -236,3 +236,44 @@
 @media(max-width:480px){.sales-page .sales-filters{grid-template-columns:minmax(0,1fr)}.sales-page .sales-search{grid-column:auto}}
 
 .sales-status.status-pending { background: #fff3d6; color: #805000; }
+
+/* Compact desktop sales workspace, consistent with billing and payment. */
+.sales-page{background:#fff}
+.sales-page .sales-panel,.sales-page .sales-stat{border-radius:6px;box-shadow:none;border-color:var(--pos-border-card,#d9e2dc)}
+.sales-page .sales-stat.green,.sales-page .sales-stat.blue,.sales-page .sales-stat.purple,.sales-page .sales-stat.orange{background:#fff;border-color:var(--pos-border-card,#d9e2dc)}
+.sales-page .sales-stat>svg{background:#eaf2ed;color:var(--pos-primary,#004535);border-radius:5px}
+.sales-page .sales-stat strong{color:var(--pos-primary,#004535)}
+.sales-page .sales-stat span{font-weight:500}
+.sales-page .sales-left>.sales-stats{margin-bottom:var(--sales-gap)}
+.sales-page .sales-filters{grid-template-columns:minmax(100px,1fr) minmax(105px,.55fr) auto auto auto;gap:6px;margin-top:0;align-items:center}
+.sales-page .sales-search,.sales-page .sales-filters .pos-dropdown,.sales-page .sales-date-trigger,.sales-page .sales-scan-invoice,.sales-page .sales-new{min-height:var(--sales-control);height:var(--sales-control);border-radius:5px;box-shadow:none}
+.sales-page .sales-search input{min-width:0;padding:5px 2px}
+.sales-page .sales-date-trigger,.sales-page .sales-new,.sales-page .sales-scan-invoice{background:#fff;padding:4px 8px;font-weight:600;font-size:var(--sales-text);transform:none}
+.sales-page .sales-new,.sales-page .sales-scan-invoice{background:#e7f3eb;color:var(--pos-primary,#004535);border-color:#a8cdb5}
+.sales-page .sales-transactions{overflow:visible}
+.sales-page .sales-date-picker{z-index:6}
+.sales-page .sales-filter-actions{margin:8px 0;gap:6px}
+.sales-page .sales-filter-actions .sales-tabs{gap:4px}
+.sales-page .sales-filter-actions .sales-tabs button{background:#fff;color:#46564d;border:1px solid #dce3de;border-radius:5px;box-shadow:none;transform:none;min-height:30px;padding:4px 7px;font-size:11px;font-weight:600}
+.sales-page .sales-filter-actions .sales-tabs button.active{background:#e5f2e9;color:var(--pos-primary,#004535);border-color:#9ec7ab}
+.sales-page .sales-payment-trigger{border-radius:5px;min-height:30px;padding:4px 8px;font-weight:600}
+.sales-page .sales-table th{background:#edf2ef;padding:8px 6px}
+.sales-page .sales-table td{padding:7px 6px}
+.sales-page .sales-table tbody tr.selected{background:#e3f0e7}
+.sales-page .sales-invoice{font-weight:600;color:var(--pos-primary,#004535)}
+.sales-page .sales-table td:nth-child(5),.sales-page .sales-table th:nth-child(5){text-align:right}
+.sales-page .sales-pill,.sales-page .sales-status{font-size:11px;font-weight:600;border-radius:5px;padding:3px 6px}
+.sales-page .sales-actions.sales-actions-refined{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.sales-page .sales-actions.sales-actions-refined button{background:#fff;color:var(--pos-primary,#004535);border:1px solid #d4ded7;border-radius:5px;box-shadow:none;transform:none;font-size:var(--sales-text);font-weight:600;min-height:36px}
+.sales-page .sales-actions.sales-actions-refined button svg{color:inherit}
+.sales-page .sales-actions.sales-actions-refined button.danger{color:#a73c3c;background:#fff7f7;border-color:#e2c9c9}
+.sales-page .sales-actions.sales-actions-refined .sales-resume-action,.sales-page .sales-receipt-split{grid-column:1/-1}
+.sales-page .sales-receipt-split{display:flex;gap:0}
+.sales-page .sales-actions.sales-actions-refined .sales-receipt-main,.sales-page .sales-actions.sales-actions-refined .sales-receipt-menu-trigger,.sales-page .sales-actions.sales-actions-refined .sales-resume-action{background:#e7f3eb;border-color:#a6ccb2}
+.sales-page .sales-actions.sales-actions-refined .sales-receipt-main{flex:1;border-radius:5px 0 0 5px}
+.sales-page .sales-actions.sales-actions-refined .sales-receipt-menu-trigger{flex:0 0 40px;border-left:0;border-radius:0 5px 5px 0}
+.sales-page .sales-actions.sales-actions-refined button:not(:disabled):hover{filter:brightness(.97)}
+.sales-page .sales-actions.sales-actions-refined button:focus-visible{outline:2px solid var(--pos-primary,#004535);outline-offset:2px}
+.sales-page .sales-totals .sales-grand{background:#e7f3eb;border-radius:5px}
+@container (max-width:1000px){.sales-page .sales-filters{grid-template-columns:minmax(0,1fr) auto auto auto}.sales-page .sales-search{grid-column:1/-1}}
+@container (max-width:760px){.sales-page .sales-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.sales-page .sales-search{grid-column:1/-1}.sales-page .sales-date-picker,.sales-page .sales-date-trigger{width:100%}.sales-page .sales-date-menu{right:auto;left:0}.sales-page .sales-new{justify-content:center}}
