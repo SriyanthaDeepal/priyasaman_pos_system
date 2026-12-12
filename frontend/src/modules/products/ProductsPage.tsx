@@ -33,6 +33,9 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
  const money=(n:number)=>(language==="SI"?"රු. ":"Rs. ")+n.toLocaleString("en-LK",{minimumFractionDigits:2,maximumFractionDigits:2});
 
   const [bulkOpen,setBulkOpen]=useState(false);
+  const [bulkDrafts,setBulkDrafts]=useState<InventoryProduct[]>([]);
+  const [bulkEditIndices,setBulkEditIndices]=useState<number[]>([]);
+  const reservedProducts=bulkOpen?[...products,...bulkDrafts.filter((_,i)=>!bulkEditIndices.includes(i))]:products;
   const [search,setSearch]=useState("");
   const [selectedProductId,setSelectedProductId]=useState("");
   const [catalogueStatus,setCatalogueStatus]=useState("all");
@@ -88,6 +91,23 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
     setOriginalId(p?.id??null);setVariants(siblings.filter(x=>x.id!==p?.id).map(x=>({...x,generatedPlu:false,images:p?.images,supplierOffers:(x.supplierOffers||[]).map(o=>({...o}))})));
     setEditing(draft);setSelectedImage(0);setFormError("");
   };
+  const openBulkEditor=(index?:number)=>{
+    const selected=index===undefined?undefined:bulkDrafts[index];
+    const indices=selected&&index!==undefined?bulkDrafts.flatMap((p,i)=>i===index||(selected.familyId&&p.familyId===selected.familyId)?[i]:[]):[];
+    const occupied=[...products,...bulkDrafts.filter((_,i)=>!indices.includes(i))];
+    const taken=new Set(occupied.map(p=>p.id));
+    const normalize=(p:InventoryProduct)=>{
+      const id=taken.has(p.id)||!p.id.trim()?nextSku(occupied,[...taken]):p.id;
+      taken.add(id);
+      return {...p,id,images:[...(p.images||[])],supplierOffers:(p.supplierOffers||[]).map(o=>({...o}))};
+    };
+    const rows=indices.map(i=>normalize(bulkDrafts[i]));
+    const chosen=index===undefined?undefined:rows[indices.indexOf(index)];
+    setBulkEditIndices(indices);setOriginalId(chosen?.id??null);
+    setVariants(rows.filter(p=>p.id!==chosen?.id));
+    setEditing(chosen??{...blank,id:nextSku(occupied),variantName:"",familyId:"",supplierOffers:[]});
+    setSelectedImage(0);setFormError("");setScannerOpen(false);setScanForSearch(false);
+  };
   const update=<K extends keyof InventoryProduct>(field:K,value:InventoryProduct[K])=>setEditing(p=>p?{...p,[field]:value,...(field==="barcode"&&value!==p.barcode?{generatedPlu:false}:{})}:p);
   const changeProductCategory=(value:string)=>{
     const change=(p:InventoryProduct)=>({...p,category:value,...(p.generatedPlu&&!validPlu(value,p.barcode)?{barcode:"",generatedPlu:false}:{})});
@@ -95,7 +115,7 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
   };
   const generateBarcode=()=>{
     if(!editing||editing.barcode.trim())return;
-    const used=[...(reference?.occupiedPlu??[]),...products.flatMap(p=>[p.barcode,p.id]),...variants.flatMap(p=>[p.barcode,p.id]),editing.id];
+    const used=[...(reference?.occupiedPlu??[]),...reservedProducts.flatMap(p=>[p.barcode,p.id]),...variants.flatMap(p=>[p.barcode,p.id]),editing.id];
     try{const code=nextPlu(editing.category,used);setEditing(p=>p?{...p,barcode:code,generatedPlu:true}:p);setFormError("");}
     catch(error){setFormError(t(error instanceof Error?error.message:"Unable to generate a unique barcode."));}
   };
@@ -107,7 +127,7 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
   };
   const addVariant=()=>{
     if(!editing)return;
-    const id=nextSku(products,[editing.id,...variants.map(v=>v.id)]);
+    const id=nextSku(reservedProducts,[editing.id,...variants.map(v=>v.id)]);
     const family=editing.familyId||originalId||editing.id;
     setVariants(old=>[...old,editing]);
     setEditing({...editing,id,familyId:family,variantName:"",barcode:"",generatedPlu:false,stock:0,reorder:10,maxStock:0,supplierOffers:[],wholesale:undefined,pricingRules:[],images:[...(editing.images||[])]});
@@ -116,17 +136,26 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
   const saving = useRef(false);
   const save=async()=>{
     if(!editing || saving.current)return;
-    const all=[...variants,editing];
+    const all=[...variants,editing].map(p=>({...p,name:editing.name,category:editing.category,brand:editing.brand,description:editing.description,active:editing.active,barcode:p.barcode.trim()}));
     if(all.some(p=>!p.name.trim()||!p.id.trim()||!p.category||!p.unit||![p.buy,p.sell,p.stock,p.reorder].every(n=>Number.isFinite(n)&&n>=0)||p.maxStock!==undefined&&(!Number.isFinite(p.maxStock)||p.maxStock<0))){setFormError(t("Complete all required fields with valid non-negative numbers."));return;}
     if(all.some(p=>p.wholesale!==undefined&&(!Number.isFinite(p.wholesale)||p.wholesale<=0)||p.pricingRules?.some(r=>r.type==="wholesale"&&p.wholesale===undefined))){setFormError(language==="SI"?"වලංගු තොග මිලක් ඇතුළත් කරන්න.":"Enter a valid wholesale price for wholesale rules.");return;}
     if(all.some(p=>p.generatedPlu&&!validPlu(editing.category,p.barcode.trim()))){setFormError(t("Internal barcode is outside the selected category range."));return;}
     const ids=all.map(p=>p.id),codes=all.map(p=>p.barcode.trim()).filter(Boolean);
     if(new Set(ids).size!==ids.length||new Set(codes).size!==codes.length){setFormError(t("Each variant must have a unique SKU and barcode."));return;}
     const family=editing.familyId||originalId||all[0].id;
-    const previous=products.filter(p=>(p.familyId||p.id)===family);
-    if(all.some(p=>products.some(existing=>existing.id===p.id&&!previous.some(old=>old.id===existing.id)))){setFormError(t("A product SKU already exists."));return;}
-    if(all.some(p=>p.barcode&&products.some(existing=>existing.barcode===p.barcode&&!previous.some(old=>old.id===existing.id)))){setFormError(t("A barcode is already assigned to another product."));return;}
+    const previous=bulkOpen?[]:products.filter(p=>(p.familyId||p.id)===family);
+    if(all.some(p=>reservedProducts.some(existing=>existing.id===p.id&&!previous.some(old=>old.id===existing.id)))){setFormError(t("A product SKU already exists."));return;}
+    if(all.some(p=>p.barcode&&reservedProducts.some(existing=>existing.barcode===p.barcode&&!previous.some(old=>old.id===existing.id)))){setFormError(t("A barcode is already assigned to another product."));return;}
     const saved=all.map(p=>({...p,familyId:family,name:editing.name,category:editing.category,brand:editing.brand,description:editing.description,active:editing.active,images:editing.images,imagesChanged:editing.imagesChanged||p.imagesChanged}));
+    if(bulkOpen){
+      setBulkDrafts(old=>{
+        if(!bulkEditIndices.length)return [...old,...saved];
+        const first=Math.min(...bulkEditIndices);
+        return old.flatMap((p,i)=>i===first?saved:bulkEditIndices.includes(i)?[]:[p]);
+      });
+      setEditing(null);setVariants([]);setBulkEditIndices([]);setOriginalId(null);setFormError("");
+      return;
+    }
     saving.current = true;
     try {
       if (persist) await persist(saved, originalId ?? undefined, true);
@@ -164,8 +193,7 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
     popup.document.close();popup.focus();popup.print();
   };
   useEffect(()=>{if(!editing)return;const listener=(e:KeyboardEvent)=>{if(e.key==="F10"){e.preventDefault();save();}};window.addEventListener("keydown",listener);return()=>window.removeEventListener("keydown",listener);});
-  if(bulkOpen)return <BulkProductsPage language={language} products={products} setProducts={setProducts} persist={persist} reference={reference} onNotice={onNotice} onBack={()=>setBulkOpen(false)}/>;
-  return <div className={`products-page ${editing ? "products-page--editing" : "products-page--listing"}`}>
+  return <>{bulkOpen&&<div style={{display:editing?"none":"contents"}}><BulkProductsPage language={language} products={products} setProducts={setProducts} persist={persist} drafts={bulkDrafts} setDrafts={setBulkDrafts} editorOpen={!!editing} onOpenEditor={openBulkEditor} onNotice={onNotice} onBack={()=>{setBulkOpen(false);setBulkDrafts([]);setBulkEditIndices([])}}/></div>}{(!bulkOpen||editing)&&<div className={`products-page ${editing ? "products-page--editing" : "products-page--listing"}`}>
     {!editing?<ProductCatalogue products={products} language={language} thumbnailToken={thumbnailToken} search={search} setSearch={setSearch} searchRef={searchRef} keyboardOpen={searchKeyboardOpen} setKeyboardOpen={setSearchKeyboardOpen} selectedId={selectedProductId} setSelectedId={setSelectedProductId} status={catalogueStatus} setStatus={setCatalogueStatus} group={catalogueGroup} setGroup={setCatalogueGroup} category={catalogueCategory} setCategory={setCatalogueCategory} page={cataloguePage} setPage={setCataloguePage} size={catalogueSize} setSize={setCatalogueSize} onScan={()=>{setScanForSearch(true);setScannerOpen(true)}} onAdd={()=>{void openEditor()}} onBulk={()=>{setSearchKeyboardOpen(false);setBulkOpen(true)}} onEdit={p=>{void openEditor(p)}}/>:<><div className="products-editor">
       <div className="products-editor-left">
       <section className="products-panel products-info"><div className="products-info-heading"><h2><InfoOutlined/> {t("Product Information")}</h2><label className="products-active-inline"><Switch className="products-compact-switch" slotProps={{input:{"aria-label":t("Active")}}} checked={editing.active===true} onChange={e=>update("active",e.target.checked)} color="success" size="small"/><span>{t(editing.active===true?"Active":"Inactive")}</span></label></div>
@@ -198,11 +226,11 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
 
 <section className="products-panel products-image-panel"><h2><ImageOutlined/> {t("Product Image")}<small className="products-image-count">{editing.images?.length||0} / 5</small></h2><div className="products-preview" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();replaceIndex.current=null;void addImageFiles(Array.from(e.dataTransfer.files))}}>{editing.images?.length?<img src={editing.images[Math.min(selectedImage,editing.images.length-1)]} alt={editing.name||"Product preview"}/>:<div className="products-preview-placeholder"><Inventory2Outlined className="products-empty-icon"/><strong>{t(editing.name||"New Product")}</strong><small>{t("No image uploaded")}</small></div>}{editing.images?.length?<div className="products-image-actions"><button type="button" title={t("Replace image")} aria-label={t("Replace selected image")} onClick={()=>{replaceIndex.current=selectedImage;fileRef.current?.click()}}><EditOutlined/></button><button type="button" title={t("Remove image")} aria-label={t("Remove selected image")} onClick={()=>removeImage(selectedImage)}><DeleteOutlined/></button></div>:null}</div><div className="products-thumbnails">{(editing.images||[]).map((src,i)=><button type="button" className={selectedImage===i?"active":""} key={i} onClick={()=>setSelectedImage(i)}><img src={src} alt={language==="SI"?"භාණ්ඩ ඡායාරූපය "+(i+1):"Product image "+(i+1)}/></button>)}</div>{(editing.images||[]).length<5&&<button type="button" className="products-outline-action products-add-image-wide" onClick={e=>setImageMenu(e.currentTarget)}><Add/> {t("Add Image")} <span aria-hidden="true">▾</span></button>}<input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden onChange={uploadImages}/><input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={uploadImages}/><p className="products-note">{t("Upload up to 5 images (maximum 2 MB each).")}</p></section>
     </div><div className="products-editor-right"><section className="products-panel"><h2><ViewWeekOutlined/> {t("Barcode (for Printing)")}</h2><div className="products-barcode-entry"><input aria-label={t("Barcode")} value={editing.barcode} onChange={e=>update("barcode",e.target.value)} placeholder={t("Scan or generate barcode")}/><button type="button" className="products-soft-green" onClick={()=>{setScanForSearch(false);setScannerOpen(true);}}><QrCodeScannerOutlined/> {t("Scan")}</button><button type="button" className="products-soft-green" disabled={!!editing.barcode.trim()||!selectedRange} onClick={generateBarcode}><Add/> {t("Generate")}</button><button type="button" className="products-soft-green" disabled={!editing.barcode.trim()} onClick={printBarcode}><LocalPrintshopOutlined/> {language==="SI"?"මුද්‍රණය":"Print"}</button></div>{selectedRange&&<p className="products-note">{t("Internal barcode range")}: {formatPlu(selectedRange.start)}–{formatPlu(selectedRange.end)}</p>}{!editing.barcode.trim()&&!selectedRange&&<p className="products-note">{t("Select a category with an internal barcode range.")}</p>}<div className="products-barcode-print" aria-live="polite">{editing.barcode.trim()?<BarcodeDisplay value={editing.barcode.trim()} format={isValidEan13(editing.barcode.trim())?"EAN13":"CODE128"} height={55} width={1.5} fontSize={13} showDownload={false}/>:<div className="products-barcode-empty"><ViewWeekOutlined/><span>{language==="SI"?"බාර්කෝඩ් එකක් එක් කර නැත":"No barcode added"}</span></div>}</div></section><PricingRules key={editing.id} rules={editing.pricingRules??[]} wholesale={editing.wholesale} buy={editing.buy} retail={editing.sell} language={language} onChange={v=>update("pricingRules",v)}/></div>
-    <footer className="products-editor-footer"><button className="products-secondary" onClick={()=>setDiscardOpen(true)}><ArrowBack/> {t("Back to Products")}</button><button className="products-primary" onClick={save}><SaveOutlined/> {t("Save Product (F10)").replace(/\s*\(F10\)$/,"")} <kbd>F10</kbd></button></footer>
+    <footer className="products-editor-footer"><button className="products-secondary" onClick={()=>setDiscardOpen(true)}><ArrowBack/> {bulkOpen?(language==="SI"?"ආපසු ලැයිස්තුව වෙත":"Back to List"):t("Back to Products")}</button><button className="products-primary" onClick={save}><SaveOutlined/> {bulkOpen?(bulkEditIndices.length?(language==="SI"?"වෙනස්කම් යාවත්කාලීන කරන්න":"Update Product"):(language==="SI"?"ලැයිස්තුවට එක් කරන්න":"Add to List")):t("Save Product (F10)").replace(/\s*\(F10\)$/,"")} <kbd>F10</kbd></button></footer>
     </div><AppSnackbar open={Boolean(formError)} message={formError} severity="warning" autoHideDuration={2000} onClose={()=>setFormError("")}/></>}
 
     <BarcodeScannerDialog open={scannerOpen} onClose={()=>{setScannerOpen(false);setScanForSearch(false)}} title={t(scanForSearch?"Scan Product to Search":"Scan Product Barcode")} language={language} label={t("Barcode")} placeholder={t("Scan or enter barcode")} submitLabel={t("Use Barcode")} onScan={code=>{if(scanForSearch){setSearch(code);setSearchKeyboardOpen(false);setCatalogueStatus("all");setCatalogueGroup("");setCatalogueCategory("");setCataloguePage(0);const match=products.find(p=>p.barcode===code||p.id===code);if(match)setSelectedProductId(match.id)}else update("barcode",code);setScannerOpen(false);setScanForSearch(false)}}/>
-    <ConfirmDialog open={discardOpen} title={language==="SI"?"සුරැකී නැති වෙනස්කම්":"Unsaved changes"} message={language==="SI"?"වෙනස්කම් සුරැකීමකින් තොරව ආපසු යන්නද?":"Return without saving changes?"} confirmText={language==="SI"?"ආපසු යන්න":"Discard and go back"} cancelText={language==="SI"?"අවලංගු කරන්න":"Cancel"} confirmColor="warning" onCancel={()=>setDiscardOpen(false)} onConfirm={()=>{setDiscardOpen(false);setEditing(null);setVariants([]);setFormError("");}}/>
+    <ConfirmDialog open={discardOpen} title={language==="SI"?"සුරැකී නැති වෙනස්කම්":"Unsaved changes"} message={language==="SI"?"වෙනස්කම් සුරැකීමකින් තොරව ආපසු යන්නද?":"Return without saving changes?"} confirmText={language==="SI"?"ආපසු යන්න":"Discard and go back"} cancelText={language==="SI"?"අවලංගු කරන්න":"Cancel"} confirmColor="warning" onCancel={()=>setDiscardOpen(false)} onConfirm={()=>{setDiscardOpen(false);setEditing(null);setVariants([]);setBulkEditIndices([]);setOriginalId(null);setFormError("");}}/>
     <Menu anchorEl={imageMenu} open={Boolean(imageMenu)} onClose={()=>setImageMenu(null)}>
       <MenuItem onClick={()=>{setImageMenu(null);replaceIndex.current=null;fileRef.current?.click()}}>{language==="SI"?"පරිගණකයෙන් එක් කරන්න":"Upload from computer"}</MenuItem>
       <MenuItem onClick={()=>{setImageMenu(null);replaceIndex.current=null;cameraRef.current?.click()}}>{language==="SI"?"ඡායාරූපයක් ගන්න":"Capture photo / choose file"}</MenuItem>
@@ -211,5 +239,5 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
     </Menu>
     {transferHelp==="mobile"&&editing&&<MobileImageUpload token={thumbnailToken} draft={editing.id} slots={5-(editing.images?.length||0)} language={language} onClose={()=>setTransferHelp(null)} onAccept={images=>{setEditing(p=>p?{...p,imagesChanged:true,images:[...(p.images||[]),...images.filter(src=>!(p.images||[]).includes(src))].slice(0,5)}:p);setTransferHelp(null)}}/>}
     <Dialog open={transferHelp==="bluetooth"} onClose={()=>setTransferHelp(null)} fullWidth maxWidth="xs"><DialogTitle>{transferHelp==="bluetooth"?"Bluetooth":"Mobile upload"}</DialogTitle><DialogContent><p>{transferHelp==="bluetooth"?(language==="SI"?"පරිගණකයේ Bluetooth ගොනු ලබාගැනීම භාවිත කර ඡායාරූපය සුරකින්න.":"Use your operating system’s Bluetooth file receiver, save the photo, then select it here."):""}</p><button className="products-secondary" onClick={()=>{setTransferHelp(null);replaceIndex.current=null;fileRef.current?.click()}}>{language==="SI"?"ගොනුව තෝරන්න":"Choose saved file"}</button></DialogContent></Dialog>
-  </div>;
+  </div>}</>;
 }
