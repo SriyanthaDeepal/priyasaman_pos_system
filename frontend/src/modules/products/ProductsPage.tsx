@@ -79,7 +79,7 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
       }
     }
     const siblings=p?products.filter(x=>(x.familyId||x.id)===family):[];
-    const draft=p?{...p,generatedPlu:false,images:[...(p.images||[])],supplierOffers:(p.supplierOffers||[]).map(x=>({...x}))}:{...blank,id:nextSku(products),variantName:"Default",familyId:"",supplierOffers:[]};
+    const draft=p?{...p,generatedPlu:false,images:[...(p.images||[])],supplierOffers:(p.supplierOffers||[]).map(x=>({...x}))}:{...blank,id:nextSku(products),variantName:"",familyId:"",supplierOffers:[]};
     setOriginalId(p?.id??null);setVariants(siblings.filter(x=>x.id!==p?.id).map(x=>({...x,generatedPlu:false,images:p?.images,supplierOffers:(x.supplierOffers||[]).map(o=>({...o}))})));
     setEditing(draft);setSelectedImage(0);setFormError("");
   };
@@ -105,7 +105,7 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
     const id=nextSku(products,[editing.id,...variants.map(v=>v.id)]);
     const family=editing.familyId||originalId||editing.id;
     setVariants(old=>[...old,editing]);
-    setEditing({...editing,id,familyId:family,variantName:"New Variant",barcode:"",generatedPlu:false,stock:0,reorder:10,maxStock:0,supplierOffers:[],wholesale:undefined,pricingRules:[],images:[...(editing.images||[])]});
+    setEditing({...editing,id,familyId:family,variantName:"",barcode:"",generatedPlu:false,stock:0,reorder:10,maxStock:0,supplierOffers:[],wholesale:undefined,pricingRules:[],images:[...(editing.images||[])]});
     setSelectedImage(0);setFormError("");
   };
   const saving = useRef(false);
@@ -176,7 +176,7 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
         
         
       </section>
-      <section className="products-panel products-pricing"><h2><PaymentsOutlined/>{t("Pricing")}<small className="products-price-variant">{t(editing.variantName||"Default")} · {editing.id}</small></h2>
+      <section className="products-panel products-pricing"><h2><PaymentsOutlined/>{t("Pricing")}<small className="products-price-variant">{editing.variantName&&editing.variantName!=="Default"?`${editing.variantName} · `:""}{editing.id}</small></h2>
         <div className="products-price-grid"><label>{t("Buying Price (Rs.) *")}<input type="number" min="0" step="0.01" value={editing.buy} onChange={e=>update("buy",Number(e.target.value))}/></label><label>{language==="SI"?"සිල්ලර මිල *":"Retail price *"}<input type="number" min="0" step="0.01" value={editing.sell} onChange={e=>update("sell",Number(e.target.value))}/></label><label>{language==="SI"?"තොග මිල":"Wholesale price"}<input type="number" min="0" step="0.01" value={editing.wholesale??""} onChange={e=>update("wholesale",e.target.value===""?undefined:Number(e.target.value))}/></label></div>
         <div className="products-profit-grid">{[{name:language==="SI"?"සිල්ලර ලාභය":"Retail profit",price:editing.sell},{name:language==="SI"?"තොග ලාභය":"Wholesale profit",price:editing.wholesale}].map((p,i)=><div className={"products-profit "+(i?"wholesale":"retail")} key={i}><small>{p.name}</small><strong>{p.price===undefined?"—":money(p.price-editing.buy)}</strong><small>{p.price&&p.price>0?((p.price-editing.buy)/p.price*100).toFixed(1)+"% "+(language==="SI"?"ලාභ ආන්තිකය":"margin"):"—"}</small></div>)}</div>
       </section>
@@ -184,8 +184,8 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
     </div>
     <div className="products-editor-middle">
       <section className="products-panel"><h2><LayersOutlined/> {t("Variants")}</h2>
-        <div className="products-variant-toolbar"><label>{t("Selected Variant")}<PosDropdown value={editing.id} onChange={e=>switchVariant(e.target.value)}>{[...variants,editing].map(v=><option value={v.id} key={v.id}>{t(v.variantName||"Default")} · {v.id}</option>)}</PosDropdown></label><button type="button" className="products-outline-action" onClick={addVariant}><Add/> {t("Add Variant")}</button></div>
-        <label>{t("Variant Name / Size")}<input value={language==="SI"&&editing.variantName==="Default"?"සාමාන්‍ය":editing.variantName||""} onChange={e=>update("variantName",e.target.value==="සාමාන්‍ය"?"Default":e.target.value)} placeholder={t("e.g. 500 ml, 1 L, Large")}/><SinglishSuggestions enabled={language==="SI"} known={known} value={editing.variantName||""} onChange={v=>update("variantName",v)}/></label>
+        <div className="products-variant-toolbar"><label>{t("Selected Variant")}<PosDropdown value={editing.id} onChange={e=>switchVariant(e.target.value)}>{[...variants,editing].map(v=><option value={v.id} key={v.id}>{v.variantName&&v.variantName!=="Default"?`${v.variantName} · `:""}{v.id}</option>)}</PosDropdown></label><button type="button" className="products-outline-action" onClick={addVariant}><Add/> {t("Add Variant")}</button></div>
+        <label>{t("Variant Name / Size")} <span className="products-optional-label">{language==="SI"?"(අත්‍යවශ්‍ය නොවේ)":"(optional)"}</span><input value={editing.variantName==="Default"?"":editing.variantName||""} onChange={e=>update("variantName",e.target.value)} placeholder={t("e.g. 500 ml, 1 L, Large")}/><SinglishSuggestions enabled={language==="SI"} known={known} value={editing.variantName||""} onChange={v=>update("variantName",v)}/></label>
         <div className="products-field-pair"><label>{t("Unit *")}<PosDropdown value={editing.unit} onChange={e=>update("unit",e.target.value)}>{units.map(c=><option key={c} value={c}>{t(c)}</option>)}</PosDropdown></label><label>{t("SKU (Auto)")}<input value={editing.id} readOnly title={t("Automatically assigned product code")}/></label></div>
         
       </section>

@@ -49,7 +49,7 @@ export async function loadProducts(token: string) {
     const unitRef = reference.units.find(row => row.id === variant.baseUnitId);
     return {
       wholesale: pricingByVariant.get(variant.id)?.wholesale ?? undefined, pricingRules: pricingByVariant.get(variant.id)?.rules ?? [],
-      id: variant.sku, variantId: variant.id, familyId: family.id, name: family.name, variantName: variant.displayName || 'Default',
+      id: variant.sku, variantId: variant.id, familyId: family.id, name: family.name, variantName: variant.displayName === 'Default' ? '' : (variant.displayName || ''),
       thumbnailId: family.images?.[0]?.fileId,
       category: reference.categories.find(row => row.id === family.categoryId && row.name !== 'Uncategorized')?.name ?? 'Others',
       unit: Object.keys(unitCodes).find(name => unitCodes[name] === unitRef?.code) ?? unitRef?.name ?? '',

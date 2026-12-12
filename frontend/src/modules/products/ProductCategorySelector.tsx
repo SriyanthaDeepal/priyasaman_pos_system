@@ -62,12 +62,12 @@ export default function ProductCategorySelector({ value, onChange, categories, l
         {groups.map(item => <option key={item.id} value={item.id}>{si ? item.si : item.en}</option>)}
       </PosDropdown>
     </label>
-    {group && <label htmlFor={id + "-subcategory"}>{si ? "උප කාණ්ඩය *" : "Subcategory *"}
-      <PosDropdown id={id + "-subcategory"} aria-label={si ? "උප කාණ්ඩය" : "Subcategory"} value={value}
-        onChange={event => onChange(event.target.value)}>
+    <label htmlFor={id + "-subcategory"}>{si ? "උප කාණ්ඩය *" : "Subcategory *"}
+      <PosDropdown id={id + "-subcategory"} aria-label={si ? "උප කාණ්ඩය" : "Subcategory"} value={value} disabled={!group}
+        onChange={event => { if (group) onChange(event.target.value); }}>
         <option value="" disabled>{si ? "උප කාණ්ඩයක් තෝරන්න" : "Select a subcategory"}</option>
         {choices.map(category => <option key={category} value={category}>{t(category)}</option>)}
       </PosDropdown>
-    </label>}
+    </label>
   </div>;
 }
