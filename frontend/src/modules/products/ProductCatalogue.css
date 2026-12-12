@@ -18,3 +18,11 @@
 .catalogue-print-label{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
 @container(max-width:950px){.products-page--listing .catalogue-workspace{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(350px,1fr) auto;overflow:auto;scrollbar-width:none}.catalogue-side{min-height:420px}.catalogue-details{max-height:560px}.catalogue-category-filters{flex-wrap:wrap}}
 @media print{body:has(.catalogue-print-label) *{visibility:hidden!important}body:has(.catalogue-print-label) .catalogue-print-label,body:has(.catalogue-print-label) .catalogue-print-label *{visibility:visible!important}.catalogue-print-label{position:fixed;top:0;left:0;width:100%;background:white}}
+
+/* Billing-style floating keyboard, independent of table and detail layout. */
+.products-page--listing .catalogue-workspace{position:relative}
+.products-page--listing .catalogue-keyboard-overlay{position:absolute;z-index:20;right:0;bottom:0;width:min(70%,1150px);min-width:min(760px,100%);height:auto;max-height:100%;pointer-events:none}
+.products-page--listing .catalogue-keyboard-overlay>.stk-panel{box-sizing:border-box;width:100%;height:auto;max-height:100%;overflow:auto;pointer-events:auto;scrollbar-width:none}
+.products-page--listing .catalogue-keyboard-overlay>.stk-panel::-webkit-scrollbar{display:none}
+@container(max-width:850px){.products-page--listing .catalogue-keyboard-overlay{width:100%;min-width:0}}
+@container(max-width:950px){.products-page--listing .catalogue-keyboard-overlay{position:fixed;bottom:0;right:0;width:min(100%,850px);min-width:0;max-height:75dvh}.products-page--listing .catalogue-keyboard-overlay>.stk-panel{max-height:75dvh}}
