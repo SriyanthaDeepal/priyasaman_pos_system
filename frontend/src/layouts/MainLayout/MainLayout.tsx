@@ -1,3 +1,7 @@
+import {useGlobalShortcuts,visibleElement,scanEvent,scannerOpenEvent,type Shortcut} from "./globalShortcuts";
+import BarcodeScannerDialog from "../../components/common/BarcodeScanner/BarcodeScannerDialog";
+import ConfirmDialog from "../../components/common/ConfirmDialog";
+import {allProductBarcodes} from "../../modules/products/sellingUnits";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import SettingsPage, { defaultPOSTheme } from "../../modules/settings/SettingsPage";
@@ -163,6 +167,12 @@ export default function MainLayout({
   const [activePage, setActivePage] =
     useState<SidebarPage>("dashboard");
   const [checkoutVisible, setCheckoutVisible] = useState(false);
+  const [globalScanner,setGlobalScanner]=useState(false);
+  const [scanEditor,setScanEditor]=useState<{product?:InventoryProduct;barcode:string;data:ProductData}>();
+  const [unknownScan,setUnknownScan]=useState<{barcode:string;data:ProductData}>();
+  const scanning=useRef(false);
+  const shortcutIntent=useRef<Shortcut|null>(null);
+  const scanContext=useRef({page:activePage,token:session?.token});scanContext.current={page:activePage,token:session?.token};
   const token = session?.token;
   const [registerOptions, setRegisterOptions] = useState<Register[]>();
   const activeRegisterPrompt = useRef<{ promise: Promise<boolean>; finish: (opened: boolean) => void } | null>(null);
@@ -336,14 +346,15 @@ export default function MainLayout({
   const [adjustmentProductId, setAdjustmentProductId] = useState<string>();
   const applyNavigation = (page: SidebarPage, productId?: string) => {
     if(page==="pos")setPosVisited(true);
-    setQuickAction(null);
+    const intent=shortcutIntent.current;shortcutIntent.current=null;
+    setQuickAction(intent==="purchase"&&page==="purchases"?"new-purchase":null);
     // Inventory opens Stock Overview by default, including its selected submenu state.
     setPreviewTheme(null);
     setPreviewBranding(null);
     setActivePage(page === "inventory" ? "stock-overview" : page);
     setAdjustmentProductId(page === "stock-adjustments" ? productId : undefined);
     setReturnInvoice(null);
-    setInvoiceScanRequested(false);
+    setInvoiceScanRequested(intent==="return"&&page==="sales");
     setMobileSidebarOpen(false);
   };
   const navigateNow = (page: SidebarPage, productId?: string) => {
@@ -353,7 +364,7 @@ export default function MainLayout({
   };
 
   const handleNavigate = (page: SidebarPage, productId?: string) => {
-    if (switchingBranch.current) return;
+    if (switchingBranch.current||scanEditor||scanning.current) return;
     if (activePage === "purchases" && page !== "purchases" && purchasePosting.current) {
       setFeedback(language === "SI" ? "මිලදී ගැනීමේ ගනුදෙනුව තහවුරු වන තුරු රැඳී සිටින්න." : "Finish confirming the purchase transaction before leaving Purchases.");
       return;
@@ -395,7 +406,7 @@ export default function MainLayout({
     try {
       const saved = await (hold ? billingRef.current.hold() : billingRef.current.discard());
       if (saved) navigateNow(pendingPage);
-      setPendingPage(null);
+      setPendingPage(null);shortcutIntent.current=null;
     } finally {
       setLeavingBilling(false);
     }
@@ -441,6 +452,43 @@ export default function MainLayout({
     }
   };
 
+  const safeIdlePage=["dashboard","products","reports","stock-overview","sales","inventory"].includes(activePage)&&!returnInvoice;
+  const protectedScreen=()=>visibleElement("[data-pos-shortcut-protected],.products-page--editing,.bulk-page,.rex-page");
+  const runShortcut=(key:Shortcut)=>{
+    if(!token||scanning.current||scanEditor||unknownScan||checkoutVisible||purchasePosting.current||returnPosting.current||switchingBranch.current||protectedScreen())return;
+    if(!safeIdlePage&&activePage!=="pos")return;
+    if(key==="billing"){if(activePage!=="pos")handleNavigate("pos");return}
+    if(key==="return"&&activePage==="sales"){setInvoiceScanRequested(true);return}
+    shortcutIntent.current=key;handleNavigate(key==="return"?"sales":"purchases");
+  };
+  const lookupScannedProduct=async(code:string)=>{
+    if(!token||scanning.current||scanEditor||unknownScan||!safeIdlePage||protectedScreen())return;
+    const origin=scanContext.current;scanning.current=true;
+    try{
+      const data=await loadProducts(token);
+      if(scanContext.current.page!==origin.page||scanContext.current.token!==origin.token||protectedScreen())return;
+      const matches=data.products.filter(p=>allProductBarcodes(p).includes(code)||p.id.toLowerCase()===code.toLowerCase());
+      if(matches.length>1){setFeedback(language==="SI"?"බාර්කෝඩ් කිහිපයක් ගැළපේ.":"Multiple products match this code.");return}
+      setProductData(data);setInventoryProducts(data.products);setCatalog(data.catalog);
+      if(!matches.length){setUnknownScan({barcode:code,data});return}
+      let product=matches[0];
+      if(product.familyId){const images=await retailRequest<string[]>(`/products/${product.familyId}/image-files`,token);product={...product,images};}
+      if(scanContext.current.page!==origin.page||scanContext.current.token!==origin.token||protectedScreen())return;
+      setScanEditor({product,barcode:code,data});
+    }catch(error){setFeedback(error instanceof RetailRequestError&&error.status===403?(language==="SI"?"භාණ්ඩ සංස්කරණ අවසර නැත.":"You do not have permission to edit products."):requestMessage(error))}
+    finally{scanning.current=false}
+  };
+  const routeScan=(code:string)=>{
+    if(!token||checkoutVisible||scanEditor||unknownScan||scanning.current||purchasePosting.current||returnPosting.current||switchingBranch.current)return;
+    if(activePage==="pos"||activePage==="purchases"||returnInvoice||activePage==="stock-adjustments"||activePage==="stock-transfer"){
+      window.dispatchEvent(new CustomEvent(scanEvent,{detail:code}));return;
+    }
+    if(safeIdlePage&&!protectedScreen())void lookupScannedProduct(code);
+  };
+  useGlobalShortcuts({enabled:!!token&&!restoringSession&&!scanEditor&&!unknownScan&&!globalScanner&&!checkoutVisible,scope:activePage==="purchases"?"purchase":activePage,onShortcut:runShortcut,onScan:routeScan,onF2:()=>{
+    if(returnInvoice||activePage==="stock-adjustments"||activePage==="stock-transfer"){window.dispatchEvent(new Event(scannerOpenEvent));return}
+    if(safeIdlePage&&!protectedScreen())setGlobalScanner(true);
+  }});
   /* ==========================================
      PAGE CONTENT
      ========================================== */
@@ -593,14 +641,14 @@ export default function MainLayout({
           <Button disabled={leavingStockEditor} variant="contained" color="success" onClick={() => void leaveStockEditor(true)}>{language === "SI" ? "සුරකින්න" : "Save and leave"}</Button>
         </DialogActions>
       </Dialog>
-      <Dialog open={pendingPage!==null} onClose={()=>{ if (!leavingBilling) setPendingPage(null); }} fullWidth maxWidth="xs" aria-labelledby="unfinished-bill-title" aria-describedby="unfinished-bill-description" slotProps={{ paper: { className: "pos-dialog pos-billing-dialog pos-unfinished-bill-dialog" } }}>
+      <Dialog open={pendingPage!==null} onClose={()=>{ if (!leavingBilling) setPendingPage(null);shortcutIntent.current=null; }} fullWidth maxWidth="xs" aria-labelledby="unfinished-bill-title" aria-describedby="unfinished-bill-description" slotProps={{ paper: { className: "pos-dialog pos-billing-dialog pos-unfinished-bill-dialog" } }}>
         <DialogTitle id="unfinished-bill-title"><ReceiptLongOutlined fontSize="small" />{language==="SI"?"අවසන් නොකළ බිල්පතක්":"Unfinished bill"}</DialogTitle>
         <DialogContent>
           <Box id="unfinished-bill-description">{language==="SI"?"මෙම බිල්පත තවමත් අවසන් කර නොමැත. ඉදිරියට යාමට පෙර පහත ක්‍රියාවක් තෝරන්න.":"This bill is unfinished. Choose an action before leaving billing."}</Box>
           <Box className="pos-unfinished-note"><InfoOutlined fontSize="small" />{language==="SI"?"බිල්පත රඳවා තැබීමෙන් පසුව නැවත ලබාගත හැක.":"A held bill can be recalled later."}</Box>
         </DialogContent>
         <DialogActions>
-          <Button className="pos-dialog-neutral" variant="outlined" startIcon={<ArrowBackOutlined />} disabled={leavingBilling} onClick={()=>setPendingPage(null)}>{language==="SI"?"ආපසු යන්න":"Return to bill"}</Button>
+          <Button className="pos-dialog-neutral" variant="outlined" startIcon={<ArrowBackOutlined />} disabled={leavingBilling} onClick={()=>{setPendingPage(null);shortcutIntent.current=null}}>{language==="SI"?"ආපසු යන්න":"Return to bill"}</Button>
           <Button className="pos-unfinished-discard" variant="outlined" startIcon={<DeleteOutlined />} disabled={leavingBilling} color="error" onClick={()=>void leaveBilling(false)}>{language==="SI"?"ඉවත් කරන්න":"Discard bill"}</Button>
           <Button className="pos-dialog-confirm pos-unfinished-hold" startIcon={<Pause />} disabled={leavingBilling} variant="contained" color="success" onClick={()=>void leaveBilling(true)}>{language==="SI"?"රඳවා තබන්න":"Hold bill"}</Button>
         </DialogActions>
@@ -678,6 +726,9 @@ export default function MainLayout({
             void retailRequest<Catalog>('/pos/catalog', token).then(setCatalog).catch(error => setFeedback(requestMessage(error)));
           }} />}
           {(!adminCatalog || productData) && renderPage()}
+          <BarcodeScannerDialog open={globalScanner} language={language} title={language==="SI"?"භාණ්ඩ බාර්කෝඩ්":"Scan Product Barcode"} onClose={()=>setGlobalScanner(false)} onScan={code=>{setGlobalScanner(false);void lookupScannedProduct(code)}} label={language==="SI"?"බාර්කෝඩ්":"Barcode"} placeholder={language==="SI"?"බාර්කෝඩ් ඇතුළත් කරන්න":"Scan or enter barcode"} submitLabel={language==="SI"?"සොයන්න":"Find Product"}/>
+          <ConfirmDialog open={!!unknownScan} title={language==="SI"?"භාණ්ඩය හමු නොවීය":"Product not found"} message={(language==="SI"?"මෙම බාර්කෝඩ් එකෙන් නව භාණ්ඩයක් එක් කරන්නද? ":"Register a new product with barcode ")+(unknownScan?.barcode??"")+"?"} confirmText={language==="SI"?"භාණ්ඩය එක් කරන්න":"Add Product"} cancelText={language==="SI"?"අවලංගු කරන්න":"Cancel"} confirmColor="warning" onCancel={()=>setUnknownScan(undefined)} onConfirm={()=>{if(unknownScan)setScanEditor(unknownScan);setUnknownScan(undefined)}}/>
+          {scanEditor&&<Dialog open fullScreen disableEscapeKeyDown slotProps={{paper:{className:"pos-themed-root",sx:{background:"#fbfcfe",overflow:"hidden"}}}}><Box sx={{position:"relative",flex:1,minHeight:0,overflow:"hidden"}}><ProductsPage language={language} key={scanEditor.barcode} products={scanEditor.data.products} setProducts={setInventoryProducts} initialScanProduct={scanEditor.product} initialBarcode={scanEditor.barcode} onExit={()=>setScanEditor(undefined)} onNotice={setFeedback} reference={scanEditor.data.options} thumbnailToken={token} persist={async(rows,original,grouped)=>{if(!token)throw new Error("Sign in again.");await saveProductRows(token,scanEditor.data,rows,original,grouped);const latest=await loadProducts(token);setProductData(latest);setInventoryProducts(latest.products);setCatalog(latest.catalog)}}/></Box></Dialog>}
           {token && receipt && <SaleReceiptDialog sale={receipt} language={language}
             businessName={receiptBusinessName}
             onClose={() => setReceipt(undefined)} onPrintError={setFeedback} />}

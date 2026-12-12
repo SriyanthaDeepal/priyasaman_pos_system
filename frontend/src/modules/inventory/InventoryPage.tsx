@@ -227,6 +227,7 @@ export default function InventoryPage({view,onNavigate,products,setProducts,onNo
     onNotice(language==="SI"?match.name+" හමු විය.":match.name+" found.");
   };
 
+  useEffect(()=>{if(view==="overview")return;const listener=(event:Event)=>{if(scanOpen||keyboardOpen||stockEditorNavigationRef?.current?.isPosting())return;try{handleInventoryScan((event as CustomEvent<string>).detail)}catch(error){onNotice(error instanceof Error?error.message:"Product not found")}};const open=()=>{if(!stockEditorNavigationRef?.current?.isPosting())setScanOpen(true)};window.addEventListener("pos:hardware-barcode",listener);window.addEventListener("pos:open-scanner",open);return()=>{window.removeEventListener("pos:hardware-barcode",listener);window.removeEventListener("pos:open-scanner",open)}});
   const [page,setPage]=useState(1);
   const [pageSize,setPageSize]=useState(10);
   const activeLines=view==="adjustment"?adjustLines:transferLines;

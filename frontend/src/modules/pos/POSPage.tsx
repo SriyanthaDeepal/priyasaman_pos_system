@@ -950,6 +950,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     changeSearch("");
     return true;
   };
+  useEffect(()=>{if(!active)return;const listener=(event:Event)=>{if(!modal&&!checkoutOpen&&!paymentLock.current&&!numericEntry&&!retryPending)processBarcode((event as CustomEvent<string>).detail)};window.addEventListener("pos:hardware-barcode",listener);return()=>window.removeEventListener("pos:hardware-barcode",listener)});
   const submitSearchBarcode = () => {
     if (!modal) processBarcode(search, true);
   };

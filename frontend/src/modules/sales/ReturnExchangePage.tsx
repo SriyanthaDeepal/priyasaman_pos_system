@@ -428,6 +428,7 @@ export default function ReturnExchangePage({ sale, onBack, onComplete, language 
     else return;
     setScanner(null);
   };
+  useEffect(()=>{const listener=(event:Event)=>{if(busy||retryPending||posting.current||scanner||cancellation)return;try{if(activeScanTarget==="replacement")addReplacement((event as CustomEvent<string>).detail,true);else addReturn((event as CustomEvent<string>).detail,true)}catch(error){setMessage(error instanceof Error?error.message:"Product not found")}};const open=()=>{if(!busy&&!retryPending&&!cancellation)openScanner(activeScanTarget??"return")};window.addEventListener("pos:hardware-barcode",listener);window.addEventListener("pos:open-scanner",open);return()=>{window.removeEventListener("pos:hardware-barcode",listener);window.removeEventListener("pos:open-scanner",open)}});
   const changeReplacementQty = (row: ReplacementRow, qty: number, commit = true) => {
     if (!Number.isFinite(qty) || qty <= 0) { setReplacementMessage(""); return; }
     const step = row.unit === "pcs" ? 1 : 0.001;
