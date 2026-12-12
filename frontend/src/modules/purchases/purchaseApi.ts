@@ -8,6 +8,7 @@ type ReturnCredit = { quantity: string; amount: string };
 export type PurchaseInvoice = {
   id: string; supplierId: string; invoiceNumber: string; dueDate?: string; total: string; tax: string; discount: string;
   supplierAllocation_invoiceId_list: { id: string; amount: string; paymentLine: { method: string; status: string; accountId?: string; cheque_paymentLineId_list: { id: string; number?: string; bankName?: string; chequeDate: string; status: string; returnReason?: string; returnedAt?: string; clearedAt?: string }[] } }[];
+  returnedChequeAllocations?: PurchaseInvoice["supplierAllocation_invoiceId_list"];
   supplierInvoiceItem_invoiceId_list: { receiptMatch_invoiceItemId_list: { receiptItem: { id: string; purchaseReturnItem_receiptItemId_list: ReturnCredit[] } }[] }[];
 };
 export type PurchaseReceiptItem = {

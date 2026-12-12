@@ -92,7 +92,7 @@ export class RetailPurchases {
     const { businessId, branchId } = identity;
     return this.db.transaction(async (tx) => {
       await requireTenantPermission(tx, identity, 'purchases.manage');
-      return tx.purchaseOrder.findMany({
+      const orders = await tx.purchaseOrder.findMany({
         where: { businessId, id: query.after ? { lt: query.after } : undefined, document: { branchId, status: 'POSTED' } },
         include: {
           document: true,
@@ -121,6 +121,40 @@ export class RetailPurchases {
         orderBy: { id: 'desc' },
         take: 50,
       });
+      // Returned cheque allocations are released from the payable balance. Reattach
+      // their audit-backed history to the read model only, never to active allocations.
+      const invoices = orders.flatMap(order => order.purchaseOrderItem_orderId_list.flatMap(item =>
+        item.receiptItem_orderItemId_list.flatMap(receipt => receipt.receiptMatch_receiptItemId_list.map(match => match.invoiceItem.invoice))));
+      const invoiceIds = [...new Set(invoices.map(invoice => invoice.id))];
+      if (!invoiceIds.length) return orders;
+      const logs = await tx.auditLog.findMany({
+        where: { businessId, action: 'cheque.allocation.released', document: { businessId, branchId, status: 'POSTED' },
+          OR: invoiceIds.map(invoiceId => ({ details: { path: ['invoiceId'], equals: invoiceId } })) },
+        select: { details: true },
+      });
+      const released = logs.flatMap(log => {
+        const details = log.details;
+        if (!details || typeof details !== 'object' || Array.isArray(details)) return [];
+        const { chequeId, allocationId, invoiceId, amount } = details;
+        return typeof chequeId === 'string' && typeof allocationId === 'string' && typeof invoiceId === 'string' && typeof amount === 'string'
+          ? [{ chequeId, allocationId, invoiceId, amount }] : [];
+      });
+      const returned = await tx.cheque.findMany({
+        where: { businessId, id: { in: released.map(row => row.chequeId) }, status: 'RETURNED',
+          paymentLine: { payment: { direction: 'OUT', document: { businessId, branchId, status: 'POSTED' } } } },
+        include: { paymentLine: { select: { method: true, status: true, accountId: true } } },
+      });
+      const byId = new Map(returned.map(cheque => [cheque.id, cheque]));
+      for (const invoice of invoices) {
+        const history = released.filter(row => row.invoiceId === invoice.id).flatMap(row => {
+          const cheque = byId.get(row.chequeId);
+          if (!cheque) return [];
+          const { paymentLine, ...details } = cheque;
+          return [{ id: row.allocationId, amount: row.amount, paymentLine: { ...paymentLine, cheque_paymentLineId_list: [details] } }];
+        });
+        Object.assign(invoice, { returnedChequeAllocations: [...new Map(history.map(row => [row.id, row])).values()] });
+      }
+      return orders;
     });
   }
 
