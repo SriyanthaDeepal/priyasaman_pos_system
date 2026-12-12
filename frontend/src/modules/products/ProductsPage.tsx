@@ -7,7 +7,7 @@ import { categoryOptions, nextPlu, pluRange, formatPlu, validPlu } from "./pluTe
 import ProductCategorySelector from "./ProductCategorySelector";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, Dispatch, SetStateAction } from "react";
-import { Add, ArrowBack, DeleteOutlined, EditOutlined, ImageOutlined, InfoOutlined, Inventory2Outlined, LocalPrintshopOutlined, QrCodeScannerOutlined, Search, SaveOutlined, LayersOutlined, PaymentsOutlined, ViewWeekOutlined } from "@mui/icons-material";
+import { Add, ArrowBack, DeleteOutlined, EditOutlined, ImageOutlined, InfoOutlined, Inventory2Outlined, LocalPrintshopOutlined, QrCodeScannerOutlined, SaveOutlined, LayersOutlined, PaymentsOutlined, ViewWeekOutlined } from "@mui/icons-material";
 import { Dialog, DialogContent, DialogTitle, Menu, MenuItem, Switch } from "@mui/material";
 import BarcodeDisplay from "../../components/common/BarcodeDisplay/BarcodeDisplay";
 import BarcodeScannerDialog from "../../components/common/BarcodeScanner/BarcodeScannerDialog";
