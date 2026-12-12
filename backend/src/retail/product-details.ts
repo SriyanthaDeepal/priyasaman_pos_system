@@ -41,7 +41,7 @@ import {
 } from './auth.js';
 
 import { PLU_RANGES, occupiedPlu, recordGeneratedPlu } from './plu-template.js';
-import { setRetailPrice } from './catalog.js';
+import { setRetailPrice } from './retail-price.js';
 
 const pricePattern = /^\d{1,15}(\.\d{1,4})?$/;
 const quantityPattern = /^\d{1,13}(\.\d{1,6})?$/;

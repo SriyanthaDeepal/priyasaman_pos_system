@@ -1,3 +1,5 @@
+import type {InventoryProduct} from "./modules/inventory/InventoryPage";
+import type {CatalogItem} from "./retailApi";
 export const retailPreviewEnabled = typeof window !== "undefined" &&
   new URLSearchParams(window.location.search).get("preview") === "1";
 
@@ -27,6 +29,26 @@ const sampleProducts = [
   { id: "sugar-unit", variantId: "sugar", name: "Sugar", sinhalaName: "සීනි", sku: "PRD-00002",
     unit: "kg", price: "250", stock: "25", conversion: "1", reorderLevel: "5", barcodes: [] },
 ];
+const previewProductsKey="preview:product-catalogue-v1";
+const initialPreviewProducts:InventoryProduct[]=sampleProducts.map(item=>({id:item.sku,familyId:"preview-family-"+item.sku,variantId:item.variantId,name:item.variantId==="rice"?"Nadu Rice":"Sugar",variantName:item.variantId==="rice"?"5 kg packet":"",category:"Groceries",unit:item.unit==="kg"?"Kg":"Pack",barcode:"",stock:Number(item.stock),buy:0,sell:Number(item.price),reorder:Number(item.reorderLevel),active:true,emoji:"📦",images:[]}));
+export function previewProductRows():InventoryProduct[]{
+ if(!retailPreviewEnabled)return [];
+ try{const raw=localStorage.getItem(previewProductsKey);return raw?JSON.parse(raw) as InventoryProduct[]:structuredClone(initialPreviewProducts)}catch{return structuredClone(initialPreviewProducts)}
+}
+export function savePreviewProductRows(rows:InventoryProduct[],original?:string){
+ if(!retailPreviewEnabled)throw new Error("Preview storage is unavailable.");
+ const old=previewProductRows(),family=old.find(p=>p.id===original)?.familyId;
+ const ids=new Set(rows.map(p=>p.id));
+ const next=[...old.filter(p=>!ids.has(p.id)&&!(family&&p.familyId===family)),...rows.map(p=>({...p,familyId:p.familyId||p.id,variantId:p.variantId||"preview-variant-"+p.id,generatedPlu:false,imagesChanged:false,sellingUnits:p.sellingUnits?.map((u,i)=>({...u,id:u.id||"preview-unit-"+p.id+"-"+i}))}))];
+ localStorage.setItem(previewProductsKey,JSON.stringify(next));
+}
+function previewCatalogueItems():CatalogItem[]{
+ return previewProductRows().filter(p=>p.active!==false).flatMap(p=>{
+ const variantId=p.variantId||"preview-variant-"+p.id,name=[p.name,p.variantName].filter(Boolean).join(" "),unit=p.unit==="Kg"?"KG":p.unit==="Litre"?"L":"PCS";
+ const base:CatalogItem={id:sampleProducts.find(x=>x.sku===p.id)?.id??"preview-base-"+p.id,variantId,name,sku:p.id,category:p.category,unit,price:String(p.sell),stock:String(p.stock),conversion:"1",reorderLevel:String(p.reorder),barcodes:p.barcode?[p.barcode]:[]};
+ return [base,...(p.sellingUnits??[]).map(u=>({...base,id:u.id||"preview-unit-"+p.id+"-"+u.name,unit:u.name==="Litre"?"L":"PCS",unitLabel:u.name,alternativeUnit:true,conversion:String(u.conversion),price:String(u.retail),stock:String(Math.floor(p.stock/u.conversion*1e6)/1e6),reorderLevel:String(p.reorder/u.conversion),barcodes:u.barcode?[u.barcode]:[]}))];
+ });
+}
 export const previewCustomers = [
   {id:"preview-customer-1",name:"Nimal Perera",code:"CUS-001",phone:"000 000 0001",creditEnabled:true,creditLimit:"10000",availableCredit:"10000"},
   {id:"preview-customer-2",name:"Kamal Silva",code:"CUS-002",phone:"000 000 0002",creditEnabled:true,creditLimit:"5000",availableCredit:"5000"},
@@ -73,13 +95,15 @@ const fixtures: Record<string, unknown> = {
   "/dashboard/alerts": { stockAlerts: [] },
   "/cash-registers": [{ id: "preview-register", name: "POS-01", cashSession_registerId_list: [{ id: "preview-register-session" }] }],
   "/pos/catalog": { warehouseId: warehouse.id, priceListId: "preview-price-list", warehouses: [warehouse], items: sampleProducts, paymentAccounts: [] },
-  "/products/reference": { categories: [], units: [], priceLists: [] },
+  "/products/reference": { categories: [], units: [], priceLists: [{id:"preview-price-list",name:"Preview retail"}] },
   "/product-pricing-config": [], // Preview-only: no persisted pricing rules; the editor can configure draft rules.
   "/products": [], "/inventory/balances": [], "/suppliers": [], "/customers": [], "/purchases/orders": [],
 };
 
 export function previewResponse(path: string): unknown {
   const route = path.split("?")[0];
+  if(route==="/pos/catalog")return {...fixtures[route] as object,items:previewCatalogueItems()};
+  const images=route.match(/^\/products\/([^/]+)\/image-files$/);if(images)return structuredClone(previewProductRows().find(p=>p.familyId===images[1])?.images??[]);
   const query=new URLSearchParams(path.split("?")[1]??"");
   const from=query.get("from")??"";
   const to=query.get("to")??"9999-12-31";

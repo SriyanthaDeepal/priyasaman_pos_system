@@ -531,12 +531,18 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
           (product) => product.category === category
         ).length;
 
+  const availableFor=(product:Product,lines:typeof cart=cart)=>{
+    if(!product.variantId)return product.stock;
+    const factor=product.conversion||1;
+    const other=lines.filter(x=>x.product.id!==product.id&&x.product.variantId===product.variantId).reduce((sum,x)=>sum+x.quantity*(x.product.conversion||1),0);
+    return Math.max(0,(product.stock*factor-other+0.00000001)/factor);
+  };
   const stockWarning = (product: Product) => si
     ? `ප්‍රමාණවත් තොගයක් නැත. පවතින තොගය: ${formatQuantity(product.stock)} ${t(product.unit)}`
     : `Insufficient stock. Available: ${formatQuantity(product.stock)} ${product.unit}.`;
 
   const addProduct = (product: Product): boolean => {
-    if (product.stock <= 0) {
+    if (availableFor(product) < (product.unit==="pcs"?1:0.000001)) {
       setNotice(stockWarning(product), "warning");
       return false;
     }
@@ -562,7 +568,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
   ) => {
     if (!Number.isFinite(value)) return;
     const item = cart.find(entry => entry.product.id === productId);
-    if (item && value > item.product.stock) {
+    if (item && value > availableFor(item.product)) {
       setNotice(stockWarning(item.product), "warning");
       return;
     }
@@ -580,7 +586,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             ? Math.round(value * 1000) / 1000
             : Math.round(value);
 
-          const bounded = Math.min(Math.max(0, quantity), item.product.stock);
+          const bounded = Math.min(Math.max(0, quantity), availableFor(item.product,previous));
           return {
             ...item,
             quantity: bounded,
@@ -929,13 +935,13 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
       if (!addProduct(product)) return false;
     } else {
       const existing = cart.find(item => item.product.id === product.id);
-      if ((existing?.quantity ?? 0) + 1 > product.stock) {
+      if ((existing?.quantity ?? 0) + 1 > availableFor(product)) {
         setNotice(stockWarning(product), "warning");
         return false;
       }
       setCart(previous => {
         const line = previous.find(item => item.product.id === product.id);
-        if ((line?.quantity ?? 0) + 1 > product.stock) return previous;
+        if ((line?.quantity ?? 0) + 1 > availableFor(product,previous)) return previous;
         return line ? previous.map(item => item.product.id === product.id ? { ...item, quantity: item.quantity + 1 } : item) : [...previous, { product, quantity: 1 }];
       });
       setLastAddedId(product.id);
@@ -1340,7 +1346,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                                 <button
                                   aria-label={`Increase ${product.name}`}
                                   disabled={
-                                    quantity >= product.stock
+                                    quantity + 1 > availableFor(product)
                                   }
                                   onClick={() =>
                                     updateQuantity(

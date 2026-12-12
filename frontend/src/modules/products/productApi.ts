@@ -1,3 +1,4 @@
+import {retailPreviewEnabled,previewProductRows,savePreviewProductRows} from "../../retailPreview";
 import {sellingUnitIssue,allProductBarcodes} from "./sellingUnits";
 import { newRequestKey, retailRequest, type Catalog } from '../../retailApi';
 import type { InventoryProduct } from '../inventory/InventoryPage';
@@ -35,6 +36,7 @@ export async function loadProducts(token: string) {
     pageAll<Product>('/products', token),
     pageAll<ReferenceRow>('/suppliers', token).catch(() => []),
   ]);
+  if(retailPreviewEnabled){const products=previewProductRows();const options:ProductOptions={suppliers:[],categories:[...new Set(products.map(p=>p.category))],occupiedPlu:products.flatMap(allProductBarcodes)};return {products,reference,metadata:new Map<string,{family:Product;variant:Variant;unit?:Unit}>(),catalog,priceList:reference.priceLists.find(row=>row.id===catalog.priceListId),suppliers,options};}
   const pricing = await retailRequest<{variantId:string;config:{wholesale:number|null;rules:PricingRule[]}}[]>('/product-pricing-config',token);
   const pricingByVariant=new Map(pricing.map(row=>[row.variantId,row.config]));
   const balances = await pageAll<Balance>(`/inventory/balances?warehouseId=${catalog.warehouseId}`, token);
@@ -74,6 +76,7 @@ export type ProductData = Awaited<ReturnType<typeof loadProducts>>;
 export type ProductOptions = { suppliers: string[]; categories?: string[]; occupiedPlu?: string[] };
 
 export async function saveProductRows(token: string, data: ProductData, rows: InventoryProduct[], originalSku?: string, grouped = false) {
+  if(retailPreviewEnabled){savePreviewProductRows(rows,originalSku);return;}
   if (!data.priceList) throw new Error('Configure a retail price list before saving products.');
   const priceListId = data.priceList.id;
   const original = originalSku ? data.metadata.get(originalSku) : undefined;
