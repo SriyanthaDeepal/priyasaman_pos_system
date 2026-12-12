@@ -371,7 +371,11 @@ export default function SalesPage({onNewSale,onReturnRefund,onShowReceipt,onReca
     token ? (value === undefined ? "—" : formatMoney(Number(value))) : formatMoney(demo);
   const summaryCount = (value: number | undefined, demo: number) =>
     token ? value?.toLocaleString() ?? "—" : demo.toLocaleString();
+  const invoiceLookupBusy=useRef(false);
   const findScannedInvoice=async (barcode:string)=>{
+    if(invoiceLookupBusy.current)return;
+    invoiceLookupBusy.current=true;
+    try{
     const invoice=barcode.trim().toUpperCase();
     const saleId = saleIdFromBarcode(invoice);
     const requestedDocument = parseSaleInvoice(invoice);
@@ -381,7 +385,7 @@ export default function SalesPage({onNewSale,onReturnRefund,onShowReceipt,onReca
       match = toSale(await retailRequest<PostedSale>(`/sales/${saleId}/receipt`, token));
     } else if (!match && token && requestedDocument) {
       const remoteSales = await retailRequest<PostedSale[]>(`/sales?search=${encodeURIComponent(requestedDocument.number)}`, token);
-      const result = remoteSales.find(row => row.document.documentType === requestedDocument.documentType);
+      const result = remoteSales.find(row => row.document.documentType === requestedDocument.documentType && row.document.number.replace(/^0+(?=\d)/, "") === requestedDocument.number);
       if (result) match = toSale(result);
     }
     if(!match) throw new Error(si?"බිල හමු නොවීය. බාර්කෝඩ් එක හෝ බිල් අංකය පරීක්ෂා කරන්න.":"Invoice not found. Check the barcode or invoice number.");
@@ -402,8 +406,18 @@ export default function SalesPage({onNewSale,onReturnRefund,onShowReceipt,onReca
       : [matchedSale, ...previous]);
     setSelected(match.invoice);
     setScanOpen(false);
-    setNotice(si?match.invoice+" බිල තෝරා ඇත. ආපසු භාර ගැනීමට පෙර බිල් විස්තර පරීක්ෂා කරන්න.":match.invoice+" selected. Review Sale Details before starting a return or refund.");
+    if(!["Completed","Pending","Returned"].includes(match.status)||!match.items.some(item=>item.qty>(item.returned??0))) {
+      setNotice(si?"මෙම බිලෙන් ආපසු භාර ගැනීමට භාණ්ඩ නැත.":"This invoice has no eligible items to return.");return;
+    }
+    onReturnRefund(match);
+    }finally{invoiceLookupBusy.current=false;}
   };
+  useEffect(()=>{
+    const scan=(event:Event)=>{const code=(event as CustomEvent<string>).detail;void findScannedInvoice(code).catch(error=>setNotice(error instanceof Error?error.message:"Invoice not found."));};
+    const open=()=>setScanOpen(true);
+    window.addEventListener("pos:hardware-barcode",scan);window.addEventListener("pos:open-scanner",open);
+    return()=>{window.removeEventListener("pos:hardware-barcode",scan);window.removeEventListener("pos:open-scanner",open)};
+  });
   const notify=(action:string)=>setNotice(si?t(action)+": මෙම පහසුකම තවම ක්‍රියාත්මක කර නැත. දැනට පරීක්ෂණ දත්ත භාවිතා වේ.":action+" is not available here yet.");
   const changeStatus=(next:SaleStatus)=>{if(!active)return;setSales(prev=>prev.map(s=>s.invoice===active.invoice?{...s,status:next}:s));setNotice(si?active.invoice+" — "+t(next)+". සැබෑ ගනුදෙනු දත්ත වෙනස් වී නැත.":active.invoice+" marked "+next.toLowerCase()+" in this demo only. No backend records were changed.");};
   return <div className="sales-page">

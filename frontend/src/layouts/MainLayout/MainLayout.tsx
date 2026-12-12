@@ -354,7 +354,7 @@ export default function MainLayout({
     setActivePage(page === "inventory" ? "stock-overview" : page);
     setAdjustmentProductId(page === "stock-adjustments" ? productId : undefined);
     setReturnInvoice(null);
-    setInvoiceScanRequested(intent==="return"&&page==="sales");
+    setInvoiceScanRequested(false);
     setMobileSidebarOpen(false);
   };
   const navigateNow = (page: SidebarPage, productId?: string) => {
@@ -458,7 +458,7 @@ export default function MainLayout({
     if(!token||scanning.current||scanEditor||unknownScan||checkoutVisible||purchasePosting.current||returnPosting.current||switchingBranch.current||protectedScreen())return;
     if(!safeIdlePage&&activePage!=="pos")return;
     if(key==="billing"){if(activePage!=="pos")handleNavigate("pos");return}
-    if(key==="return"&&activePage==="sales"){setInvoiceScanRequested(true);return}
+    if(key==="return"&&activePage==="sales")return;
     shortcutIntent.current=key;handleNavigate(key==="return"?"sales":"purchases");
   };
   const lookupScannedProduct=async(code:string)=>{
@@ -483,10 +483,12 @@ export default function MainLayout({
     if(activePage==="pos"||activePage==="purchases"||returnInvoice||activePage==="stock-adjustments"||activePage==="stock-transfer"){
       window.dispatchEvent(new CustomEvent(scanEvent,{detail:code}));return;
     }
+    if(activePage==="sales"&&!returnInvoice){window.dispatchEvent(new CustomEvent(scanEvent,{detail:code}));return;}
     if(safeIdlePage&&!protectedScreen())void lookupScannedProduct(code);
   };
   useGlobalShortcuts({enabled:!!token&&!restoringSession&&!scanEditor&&!unknownScan&&!globalScanner&&!checkoutVisible,scope:activePage==="purchases"?"purchase":activePage,onShortcut:runShortcut,onScan:routeScan,onF2:()=>{
     if(returnInvoice||activePage==="stock-adjustments"||activePage==="stock-transfer"){window.dispatchEvent(new Event(scannerOpenEvent));return}
+    if(activePage==="sales"){window.dispatchEvent(new Event(scannerOpenEvent));return;}
     if(safeIdlePage&&!protectedScreen())setGlobalScanner(true);
   }});
   /* ==========================================

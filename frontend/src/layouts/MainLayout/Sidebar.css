@@ -426,8 +426,12 @@
 
 .ps-sidebar-item:focus-visible,
 .ps-sidebar-subitem:focus-visible {
-  outline: 2px solid #ffad33;
-  outline-offset: 2px;
+  outline: none;
+}
+.ps-sidebar-item:focus-visible:not(.ps-sidebar-item-active) .ps-sidebar-item-label,
+.ps-sidebar-subitem:focus-visible:not(.ps-sidebar-subitem-active) .ps-sidebar-subitem-label {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -21,8 +21,7 @@
 .pos-themed-root:not(.pos-theme-original) .ps-sidebar-nav-row-active .ps-sidebar-item-active.MuiListItemButton-root{background:transparent!important}
 .pos-themed-root:not(.pos-theme-original) .ps-sidebar-brand-icon{color:var(--pos-accent)}
 .pos-themed-root:not(.pos-theme-original) .ps-sidebar-brand-curve{border-bottom-color:color-mix(in srgb,var(--pos-primary) 65%,white)}
-.pos-themed-root:not(.pos-theme-original) .ps-sidebar-item:focus-visible,
-.pos-themed-root:not(.pos-theme-original) .ps-sidebar-subitem:focus-visible{outline-color:var(--pos-accent)}
+
 .pos-themed-root:not(.pos-theme-original) .pos-themed-header.MuiAppBar-root{background-color:var(--pos-header)!important}
 .pos-themed-root:not(.pos-theme-original) .MuiButton-containedPrimary{background-color:var(--pos-button)!important}
 .pos-themed-root:not(.pos-theme-original) .MuiButton-outlinedPrimary{color:var(--pos-primary)!important;border-color:var(--pos-primary)!important}
