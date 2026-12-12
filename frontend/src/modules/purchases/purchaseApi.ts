@@ -1,3 +1,4 @@
+import {retailPreviewEnabled} from "../../retailPreview";
 import { retailPages, retailRequest } from "../../retailApi";
 import type { ProductData } from "../products/productApi";
 
@@ -34,6 +35,7 @@ export function variantLabel(name: string, variant?: string | null) {
 }
 
 export function purchaseProducts(data: ProductData, language: "EN" | "SI"): PurchaseProduct[] {
+  if(retailPreviewEnabled)return data.catalog.items.map(item=>{const row=data.products.find(p=>p.id===item.sku);const conversion=Number(item.conversion||1);return {id:item.id,variantId:item.variantId,conversion,name:(language==="SI"?item.sinhalaName:undefined)||item.name,sku:item.sku,unit:item.unitLabel??(item.unit==="KG"?"Kg":item.unit==="L"?"Litre":row?.unit??item.unit),stock:Number(item.stock),cost:Number(row?.buy|| (item.variantId==="rice"?2200:item.variantId==="sugar"?220:650))*conversion,price:Number(item.price),barcodes:item.barcodes??[]}});
   const catalog = new Map(data.catalog.items.map(item => [item.id, item]));
   return data.products.filter(row => row.active !== false).flatMap(row => {
     const metadata = data.metadata.get(row.id);
