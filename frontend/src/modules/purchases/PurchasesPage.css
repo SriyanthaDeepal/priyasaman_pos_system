@@ -781,3 +781,20 @@
 .pur-page .pur-kpi[aria-pressed="true"]{box-shadow:inset 0 -2px currentColor}
 .pur-page .pur-right>.pur-new{flex:0 0 auto}
 @container (max-width:760px){.pur-inline-finance{flex:initial}.pur-inline-finance>.pur-list-panel{min-height:320px}.pur-inline-finance>.pur-bank-commitments{max-height:none}}
+
+/* Align purchase details and status presentation with Sales. */
+.pur-page .pur-link{font-weight:750;color:var(--pos-primary,#004535);font-size:inherit}
+.pur-page .pur-pill{display:inline-flex;align-items:center;justify-content:flex-start;gap:5px;min-height:25px;padding:4px 7px;font-size:12px;font-weight:650;border-radius:5px;line-height:1.25}
+.pur-page .pur-pill svg{font-size:16px;flex-shrink:0}
+.pur-page .pur-table-wrap .pur-pill{min-width:min(110px,100%);max-width:100%}
+.pur-page .pur-pill.paid,.pur-page .pur-pill.completed,.pur-page .pur-pill.cleared{background:#e4f4e8;color:#216e39}
+.pur-page .pur-pill.pending,.pur-page .pur-pill.due-today,.pur-page .pur-pill.awaiting-clearance{background:#fcf2da;color:#805a08}
+.pur-page .pur-pill.partial,.pur-page .pur-pill.partially-received,.pur-page .pur-pill.upcoming{background:#eaf0fa;color:#315f98}
+.pur-page .pur-pill.cancelled,.pur-page .pur-pill.returned,.pur-page .pur-pill.overdue{background:#fae9eb;color:#a83240}
+.pur-supplier-bar{display:flex;align-items:center;gap:7px;flex-shrink:0;background:#f0f5f1;color:var(--pos-primary,#004535);padding:8px;border-radius:4px;font-size:12px}
+.pur-supplier-bar svg{font-size:18px;flex-shrink:0}.pur-supplier-bar span{flex:1;min-width:0;overflow-wrap:anywhere}.pur-supplier-bar strong{flex-shrink:0}
+.pur-page .pur-detail-table table{min-width:0;table-layout:auto}.pur-page .pur-detail-table th,.pur-page .pur-detail-table td{padding:6px 4px;white-space:normal}.pur-page .pur-detail-table th:first-child,.pur-page .pur-detail-table td:first-child{min-width:70px;overflow-wrap:anywhere}
+.pur-line-unit{display:block;color:#52665b;font-size:10px;font-weight:400}
+.pur-page .pur-balance-line{flex-shrink:0;padding:5px 8px;border-radius:4px}
+.pur-cheque-balance{background:#f4eff8;color:#7952a0}.pur-credit-balance{background:#fff7ea;color:#986012}
+@container(max-width:1000px){.pur-page .pur-pill{font-size:11px;padding:3px 5px}.pur-page .pur-table-wrap .pur-pill{min-width:0}.pur-page .pur-detail-table th,.pur-page .pur-detail-table td{font-size:10px}}
