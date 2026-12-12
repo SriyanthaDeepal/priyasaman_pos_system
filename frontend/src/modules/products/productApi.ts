@@ -1,3 +1,4 @@
+import {sellingUnitIssue,allProductBarcodes} from "./sellingUnits";
 import { newRequestKey, retailRequest, type Catalog } from '../../retailApi';
 import type { InventoryProduct } from '../inventory/InventoryPage';
 import { pluRange } from './pluTemplate';
@@ -50,6 +51,7 @@ export async function loadProducts(token: string) {
     return {
       wholesale: pricingByVariant.get(variant.id)?.wholesale ?? undefined, pricingRules: pricingByVariant.get(variant.id)?.rules ?? [],
       id: variant.sku, variantId: variant.id, familyId: family.id, name: family.name, variantName: variant.displayName === 'Default' ? '' : (variant.displayName || ''),
+      sellingUnits: variant.productUnit_variantId_list.filter(u=>u.id!==unit?.id).flatMap(u=>{const current=u.productPrice_productUnitId_list.find(p=>p.priceListId===priceList?.id&&Date.parse(p.effectiveFrom)<=Date.now()&&(!p.effectiveTo||Date.parse(p.effectiveTo)>Date.now()));return current?[{id:u.id,name:reference.units.find(r=>r.id===u.unitId)?.name??u.unitId,conversion:Number(u.conversion),retail:Number(current.amount),barcode:u.barcode_productUnitId_list[0]?.value??""}]:[]}),
       thumbnailId: family.images?.[0]?.fileId,
       category: reference.categories.find(row => row.id === family.categoryId && row.name !== 'Uncategorized')?.name ?? 'Others',
       unit: Object.keys(unitCodes).find(name => unitCodes[name] === unitRef?.code) ?? unitRef?.name ?? '',
@@ -76,7 +78,9 @@ export async function saveProductRows(token: string, data: ProductData, rows: In
   const priceListId = data.priceList.id;
   const original = originalSku ? data.metadata.get(originalSku) : undefined;
   if (originalSku && !rows.some(row => row.id === originalSku)) throw new Error('Changing an existing SKU is unavailable.');
+  const codes=rows.flatMap(allProductBarcodes);if(new Set(codes).size!==codes.length)throw new Error("Duplicate selling unit barcode.");
   const prepared = rows.map(row => {
+    const issue=sellingUnitIssue(row.sellingUnits??[],row.unit);if(issue)throw new Error(issue);
     const existing = data.metadata.get(row.id);
     const old = data.products.find(item => item.id === row.id);
     const unit = data.reference.units.find(item => item.code === unitCodes[row.unit] || item.name.toLowerCase() === row.unit.toLowerCase());
@@ -168,6 +172,7 @@ export async function saveProductRows(token: string, data: ProductData, rows: In
     const delta = row.stock === previousStock ? 0 : Number((row.stock - liveStock).toFixed(6));
     const warehouseId = data.catalog.warehouseId;
     const variantId = saved.variant.id;
+    for(const unit of row.sellingUnits??[]){const before=old?.sellingUnits?.find(u=>u.id===unit.id&&unit.id);if(before&&before.retail===unit.retail)continue;await retailRequest(`/products/variants/${variantId}/selling-units`,token,{id:unit.id,name:unit.name,conversion:unit.conversion.toFixed(6),priceListId,price:unit.retail.toFixed(2),barcode:unit.barcode||undefined});}
     if(row.wholesale!==old?.wholesale||JSON.stringify(row.pricingRules??[])!==JSON.stringify(old?.pricingRules??[]))await retailRequest('/product-pricing-config/'+variantId,token,{wholesale:row.wholesale??null,rules:row.pricingRules??[]});
     for (const offer of offers.sort((left, right) => Number(left.preferred) - Number(right.preferred))) {
       await retailRequest(`/products/variants/${variantId}/suppliers`, token, {

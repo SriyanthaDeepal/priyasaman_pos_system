@@ -1,3 +1,4 @@
+import {allProductBarcodes,sellingUnitIssue} from "./sellingUnits";
 import PosDropdown from "../../components/common/PosDropdown";
 import { productText } from "./productTranslations";
 import { validPlu } from "./pluTemplate";
@@ -59,6 +60,8 @@ const mandatoryIssues=(p:InventoryProduct):Record<string,string>=>{
 };
 const validate=(p:InventoryProduct,others:InventoryProduct[])=>{
  const issues=Object.values(mandatoryIssues(p));
+ const unitIssue=sellingUnitIssue(p.sellingUnits??[],p.unit);if(unitIssue)issues.push(unitIssue);
+ const codes=allProductBarcodes(p);if(new Set(codes).size!==codes.length||codes.some(code=>others.some(x=>allProductBarcodes(x).includes(code))))issues.push("Duplicate selling unit barcode");
  if(!p.id.trim())issues.push("SKU is required");
  else if(others.some(x=>x.id===p.id))issues.push("SKU is already used by another product");
  if(p.generatedPlu&&!validPlu(p.category,p.barcode.trim()))issues.push("Internal barcode is outside the selected category range.");
@@ -175,7 +178,7 @@ export default function BulkProductsPage({products,setProducts,onBack,onNotice,l
  useEffect(()=>{if(editorOpen)return;const el=tableRef.current;if(!el)return;const measure=()=>setAutoSize(Math.max(1,Math.floor((el.clientHeight-(el.querySelector("thead")?.getBoundingClientRect().height??36))/Math.max(48,el.querySelector("tbody tr")?.getBoundingClientRect().height??48))));measure();const ro=new ResizeObserver(measure);ro.observe(el);return()=>ro.disconnect()},[editorOpen]);
  const perPage=size==="auto"?autoSize:Number(size),pages=Math.max(1,Math.ceil(visible.length/perPage)),current=Math.min(page,pages-1),rows=visible.slice(current*perPage,(current+1)*perPage);
  const allSelected=rows.length>0&&rows.every(({i})=>selected.includes(i));
- const duplicate=()=>{const copies:InventoryProduct[]=[];for(const i of selected){const p=drafts[i];if(p)copies.push({...p,id:makeSku(products,[...drafts,...copies]),familyId:"",barcode:"",generatedPlu:false,name:p.name+" "+l("(Copy)","(පිටපත)")});}setDrafts(old=>[...old,...copies]);setSelected([]);setReview(false)};
+ const duplicate=()=>{const copies:InventoryProduct[]=[];for(const i of selected){const p=drafts[i];if(p)copies.push({...p,id:makeSku(products,[...drafts,...copies]),familyId:"",barcode:"",sellingUnits:p.sellingUnits?.map(u=>({...u,id:undefined,barcode:""})),generatedPlu:false,name:p.name+" "+l("(Copy)","(පිටපත)")});}setDrafts(old=>[...old,...copies]);setSelected([]);setReview(false)};
  const money=(v:number|undefined)=>v===undefined?"—":Number.isFinite(v)?v.toFixed(2):t("Required");
  return <div className="bulk-page bulk-refined">
  <section className="bulk-card bulk-workspace">

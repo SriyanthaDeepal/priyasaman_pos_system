@@ -142,6 +142,7 @@ export async function priceRetailCart(
       },
       include: {
         variant: { include: { product: true } },
+        unit: { select: { name: true } },
         barcode_productUnitId_list: {
           orderBy: { value: 'asc' },
           take: 1,
@@ -197,10 +198,7 @@ export async function priceRetailCart(
       variantId: unit.variantId,
       quantity,
       conversion: unit.conversion,
-      nameSnapshot: productLabel(
-        unit.variant.product.name,
-        unit.variant.displayName,
-      ),
+      nameSnapshot: productLabel(unit.variant.product.name,unit.variant.displayName)+(unit.unitId!==unit.variant.baseUnitId?' · '+unit.unit.name:''),
       barcodeSnapshot: unit.barcode_productUnitId_list[0]?.value,
       unitPrice,
       subtotal,
@@ -334,7 +332,7 @@ export class RetailCheckout {
         },
         orderBy: { id: 'asc' },
         include: {
-          unit: { select: { code: true } },
+          unit: { select: { code: true, name: true } },
           variant: {
             include: {
               product: {
@@ -403,6 +401,8 @@ export class RetailCheckout {
                 : undefined,
               category: variant.product.category?.name,
               unit: unit.unit.code,
+              unitLabel: unit.unit.name,
+              alternativeUnit: unit.unitId!==variant.baseUnitId,
               barcodes: unit.barcode_productUnitId_list.map((row) => row.value),
               price: prices[0].amount,
               reorderLevel: stock?.reorderLevel?.div(unit.conversion) ?? null,

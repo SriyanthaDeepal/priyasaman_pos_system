@@ -41,6 +41,7 @@ import {
 } from './auth.js';
 
 import { PLU_RANGES, occupiedPlu, recordGeneratedPlu } from './plu-template.js';
+import { setRetailPrice } from './catalog.js';
 
 const pricePattern = /^\d{1,15}(\.\d{1,4})?$/;
 const quantityPattern = /^\d{1,13}(\.\d{1,6})?$/;
@@ -90,6 +91,14 @@ class VariantDto extends UnitPriceDto {
 }
 class ConversionDto extends UnitPriceDto {
   @Matches(quantityPattern) conversion: string;
+}
+class SellingUnitDto {
+  @IsOptional() @IsUUID() id?: string;
+  @IsString() @Length(1, 60) name: string;
+  @Matches(quantityPattern) conversion: string;
+  @IsUUID() priceListId: string;
+  @Matches(pricePattern) price: string;
+  @IsOptional() @Matches(/^[A-Za-z0-9._-]{1,80}$/) barcode?: string;
 }
 class SupplierOffer {
   @IsUUID() supplierId: string;
@@ -356,6 +365,31 @@ export class RetailProductDetails {
     });
   }
 
+  sellingUnit(identity: RetailIdentity, variantId: string, input: SellingUnitDto) {
+    const {businessId}=identity;
+    const conversion=new Prisma.Decimal(input.conversion);
+    const name=input.name.trim();
+    if(!name||conversion.lte(0))throw new BadRequestException('A positive conversion and unit name are required');
+    return this.change(identity,'unit.selling.configure',async tx=>{
+      const variant=await tx.variant.findFirst({where:{id:variantId,businessId}});
+      if(!variant)throw new NotFoundException('Variant unavailable');
+      let record=input.id?await tx.productUnit.findFirst({where:{id:input.id,businessId,variantId},include:{unit:true}}):await tx.productUnit.findFirst({where:{businessId,variantId,unit:{name:{equals:name,mode:'insensitive'}}},include:{unit:true}});
+      if(input.id&&!record)throw new NotFoundException('Selling unit unavailable');
+      if(record){
+        if(record.unitId===variant.baseUnitId||!record.conversion.eq(conversion)||record.unit.name.toLowerCase()!==name.toLowerCase())throw new BadRequestException('Existing unit conversion and name cannot be changed');
+        const barcodes=await tx.barcode.findMany({where:{businessId,productUnitId:record.id},select:{value:true}});
+        if(input.barcode&&!barcodes.some(b=>b.value===input.barcode))throw new BadRequestException('Existing selling unit barcode cannot be changed');
+      }else{
+        const unit=await tx.unit.findFirst({where:{businessId,name:{equals:name,mode:'insensitive'}},orderBy:{id:'asc'}})??await tx.unit.create({data:{businessId,name,code:'SU-'+randomUUID(),precision:0}});
+        if(unit.id===variant.baseUnitId)throw new BadRequestException('Use a different name from the base unit');
+        record=await tx.productUnit.create({data:{businessId,variantId,unitId:unit.id,conversion},include:{unit:true}});
+        if(input.barcode)await tx.barcode.create({data:{businessId,productUnitId:record.id,value:input.barcode}});
+      }
+      await setRetailPrice(tx,businessId,record.id,input.priceListId,input.price);
+      return record;
+    });
+  }
+
   supplier(identity: RetailIdentity, variantId: string, input: SupplierOffer) {
     const { businessId } = identity;
     return this.change(identity, 'product.supplier', async (tx) => {
@@ -478,6 +512,11 @@ export class RetailProductDetailsController {
     @Body() input: ConversionDto,
   ) {
     return this.details.alternativeUnit(identity, id, input);
+  }
+
+  @Post('variants/:id/selling-units')
+  sellingUnit(@Identity() identity:RetailIdentity,@Param('id',ParseUUIDPipe) id:string,@Body() input:SellingUnitDto){
+    return this.details.sellingUnit(identity,id,input);
   }
 
   @Post('variants/:id/suppliers')

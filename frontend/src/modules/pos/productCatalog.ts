@@ -19,6 +19,8 @@ export type Product = {
   sinhalaName?: string;
   brand?: string;
   thumbnailId?: string;
+  variantId?: string;
+  conversion?: number;
   category: Category;
   price: number;
   stock: number;
@@ -37,8 +39,9 @@ export function toCatalogProduct(item: CatalogItem): Product {
     thumbnailId: item.thumbnailId,
     brand: item.brand?.trim() || undefined,
     id: item.id,
-    name: item.name,
-    sinhalaName: item.sinhalaName,
+    variantId:item.variantId,conversion:Number(item.conversion)||1,
+    name: item.name+(item.alternativeUnit?" · "+(item.unitLabel??item.unit):""),
+    sinhalaName: item.alternativeUnit?(item.sinhalaName||item.name)+" · "+(({"¼ bottle":"බෝතල් ¼","½ bottle":"බෝතල් ½","1 bottle":"බෝතල් 1","Litre":"ලීටර්"} as Record<string,string>)[item.unitLabel??""]??item.unitLabel??item.unit):item.sinhalaName,
     sku: item.sku,
     category: categories.find(category => category === (pluRange(item.category ?? "")?.department ?? item.category)) ?? "Others",
     unit: item.unit === "KG" ? "kg" : item.unit === "L" ? "L" : "pcs",

@@ -4,6 +4,8 @@ export type RetailSession = { token: string; fullName: string; terminalId: strin
 export type Register = { id: string; name: string; cashSession_registerId_list: { id: string }[] };
 export type CatalogItem = {
   thumbnailId?: string;
+  unitLabel?: string;
+  alternativeUnit?: boolean;
   brand?: string | null;
   id: string; variantId: string; name: string; sinhalaName?: string; category?: string; sku: string;
   unit: string; price: string; stock: string; conversion: string; reorderLevel?: string | null; barcodes: string[];

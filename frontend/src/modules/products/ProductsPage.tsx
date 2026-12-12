@@ -1,3 +1,5 @@
+import SellingUnitsDialog from "./SellingUnitsDialog";
+import {allProductBarcodes,sellingUnitIssue} from "./sellingUnits";
 import ProductCatalogue from "./ProductCatalogue";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import AppSnackbar from "../../components/common/AppSnackbar";
@@ -54,6 +56,7 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
   const [formError,setFormError]=useState("");
   const [discardOpen,setDiscardOpen]=useState(false);
   const [removeVariantOpen,setRemoveVariantOpen]=useState(false);
+  const [sellingUnitsOpen,setSellingUnitsOpen]=useState(false);
   const categories=categoryOptions(reference?.categories, [...legacyCategories,...products.map(p=>p.category)]);
   const selectedRange=pluRange(editing?.category ?? "");
   const fileRef=useRef<HTMLInputElement|null>(null);
@@ -122,6 +125,8 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
     if(editorRows.length>1&&editorRows.some(x=>x.id!==p.id&&x.variantName?.trim().toLowerCase()===p.variantName?.trim().toLowerCase()))return si?"ප්‍රභේදයේ නම නැවත යෙදී ඇත":"Duplicate variant name";
     if(p.maxStock!==undefined&&(!Number.isFinite(p.maxStock)||p.maxStock<0||p.maxStock>0&&p.maxStock<p.reorder))return si?"උපරිම තොගය පරීක්ෂා කරන්න":"Check maximum stock";
     if(p.wholesale!==undefined&&(!Number.isFinite(p.wholesale)||p.wholesale<=0)||p.pricingRules?.some(r=>r.type==="wholesale"&&p.wholesale===undefined))return si?"තොග මිල පරීක්ෂා කරන්න":"Check wholesale price";
+    const unitIssue=sellingUnitIssue(p.sellingUnits??[],p.unit);if(unitIssue)return unitIssue;
+    const unitCodes=allProductBarcodes(p);if(new Set(unitCodes).size!==unitCodes.length||unitCodes.some(code=>externalRows.some(x=>allProductBarcodes(x).includes(code))||editorRows.some(x=>x.id!==p.id&&allProductBarcodes(x).includes(code))))return si?"බාර්කෝඩ් නැවත යෙදී ඇත":"Duplicate selling unit barcode";
     if(p.generatedPlu&&!validPlu(p.category,p.barcode.trim()))return si?"බාර්කෝඩ් පරාසය වැරදියි":"Invalid barcode range";
     if(externalRows.some(x=>x.id===p.id)||editorRows.filter(x=>x.id===p.id).length>1)return si?"SKU නැවත යෙදී ඇත":"Duplicate SKU";
     if(p.barcode.trim()&&(externalRows.some(x=>x.barcode.trim()===p.barcode.trim())||editorRows.filter(x=>x.barcode.trim()===p.barcode.trim()).length>1))return si?"බාර්කෝඩ් නැවත යෙදී ඇත":"Duplicate barcode";
@@ -142,7 +147,7 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
   };
   const generateBarcode=()=>{
     if(!editing||editing.barcode.trim())return;
-    const used=[...(reference?.occupiedPlu??[]),...reservedProducts.flatMap(p=>[p.barcode,p.id]),...variants.flatMap(p=>[p.barcode,p.id]),editing.id];
+    const used=[...(reference?.occupiedPlu??[]),...reservedProducts.flatMap(p=>[...allProductBarcodes(p),p.id]),...variants.flatMap(p=>[...allProductBarcodes(p),p.id]),editing.id];
     try{const code=nextPlu(editing.category,used);setEditing(p=>p?{...p,barcode:code,generatedPlu:true}:p);setFormError("");}
     catch(error){setFormError(t(error instanceof Error?error.message:"Unable to generate a unique barcode."));}
   };
@@ -157,7 +162,7 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
     const id=nextSku(reservedProducts,[editing.id,...variants.map(v=>v.id)]);
     const family=editing.familyId||originalId||editing.id;
     setVariants(old=>[...old.map(p=>({...sharedFields(p,editing),familyId:family})),{...editing,familyId:family}]);
-    setEditing({...editing,id,familyId:family,variantName:"",barcode:"",generatedPlu:false,buy:NaN,sell:NaN,stock:0,reorder:10,maxStock:0,supplierOffers:[],wholesale:undefined,pricingRules:[],images:[...(editing.images||[])]});
+    setEditing({...editing,id,familyId:family,variantName:"",barcode:"",generatedPlu:false,buy:NaN,sell:NaN,stock:0,reorder:10,maxStock:0,supplierOffers:[],wholesale:undefined,pricingRules:[],sellingUnits:[],images:[...(editing.images||[])]});
     setSelectedImage(0);setFormError("");
   };
   const saving = useRef(false);
@@ -243,7 +248,7 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
       <section className="products-panel"><h2><LayersOutlined/> {t("Variants")}<small className="products-variant-count">{editorRows.length} {language==="SI"?"භාණ්ඩ":"items"}</small></h2>
         <div className="products-variant-toolbar"><label>{t("Selected Variant")}<PosDropdown value={editing.id} onChange={e=>switchVariant(e.target.value)}>{[...editorRows].sort((a,b)=>a.id.localeCompare(b.id)).map(v=><option value={v.id} key={v.id}>{variantIssue(v)?"⚠ ":"✓ "}{v.variantName&&v.variantName!=="Default"?v.variantName:editing.name||t("New Product")}</option>)}</PosDropdown></label><button type="button" className="products-outline-action" onClick={addVariant}><Add/> {t("Add Variant")}</button></div>
         {editorRows.length>1&&<div className="products-variant-validation"><span className={invalidVariants.length?"needs-attention":"ready"}>{invalidVariants.length?`${invalidVariants.length} ${language==="SI"?"නිවැරදි කළ යුතුයි":"need attention"}`:language==="SI"?"සියල්ල නිවැරදියි":"All variants ready"}</span>{canRemoveVariant&&<button type="button" onClick={()=>setRemoveVariantOpen(true)}><DeleteOutlined/>{language==="SI"?"ප්‍රභේදය ඉවත් කරන්න":"Remove variant"}</button>}</div>}<label>{t("Variant Name / Size")} <span className="products-optional-label">{language==="SI"?"(අත්‍යවශ්‍ය නොවේ)":"(optional)"}</span><input value={editing.variantName==="Default"?"":editing.variantName||""} onChange={e=>update("variantName",e.target.value)} placeholder={t("e.g. 500 ml, 1 L, Large")}/><SinglishSuggestions enabled={language==="SI"} known={known} value={editing.variantName||""} onChange={v=>update("variantName",v)}/></label>
-        <div className="products-field-pair"><label>{t("Unit *")}<PosDropdown value={editing.unit} onChange={e=>update("unit",e.target.value)}>{units.map(c=><option key={c} value={c}>{t(c)}</option>)}</PosDropdown></label><label>{t("SKU (Auto)")}<input value={editing.id} readOnly title={t("Automatically assigned product code")}/></label></div>
+        <div className="products-field-pair"><label>{t("Unit *")}<PosDropdown value={editing.unit} disabled={!!editing.sellingUnits?.length} onChange={e=>update("unit",e.target.value)}>{units.map(c=><option key={c} value={c}>{t(c)}</option>)}</PosDropdown></label><label>{t("SKU (Auto)")}<input value={editing.id} readOnly title={t("Automatically assigned product code")}/></label></div><button type="button" className="products-outline-action" onClick={()=>setSellingUnitsOpen(true)}><Add/>{language==="SI"?"විකුණුම් ඒකක":"Configure Selling Units"} ({1+(editing.sellingUnits?.length??0)})</button>
         
       </section>
       <section className="products-panel products-stock"><h2><Inventory2Outlined/> {t("Stock &amp; Reorder")}</h2><div className="products-stock-grid">
@@ -260,6 +265,7 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
     <BarcodeScannerDialog open={scannerOpen} onClose={()=>{setScannerOpen(false);setScanForSearch(false)}} title={t(scanForSearch?"Scan Product to Search":"Scan Product Barcode")} language={language} label={t("Barcode")} placeholder={t("Scan or enter barcode")} submitLabel={t("Use Barcode")} onScan={code=>{if(scanForSearch){setSearch(code);setSearchKeyboardOpen(false);setCatalogueStatus("all");setCatalogueGroup("");setCatalogueCategory("");setCataloguePage(0);const match=products.find(p=>p.barcode===code||p.id===code);if(match)setSelectedProductId(match.id)}else update("barcode",code);setScannerOpen(false);setScanForSearch(false)}}/>
     <ConfirmDialog open={discardOpen} title={language==="SI"?"සුරැකී නැති වෙනස්කම්":"Unsaved changes"} message={language==="SI"?"වෙනස්කම් සුරැකීමකින් තොරව ආපසු යන්නද?":"Return without saving changes?"} confirmText={language==="SI"?"ආපසු යන්න":"Discard and go back"} cancelText={language==="SI"?"අවලංගු කරන්න":"Cancel"} confirmColor="warning" onCancel={()=>setDiscardOpen(false)} onConfirm={()=>{setDiscardOpen(false);setEditing(null);setVariants([]);setBulkEditIndices([]);setOriginalId(null);setFormError("");}}/>
     <ConfirmDialog open={removeVariantOpen} title={language==="SI"?"ප්‍රභේදය ඉවත් කරන්නද?":"Remove variant?"} message={language==="SI"?"මෙම ප්‍රභේදයේ සුරැකී නැති විස්තර ඉවත් කරනු ලැබේ.":"This unsaved variant and its entered details will be removed."} confirmText={language==="SI"?"ඉවත් කරන්න":"Remove"} cancelText={language==="SI"?"අවලංගු කරන්න":"Cancel"} confirmColor="error" onCancel={()=>setRemoveVariantOpen(false)} onConfirm={removeVariant}/>
+    {sellingUnitsOpen&&editing&&<SellingUnitsDialog key={editing.id} base={editing.unit} rows={editing.sellingUnits??[]} language={language} onClose={()=>setSellingUnitsOpen(false)} onApply={rows=>{update("sellingUnits",rows);setSellingUnitsOpen(false)}}/>}
     <Menu anchorEl={imageMenu} open={Boolean(imageMenu)} onClose={()=>setImageMenu(null)}>
       <MenuItem onClick={()=>{setImageMenu(null);replaceIndex.current=null;fileRef.current?.click()}}>{language==="SI"?"පරිගණකයෙන් එක් කරන්න":"Upload from computer"}</MenuItem>
       <MenuItem onClick={()=>{setImageMenu(null);replaceIndex.current=null;cameraRef.current?.click()}}>{language==="SI"?"ඡායාරූපයක් ගන්න":"Capture photo / choose file"}</MenuItem>
