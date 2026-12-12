@@ -1143,3 +1143,5 @@
 .products-page--editing .products-optional-label{font-size:10px;font-weight:400;color:#65796d}
 .products-page--editing .products-editor .products-info textarea{height:clamp(52px,8vh,84px)}
 @media(max-height:800px){.products-page--editing .products-editor .products-info textarea{height:46px}}
+
+.products-variant-count{margin-left:auto;font-size:11px;font-weight:500;color:#65796d;white-space:nowrap}.products-variant-validation{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;font-size:11px}.products-variant-validation .ready{color:#216e39}.products-variant-validation .needs-attention{color:#a46600}.products-page--editing .products-editor .products-variant-validation button{display:inline-flex;align-items:center;gap:3px;min-height:25px;padding:2px 5px;color:#b92c35;background:#fbecee;border:1px solid #e3bdc3;border-radius:5px;font-size:11px}.products-variant-validation button svg{font-size:14px}.products-shared-images{font-size:10px;font-weight:400;color:#65796d;margin-left:5px}.products-save-count{white-space:nowrap}
