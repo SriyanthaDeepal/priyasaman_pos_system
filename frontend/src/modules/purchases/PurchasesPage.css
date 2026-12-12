@@ -798,3 +798,41 @@
 .pur-page .pur-balance-line{flex-shrink:0;padding:5px 8px;border-radius:4px}
 .pur-cheque-balance{background:#f4eff8;color:#7952a0}.pur-credit-balance{background:#fff7ea;color:#986012}
 @container(max-width:1000px){.pur-page .pur-pill{font-size:11px;padding:3px 5px}.pur-page .pur-table-wrap .pur-pill{min-width:0}.pur-page .pur-detail-table th,.pur-page .pur-detail-table td{font-size:10px}}
+
+.pur-sales-date-picker{position:relative;flex:0 0 auto}
+.pur-sales-date-trigger{height:var(--sales-control,36px);min-height:var(--sales-control,36px);display:flex;align-items:center;gap:7px;border:1px solid #cbd7e6;border-radius:12px;background:linear-gradient(#fff,#f5f8fc);color:#142b42;padding:5px 10px;font:inherit;font-size:var(--sales-text,12px);font-weight:750;cursor:pointer;box-shadow:0 3px 9px #1e293b0d;white-space:nowrap}
+.pur-sales-date-trigger svg{font-size:19px}
+.pur-sales-date-trigger svg:last-child{font-size:17px;transition:transform .18s}
+.pur-sales-date-trigger[aria-expanded="true"] svg:last-child{transform:rotate(180deg)}
+.pur-sales-date-trigger:hover{background:#edf8f1;border-color:#9dd9b3}
+.pur-sales-date-trigger:focus-visible,.pur-sales-date-menu button:focus-visible,.pur-sales-date-menu input:focus-visible{outline:2px solid #72bd92;outline-offset:2px}
+.pur-sales-date-menu{position:absolute;right:0;top:calc(100% + 7px);z-index:100;width:min(330px,calc(100vw - 30px));padding:14px;background:white;border:1px solid #d5e0ea;border-radius:14px;box-shadow:0 12px 35px #152c4640;color:#1d2b3e}
+.pur-sales-date-menu-title{font-size:14px;font-weight:800;margin-bottom:10px}
+.pur-sales-date-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pur-sales-date-presets button{min-height:34px;border-radius:9px;background:#f6f8fb;border:1px solid #d8e0e8;color:#23374b;font-size:11px;font-weight:700;cursor:pointer}
+.pur-sales-date-presets button.selected{background:#ddf8e6;border-color:#75c995;color:#08712b}
+.pur-sales-time-title{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:750;margin:14px 0 8px}
+.pur-sales-time-title svg{font-size:18px;color:#14803d}
+.pur-sales-time-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pur-sales-time-fields label{display:grid;gap:5px;font-size:11px;font-weight:700;color:#44556a}
+.pur-sales-time-fields input{min-width:0;width:100%;border:1px solid #d3deeb;border-radius:8px;padding:8px 6px;background:white;color:#1d2b3e;font:inherit;font-size:12px}
+.pur-sales-date-hint{font-size:10px;line-height:1.45;color:#637487;margin:11px 0}
+.pur-sales-date-menu-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.pur-sales-date-menu-actions button{border:1px solid #cbd7e6;border-radius:9px;background:#f5f8fc;padding:8px 13px;font-size:12px;font-weight:750;cursor:pointer}
+.pur-sales-date-menu-actions button:last-child{background:#e1f8e9;border-color:#8bd3a5;color:#08732b}
+.pur-sales-date-presets{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pur-sales-date-presets button{min-width:0}
+.pur-sales-date-menu{max-height:min(480px,75dvh);overflow-y:auto}
+.pur-sales-time-fields input[type="date"],.pur-sales-time-fields input[type="time"]{color-scheme:light}
+.pur-sales-date-error{margin:8px 0;color:#b42318;font-size:11px;font-weight:700}.pur-sales-date-menu-actions button:disabled{opacity:.45;cursor:not-allowed}
+.pur-sales-date-menu{box-sizing:border-box;scrollbar-width:none}.pur-sales-date-menu *{box-sizing:border-box}.pur-sales-date-menu::-webkit-scrollbar{display:none}
+
+/* Payment date forecasts use the same existing date popover and purchase workspace. */
+.pur-page .pur-sales-date-picker{position:relative;flex:0 0 auto}
+.pur-page .pur-sales-date-menu{z-index:1300}
+.pur-page .pur-inline-finance>.pur-bank-commitments{max-height:42%;overflow:auto}
+.pur-period-total,.pur-forecast-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0}
+.pur-period-total{padding:7px 9px;background:#f0f5f1;border-radius:5px;color:var(--pos-primary,#004535)}
+.pur-forecast-table{overflow:auto;scrollbar-width:none}.pur-forecast-table table{width:100%;border-collapse:collapse;font-size:12px}.pur-forecast-table th,.pur-forecast-table td{padding:6px;text-align:right;border-bottom:1px solid #e3e8e5}.pur-forecast-table th:first-child,.pur-forecast-table td:first-child{text-align:left}.pur-forecast-table th{background:#e9edf1}
+.pur-shortfall{color:#b6303c!important;font-weight:750}.pur-surplus{color:#176a37!important;font-weight:700}
+.pur-credit-forecast{display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:6px}.pur-forecast-cell{display:flex;flex-direction:column;gap:4px;padding:7px;border-radius:4px}.pur-forecast-cell small{font-size:11px}

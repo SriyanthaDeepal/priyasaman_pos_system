@@ -171,6 +171,7 @@ const fixtures: Record<string, unknown> = {
 
 export function previewResponse(path: string): unknown {
   const route = path.split("?")[0];
+  if(route==="/cash-registers/dashboard")return {accounts:purchaseAccounts.map(a=>({...a,active:true,accountType:a.type,bankAccount_accountId_list:[]})),balances:[{accountId:"preview-purchase-boc",_sum:{amountDelta:"64000"}},{accountId:"preview-purchase-pb",_sum:{amountDelta:"50000"}},{accountId:"preview-purchase-cash",_sum:{amountDelta:"30000"}}],registers:[],sessions:[],entries:[],categories:[],owners:[]};
   if(route==="/purchases/orders")return structuredClone(samplePurchases());
   if(route==="/purchases/orders/payment-accounts")return structuredClone(purchaseAccounts);
   if(route==="/suppliers")return structuredClone(sampleSuppliers());
