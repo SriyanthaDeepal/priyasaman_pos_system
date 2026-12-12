@@ -64,7 +64,7 @@ export default function PurchaseDocuments({ document, accounts, t, money, busy, 
   return <div className="pur-overlay"><div className="pur-modal pur-payment-modal" role="dialog" aria-modal="true" aria-label={t(title)}>
     <header><div><small>{document.title}</small><h2>{t(title)}</h2></div><button aria-label={t("Close")} disabled={locked} onClick={onClose}><Close/></button></header>
     <div className="pur-modal-body">
-      <div className="pur-form-grid" inert={locked}>
+      <div className={document.kind==="payment"?"pur-document-payment-layout":"pur-form-grid"} inert={locked}>{document.kind==="payment"&&<section className="pur-detail-panel"><strong>{document.title}</strong><span>{invoice?.invoiceNumber}</span><dl className="pur-details"><dt>{t("Total Bill")}</dt><dd>{money(Number(invoice?.total??0))}</dd><dt>{t("Previously Paid")}</dt><dd>{money(invoice?invoiceAmounts(invoice).paid:0)}</dd><dt>{t("Pending Cheques")}</dt><dd>{money(invoice?invoiceAmounts(invoice).pending:0)}</dd></dl><div className="pur-totals"><div className="pur-grand">{t("Available to Pay")}<strong>{money(remaining)}</strong></div></div></section>}<div className={document.kind==="payment"?"pur-form-grid":"pur-document-form-contents"}>
         {document.kind === "invoice" ? <>
           <label>{t("Supplier Invoice No.")}<input value={invoiceNumber} maxLength={100} onChange={event => setInvoiceNumber(event.target.value)} /></label>
           <label>{t("Due Date")}<input type="date" value={dueDate} onChange={event => setDueDate(event.target.value)} /></label>
@@ -87,7 +87,7 @@ export default function PurchaseDocuments({ document, accounts, t, money, busy, 
             <label>{t("Cheque Number")}<input value={chequeNumber} maxLength={100} onChange={event => setChequeNumber(event.target.value)} /></label>
             <label>{t("Cheque Date")}<input type="date" value={chequeDate} onChange={event => setChequeDate(event.target.value)} /></label>
           </>}
-          <strong>{t("Available to Pay")} · {money(remaining)}</strong>
+          <strong>{t("Remaining Balance")} · {money(Math.max(0,remaining-tenderTotal))}</strong>
         </> : <>
           <label>{t("Received Item")}<PosDropdown value={returnId} onChange={event => { setReturnId(event.target.value); setQuantity(0); setCreditNote(""); setCreditLine(""); setNetCredit(0); setTaxCredit(0); }}>
             {receiptChoices.map(({ receipt: row, name }) => <option key={row.id} value={row.id}>{name} · {returnable(row)} · {row.id.slice(0, 8)}</option>)}
@@ -102,7 +102,7 @@ export default function PurchaseDocuments({ document, accounts, t, money, busy, 
             </>}
           </>}
         </>}
-      </div>
+      </div></div>
       {error && <p className="pur-receipt-error" role="alert">{error}</p>}
     </div>
     <footer><button disabled={locked} onClick={onClose}>{t("Cancel")}</button><button className="pur-primary" disabled={busy || (!retry && !valid)} onClick={() => void submit()}><CheckCircleOutlined/>{t(retry ? "Retry Posting" : "Save")}</button></footer>
