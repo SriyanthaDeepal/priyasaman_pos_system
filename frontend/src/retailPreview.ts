@@ -31,9 +31,32 @@ const sampleProducts = [
 ];
 const previewProductsKey="preview:product-catalogue-v1";
 const initialPreviewProducts:InventoryProduct[]=sampleProducts.map(item=>({id:item.sku,familyId:"preview-family-"+item.sku,variantId:item.variantId,name:item.variantId==="rice"?"Nadu Rice":"Sugar",variantName:item.variantId==="rice"?"5 kg packet":"",category:"Groceries",unit:item.unit==="kg"?"Kg":"Pack",barcode:"",stock:Number(item.stock),buy:0,sell:Number(item.price),reorder:Number(item.reorderLevel),active:true,emoji:"📦",images:[]}));
+// Seed the agreed loose-oil example once, without replacing existing preview data.
+const oilSeedKey="preview:loose-coconut-oil-seeded-v1";
+function withPreviewOil(rows:InventoryProduct[]):InventoryProduct[]{
+ if(rows.some(p=>p.variantId==="preview-coconut-oil"||["coconut oil","පොල්තෙල්"].includes(p.name.trim().toLowerCase())))return rows;
+ const next=Math.max(0,...rows.map(p=>Number(p.id.replace(/^PRD-/,""))||0))+1;
+ const id="PRD-"+String(next).padStart(5,"0");
+ const oil:InventoryProduct={id,familyId:"preview-family-coconut-oil",variantId:"preview-coconut-oil",name:"Coconut Oil",variantName:"",category:"Groceries",unit:"Kg",barcode:"",stock:20,buy:0,sell:900,reorder:5,active:true,emoji:"🫗",images:[],sellingUnits:[
+  {id:"preview-oil-quarter",name:"¼ bottle",conversion:0.166667,retail:150,barcode:""},
+  {id:"preview-oil-half",name:"½ bottle",conversion:0.333333,retail:300,barcode:""},
+  {id:"preview-oil-bottle",name:"1 bottle",conversion:0.666667,retail:600,barcode:""},
+  {id:"preview-oil-litre",name:"Litre",conversion:0.888889,retail:1000,barcode:""}
+ ]};
+ return [...rows,oil];
+}
 export function previewProductRows():InventoryProduct[]{
  if(!retailPreviewEnabled)return [];
- try{const raw=localStorage.getItem(previewProductsKey);return raw?JSON.parse(raw) as InventoryProduct[]:structuredClone(initialPreviewProducts)}catch{return structuredClone(initialPreviewProducts)}
+ try{
+  const raw=localStorage.getItem(previewProductsKey);
+  let rows=raw?JSON.parse(raw) as InventoryProduct[]:structuredClone(initialPreviewProducts);
+  if(!raw||!localStorage.getItem(oilSeedKey)){
+   rows=withPreviewOil(rows);
+   localStorage.setItem(previewProductsKey,JSON.stringify(rows));
+   localStorage.setItem(oilSeedKey,"1");
+  }
+  return rows;
+ }catch{return withPreviewOil(structuredClone(initialPreviewProducts))}
 }
 export function savePreviewProductRows(rows:InventoryProduct[],original?:string){
  if(!retailPreviewEnabled)throw new Error("Preview storage is unavailable.");
@@ -45,7 +68,7 @@ export function savePreviewProductRows(rows:InventoryProduct[],original?:string)
 function previewCatalogueItems():CatalogItem[]{
  return previewProductRows().filter(p=>p.active!==false).flatMap(p=>{
  const variantId=p.variantId||"preview-variant-"+p.id,name=[p.name,p.variantName].filter(Boolean).join(" "),unit=p.unit==="Kg"?"KG":p.unit==="Litre"?"L":"PCS";
- const base:CatalogItem={id:sampleProducts.find(x=>x.sku===p.id)?.id??"preview-base-"+p.id,variantId,name,sku:p.id,category:p.category,unit,price:String(p.sell),stock:String(p.stock),conversion:"1",reorderLevel:String(p.reorder),barcodes:p.barcode?[p.barcode]:[]};
+ const base:CatalogItem={id:sampleProducts.find(x=>x.sku===p.id)?.id??"preview-base-"+p.id,variantId,name,sinhalaName:p.variantId==="preview-coconut-oil"?"පොල්තෙල්":sampleProducts.find(x=>x.sku===p.id)?.sinhalaName,sku:p.id,category:p.category,unit,price:String(p.sell),stock:String(p.stock),conversion:"1",reorderLevel:String(p.reorder),barcodes:p.barcode?[p.barcode]:[]};
  return [base,...(p.sellingUnits??[]).map(u=>({...base,id:u.id||"preview-unit-"+p.id+"-"+u.name,unit:u.name==="Litre"?"L":"PCS",unitLabel:u.name,alternativeUnit:true,conversion:String(u.conversion),price:String(u.retail),stock:String(Math.floor(p.stock/u.conversion*1e6)/1e6),reorderLevel:String(p.reorder/u.conversion),barcodes:u.barcode?[u.barcode]:[]}))];
  });
 }
