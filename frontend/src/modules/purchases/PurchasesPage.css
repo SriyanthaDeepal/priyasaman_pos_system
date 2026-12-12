@@ -773,3 +773,11 @@
 @media(max-width:760px){.pur-page .pur-finance-workspace{display:flex;flex-direction:column;overflow:auto}.pur-page .pur-new-modal .pur-form-grid{grid-template-columns:1fr}.pur-new-modal .pur-request-head,.pur-new-modal .pur-request-line{min-width:590px}.pur-new-modal .pur-entry-keyboard-side{width:calc(100vw - 20px);bottom:8px;right:10px}.pur-page .pur-management-modal .pur-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .pur-document-form-contents{display:contents}.pur-payment-modal:has(.pur-document-payment-layout){width:min(1000px,100%)}.pur-document-payment-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px}.pur-document-payment-layout>.pur-detail-panel{min-height:240px}.pur-document-payment-layout>.pur-form-grid{align-content:start}@media(max-width:700px){.pur-document-payment-layout{grid-template-columns:1fr}}
+
+/* Finance views occupy the existing purchase master-detail workspace, not a modal. */
+.pur-inline-finance{display:flex;flex-direction:column;flex:1 1 0;min-height:0;gap:8px}
+.pur-inline-finance>.pur-list-panel{flex:1 1 0;min-height:0}
+.pur-inline-finance>.pur-bank-commitments{flex:0 0 auto;max-height:30%;overflow:auto}
+.pur-page .pur-kpi[aria-pressed="true"]{box-shadow:inset 0 -2px currentColor}
+.pur-page .pur-right>.pur-new{flex:0 0 auto}
+@container (max-width:760px){.pur-inline-finance{flex:initial}.pur-inline-finance>.pur-list-panel{min-height:320px}.pur-inline-finance>.pur-bank-commitments{max-height:none}}
