@@ -1,3 +1,4 @@
+import ProductCatalogue from "./ProductCatalogue";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import AppSnackbar from "../../components/common/AppSnackbar";
 import PosDropdown from "../../components/common/PosDropdown";
@@ -6,17 +7,14 @@ import { categoryOptions, nextPlu, pluRange, formatPlu, validPlu } from "./pluTe
 import ProductCategorySelector from "./ProductCategorySelector";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, Dispatch, SetStateAction } from "react";
-import { Add, ArrowBack, DeleteOutlined, EditOutlined, ImageOutlined, InfoOutlined, Inventory2Outlined, LocalPrintshopOutlined, QrCodeScannerOutlined, Search, KeyboardOutlined, SaveOutlined, LayersOutlined, PaymentsOutlined, ViewWeekOutlined } from "@mui/icons-material";
+import { Add, ArrowBack, DeleteOutlined, EditOutlined, ImageOutlined, InfoOutlined, Inventory2Outlined, LocalPrintshopOutlined, QrCodeScannerOutlined, Search, SaveOutlined, LayersOutlined, PaymentsOutlined, ViewWeekOutlined } from "@mui/icons-material";
 import { Dialog, DialogContent, DialogTitle, Menu, MenuItem, Switch } from "@mui/material";
 import BarcodeDisplay from "../../components/common/BarcodeDisplay/BarcodeDisplay";
 import BarcodeScannerDialog from "../../components/common/BarcodeScanner/BarcodeScannerDialog";
 import SinglishSuggestions from "../../components/common/SinglishSuggestions";
-import { matchesSinglish } from "../pos/singlishSearch";
-import SinhalaTouchKeyboard from "../pos/SinhalaTouchKeyboard";
 import BulkProductsPage from "./BulkProductsPage";
 import type { InventoryProduct } from "../inventory/InventoryPage";
 import type { ProductOptions } from "./productApi";
-import ProductThumbnail from './ProductThumbnail';
 import "./ProductsPage.css";
 import PricingRules from "./PricingRules";
 import MobileImageUpload from "./MobileImageUpload";
@@ -36,7 +34,12 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
 
   const [bulkOpen,setBulkOpen]=useState(false);
   const [search,setSearch]=useState("");
-  const [category,setCategory]=useState("All Products");
+  const [selectedProductId,setSelectedProductId]=useState("");
+  const [catalogueStatus,setCatalogueStatus]=useState("all");
+  const [catalogueGroup,setCatalogueGroup]=useState("");
+  const [catalogueCategory,setCatalogueCategory]=useState("");
+  const [cataloguePage,setCataloguePage]=useState(0);
+  const [catalogueSize,setCatalogueSize]=useState("auto");
   const [editing,setEditing]=useState<InventoryProduct|null>(()=>openNewOnMount ? { ...blank, id: nextSku(products) } : null);
   const [originalId,setOriginalId]=useState<string|null>(null);
   const [variants,setVariants]=useState<InventoryProduct[]>([]);
@@ -66,7 +69,6 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
     });
   };
   const known=useMemo(()=>products.flatMap(p=>[p.name,p.brand||"",p.description||"",p.variantName||""]),[products]);
-  const filtered=useMemo(()=>products.filter(p=>(category==="All Products"||p.category===category)&&([p.name,p.id,p.barcode,p.category,p.brand].join(" ").toLowerCase().includes(search.trim().toLowerCase())||matchesSinglish(search,p.name))),[products,search,category]);
   const imageRequest = useRef(0);
   const openEditor=async(p?:InventoryProduct)=>{
     const request = ++imageRequest.current;
@@ -133,7 +135,7 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
       setFormError(error instanceof Error ? error.message : 'Product could not be saved.');
       return;
     } finally { saving.current = false; }
-    setEditing(null);setVariants([]);setFormError("");onNotice(t(originalId?"Product variants updated.":"Product and variants added."));
+    setSelectedProductId(editing.id);setEditing(null);setVariants([]);setFormError("");onNotice(t(originalId?"Product variants updated.":"Product and variants added."));
   };
   const addImageFiles=async(files:File[])=>{
     const draft=editing;
@@ -164,11 +166,7 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
   useEffect(()=>{if(!editing)return;const listener=(e:KeyboardEvent)=>{if(e.key==="F10"){e.preventDefault();save();}};window.addEventListener("keydown",listener);return()=>window.removeEventListener("keydown",listener);});
   if(bulkOpen)return <BulkProductsPage language={language} products={products} setProducts={setProducts} persist={persist} reference={reference} onNotice={onNotice} onBack={()=>setBulkOpen(false)}/>;
   return <div className={`products-page ${editing ? "products-page--editing" : "products-page--listing"}`}>
-    {!editing&&<header className="products-heading"><div className="products-heading-title"><Inventory2Outlined sx={{color:"#f58a00",fontSize:36}}/><div><h1>{t("Products")}</h1><p>{t("Find, review, add and edit products in your inventory.")}</p></div></div><div className="products-header-actions"><button className="products-secondary" onClick={()=>{setSearchKeyboardOpen(false);setBulkOpen(true)}}><LayersOutlined/> {t("Bulk Add Products")}</button><button className="products-primary" onClick={()=>openEditor()}><Add/> {t("Add Product")}</button></div></header>}
-    {!editing?<section className="products-panel products-list-panel">
-      <div className="products-search-controls"><label className="products-search"><Search/><input ref={searchRef} aria-label={t("Search existing products")} placeholder={t("Search existing products by name, SKU or barcode...")} value={search} onChange={e=>setSearch(e.target.value)}/></label><button type="button" className="products-secondary products-search-action" aria-label={t("Toggle Sinhala touch keyboard")} aria-pressed={searchKeyboardOpen} onClick={()=>setSearchKeyboardOpen(v=>!v)}><KeyboardOutlined/> සිංහල</button><button type="button" className="products-secondary products-search-action" onClick={()=>{setScanForSearch(true);setScannerOpen(true);}}><QrCodeScannerOutlined/> {t("Scan Product")}</button><PosDropdown aria-label={t("Filter product category")} value={category} onChange={e=>setCategory(e.target.value)}>{["All Products",...new Set(products.map(p=>p.category))].map(c=><option key={c} value={c}>{t(c)}</option>)}</PosDropdown></div>{searchKeyboardOpen&&<div className="products-keyboard-container"><SinhalaTouchKeyboard value={search} onChange={setSearch} onClose={()=>setSearchKeyboardOpen(false)} inputRef={searchRef}/></div>}
-      <div className="products-table-wrap"><table><thead><tr><th>{t("Product")}</th><th>{t("SKU / Barcode")}</th><th>{t("Category")}</th><th>{t("Stock")}</th><th>{t("Buying Price")}</th><th>{t("Selling Price")}</th><th>{t("Status")}</th><th>{t("Action")}</th></tr></thead><tbody>{filtered.map(p=><tr key={p.id}><td><span className="products-product">{p.images?.[0]?<img src={p.images[0]} alt="" />:<ProductThumbnail id={p.thumbnailId} token={thumbnailToken} fallback={p.emoji} />}<strong>{p.name}</strong></span></td><td><strong>{p.id}</strong><small>{t(p.barcode||"No barcode")}</small></td><td>{t(p.category)}</td><td>{p.stock} {t(p.unit)}</td><td>{money(p.buy)}</td><td>{money(p.sell)}</td><td><span className={"products-status "+(!p.active?"out":p.stock===0?"out":p.stock<=p.reorder?"low":"in")}>{t(!p.active?"Inactive":p.stock===0?"Out of Stock":p.stock<=p.reorder?"Low Stock":"In Stock")}</span></td><td><button className="products-edit" onClick={()=>openEditor(p)} aria-label={language==="SI"?p.name+" වෙනස් කරන්න":"Edit "+p.name}><EditOutlined fontSize="small"/> {t("Edit")}</button></td></tr>)}</tbody></table>{filtered.length===0&&<p className="products-empty">{t("No products match your search.")}</p>}</div><footer className="products-count">{language==="SI"?`භාණ්ඩ ${products.length} න් ${filtered.length}ක් පෙන්වයි`:`Showing ${filtered.length} of ${products.length} products`}</footer>
-    </section>:<><div className="products-editor">
+    {!editing?<ProductCatalogue products={products} language={language} thumbnailToken={thumbnailToken} search={search} setSearch={setSearch} searchRef={searchRef} keyboardOpen={searchKeyboardOpen} setKeyboardOpen={setSearchKeyboardOpen} selectedId={selectedProductId} setSelectedId={setSelectedProductId} status={catalogueStatus} setStatus={setCatalogueStatus} group={catalogueGroup} setGroup={setCatalogueGroup} category={catalogueCategory} setCategory={setCatalogueCategory} page={cataloguePage} setPage={setCataloguePage} size={catalogueSize} setSize={setCatalogueSize} onScan={()=>{setScanForSearch(true);setScannerOpen(true)}} onAdd={()=>{void openEditor()}} onBulk={()=>{setSearchKeyboardOpen(false);setBulkOpen(true)}} onEdit={p=>{void openEditor(p)}}/>:<><div className="products-editor">
       <div className="products-editor-left">
       <section className="products-panel products-info"><div className="products-info-heading"><h2><InfoOutlined/> {t("Product Information")}</h2><label className="products-active-inline"><Switch className="products-compact-switch" slotProps={{input:{"aria-label":t("Active")}}} checked={editing.active===true} onChange={e=>update("active",e.target.checked)} color="success" size="small"/><span>{t(editing.active===true?"Active":"Inactive")}</span></label></div>
         <label>{t("Product Name *")}<input value={editing.name} onChange={e=>update("name",e.target.value)} placeholder={t("Product name")}/><SinglishSuggestions enabled={language==="SI"} known={known} value={editing.name||""} onChange={v=>update("name",v)}/></label>
@@ -203,7 +201,7 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
     <footer className="products-editor-footer"><button className="products-secondary" onClick={()=>setDiscardOpen(true)}><ArrowBack/> {t("Back to Products")}</button><button className="products-primary" onClick={save}><SaveOutlined/> {t("Save Product (F10)").replace(/\s*\(F10\)$/,"")} <kbd>F10</kbd></button></footer>
     </div><AppSnackbar open={Boolean(formError)} message={formError} severity="warning" autoHideDuration={2000} onClose={()=>setFormError("")}/></>}
 
-    <BarcodeScannerDialog open={scannerOpen} onClose={()=>{setScannerOpen(false);setScanForSearch(false)}} title={t(scanForSearch?"Scan Product to Search":"Scan Product Barcode")} language={language} label={t("Barcode")} placeholder={t("Scan or enter barcode")} submitLabel={t("Use Barcode")} onScan={code=>{if(scanForSearch){setSearch(code);setSearchKeyboardOpen(false)}else update("barcode",code);setScannerOpen(false);setScanForSearch(false)}}/>
+    <BarcodeScannerDialog open={scannerOpen} onClose={()=>{setScannerOpen(false);setScanForSearch(false)}} title={t(scanForSearch?"Scan Product to Search":"Scan Product Barcode")} language={language} label={t("Barcode")} placeholder={t("Scan or enter barcode")} submitLabel={t("Use Barcode")} onScan={code=>{if(scanForSearch){setSearch(code);setSearchKeyboardOpen(false);setCatalogueStatus("all");setCatalogueGroup("");setCatalogueCategory("");setCataloguePage(0);const match=products.find(p=>p.barcode===code||p.id===code);if(match)setSelectedProductId(match.id)}else update("barcode",code);setScannerOpen(false);setScanForSearch(false)}}/>
     <ConfirmDialog open={discardOpen} title={language==="SI"?"සුරැකී නැති වෙනස්කම්":"Unsaved changes"} message={language==="SI"?"වෙනස්කම් සුරැකීමකින් තොරව ආපසු යන්නද?":"Return without saving changes?"} confirmText={language==="SI"?"ආපසු යන්න":"Discard and go back"} cancelText={language==="SI"?"අවලංගු කරන්න":"Cancel"} confirmColor="warning" onCancel={()=>setDiscardOpen(false)} onConfirm={()=>{setDiscardOpen(false);setEditing(null);setVariants([]);setFormError("");}}/>
     <Menu anchorEl={imageMenu} open={Boolean(imageMenu)} onClose={()=>setImageMenu(null)}>
       <MenuItem onClick={()=>{setImageMenu(null);replaceIndex.current=null;fileRef.current?.click()}}>{language==="SI"?"පරිගණකයෙන් එක් කරන්න":"Upload from computer"}</MenuItem>

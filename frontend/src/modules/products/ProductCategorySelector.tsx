@@ -4,7 +4,7 @@ import { PLU_RANGES, pluRange } from "./pluTemplate";
 import { productText } from "./productTranslations";
 import "./ProductCategorySelector.css";
 
-const groups = [
+export const groups = [
   { id: "groceries", en: "Groceries & cooking ingredients", si: "ආහාර හා ආහාර පිසීමේ ද්‍රව්‍ය", start: 1, end: 1999 },
   { id: "dried", en: "Dried & processed foods", si: "වියළි හා සැකසූ ආහාර", start: 2000, end: 2999 },
   { id: "produce", en: "Fresh produce", si: "එළවළු හා පලතුරු", start: 3000, end: 3999 },
@@ -22,7 +22,7 @@ const legacyGroups: Record<string, GroupId> = {
   household: "general", others: "general",
 };
 
-function groupFor(category: string): GroupId | "" {
+export function groupFor(category: string): GroupId | "" {
   if (!category.trim()) return "";
   const range = pluRange(category);
   if (range) return groups.find(group => range.start >= group.start && range.end <= group.end)?.id ?? "general";
