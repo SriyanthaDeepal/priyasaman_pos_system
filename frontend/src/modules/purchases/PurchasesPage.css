@@ -882,3 +882,16 @@
 .pur-receipt-modal .pur-method-label{text-align:center;overflow-wrap:anywhere}
 .pur-receipt-modal .pur-receipt-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px}.pur-page .pur-receipt-modal .pur-receipt-actions button{width:100%;min-height:42px;padding:8px 10px;box-sizing:border-box}
 @media(max-height:760px){.pur-page .pur-receipt-modal .pur-receipt-methods button{min-height:50px;padding:5px}.pur-page .pur-receipt-modal .pur-receipt-side section{padding:8px}.pur-receipt-modal .pur-receipt-grand{padding:6px 8px}}
+
+/* Compact receipt tenders: use the available panel width, without empty account cells. */
+.pur-receipt-modal .pur-receipt-payment-panel{container-type:inline-size;min-width:0}
+.pur-receipt-modal .pur-receipt-tender-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 0}
+.pur-receipt-modal .pur-receipt-tender{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;align-items:start}
+.pur-receipt-modal .pur-receipt-tender:only-child,.pur-receipt-modal .pur-receipt-tender.has-account{grid-column:1/-1}
+.pur-receipt-modal .pur-receipt-tender.has-account{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pur-receipt-modal .pur-receipt-tender label{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.pur-receipt-modal .pur-receipt-side .pur-receipt-tender input{width:100%;min-width:0}
+.pur-receipt-modal .pur-receipt-side{scroll-padding-block:8px}
+.pur-receipt-modal .pur-receipt-actions{background:#fff;position:relative;flex:0 0 auto}
+@container(max-width:380px){.pur-receipt-modal .pur-receipt-tender-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container(max-width:250px){.pur-receipt-modal .pur-receipt-tender-list,.pur-receipt-modal .pur-receipt-tender.has-account{grid-template-columns:minmax(0,1fr)}}

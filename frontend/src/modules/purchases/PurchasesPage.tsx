@@ -503,6 +503,19 @@ export default function PurchasesPage({ token, productData, onNotice, onStockCha
         amount: decimalText(method.amount, 4), ...(method.id === "CHEQUE" && { cheque: { ...receiptCheque, number: receiptCheque.number.trim() } }) })) });
       if (!paid) return;
     }
+    // Refresh the selected purchase from the server after the final successful posting.
+    try {
+      const [freshOrders, freshSuppliers] = await Promise.all([loadPurchaseOrders(token), loadSuppliers(token)]);
+      setSourceOrders(freshOrders);
+      setSuppliers(freshSuppliers);
+      setLoadError("");
+    } catch (error) {
+      setLoadError(requestMessage(error));
+      onNotice(requestMessage(error));
+    }
+    setSelectedId(selected.source.id);
+    setRevision(value => value + 1);
+    setReceiptProgress(undefined);
     setReceiving(false);
     } finally { setSavingReceipt(false); }
   };
@@ -670,12 +683,14 @@ export default function PurchasesPage({ token, productData, onNotice, onStockCha
               </section>
               <section className="pur-receipt-payment-panel" inert={busy || retry || savingReceipt}>
                 <div className="pur-receipt-methods">{[{id:"CASH",label:"Cash",Icon:PaymentsOutlined},{id:"CHEQUE",label:"Cheque",Icon:DescriptionOutlined},{id:"BANK_TRANSFER",label:"Bank Transfer",Icon:AccountBalanceOutlined},{id:"HYBRID",label:"Hybrid",Icon:SwapHorizOutlined},{id:"CREDIT",label:"Pay Later",Icon:CalendarMonthOutlined}].map(({id,label,Icon})=><button type="button" key={id} aria-pressed={receiptPaymentMethod===id} disabled={receiptTotal<=0&&id!=="CREDIT"} className={receiptPaymentMethod===id?"selected":""} onClick={()=>{setReceiptPaymentMethod(id);setReceiptTenders({})}}><span className="pur-method-tick" aria-hidden="true">{receiptPaymentMethod===id&&<CheckCircle/>}</span><Icon/><span className="pur-method-label">{t(label)}</span></button>)}</div>
-                {receiptMethods.map(method=><div className="pur-receipt-payment-grid" key={method.id}>
+                <div className="pur-receipt-tender-list">
+                {receiptMethods.map(method=><div className={"pur-receipt-tender"+(method.amount>0?" has-account":"")} key={method.id}>
                   <label>{t(method.label)} {t("Amount (Rs.)")}<fieldset disabled={receiptTotal<=0} className="pur-receipt-fieldset"><ReceiptNumberInput label={t(method.label)+" "+t("Amount (Rs.)")} step="0.01" value={method.amount} onChange={amount=>setReceiptTenders(old=>({...old,[method.id]:{amount,accountId:old[method.id]?.accountId??""}}))}/></fieldset></label>
                   {method.amount > 0 && <label>{t("Payment Account")}<PosDropdown value={method.accountId} onChange={e=>{const accountId=e.target.value;setReceiptTenders(old=>({...old,[method.id]:{amount:method.amount,accountId}}));}}>
                     <option value="">—</option>{method.choices.map(account=><option key={account.id} value={account.id}>{account.name}</option>)}
                   </PosDropdown></label>}
                 </div>)}
+                </div>
                 {chequeNow > 0 && <div className="pur-receipt-payment-grid">
                   <label>{t("Cheque Number")}<input maxLength={100} value={receiptCheque.number} onChange={e=>setReceiptCheque(old=>({...old,number:e.target.value}))}/></label>
                   <label>{t("Cheque Date")}<input type="date" value={receiptCheque.date} onChange={e=>setReceiptCheque(old=>({...old,date:e.target.value}))}/></label>
