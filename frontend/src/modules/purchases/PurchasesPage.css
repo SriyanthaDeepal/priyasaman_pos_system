@@ -988,3 +988,13 @@
 .pur-page .pur-new-modal .pur-entry-main>.pur-request-list{flex:1 1 0;border-top:1px solid #dce5df}
 @media(max-width:850px){.pur-page .pur-new-modal .pur-catalog-list{flex:none;max-height:36dvh;min-height:100px}.pur-page .pur-new-modal .pur-entry-main>.pur-request-list{flex:none}}
 @media(max-width:480px){.pur-page .pur-new-modal .pur-catalog-row{grid-template-columns:38px minmax(0,1fr) auto;gap:5px}.pur-catalog-image{width:38px;height:38px;grid-row:span 2}.pur-catalog-stock{grid-column:2;text-align:left}.pur-catalog-add{grid-column:3;grid-row:1/span 2}}
+
+/* Purchase keyboard is anchored to the dialog, not to the browser viewport. */
+.pur-page .pur-overlay .pur-new-modal{position:relative}
+.pur-page .pur-new-modal>.pur-entry-keyboard-side{position:absolute;inset:auto 8px 8px auto;width:min(70%,1050px);min-width:min(760px,calc(100% - 16px));max-width:calc(100% - 16px);height:auto;max-height:calc(100% - 58px);min-height:0;display:flex;flex-direction:column;align-self:auto;padding:0;border:0;background:transparent;overflow:hidden;z-index:20;box-shadow:0 -6px 24px #09271324}
+.pur-page .pur-new-modal>.pur-entry-keyboard-side .pur-keyboard{display:flex;flex-direction:column;min-height:0;max-height:100%;margin:0;overflow:hidden}
+.pur-page .pur-new-modal>.pur-entry-keyboard-side .stk-panel{flex:1 1 auto;min-height:0;max-height:100%;overflow:hidden;--stk-key-height:clamp(30px,4dvh,44px)}
+.pur-page .pur-new-modal>.pur-entry-keyboard-side .stk-body{flex:1 1 auto;min-height:0;overflow:auto}
+.pur-page .pur-new-modal>.pur-entry-keyboard-side .stk-footer{flex:0 0 auto}
+@media(max-width:850px){.pur-page .pur-new-modal>.pur-entry-keyboard-side{width:calc(100% - 16px);min-width:0;right:8px;bottom:8px}}
+@media(max-height:650px){.pur-page .pur-new-modal>.pur-entry-keyboard-side .stk-panel{--stk-key-height:30px}.pur-page .pur-new-modal>.pur-entry-keyboard-side .stk-footer button{min-height:32px;padding:3px 6px}}
