@@ -135,6 +135,7 @@ const purchaseLabels: Record<string,string> = {
   "Receipt posted.": "භාණ්ඩ ලැබීම සටහන් කළා.",
   "Receipt and supplier invoice posted.": "භාණ්ඩ ලැබීම සහ සැපයුම්කරුගේ බිල්පත සටහන් කළා.",
   "Enter a valid supplier invoice date, discount and tax.": "වලංගු බිල්පත් ගෙවීම් දිනයක්, වට්ටමක් සහ බදු මුදලක් ඇතුළත් කරන්න.",
+  "Enter valid payment amounts and payment accounts.": "වලංගු ගෙවීම් මුදල් සහ ගෙවීම් ගිණුම් ඇතුළත් කරන්න.",
   "Enter an invoice, valid payment amounts and payment accounts.": "බිල්පත, වලංගු ගෙවීම් මුදල් සහ ගෙවීම් ගිණුම් ඇතුළත් කරන්න.",
   "Purchases Management": "මිලදී ගැනීම් කළමනාකරණය",
   "Create, manage and track purchase orders from suppliers.": "සැපයුම්කරුවන්ගේ ඇණවුම් සහ භාණ්ඩ ලැබීම් කළමනාකරණය කරන්න.",
@@ -457,8 +458,9 @@ export default function PurchasesPage({ token, productData, onNotice, onStockCha
   const receiptHasItems=receiptLines.some(line=>(line.receivedQty??0)>0);
   const receiptInvalidLines=receiptLines.some(line=>![line.receivedQty??0,line.rejectedQty??0,line.unitPrice,line.sellingPrice??0].every(n=>Number.isFinite(n)&&n>=0)||(line.receivedQty??0)>line.qty||(line.rejectedQty??0)>(line.receivedQty??0));
   const receiptInvalidBill=![receiptBill.discount,receiptBill.tax].every(n=>Number.isFinite(n)&&n>=0)||receiptBill.discount>receiptCost;
-  const receiptInvalidPayment=receiptMethods.some(m=>!Number.isFinite(m.amount)||m.amount<0||(m.amount>0&&!m.accountId))||(receiptCovered>0&&!receiptBill.number.trim())||(chequeNow>0&&(!receiptCheque.number.trim()||!receiptCheque.date));
-  const receiptCanSave=!busy&&!savingReceipt&&(retry||((Boolean(receiptProgress)||receiptHasItems)&&!receiptInvalidLines&&!receiptInvalidBill&&!receiptOverpay&&!receiptInvalidPayment&&(!receiptBill.number.trim()||(receiptTotal>0&&Boolean(receiptBill.dueDate)))));
+  const receiptNeedsInvoice=receiptTotal>0 || Boolean(receiptBill.number.trim());
+  const receiptInvalidPayment=receiptMethods.some(m=>!Number.isFinite(m.amount)||m.amount<0||(m.amount>0&&!m.accountId))||(chequeNow>0&&(!receiptCheque.number.trim()||!receiptCheque.date));
+  const receiptCanSave=!busy&&!savingReceipt&&(retry||((Boolean(receiptProgress)||receiptHasItems)&&!receiptInvalidLines&&!receiptInvalidBill&&!receiptOverpay&&!receiptInvalidPayment&&(!receiptNeedsInvoice||(receiptTotal>0&&Boolean(receiptBill.dueDate)))));
   useEffect(()=>{if(!receiving||!receiptCanSave)return;const handler=(e:KeyboardEvent)=>{if(e.key==="F10"&&!e.repeat&&!e.defaultPrevented){e.preventDefault();void saveReceipt()}};window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler)});
   const saveReceipt = async () => {
     if (!selected || savingReceipt || writing.current) return;
@@ -468,19 +470,19 @@ export default function PurchasesPage({ token, productData, onNotice, onStockCha
       setReceiptError(t("Enter valid prices and received quantities (not greater than ordered)."));
       return;
     }
-    const invoiceNumber = receiptBill.number.trim();
+    const supplierInvoiceNumber = receiptBill.number.trim();
     const tenders = receiptMethods.filter(method => method.amount > 0);
-    if (invoiceNumber && !receiptProgress?.invoiceId && (!receiptBill.dueDate || receiptCost <= 0 || receiptBill.discount > receiptCost || receiptTotal <= 0 || receiptBill.tax < 0 || receiptBill.discount < 0)) {
+    if (receiptNeedsInvoice && !receiptProgress?.invoiceId && (!receiptBill.dueDate || receiptCost <= 0 || receiptBill.discount > receiptCost || receiptTotal <= 0 || receiptBill.tax < 0 || receiptBill.discount < 0)) {
       setReceiptError(t("Enter a valid supplier invoice date, discount and tax.")); return;
     }
-    if (receiptMethods.some(method => method.amount < 0 || !Number.isFinite(method.amount)) || (tenders.length > 0 && (!invoiceNumber || tenders.some(method => !method.accountId)
+    if (receiptMethods.some(method => method.amount < 0 || !Number.isFinite(method.amount)) || (tenders.length > 0 && (tenders.some(method => !method.accountId)
       || Number((paidNow + chequeNow).toFixed(4)) > receiptTotal || (chequeNow > 0 && (!receiptCheque.number.trim() || !receiptCheque.date))))) {
-      setReceiptError(t("Enter an invoice, valid payment amounts and payment accounts.")); return;
+      setReceiptError(t("Enter valid payment amounts and payment accounts.")); return;
     }
     setReceiptError("");
     setSavingReceipt(true);
     try {
-    if (invoiceNumber && !await ensureRetailRegister(token)) return;
+    if (receiptNeedsInvoice && !await ensureRetailRegister(token)) return;
     let progress = receiptProgress;
     if (!progress) {
     const saved = await post<{ receiptItem_receiptId_list: { id: string; quantity: string; rejectedQuantity: string }[] }>(`/purchases/orders/${selected.source.id}/receipts`, { items: active.map(line => ({
@@ -491,7 +493,9 @@ export default function PurchasesPage({ token, productData, onNotice, onStockCha
       progress = { receiptIds: saved.receiptItem_receiptId_list.filter(item => Number(item.quantity) > Number(item.rejectedQuantity)).map(item => item.id) };
       setReceiptProgress(progress);
     }
-    if (invoiceNumber && !progress.invoiceId) {
+    if (receiptNeedsInvoice && !progress.invoiceId) {
+      // A receipt item UUID provides a stable unique reference across retries.
+      const invoiceNumber = supplierInvoiceNumber || `INT-${progress.receiptIds[0]}`;
       const invoice = await post<{ id: string; total: string }>("/purchases/invoices", { supplierId: selected.source.supplierId, invoiceNumber, dueDate: receiptBill.dueDate,
         receiptItemIds: progress.receiptIds, tax: decimalText(receiptBill.tax, 4), discount: decimalText(receiptBill.discount, 4) });
       if (!invoice) return;
@@ -666,7 +670,7 @@ export default function PurchasesPage({ token, productData, onNotice, onStockCha
               <div className="pur-receipt-counts">{(["Accepted Qty","Rejected Qty","Remaining Qty"] as const).map(label=>{const quantities=new Map<string,number>();for(const l of receiptLines){const unit=productsById.get(l.productId)?.unit??"";const quantity=label==="Accepted Qty"?Math.max(0,(l.receivedQty??0)-(l.rejectedQty??0)):label==="Rejected Qty"?(l.rejectedQty??0):Math.max(0,l.qty-(l.receivedQty??0));quantities.set(unit,(quantities.get(unit)??0)+quantity)}return <span key={label} className={label==="Rejected Qty"?"pur-shortfall":undefined}>{t(label)}: <strong>{[...quantities].map(([unit,qty])=>`${Number(qty.toFixed(6))} ${unit}`.trim()).join(" · ")||"0"}</strong></span>})}</div>
               <div className="pur-receipt-invoice" inert={busy || retry || savingReceipt || Boolean(receiptProgress?.invoiceId)}>
                 <label>{t("Supplier Invoice No.")}<input value={receiptBill.number} maxLength={100} onChange={e=>setReceiptBill(old=>({...old,number:e.target.value}))} placeholder={t("Invoice reference (optional)")}/></label>
-                {receiptBill.number.trim() && <label>{t("Due Date")}<input type="date" value={receiptBill.dueDate} onChange={e=>setReceiptBill(old=>({...old,dueDate:e.target.value}))}/></label>}
+                {receiptNeedsInvoice && <label>{t("Due Date")}<input type="date" value={receiptBill.dueDate} onChange={e=>setReceiptBill(old=>({...old,dueDate:e.target.value}))}/></label>}
               </div>
             </section>
             <div className="pur-receipt-side-wrap"><aside className="pur-receipt-side">
