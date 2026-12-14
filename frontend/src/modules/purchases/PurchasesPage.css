@@ -1058,3 +1058,9 @@
 .pur-page .pur-modal>.pur-return-keyboard .stk-footer{flex:0 0 auto}
 @media(max-width:850px){.pur-page .pur-modal>.pur-return-keyboard{width:calc(100% - 16px);min-width:0}}
 @media(max-width:480px){.pur-page .pur-return-results .pur-catalog-row{grid-template-columns:38px minmax(0,1fr) auto;gap:5px}.pur-page .pur-return-results .pur-catalog-stock{grid-column:2;text-align:left}.pur-page .pur-return-results .pur-catalog-add{grid-column:3;grid-row:1/span 2}.pur-page .pur-return-search>button{padding:5px}}
+
+/* Return suggestions must overlay the table in both dialog layouts. */
+.pur-page .pur-return-tools .pur-return-results{z-index:10;min-height:48px;max-height:min(310px,38dvh)}
+.pur-page .pur-return-tools .pur-return-results.keyboard-open{max-height:min(195px,23dvh)}
+.pur-page .pur-return-tools .pur-return-results .pur-catalog-list{flex:0 1 auto;min-height:0;max-height:inherit;overflow-y:auto}
+.pur-page .pur-return-content{position:relative}
