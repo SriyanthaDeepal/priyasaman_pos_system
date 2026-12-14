@@ -33,7 +33,7 @@ import PosDropdown from "../../components/common/PosDropdown";
 
 import { matchesSinglish } from "../pos/singlishSearch";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Add, ArrowBackIosNew, ArrowForwardIos, CalendarMonthOutlined, KeyboardArrowDownOutlined, CheckCircleOutlined, CheckCircle, AccessTime, PauseCircleOutlined, PersonOutlined, Close, DescriptionOutlined, LocalShippingOutlined, PaymentsOutlined, Search, ShoppingCartCheckoutOutlined, KeyboardOutlined, QrCodeScannerOutlined } from "@mui/icons-material";
+import { AccountBalanceOutlined, SwapHorizOutlined, Add, ArrowBackIosNew, ArrowForwardIos, CalendarMonthOutlined, KeyboardArrowDownOutlined, CheckCircleOutlined, CheckCircle, AccessTime, PauseCircleOutlined, PersonOutlined, Close, DescriptionOutlined, LocalShippingOutlined, PaymentsOutlined, Search, ShoppingCartCheckoutOutlined, KeyboardOutlined, QrCodeScannerOutlined } from "@mui/icons-material";
 import { Autocomplete, Dialog, DialogContent, DialogTitle, IconButton, TextField } from "@mui/material";
 import BarcodeScanner from "../../components/common/BarcodeScanner/BarcodeScanner";
 import SinhalaTouchKeyboard from "../pos/SinhalaTouchKeyboard";
@@ -93,6 +93,7 @@ function toPurchase(source: PurchaseOrder, products: Map<string, PurchaseProduct
 }
 function PurchaseStatusBadge({value,label}:{value:string;label:string}){const key=value.toLowerCase().replaceAll(" ","-");return <span className={"pur-pill "+key}>{["Completed","Paid","Cleared"].includes(value)?<CheckCircle/>:["Cancelled","Returned"].includes(value)?<Close/>:["Partial","Partially Received"].includes(value)?<PauseCircleOutlined/>:<AccessTime/>}<span>{label}</span></span>}
 const purchaseLabels: Record<string,string> = {
+ "Receive all":"සියල්ල ලැබුණි","Accepted Qty":"භාරගත් ප්‍රමාණය","Payment Covered":"ගෙවූ මුදල","Excess Payment":"වැඩිපුර ගෙවන මුදල","Buying":"ගැනුම් මිල","Selling":"විකුණුම් මිල","Receive":"ලැබුණි","Save (F10)":"සුරකින්න (F10)","Payment requires an accepted quantity.":"ගෙවීම සඳහා භාණ්ඩ භාරගත යුතුය.","Receive / Reject Qty":"ලැබුණු / ආපසු යවන ප්‍රමාණය",
  "Paid (assumed)":"ගෙවා අවසන් (අනුමාන)",
  "Next 7 Days":"ඉදිරි දින 7","Next 14 Days":"ඉදිරි දින 14","Next 30 Days":"ඉදිරි දින 30","Specific date or date range":"දිනයක් හෝ කාල සීමාවක්","Select a valid date range.":"වලංගු දින පරාසයක් තෝරන්න.","Selected Period Total":"තෝරාගත් කාලයේ මුළු මුදල","Recorded Balance":"දැනට ඇති ශේෂය","Projected Balance":"අපේක්ෂිත ශේෂය","Additional Funds Required":"එක් කළ යුතු මුදල","Bank Account Forecast":"බැංකු ගිණුම් සාරාංශය","Supplier Payment Forecast":"සැපයුම්කරුවන්ට ගෙවීම් සාරාංශය","Unavailable":"ලබා ගත නොහැක","Unknown Due Date":"ගෙවිය යුතු දිනය නොදනී","Unassigned Bank":"බැංකු ගිණුමක් නොමැත","Includes unresolved earlier payments through the selected end date.":"අවසන් දිනය දක්වා පියවා නැති පෙර ගෙවීම් ද ඇතුළත් වේ.",
   "Pending Deliveries":"ලැබීමට ඇති ඇණවුම්","Supplier Credit":"සැපයුම්කරුවන්ට ගෙවීමට","All Suppliers":"සියලු සැපයුම්කරුවන්","All Payments":"සියලු ගෙවීම්","Automatic":"ස්වයංක්‍රීය","Pay Later":"පසුව ගෙවීම","Cheque Management":"චෙක්පත් කළමනාකරණය","All Cheques":"සියලු චෙක්පත්","All Bank Accounts":"සියලු බැංකු ගිණුම්","Due Today":"අද ගෙවීමට","Overdue":"කල් ඉකුත් වූ","Upcoming":"ඉදිරියේ ගෙවීමට","Awaiting Clearance":"මුදල් වීමට ඇත","Bank Account Commitments":"බැංකු ගිණුම් අනුව චෙක්පත්","Search supplier or invoice":"සැපයුම්කරු හෝ බිල් අංකය සොයන්න","All Invoices":"සියලු බිල්පත්","Unsaved changes":"සුරැකී නැති වෙනස්කම්","Discard this purchase draft?":"මෙම ඇණවුම ඉවත් කරන්නද?","Discard":"ඉවත් කරන්න",
@@ -450,6 +451,14 @@ export default function PurchasesPage({ token, productData, onNotice, onStockCha
     });
   const paidNow = receiptMethods.filter(method => method.id !== "CHEQUE").reduce((sum, method) => sum + method.amount, 0);
   const chequeNow = receiptMethods.find(method => method.id === "CHEQUE")?.amount ?? 0;
+  const receiptCovered=Number((paidNow+chequeNow).toFixed(4));
+  const receiptOverpay=receiptCovered>receiptTotal;
+  const receiptHasItems=receiptLines.some(line=>(line.receivedQty??0)>0);
+  const receiptInvalidLines=receiptLines.some(line=>![line.receivedQty??0,line.rejectedQty??0,line.unitPrice,line.sellingPrice??0].every(n=>Number.isFinite(n)&&n>=0)||(line.receivedQty??0)>line.qty||(line.rejectedQty??0)>(line.receivedQty??0));
+  const receiptInvalidBill=![receiptBill.discount,receiptBill.tax].every(n=>Number.isFinite(n)&&n>=0)||receiptBill.discount>receiptCost;
+  const receiptInvalidPayment=receiptMethods.some(m=>!Number.isFinite(m.amount)||m.amount<0||(m.amount>0&&!m.accountId))||(receiptCovered>0&&!receiptBill.number.trim())||(chequeNow>0&&(!receiptCheque.number.trim()||!receiptCheque.date));
+  const receiptCanSave=!busy&&!savingReceipt&&(retry||((Boolean(receiptProgress)||receiptHasItems)&&!receiptInvalidLines&&!receiptInvalidBill&&!receiptOverpay&&!receiptInvalidPayment&&(!receiptBill.number.trim()||(receiptTotal>0&&Boolean(receiptBill.dueDate)))));
+  useEffect(()=>{if(!receiving||!receiptCanSave)return;const handler=(e:KeyboardEvent)=>{if(e.key==="F10"&&!e.repeat&&!e.defaultPrevented){e.preventDefault();void saveReceipt()}};window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler)});
   const saveReceipt = async () => {
     if (!selected || savingReceipt || writing.current) return;
     const active = receiptLines.filter(line => (line.receivedQty ?? 0) > 0 || (line.rejectedQty ?? 0) > 0);
@@ -475,7 +484,7 @@ export default function PurchasesPage({ token, productData, onNotice, onStockCha
     if (!progress) {
     const saved = await post<{ receiptItem_receiptId_list: { id: string; quantity: string; rejectedQuantity: string }[] }>(`/purchases/orders/${selected.source.id}/receipts`, { items: active.map(line => ({
       orderItemId: line.orderItemId, quantity: decimalText(line.receivedQty ?? 0), rejectedQuantity: decimalText(line.rejectedQty ?? 0), unitCost: decimalText(line.unitPrice),
-      ...((line.sellingPrice ?? 0) > 0 && line.sellingPrice !== productsById.get(line.productId)?.price && { sellingPrice: decimalText(line.sellingPrice!, 4), priceListId: productData.catalog.priceListId }),
+      ...((line.receivedQty??0)>(line.rejectedQty??0) && (line.sellingPrice ?? 0) > 0 && line.sellingPrice !== productsById.get(line.productId)?.price && { sellingPrice: decimalText(line.sellingPrice!, 4), priceListId: productData.catalog.priceListId }),
     })) });
       if (!saved) return;
       progress = { receiptIds: saved.receiptItem_receiptId_list.filter(item => Number(item.quantity) > Number(item.rejectedQuantity)).map(item => item.id) };
@@ -618,27 +627,29 @@ export default function PurchasesPage({ token, productData, onNotice, onStockCha
 <div className="pur-draft-lines pur-request-list"><div className="pur-request-head"><span>{t("Product")}</span><span>SKU</span><span>{t("Current Stock")}</span><span>{t("Requested Qty")}</span><span>{t("Unit")}</span><span/></div>{draft.lines.map(line => <div key={line.productId} className="pur-draft-line pur-request-line"><strong>{line.name}</strong><span>{productsById.get(line.productId)?.sku??"—"}</span><span>{draftStock(line.productId)}</span><label><input type="number" min="0.000001" step="any" value={line.qty} onChange={e => setDraft(d => ({ ...d, lines: d.lines.map(l => l.productId === line.productId ? { ...l, qty: Number(e.target.value) } : l) }))} /></label><span>{t(productsById.get(line.productId)?.unit??"")}</span><button className="pur-remove-item" title={(language==="SI"?"ඉවත් කරන්න: ":"Remove ") + line.name} aria-label={(language==="SI"?"ඉවත් කරන්න: ":"Remove ") + line.name} onClick={() => setDraft(d => ({ ...d, lines: d.lines.filter(l => l.productId !== line.productId) }))}><Close /></button></div>)}{!draft.lines.length && <p className="pur-empty">{t("Add at least one product to this purchase order.")}</p>}</div>{otherWarehouse?.id===warehouseId && otherWarehouse.error && <p className="pur-receipt-error" role="alert">{otherWarehouse.error}</p>}<small>{draft.lines.length} {t("Items")}</small></section>{keyboardOpen && <aside className="pur-entry-keyboard-side" aria-label={t("Product search keyboard")}><div className="pur-keyboard"><SinhalaTouchKeyboard value={productSearch} onChange={setProductSearch} onClose={() => setKeyboardOpen(false)} inputRef={searchRef}/></div></aside>}</div></div>{postingError && <p className="pur-receipt-error" role="alert">{postingError}</p>}<footer><button disabled={busy || retry} onClick={closeDraft}>{t("Back")}</button><button className="pur-primary" disabled={busy || (!retry && (!draft.lines.length || !draft.supplier))} onClick={()=>void create()}><CheckCircleOutlined /> {t(retry?"Retry Posting":"Create Purchase Order")} (F10)</button></footer></div></div>}
     {receiving && selected && <div className="pur-overlay">
       <div className="pur-modal pur-receipt-modal" data-pos-hardware-scan="purchase" role="dialog" aria-modal="true" aria-label={t("Receive Items & Supplier Bill")}>
-        <header><div><small>{selected.id} · {selected.supplier}</small><h2>{t("Receive Items & Supplier Bill")}</h2></div><button disabled={busy || retry || savingReceipt} aria-label={t("Close receiving")} onClick={()=>setReceiving(false)}><Close/></button></header>
+        <header><div className="pur-receipt-context"><LocalShippingOutlined/><strong>{selected.id}</strong><span>{selected.supplier}</span></div><button disabled={busy || retry || savingReceipt} aria-label={t("Close receiving")} onClick={()=>setReceiving(false)}><Close/></button></header>
         <div className="pur-modal-body">
           <div className="pur-receipt-layout">
             <section className="pur-receipt-items-panel">
-              <div className="pur-receipt-table-wrap" inert={busy || retry || savingReceipt || Boolean(receiptProgress)}><table className="pur-receipt-table">
-                <thead><tr>{["Received","Return","Product","Ordered","Received / Return Qty","Buying Price (Rs.)","Selling Price (Rs.)","Line Total"].map(label=><th key={label}>{t(label)}</th>)}</tr></thead>
+              <div className="pur-receipt-toolbar"><strong>{t("Items")} ({receiptLines.length})</strong><label><input type="checkbox" disabled={busy||retry||savingReceipt||Boolean(receiptProgress)} checked={receiptLines.length>0&&receiptLines.every(l=>l.receivedQty===l.qty&&!l.rejectedQty)} onChange={e=>setReceiptLines(old=>old.map(l=>({...l,receivedQty:e.target.checked?l.qty:0,rejectedQty:0})))}/>{t("Receive all")}</label></div><div className="pur-receipt-table-wrap" inert={busy || retry || savingReceipt || Boolean(receiptProgress)}><table className="pur-receipt-table">
+                <thead><tr>{["Receive","Return","Product","Ordered","Receive / Reject Qty","Buying","Selling","Line Total"].map(label=><th key={label}>{t(label)}</th>)}</tr></thead>
                 <tbody>{receiptLines.map((line, index) => {
                   const update = (patch: Partial<PurchaseLine>) => setReceiptLines(old => old.map((row, i) => i === index ? {...row,...patch} : row));
                   const rejected = (line.rejectedQty ?? 0) > 0;
-                  const received = (line.receivedQty ?? 0) > 0 && !rejected;
-                  return <tr key={line.productId}>
-                    <td><input aria-label={`${t("Received")} · ${line.name}`} type="checkbox" checked={received} onChange={e=>update({receivedQty:e.target.checked?line.qty:0,rejectedQty:0})}/></td>
+                  const acceptedQty=Math.max(0,(line.receivedQty??0)-(line.rejectedQty??0));
+                  const received = acceptedQty>0;
+                  return <tr key={line.productId} className={rejected?"pur-rejected-row":received?"pur-received-row":""}>
+                    <td><input aria-label={`${t("Received")} · ${line.name}`} type="checkbox" checked={received&&!rejected} onChange={e=>update({receivedQty:e.target.checked?line.qty:0,rejectedQty:0})}/></td>
                     <td><input className="pur-return-checkbox" aria-label={`${t("Return")} · ${line.name}`} type="checkbox" checked={rejected} onChange={e=>update({receivedQty:e.target.checked?line.qty:0,rejectedQty:e.target.checked?line.qty:0})}/></td>
-                    <td><strong>{line.name}</strong></td><td>{line.qty}</td>
-                    <td><ReceiptNumberInput label={`${t("Received / Return Qty")} · ${line.name}`} max={line.qty} step="any" value={line.receivedQty ?? 0} onChange={qty=>update({receivedQty:qty,rejectedQty:rejected?qty:0})}/></td>
+                    <td><strong>{line.name}</strong><small className="pur-line-unit">{productsById.get(line.productId)?.unit??""}</small></td><td>{line.qty}</td>
+                    <td><ReceiptNumberInput label={`${t("Received / Return Qty")} · ${line.name}`} max={line.qty} step="any" value={rejected?line.rejectedQty??0:line.receivedQty??0} onChange={qty=>update({receivedQty:rejected?line.qty:qty,rejectedQty:rejected?qty:0})}/></td>
                     <td><ReceiptNumberInput label={`${t("Buying Price (Rs.)")} · ${line.name}`} step="0.01" value={line.unitPrice} onChange={unitPrice=>update({unitPrice})}/></td>
                     <td><ReceiptNumberInput label={`${t("Selling Price (Rs.)")} · ${line.name}`} step="0.01" value={line.sellingPrice ?? 0} onChange={sellingPrice=>update({sellingPrice})}/></td>
-                    <td>{formatMoney(received ? (line.receivedQty ?? 0) * line.unitPrice : 0)}</td>
+                    <td><strong>{formatMoney(acceptedQty*line.unitPrice)}</strong>{rejected&&<small className="pur-line-unit">{t("Accepted Qty")}: {acceptedQty}</small>}</td>
                   </tr>;
                 })}</tbody>
               </table></div>
+              <div className="pur-receipt-counts"><span>{t("Accepted Qty")}: <strong>{receiptLines.filter(l=>(l.receivedQty??0)>(l.rejectedQty??0)).length}</strong></span><span className="pur-shortfall">{t("Rejected Qty")}: <strong>{receiptLines.filter(l=>(l.rejectedQty??0)>0).length}</strong></span><span>{t("Items")}: <strong>{receiptLines.length}</strong></span></div>
               <div className="pur-receipt-invoice" inert={busy || retry || savingReceipt || Boolean(receiptProgress?.invoiceId)}>
                 <label>{t("Supplier Invoice No.")}<input value={receiptBill.number} maxLength={100} onChange={e=>setReceiptBill(old=>({...old,number:e.target.value}))} placeholder={t("Invoice reference (optional)")}/></label>
                 {receiptBill.number.trim() && <label>{t("Due Date")}<input type="date" value={receiptBill.dueDate} onChange={e=>setReceiptBill(old=>({...old,dueDate:e.target.value}))}/></label>}
@@ -646,27 +657,20 @@ export default function PurchasesPage({ token, productData, onNotice, onStockCha
             </section>
             <div className="pur-receipt-side-wrap"><aside className="pur-receipt-side">
               <section className="pur-receipt-summary-panel">
-                <h3>{t("Invoice Summary")}</h3>
+                
                 <div className="pur-receipt-payment-grid" inert={busy || retry || savingReceipt || Boolean(receiptProgress?.invoiceId)}>
-                  <label>{t("Discount (Rs.)")}<input type="number" min="0" step="0.01" value={receiptBill.discount} onChange={e=>setReceiptBill(old=>({...old,discount:Number(e.target.value)}))}/></label>
-                  <label>{t("Tax (Rs.)")}<input type="number" min="0" step="0.01" value={receiptBill.tax} onChange={e=>setReceiptBill(old=>({...old,tax:Number(e.target.value)}))}/></label>
+                  <label>{t("Discount (Rs.)")}<ReceiptNumberInput label={t("Discount (Rs.)")} step="0.01" value={receiptBill.discount} onChange={discount=>setReceiptBill(old=>({...old,discount}))}/></label>
+                  <label>{t("Tax (Rs.)")}<ReceiptNumberInput label={t("Tax (Rs.)")} step="0.01" value={receiptBill.tax} onChange={tax=>setReceiptBill(old=>({...old,tax}))}/></label>
                 </div>
                 <dl className="pur-receipt-summary">
                   <dt>{t("Subtotal")}</dt><dd>{formatMoney(receiptCost)}</dd>
-                  <dt>{t("Total Bill")}</dt><dd>{formatMoney(receiptTotal)}</dd>
-                  <dt>{t("Previously Paid")}</dt><dd>{formatMoney(selected.invoices.reduce((sum, invoice)=>sum+invoiceAmounts(invoice).paid,0))}</dd>
-                  <dt>{t("Payment Now (Cleared)")}</dt><dd>{formatMoney(paidNow)}</dd>
-                  <dt>{t("Pending Cheques")}</dt><dd>{formatMoney(chequeNow)}</dd>
-                  <dt><strong>{t("Supplier Credit")}</strong></dt><dd><strong>{formatMoney(Math.max(0, receiptTotal-paidNow-chequeNow))}</strong></dd>
-                </dl>
+                  <dt>{t("Discount")}</dt><dd>− {formatMoney(receiptBill.discount)}</dd><dt>{t("Tax")}</dt><dd>{formatMoney(receiptBill.tax)}</dd></dl><div className="pur-receipt-grand"><span>{t("Total Bill")}</span><strong>{formatMoney(receiptTotal)}</strong></div><dl className="pur-receipt-summary pur-receipt-coverage"><dt>{t("Payment Covered")}</dt><dd>{formatMoney(receiptCovered)}</dd><dt>{t("Pending Cheques")}</dt><dd>{formatMoney(chequeNow)}</dd><dt><strong>{t("Supplier Credit")}</strong></dt><dd><strong>{formatMoney(Math.max(0,receiptTotal-receiptCovered))}</strong></dd>
+                </dl>{receiptOverpay&&<p className="pur-receipt-error" role="alert">{t("Excess Payment")}: {formatMoney(receiptCovered-receiptTotal)}</p>}
               </section>
               <section className="pur-receipt-payment-panel" inert={busy || retry || savingReceipt}>
-                <h3>{t("Supplier Payment")}</h3>
-                <label>{t("Payment Method")}<PosDropdown value={receiptPaymentMethod} onChange={e=>setReceiptPaymentMethod(e.target.value)}>
-                  <option value="CASH">{t("Cash")}</option><option value="CHEQUE">{t("Cheque")}</option><option value="BANK_TRANSFER">{t("Bank Transfer")}</option><option value="HYBRID">{t("Hybrid")}</option><option value="CREDIT">{t("Pay Later")}</option>
-                </PosDropdown></label>
+                <div className="pur-receipt-methods">{[{id:"CASH",label:"Cash",Icon:PaymentsOutlined},{id:"CHEQUE",label:"Cheque",Icon:DescriptionOutlined},{id:"BANK_TRANSFER",label:"Bank Transfer",Icon:AccountBalanceOutlined},{id:"HYBRID",label:"Hybrid",Icon:SwapHorizOutlined},{id:"CREDIT",label:"Pay Later",Icon:CalendarMonthOutlined}].map(({id,label,Icon})=><button type="button" key={id} aria-pressed={receiptPaymentMethod===id} disabled={receiptTotal<=0&&id!=="CREDIT"} className={receiptPaymentMethod===id?"selected":""} onClick={()=>{setReceiptPaymentMethod(id);setReceiptTenders({})}}><Icon/>{t(label)}</button>)}</div>
                 {receiptMethods.map(method=><div className="pur-receipt-payment-grid" key={method.id}>
-                  <label>{t(method.label)} {t("Amount (Rs.)")}<input type="number" min="0" step="0.01" value={method.amount} onChange={e=>{const amount=Number(e.target.value);setReceiptTenders(old=>({...old,[method.id]:{amount,accountId:old[method.id]?.accountId ?? ""}}));}}/></label>
+                  <label>{t(method.label)} {t("Amount (Rs.)")}<fieldset disabled={receiptTotal<=0} className="pur-receipt-fieldset"><ReceiptNumberInput label={t(method.label)+" "+t("Amount (Rs.)")} step="0.01" value={method.amount} onChange={amount=>setReceiptTenders(old=>({...old,[method.id]:{amount,accountId:old[method.id]?.accountId??""}}))}/></fieldset></label>
                   {method.amount > 0 && <label>{t("Payment Account")}<PosDropdown value={method.accountId} onChange={e=>{const accountId=e.target.value;setReceiptTenders(old=>({...old,[method.id]:{amount:method.amount,accountId}}));}}>
                     <option value="">—</option>{method.choices.map(account=><option key={account.id} value={account.id}>{account.name}</option>)}
                   </PosDropdown></label>}
@@ -676,12 +680,12 @@ export default function PurchasesPage({ token, productData, onNotice, onStockCha
                   <label>{t("Cheque Date")}<input type="date" value={receiptCheque.date} onChange={e=>setReceiptCheque(old=>({...old,date:e.target.value}))}/></label>
                 </div>}
               </section>
-            </aside></div>
+            </aside><div className="pur-receipt-actions"><button disabled={busy||retry||savingReceipt} onClick={()=>setReceiving(false)}>{t("Back")}</button><button className="pur-primary" disabled={!receiptCanSave} onClick={()=>void saveReceipt()}><CheckCircleOutlined/>{t(retry?"Retry Posting":"Save (F10)")}</button></div></div>
           </div>
           {receiptProgress && <p role="status">{t(receiptProgress.invoiceId ? "Receipt and supplier invoice posted." : "Receipt posted.")}</p>}
           {(receiptError || postingError || accountsError) && <p className="pur-receipt-error" role="alert">{receiptError || postingError || accountsError}</p>}
         </div>
-        <footer><button disabled={busy || retry || savingReceipt} onClick={()=>setReceiving(false)}>{t("Cancel")}</button><button className="pur-primary" disabled={busy || savingReceipt} onClick={()=>void saveReceipt()}><CheckCircleOutlined/>{t(retry?"Retry Posting":"Save Receipt & Payment")}</button></footer>
+
       </div>
     </div>}
     <Dialog open={scannerOpen} onClose={() => setScannerOpen(false)} fullWidth maxWidth="sm"><DialogTitle>{t("Scan Product Barcode")} <IconButton onClick={() => setScannerOpen(false)} sx={{float:"right"}} aria-label={t("Close scanner")}><Close /></IconButton></DialogTitle><DialogContent><BarcodeScanner language={language} onScan={scanProduct} label={t("Scan or enter product barcode")} submitLabel={t("Add Product")} /></DialogContent></Dialog>
