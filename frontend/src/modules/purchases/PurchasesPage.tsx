@@ -110,7 +110,7 @@ const purchaseLabels: Record<string,string> = {
   "Select the expected delivery date.": "භාණ්ඩ ලැබීමට අපේක්ෂිත දිනය තෝරන්න.",
   "A purchase order can contain at most 50 product lines.": "ඇණවුමකට එක් කළ හැකි උපරිම භාණ්ඩ වර්ග ගණන 50 කි.",
   "Enter valid quantities.": "වලංගු ප්‍රමාණ ඇතුළත් කරන්න.",
-  "Purchase Items":"ඇණවුම් කරන භාණ්ඩ", "Received Items":"ලැබුණු භාණ්ඩ", "Return Items":"ආපසු යවන භාණ්ඩ", "Add return":"ආපසු යවන භාණ්ඩ එක් කරන්න", "Return credit":"ආපසු භාණ්ඩ බැර", "Net payable":"ශුද්ධ ගෙවිය යුතු මුදල", "No return items selected.":"ආපසු යවන භාණ්ඩ තෝරා නැත.", "Check return quantities and payment amount.":"ආපසු යවන ප්‍රමාණ සහ ගෙවීම් මුදල පරීක්ෂා කරන්න.", "Expired":"කල් ඉකුත් වූ", "Damaged":"හානි වූ", "Defective":"දෝෂ සහිත", "Near expiry":"කල් ඉකුත් වීමට ආසන්න", "Other":"වෙනත්",
+  "Received Items":"ලැබුණු භාණ්ඩ", "Return Items":"ආපසු යවන භාණ්ඩ", "Add return":"ආපසු යවන භාණ්ඩ එක් කරන්න", "Return credit":"ආපසු භාණ්ඩ බැර", "Net payable":"ශුද්ධ ගෙවිය යුතු මුදල", "No return items selected.":"ආපසු යවන භාණ්ඩ තෝරා නැත.", "Check return quantities and payment amount.":"ආපසු යවන ප්‍රමාණ සහ ගෙවීම් මුදල පරීක්ෂා කරන්න.", "Expired":"කල් ඉකුත් වූ", "Damaged":"හානි වූ", "Defective":"දෝෂ සහිත", "Near expiry":"කල් ඉකුත් වීමට ආසන්න", "Other":"වෙනත්",
   "Select a supplier": "සැපයුම්කරුවෙකු තෝරන්න",
   "Warehouse": "ගබඩාව",
   "Loading purchase orders…": "මිලදී ගැනීම් ඇණවුම් පූරණය වෙමින් පවතී…",
