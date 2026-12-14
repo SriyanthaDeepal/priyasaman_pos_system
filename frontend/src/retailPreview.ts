@@ -157,7 +157,7 @@ function sampleSuppliers(){
 
 /* Session-only purchase workflow simulator. No network requests or live writes. */
 let purchaseState: PurchaseOrder[] | undefined;
-const previewPurchaseOrders=()=>purchaseState??=samplePurchases();
+const previewPurchaseOrders = (): PurchaseOrder[] => (purchaseState ??= samplePurchases());
 const purchaseAttempts=new Map<string,{signature:string;result:unknown}>();
 type PreviewReceiptBody={items:{orderItemId:string;quantity:string;rejectedQuantity:string;unitCost:string;sellingPrice?:string}[]};
 type PreviewInvoiceBody={supplierId:string;invoiceNumber:string;dueDate:string;receiptItemIds:string[];tax:string;discount:string};
