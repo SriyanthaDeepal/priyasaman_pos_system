@@ -883,15 +883,47 @@
 .pur-receipt-modal .pur-receipt-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px}.pur-page .pur-receipt-modal .pur-receipt-actions button{width:100%;min-height:42px;padding:8px 10px;box-sizing:border-box}
 @media(max-height:760px){.pur-page .pur-receipt-modal .pur-receipt-methods button{min-height:50px;padding:5px}.pur-page .pur-receipt-modal .pur-receipt-side section{padding:8px}.pur-receipt-modal .pur-receipt-grand{padding:6px 8px}}
 
-/* Compact receipt tenders: use the available panel width, without empty account cells. */
+/* Final adaptive receiving layout: size against the available viewport and panel. */
+.pur-page .pur-overlay:has(.pur-receipt-modal){padding:clamp(6px,1vmin,16px)}
+.pur-page .pur-overlay .pur-receipt-modal{width:100%;max-width:none;height:calc(100dvh - 2 * clamp(6px,1vmin,16px));max-height:none;min-height:0}
+.pur-page .pur-receipt-modal .pur-modal-body{display:flex;flex:1 1 0;min-height:0;overflow:hidden;padding:clamp(6px,1vmin,12px)}
+.pur-page .pur-receipt-modal .pur-receipt-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(350px,1fr);flex:1 1 0;min-height:0;height:auto;gap:clamp(6px,1vmin,12px);overflow:hidden}
+.pur-page .pur-receipt-modal .pur-receipt-side-wrap{min-width:0;min-height:0;overflow:hidden;gap:6px}
+.pur-page .pur-receipt-modal .pur-receipt-side{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;scroll-padding-block:8px;gap:6px;padding-right:0}
+.pur-page .pur-receipt-modal .pur-receipt-side section{flex:0 0 auto;padding:clamp(6px,1vmin,12px)}
+.pur-page .pur-receipt-modal .pur-receipt-side .pur-receipt-payment-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:4px 0}
+.pur-page .pur-receipt-modal .pur-receipt-side .pur-receipt-summary{margin:4px 0 0;gap:3px 8px}
+.pur-page .pur-receipt-modal .pur-receipt-side .pur-receipt-summary dt,.pur-page .pur-receipt-modal .pur-receipt-side .pur-receipt-summary dd{line-height:1.35}
+.pur-page .pur-receipt-modal .pur-receipt-grand{margin:5px 0;padding:6px 8px}
+.pur-page .pur-receipt-modal .pur-receipt-side label{min-width:0;white-space:normal;overflow-wrap:anywhere;gap:3px}
+.pur-page .pur-receipt-modal .pur-receipt-side input:not([type=checkbox]),.pur-page .pur-receipt-modal .pur-receipt-side .pos-dropdown{height:clamp(32px,4.6dvh,42px);min-width:0;width:100%;max-width:none}
 .pur-receipt-modal .pur-receipt-payment-panel{container-type:inline-size;min-width:0}
-.pur-receipt-modal .pur-receipt-tender-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 0}
-.pur-receipt-modal .pur-receipt-tender{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;align-items:start}
+.pur-page .pur-receipt-modal .pur-receipt-methods{gap:5px;margin:0 0 6px}
+.pur-page .pur-receipt-modal .pur-receipt-methods button{min-height:clamp(42px,6.3dvh,60px);padding:4px 6px;gap:2px}
+.pur-receipt-modal .pur-receipt-tender-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 0}
+.pur-receipt-modal .pur-receipt-tender{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0;align-items:start}
 .pur-receipt-modal .pur-receipt-tender:only-child,.pur-receipt-modal .pur-receipt-tender.has-account{grid-column:1/-1}
 .pur-receipt-modal .pur-receipt-tender.has-account{grid-template-columns:repeat(2,minmax(0,1fr))}
-.pur-receipt-modal .pur-receipt-tender label{min-width:0;white-space:normal;overflow-wrap:anywhere}
-.pur-receipt-modal .pur-receipt-side .pur-receipt-tender input{width:100%;min-width:0}
-.pur-receipt-modal .pur-receipt-side{scroll-padding-block:8px}
-.pur-receipt-modal .pur-receipt-actions{background:#fff;position:relative;flex:0 0 auto}
-@container(max-width:380px){.pur-receipt-modal .pur-receipt-tender-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@container(max-width:250px){.pur-receipt-modal .pur-receipt-tender-list,.pur-receipt-modal .pur-receipt-tender.has-account{grid-template-columns:minmax(0,1fr)}}
+.pur-receipt-modal .pur-receipt-tender-list:has(.has-account){grid-template-columns:repeat(2,minmax(0,1fr))}
+.pur-receipt-modal .pur-receipt-tender-list:has(.has-account)>.pur-receipt-tender:not(.has-account):last-child:nth-child(even){grid-column:1/-1}
+.pur-page .pur-receipt-modal .pur-receipt-actions{background:#fff;position:relative;flex:0 0 auto;gap:6px}
+.pur-page .pur-receipt-modal .pur-receipt-actions button{min-height:40px}
+.pur-page .pur-receipt-modal .pur-receipt-table{min-width:640px}
+.pur-page .pur-receipt-modal .pur-receipt-table input:not([type=checkbox]){width:100%;min-width:0}
+.pur-page .pur-receipt-modal .pur-receipt-counts{flex-wrap:wrap}
+@container(min-width:540px){.pur-page .pur-receipt-modal .pur-receipt-methods{grid-template-columns:repeat(5,minmax(0,1fr))}.pur-page .pur-receipt-modal .pur-receipt-methods button:nth-child(n){grid-column:span 1}}
+@container(max-width:380px){.pur-receipt-modal .pur-receipt-tender-list{grid-template-columns:repeat(2,minmax(0,1fr))}.pur-receipt-modal .pur-receipt-tender-list:not(:has(.has-account))>.pur-receipt-tender:last-child:nth-child(odd){grid-column:1/-1}}
+@container(max-width:260px){.pur-receipt-modal .pur-receipt-tender-list,.pur-receipt-modal .pur-receipt-tender-list:has(.has-account),.pur-receipt-modal .pur-receipt-tender.has-account{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1050px){
+ .pur-page .pur-receipt-modal .pur-modal-body{display:block;overflow-y:auto;overflow-x:hidden;scroll-padding-bottom:56px}
+ .pur-page .pur-receipt-modal .pur-receipt-layout{display:flex;flex-direction:column;overflow:visible;height:auto;min-height:100%}
+ .pur-page .pur-receipt-modal .pur-receipt-items-panel,.pur-page .pur-receipt-modal .pur-receipt-side-wrap{flex:0 0 auto;overflow:visible}
+ .pur-page .pur-receipt-modal .pur-receipt-table-wrap{flex:0 0 auto;min-height:0;max-height:clamp(120px,34dvh,360px);overflow:auto}
+ .pur-page .pur-receipt-modal .pur-receipt-side{flex:none;overflow:visible}
+ .pur-page .pur-receipt-modal .pur-receipt-actions{position:sticky;bottom:0;z-index:2;padding-block:5px}
+}
+@media(max-width:540px){
+ .pur-page .pur-receipt-modal .pur-receipt-invoice,.pur-page .pur-receipt-modal .pur-receipt-side .pur-receipt-payment-grid{grid-template-columns:minmax(0,1fr)}
+ .pur-page .pur-receipt-modal .pur-receipt-invoice label{width:100%;white-space:normal}
+ .pur-page .pur-receipt-modal .pur-receipt-invoice label input{max-width:none}
+}
