@@ -969,3 +969,22 @@
  .pur-new-modal .pur-new-actions{position:sticky;bottom:0;z-index:2;padding:5px 0}
  .pur-page .pur-new-modal .pur-entry-keyboard-side{width:calc(100vw - 20px);right:10px}
 }
+
+/* Purchase catalogue uses the compact billing list pattern, including replenishment at zero stock. */
+.pur-page .pur-new-modal .pur-catalog-search{flex:1;min-width:0;width:100%;height:40px;padding:8px 10px;border:1px solid #d3ddd6;background:#fff}
+.pur-new-modal .pur-catalog-list{display:flex;flex-direction:column;gap:5px;padding:0 8px 6px;flex:1 1 0;min-height:0;overflow:auto;scrollbar-width:none}
+.pur-page .pur-new-modal .pur-catalog-row{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(80px,auto) auto;gap:9px;align-items:center;text-align:left;width:100%;min-height:58px;padding:5px 8px;flex:0 0 auto;border:1px solid #dce5df;background:white;color:#20372e;border-radius:5px}
+.pur-page .pur-new-modal .pur-catalog-row:hover{background:#f1f8f3;border-color:var(--pos-primary,#25844b)}
+.pur-catalog-image{display:grid;place-items:center;width:44px;height:44px;border-radius:5px;overflow:hidden;background:#edf4ef;font-size:25px}
+.pur-catalog-image img{width:100%;height:100%;object-fit:contain}
+.pur-catalog-name{display:flex;flex-direction:column;min-width:0;gap:2px;overflow-wrap:anywhere}
+.pur-catalog-name small{font-size:11px;color:#64748b}
+.pur-catalog-stock{color:#176239;font-size:12px;text-align:right}
+.pur-catalog-stock.out{color:#b6303c}
+.pur-catalog-add{padding:5px 8px;border:1px solid #cee3d4;background:#eef8f0;color:var(--pos-primary,#004535);border-radius:4px;font-size:12px;white-space:nowrap}
+.pur-catalog-pagination{display:flex;align-items:center;justify-content:center;gap:10px;padding:3px 8px;flex:0 0 auto}
+.pur-catalog-pagination button{display:grid;place-items:center;width:28px;height:28px;background:white;border:1px solid #dce5df;color:#004535}
+.pur-catalog-pagination svg{font-size:14px}
+.pur-page .pur-new-modal .pur-entry-main>.pur-request-list{flex:1 1 0;border-top:1px solid #dce5df}
+@media(max-width:850px){.pur-page .pur-new-modal .pur-catalog-list{flex:none;max-height:36dvh;min-height:100px}.pur-page .pur-new-modal .pur-entry-main>.pur-request-list{flex:none}}
+@media(max-width:480px){.pur-page .pur-new-modal .pur-catalog-row{grid-template-columns:38px minmax(0,1fr) auto;gap:5px}.pur-catalog-image{width:38px;height:38px;grid-row:span 2}.pur-catalog-stock{grid-column:2;text-align:left}.pur-catalog-add{grid-column:3;grid-row:1/span 2}}

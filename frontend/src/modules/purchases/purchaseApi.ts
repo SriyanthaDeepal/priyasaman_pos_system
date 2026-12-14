@@ -2,7 +2,7 @@ import {retailPreviewEnabled} from "../../retailPreview";
 import { retailPages, retailRequest } from "../../retailApi";
 import type { ProductData } from "../products/productApi";
 
-export type PurchaseProduct = { id: string; variantId: string; conversion: number; name: string; sku: string; unit: string; barcodes: string[]; stock: number; cost: number; price: number };
+export type PurchaseProduct = { thumbnailId?: string; brand?: string | null; id: string; variantId: string; conversion: number; name: string; sku: string; unit: string; barcodes: string[]; stock: number; cost: number; price: number };
 export type PurchaseAccount = { id: string; name: string; type: "cash" | "bank" };
 type ReturnCredit = { quantity: string; amount: string };
 export type PurchaseInvoice = {
@@ -36,7 +36,7 @@ export function variantLabel(name: string, variant?: string | null) {
 }
 
 export function purchaseProducts(data: ProductData, language: "EN" | "SI"): PurchaseProduct[] {
-  if(retailPreviewEnabled)return data.catalog.items.map(item=>{const row=data.products.find(p=>p.id===item.sku);const conversion=Number(item.conversion||1);return {id:item.id,variantId:item.variantId,conversion,name:(language==="SI"?item.sinhalaName:undefined)||item.name,sku:item.sku,unit:item.unitLabel??(item.unit==="KG"?"Kg":item.unit==="L"?"Litre":row?.unit??item.unit),stock:Number(item.stock),cost:Number(row?.buy|| (item.variantId==="rice"?2200:item.variantId==="sugar"?220:650))*conversion,price:Number(item.price),barcodes:item.barcodes??[]}});
+  if(retailPreviewEnabled)return data.catalog.items.map(item=>{const row=data.products.find(p=>p.id===item.sku);const conversion=Number(item.conversion||1);return {thumbnailId:item.thumbnailId,brand:item.brand,id:item.id,variantId:item.variantId,conversion,name:(language==="SI"?item.sinhalaName:undefined)||item.name,sku:item.sku,unit:item.unitLabel??(item.unit==="KG"?"Kg":item.unit==="L"?"Litre":row?.unit??item.unit),stock:Number(item.stock),cost:Number(row?.buy|| (item.variantId==="rice"?2200:item.variantId==="sugar"?220:650))*conversion,price:Number(item.price),barcodes:item.barcodes??[]}});
   const catalog = new Map(data.catalog.items.map(item => [item.id, item]));
   return data.products.filter(row => row.active !== false).flatMap(row => {
     const metadata = data.metadata.get(row.id);
@@ -46,6 +46,7 @@ export function purchaseProducts(data: ProductData, language: "EN" | "SI"): Purc
       const conversion = Number(unit.conversion || 1);
       const unitName = data.reference.units.find(reference => reference.id === unit.unitId)?.name ?? row.unit;
       return {
+        thumbnailId: item?.thumbnailId, brand: item?.brand,
         id: unit.id, variantId: metadata.variant.id, conversion, sku: row.id, unit: unitName,
         name: (language === "SI" ? item?.sinhalaName : undefined) || variantLabel(row.name, row.variantName),
         stock: Number((row.stock / conversion).toFixed(6)), cost: Number((row.buy * conversion).toFixed(6)),

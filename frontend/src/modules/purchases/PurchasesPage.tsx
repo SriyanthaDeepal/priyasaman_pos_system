@@ -34,7 +34,8 @@ import PosDropdown from "../../components/common/PosDropdown";
 import { matchesSinglish } from "../pos/singlishSearch";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AccountBalanceOutlined, SwapHorizOutlined, Add, ArrowBackIosNew, ArrowForwardIos, CalendarMonthOutlined, KeyboardArrowDownOutlined, CheckCircleOutlined, CheckCircle, AccessTime, PauseCircleOutlined, PersonOutlined, Close, DescriptionOutlined, LocalShippingOutlined, PaymentsOutlined, Search, ShoppingCartCheckoutOutlined, KeyboardOutlined, QrCodeScannerOutlined } from "@mui/icons-material";
-import { Autocomplete, Dialog, DialogContent, DialogTitle, IconButton, TextField } from "@mui/material";
+import { Dialog, DialogContent, DialogTitle, IconButton } from "@mui/material";
+import ProductThumbnail from "../products/ProductThumbnail";
 import BarcodeScanner from "../../components/common/BarcodeScanner/BarcodeScanner";
 import SinhalaTouchKeyboard from "../pos/SinhalaTouchKeyboard";
 
@@ -575,12 +576,16 @@ export default function PurchasesPage({ token, productData, onNotice, onStockCha
   const creditForecastTotal=forecastCredits.reduce((sum,r)=>sum+r.amount,0);
 
   const closeDraft=()=>{if(busy||retry)return;if(draft.lines.length||draft.supplier)setDiscardDraft(true);else{setEditorOpen(false);setKeyboardOpen(false)}};
+  const [catalogPage,setCatalogPage]=useState(0);
+  useEffect(()=>setCatalogPage(0),[productSearch,warehouseId]);
   const visibleProducts = useMemo(()=>products.filter(item => {
-    if (draft.lines.some(line => line.productId === item.id)) return false;
-    const name = `${item.name} ${item.unit}`;
+    const name = `${item.name} ${item.unit} ${item.brand??""}`;
     const query = productSearch.trim().toLowerCase();
     return [name, item.sku, ...item.barcodes].some(value => value.toLowerCase().includes(query)) || matchesSinglish(query, name);
-  }),[products,draft.lines,productSearch]);
+  }),[products,productSearch]);
+  const catalogPageSize=30;
+  const catalogPageCount=Math.max(1,Math.ceil(visibleProducts.length/catalogPageSize));
+  const currentCatalogPage=Math.min(catalogPage,catalogPageCount-1);
   useEffect(() => { const handler = (e: KeyboardEvent) => {
     if(e.defaultPrevented || e.isComposing || busy || retry || activeDocument || scannerOpen || receiving || paymentView || chequeView || dateMenuOpen || window.document.querySelector('[role="listbox"]')) return;
     if(e.key==="F2"){e.preventDefault();if(editorOpen)searchRef.current?.focus();else {setPostingError("");setEditorOpen(true);}}
@@ -628,28 +633,14 @@ export default function PurchasesPage({ token, productData, onNotice, onStockCha
     {paymentView&&accountsError&&!accountsError.includes("Live data is unavailable in UI preview")&&<p className="pur-receipt-error" role="alert">{accountsError}</p>}
     {editorOpen && <div className="pur-overlay" onMouseDown={e => { if (e.target === e.currentTarget) closeDraft(); }}><div className="pur-modal pur-new-modal" data-pos-hardware-scan="purchase" data-pos-shortcut-protected="true" role="dialog" aria-modal="true" aria-label={t("New Purchase Order")}><header><div className="pur-receipt-context"><ShoppingCartCheckoutOutlined/><strong>{t("New Purchase Order")}</strong></div><button type="button" disabled={busy||retry} aria-label={t("Close")} onClick={closeDraft}><Close/></button></header><div className="pur-modal-body"><div className="pur-new-layout"><div className={`pur-entry-layout${keyboardOpen ? " pur-entry-layout-keyboard" : ""}`}><section className="pur-entry-main" inert={busy||retry}><div className="pur-new-toolbar"><strong>{t("Items")} ({draft.lines.length})</strong></div><div className="pur-product-tools">
   <div className="pur-product-search">
-    <Autocomplete
-      options={visibleProducts}
-      value={null}
-      disabled={busy || retry}
-      inputValue={productSearch}
-      openOnFocus
-      filterOptions={options=>options}
-      getOptionLabel={item=>item.name}
-      getOptionKey={item=>item.id}
-      onInputChange={(_, value, reason)=>{if(reason==="input"||reason==="clear")setProductSearch(value);}}
-      onChange={(_, item)=>{if(item)addLine(item);}}
-      noOptionsText={t("No matching products found.")}
-      size="small"
-      sx={{ flex:1, minWidth:0 }}
-      slotProps={{ popper: { sx: { zIndex: 1700 } } }}
-      renderOption={(props, item)=>{const {key,...rest}=props;return <li key={key} {...rest}><div><strong>{item.name}</strong><div><small>{t(item.unit)} · {item.sku}</small></div></div></li>;}}
-      renderInput={params=><TextField {...params} inputRef={searchRef} placeholder={t("Search products by name, SKU or barcode...")} />}
-    />
+    <input className="pur-catalog-search" ref={searchRef} value={productSearch} onChange={e=>setProductSearch(e.target.value)} placeholder={t("Search products by name, SKU or barcode...")} aria-label={t("Search products by name, SKU or barcode...")} onKeyDown={e=>{if(e.key==="Enter"&&visibleProducts.length===1){e.preventDefault();const p=visibleProducts[0];setDraft(d=>({...d,lines:d.lines.some(l=>l.productId===p.id)?d.lines.map(l=>l.productId===p.id?{...l,qty:l.qty+1}:l):[...d.lines,{productId:p.id,name:p.name,qty:1,unitPrice:0}]}));setProductSearch("");}}}/>
     <button title={t("Sinhala / English touch keyboard")} aria-label={t("Open touch keyboard")} onClick={()=>{setKeyboardOpen(value=>!value);searchRef.current?.focus();}}><KeyboardOutlined/></button>
     <button title={t("Scan product barcode")} aria-label={t("Scan product barcode")} onClick={()=>setScannerOpen(true)}><QrCodeScannerOutlined/> {t("Scan")}</button>
   </div>
 </div>
+<div className="pur-catalog-list" aria-label={t("Products")}>
+{visibleProducts.slice(currentCatalogPage*catalogPageSize,(currentCatalogPage+1)*catalogPageSize).map(p=>{const stock=draftStock(p.id);return <button type="button" key={p.id} className="pur-catalog-row" onClick={()=>{setDraft(d=>({...d,lines:d.lines.some(l=>l.productId===p.id)?d.lines.map(l=>l.productId===p.id?{...l,qty:l.qty+1}:l):[...d.lines,{productId:p.id,name:p.name,qty:1,unitPrice:0}]}));setProductSearch("");}}><span className="pur-catalog-image"><ProductThumbnail id={p.thumbnailId} token={token} fallback={/rice|සහල්|හාල්/i.test(p.name)?"🍚":/sugar|සීනි/i.test(p.name)?"🧂":/oil|තෙල්/i.test(p.name)?"🫗":/milk|කිරි/i.test(p.name)?"🥛":"📦"}/></span><span className="pur-catalog-name"><strong>{p.name}</strong>{p.brand?.trim()&&<small>{p.brand}</small>}<small>SKU: {p.sku}</small></span><span className={"pur-catalog-stock"+(stock===0?" out":"")}>{language==="SI"?"තොගය":"Stock"}: {stock} {t(p.unit)}</span><span className="pur-catalog-add">+ {t("Add")}</span></button>})}
+{!visibleProducts.length&&<p className="pur-empty">{t("No matching products found.")}</p>}</div>{catalogPageCount>1&&<div className="pur-catalog-pagination"><button type="button" disabled={currentCatalogPage===0} onClick={()=>setCatalogPage(currentCatalogPage-1)} aria-label={language==="SI"?"පෙර පිටුව":"Previous page"}><ArrowBackIosNew/></button><span>{currentCatalogPage+1} / {catalogPageCount}</span><button type="button" disabled={currentCatalogPage>=catalogPageCount-1} onClick={()=>setCatalogPage(currentCatalogPage+1)} aria-label={language==="SI"?"ඊළඟ පිටුව":"Next page"}><ArrowForwardIos/></button></div>}
 <div className="pur-draft-lines pur-request-list"><div className="pur-request-head"><span>{t("Product")}</span><span>SKU</span><span>{t("Current Stock")}</span><span>{t("Requested Qty")}</span><span>{t("Unit")}</span><span/></div>{draft.lines.map(line => <div key={line.productId} className="pur-draft-line pur-request-line"><strong>{line.name}</strong><span>{productsById.get(line.productId)?.sku??"—"}</span><span>{draftStock(line.productId)}</span><label><input type="number" min="0.000001" step="any" value={line.qty} onChange={e => setDraft(d => ({ ...d, lines: d.lines.map(l => l.productId === line.productId ? { ...l, qty: Number(e.target.value) } : l) }))} /></label><span>{t(productsById.get(line.productId)?.unit??"")}</span><button className="pur-remove-item" title={(language==="SI"?"ඉවත් කරන්න: ":"Remove ") + line.name} aria-label={(language==="SI"?"ඉවත් කරන්න: ":"Remove ") + line.name} onClick={() => setDraft(d => ({ ...d, lines: d.lines.filter(l => l.productId !== line.productId) }))}><Close /></button></div>)}{!draft.lines.length && <p className="pur-empty">{t("Add at least one product to this purchase order.")}</p>}</div>{otherWarehouse?.id===warehouseId && otherWarehouse.error && <p className="pur-receipt-error" role="alert">{otherWarehouse.error}</p>}<div className="pur-new-counts"><span>{t("Selected products")}</span><strong>{draft.lines.length}</strong></div></section>{keyboardOpen && <aside className="pur-entry-keyboard-side" aria-label={t("Product search keyboard")}><div className="pur-keyboard"><SinhalaTouchKeyboard value={productSearch} onChange={setProductSearch} onClose={() => setKeyboardOpen(false)} inputRef={searchRef}/></div></aside>}</div><aside className="pur-new-side"><div className="pur-new-side-scroll" inert={busy||retry}><section className="pur-new-card"><div className="pur-form-grid"><label>{t("Supplier *")}<PosDropdown value={draft.supplier} onChange={e => setDraft(d => ({ ...d, supplier: e.target.value }))}><option value="">{t("Select a supplier")}</option>{suppliers.filter(s=>s.active).map(s=><option key={s.id} value={s.id}>{s.name} · {s.code}</option>)}</PosDropdown></label><label>{t("Expected Date *")}<input type="date" value={draft.expected} onChange={e => setDraft(d => ({ ...d, expected: e.target.value }))} /></label>{productData.catalog.warehouses.length>1 && <label>{t("Warehouse")}<PosDropdown value={draft.warehouse || productData.catalog.warehouseId} onChange={e=>setDraft(d=>({...d, warehouse:e.target.value}))}>{productData.catalog.warehouses.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}</PosDropdown></label>}</div></section><section className="pur-new-card pur-new-summary"><dl><dt>{t("Supplier")}</dt><dd>{suppliers.find(row=>row.id===draft.supplier)?.name??"—"}</dd><dt>{t("Expected Date")}</dt><dd>{draft.expected?dateLabel(draft.expected):"—"}</dd><dt>{t("Product lines")}</dt><dd>{draft.lines.length}</dd></dl><div className="pur-receipt-grand"><span>{t("Order quantity")}</span><strong>{draftQuantitySummary}</strong></div></section>{!retry&&draftValidation&&<p className="pur-new-validation" role="status">{draftValidation}</p>}</div><div className="pur-new-actions"><button disabled={busy||retry} onClick={closeDraft}>{t("Back")}</button><button className="pur-primary" disabled={busy||(!retry&&Boolean(draftValidation))} onClick={()=>void create()}><CheckCircleOutlined/> {t(retry?"Retry Posting":"Create Purchase Order")} (F10)</button></div></aside></div>{postingError && <p className="pur-receipt-error" role="alert">{postingError}</p>}</div></div></div>}
     {receiving && selected && <div className="pur-overlay">
       <div className="pur-modal pur-receipt-modal" data-pos-hardware-scan="purchase" role="dialog" aria-modal="true" aria-label={t("Receive Items & Supplier Bill")}>
