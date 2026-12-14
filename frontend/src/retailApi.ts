@@ -1,4 +1,4 @@
-import { previewResponse, retailPreviewEnabled } from "./retailPreview";
+import { previewPurchaseWrite, previewResponse, retailPreviewEnabled } from "./retailPreview";
 
 export type RetailSession = { token: string; fullName: string; terminalId: string; expiresAt?: string };
 export type Register = { id: string; name: string; cashSession_registerId_list: { id: string }[] };
@@ -115,7 +115,11 @@ export function newRequestKey() {
 
 export async function retailRequest<T>(path: string, token?: string, body?: unknown, key?: string, method?: 'POST' | 'PATCH'): Promise<T> {
   if (retailPreviewEnabled) {
-    if (body !== undefined || method) throw new RetailRequestError("This action needs a connected backend. Preview is read-only.", 503);
+    if (body !== undefined || method) {
+      const simulated = method !== "PATCH" ? previewPurchaseWrite(path, body, key) : undefined;
+      if (simulated && "result" in simulated) return simulated.result as T;
+      throw new RetailRequestError(simulated && "error" in simulated ? simulated.error : "This action needs a connected backend. Preview is read-only.", 400);
+    }
     const fixture = previewResponse(path);
     if (fixture !== undefined) return fixture as T;
     throw new RetailRequestError("Live data is unavailable in UI preview.", 503);
