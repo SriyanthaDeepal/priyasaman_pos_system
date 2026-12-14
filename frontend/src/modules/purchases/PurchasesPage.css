@@ -998,3 +998,12 @@
 .pur-page .pur-new-modal>.pur-entry-keyboard-side .stk-footer{flex:0 0 auto}
 @media(max-width:850px){.pur-page .pur-new-modal>.pur-entry-keyboard-side{width:calc(100% - 16px);min-width:0;right:8px;bottom:8px}}
 @media(max-height:650px){.pur-page .pur-new-modal>.pur-entry-keyboard-side .stk-panel{--stk-key-height:30px}.pur-page .pur-new-modal>.pur-entry-keyboard-side .stk-footer button{min-height:32px;padding:3px 6px}}
+
+/* Search results overlay the order table, rather than consuming permanent layout space. */
+.pur-page .pur-new-modal .pur-entry-main{position:relative}
+.pur-page .pur-new-modal .pur-product-tools{position:relative;z-index:5}
+.pur-page .pur-new-modal .pur-catalog-popup{position:absolute;top:calc(100% - 3px);left:8px;right:8px;display:flex;flex-direction:column;max-height:min(310px,38dvh);min-height:0;padding:4px;background:#fff;border:1px solid #cbd9d0;border-radius:5px;box-shadow:0 6px 16px #10291c26;overflow:hidden;z-index:6}
+.pur-page .pur-new-modal .pur-catalog-popup .pur-catalog-list{flex:1 1 auto;min-height:0;max-height:none;padding:0;overflow:auto}
+.pur-page .pur-new-modal .pur-catalog-popup.keyboard-open{max-height:min(195px,23dvh)}
+.pur-page .pur-new-modal .pur-entry-main>.pur-request-list{flex:1 1 0;min-height:0}
+@media(max-width:850px){.pur-page .pur-new-modal .pur-entry-main>.pur-request-list{flex:0 0 auto;min-height:180px;max-height:50dvh}.pur-page .pur-new-modal .pur-catalog-popup{max-height:min(280px,34dvh)}.pur-page .pur-new-modal .pur-catalog-popup.keyboard-open{max-height:min(180px,22dvh)}}
