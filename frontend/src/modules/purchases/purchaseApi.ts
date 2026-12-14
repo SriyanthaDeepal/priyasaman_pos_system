@@ -6,6 +6,7 @@ export type PurchaseProduct = { thumbnailId?: string; brand?: string | null; id:
 export type PurchaseAccount = { id: string; name: string; type: "cash" | "bank" };
 type ReturnCredit = { quantity: string; amount: string };
 export type PurchaseInvoice = {
+  previewAppliedCredit?: string; previewCreditTransferred?: string;
   id: string; supplierId: string; invoiceNumber: string; dueDate?: string; total: string; tax: string; discount: string;
   supplierAllocation_invoiceId_list: { id: string; amount: string; paymentLine: { method: string; status: string; accountId?: string; cheque_paymentLineId_list: { id: string; number?: string; bankName?: string; chequeDate: string; status: string; returnReason?: string; returnedAt?: string; clearedAt?: string }[] } }[];
   returnedChequeAllocations?: PurchaseInvoice["supplierAllocation_invoiceId_list"];
@@ -17,6 +18,7 @@ export type PurchaseReceiptItem = {
   receiptMatch_receiptItemId_list: { invoiceItem: { invoice: PurchaseInvoice } }[];
 };
 export type PurchaseOrder = {
+  plannedReturns?: {receiptItemId:string;quantity:number;reason:string}[];
   id: string; supplierId: string; warehouseId: string; expectedDate: string | null;
   supplier: { name: string; paymentTerms: number };
   document: { number: string; businessDate: string; createdAt: string };
@@ -64,7 +66,7 @@ export const invoiceReceiptOpen = (item: PurchaseReceiptItem) => accepted(item) 
 
 export function invoiceAmounts(invoice: PurchaseInvoice) {
   const receipts = new Map(invoice.supplierInvoiceItem_invoiceId_list.flatMap(line => line.receiptMatch_invoiceItemId_list.map(({ receiptItem }) => [receiptItem.id, receiptItem] as const)));
-  const credit = [...receipts.values()].reduce((sum, receipt) => sum + receipt.purchaseReturnItem_receiptItemId_list.reduce((value, row) => value + Number(row.amount), 0), 0);
+  const credit = Number(invoice.previewAppliedCredit??0)-Number(invoice.previewCreditTransferred??0)+[...receipts.values()].reduce((sum, receipt) => sum + receipt.purchaseReturnItem_receiptItemId_list.reduce((value, row) => value + Number(row.amount), 0), 0);
   const paid = invoice.supplierAllocation_invoiceId_list.reduce((sum, row) => sum + (row.paymentLine.status === "COMPLETED" ? Number(row.amount) : 0), 0);
   const pending = invoice.supplierAllocation_invoiceId_list.reduce((sum, row) => sum + (row.paymentLine.status === "PENDING" ? Number(row.amount) : 0), 0);
   const outstanding = Math.max(0, Number((Number(invoice.total) - credit - paid).toFixed(4)));
