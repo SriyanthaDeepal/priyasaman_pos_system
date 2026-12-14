@@ -290,7 +290,7 @@ const purchaseLabels: Record<string,string> = {
   "Purchase Order": "මිලදී ගැනීමේ ඇණවුම",
   "Unable to create the purchase PDF.": "මිලදී ගැනීමේ PDF ගොනුව සකස් කළ නොහැක.",
   "Cheque marked cleared for this demo session.": "මෙම ආදර්ශ සැසියේ චෙක්පත මුදල් වූ බව සටහන් කරන ලදී.",
-  "Cheque marked returned. The balance remains outstanding.": "චෙක්පත අගරු වූ බව සටහන් කරන ලදී. එම මුදල තවම ගෙවීමට ඇත."
+  "Cheque marked returned. The balance remains outstanding.": "චෙක්පත අගරු වූ බව සටහන් කරන ලදී. එම මුදල තවම ගෙවීමට ඇත.",
   "Reason": "හේතුව",
   "Credit": "බැර මුදල",
   "Unit": "ඒකකය",
