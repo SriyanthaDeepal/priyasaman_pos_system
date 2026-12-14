@@ -1064,3 +1064,19 @@
 .pur-page .pur-return-tools .pur-return-results.keyboard-open{max-height:min(195px,23dvh)}
 .pur-page .pur-return-tools .pur-return-results .pur-catalog-list{flex:0 1 auto;min-height:0;max-height:inherit;overflow-y:auto}
 .pur-page .pur-return-content{position:relative}
+
+/* Align the return tables with the purchase quantity editor and removal control. */
+.pur-page .pur-return-table table{table-layout:fixed;min-width:560px;font-size:13px}
+.pur-page .pur-return-table .pur-return-col-product{width:31%}.pur-page .pur-return-table .pur-return-col-qty{width:23%}.pur-page .pur-return-table .pur-return-col-reason{width:22%}.pur-page .pur-return-table .pur-return-col-credit{width:16%}.pur-page .pur-return-table .pur-return-col-remove{width:8%}
+.pur-page .pur-return-table th{font-size:12px;font-weight:600;padding:10px 8px;position:sticky;top:0;z-index:1}
+.pur-page .pur-return-table td{padding:10px 8px;vertical-align:middle;overflow-wrap:anywhere}
+.pur-page .pur-return-table td small{font-size:11px;font-weight:400;line-height:1.45;margin-top:3px}
+.pur-page .pur-return-table .pur-return-qty-field{display:flex;flex-direction:column;min-width:0;gap:2px}
+.pur-page .pur-return-table .pur-return-qty-field input{box-sizing:border-box;width:100%;min-width:0;max-width:none;height:40px;margin:0;padding:6px 9px;border:1px solid #d3d9df;border-radius:5px;background:white;color:#172132;font:inherit;font-weight:600;outline-offset:1px}
+.pur-page .pur-return-table td .pos-dropdown{box-sizing:border-box;width:100%;min-width:0;height:40px;font-size:13px}
+.pur-page .pur-return-table td button.pur-remove-item{display:grid;place-items:center;width:40px;height:40px;max-width:100%;padding:0;margin-left:auto;border:1px solid #e5a5a5;border-radius:5px;background:#fff3f3;color:#b91c1c}
+.pur-page .pur-return-table td button.pur-remove-item svg{font-size:23px}
+.pur-page .pur-return-table td button.pur-remove-item:hover{background:#ffe0e0;border-color:#d32f2f}
+.pur-page .pur-return-table input[aria-invalid=true]{border-color:#c62828;background:#fff7f7}
+.pur-page .pur-return-table .pur-return-warning,.pur-page .pur-return-table .pur-return-warning span{color:#b42332;display:block}
+.pur-page .pur-return-table tr.pur-return-invalid{background:#fcebed}
