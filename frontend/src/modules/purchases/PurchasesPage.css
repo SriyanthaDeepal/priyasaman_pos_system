@@ -1028,3 +1028,11 @@
 .pur-page .pur-receipt-toolbar .pur-return-open svg{font-size:17px}
 .pur-page .pur-receipt-toolbar .pur-return-open:hover{background:#fbe4e6}
 .pur-page .pur-receipt-toolbar .pur-return-open:disabled{opacity:.5}
+
+/* Both purchase and receiving tabs retain their semantic colours even when inactive. */
+.pur-page .pur-return-tabs button.pur-purchase-tab{background:#f0f7f2;color:#176239;border-bottom-color:transparent}
+.pur-page .pur-return-tabs button.pur-purchase-tab.active{background:#dcefe2;color:#004535;border-bottom-color:#25844b}
+.pur-page .pur-return-tabs button.pur-return-tab{background:#fff3f4;color:#a52c39;border-bottom-color:transparent}
+.pur-page .pur-return-tabs button.pur-return-tab.active{background:#fbe4e6;color:#9e2431;border-bottom-color:#b6303c}
+.pur-page .pur-return-tabs button.pur-purchase-tab:hover{background:#dcefe2}
+.pur-page .pur-return-tabs button.pur-return-tab:hover{background:#fbe4e6}
