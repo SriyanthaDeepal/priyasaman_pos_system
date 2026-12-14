@@ -1036,3 +1036,25 @@
 .pur-page .pur-return-tabs button.pur-return-tab.active{background:#fbe4e6;color:#9e2431;border-bottom-color:#b6303c}
 .pur-page .pur-return-tabs button.pur-purchase-tab:hover{background:#dcefe2}
 .pur-page .pur-return-tabs button.pur-return-tab:hover{background:#fbe4e6}
+
+/* Shared billing-style return search in both purchasing dialogs. */
+.pur-page .pur-return-tools{position:relative;z-index:7;padding:8px;flex:0 0 auto}
+.pur-page .pur-return-search{display:flex;align-items:stretch;gap:6px}
+.pur-page .pur-return-search>input{flex:1;min-width:0;width:100%;padding:8px 10px;border:1px solid #d3ddd6;border-radius:5px;background:#fff}
+.pur-page .pur-return-search>button{display:flex;align-items:center;justify-content:center;gap:5px;flex-shrink:0;padding:7px 10px;border:1px solid #e7b9bf;background:#fff0f1;color:#a52c39;border-radius:5px;font-weight:600}
+.pur-page .pur-return-search>button:hover{background:#fbe4e6}
+.pur-page .pur-return-results{position:absolute;top:calc(100% - 3px);left:8px;right:8px;display:flex;flex-direction:column;max-height:min(310px,38dvh);padding:4px;background:white;border:1px solid #e7b9bf;border-radius:5px;box-shadow:0 6px 16px #10291c26;overflow:hidden}
+.pur-page .pur-return-results.keyboard-open{max-height:min(195px,23dvh)}
+.pur-page .pur-return-results .pur-catalog-list{display:flex;flex-direction:column;gap:5px;min-height:0;overflow:auto;padding:0}
+.pur-page .pur-return-results .pur-catalog-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:8px;align-items:center;text-align:left;min-height:58px;padding:5px 8px;flex:0 0 auto;border:1px solid #ead8da;background:white;border-radius:5px;color:#20372e}
+.pur-page .pur-return-results .pur-catalog-row:hover{background:#fff5f5;border-color:#b6303c}
+.pur-page .pur-return-results .pur-catalog-add{background:#fff0f1;color:#a52c39;border-color:#e7b9bf}
+.pur-page .pur-return-results .pur-catalog-stock{color:#a52c39}
+.pur-page .pur-receipt-modal{position:relative}
+.pur-page .pur-modal>.pur-return-keyboard{position:absolute;inset:auto 8px 8px auto;width:min(70%,1050px);min-width:min(760px,calc(100% - 16px));max-width:calc(100% - 16px);max-height:calc(100% - 58px);height:auto;display:flex;flex-direction:column;min-height:0;padding:0;border:0;background:transparent;overflow:hidden;z-index:20}
+.pur-page .pur-modal>.pur-return-keyboard .pur-keyboard{display:flex;flex-direction:column;min-height:0;max-height:100%;margin:0;overflow:hidden}
+.pur-page .pur-modal>.pur-return-keyboard .stk-panel{flex:1 1 auto;min-height:0;max-height:100%;overflow:hidden;--stk-key-height:clamp(30px,4dvh,44px)}
+.pur-page .pur-modal>.pur-return-keyboard .stk-body{min-height:0;overflow:auto}
+.pur-page .pur-modal>.pur-return-keyboard .stk-footer{flex:0 0 auto}
+@media(max-width:850px){.pur-page .pur-modal>.pur-return-keyboard{width:calc(100% - 16px);min-width:0}}
+@media(max-width:480px){.pur-page .pur-return-results .pur-catalog-row{grid-template-columns:38px minmax(0,1fr) auto;gap:5px}.pur-page .pur-return-results .pur-catalog-stock{grid-column:2;text-align:left}.pur-page .pur-return-results .pur-catalog-add{grid-column:3;grid-row:1/span 2}.pur-page .pur-return-search>button{padding:5px}}
