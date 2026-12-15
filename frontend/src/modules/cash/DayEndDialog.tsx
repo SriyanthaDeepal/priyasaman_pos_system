@@ -1,8 +1,10 @@
+import PosDateTimeFilter from "../../components/common/PosDateTimeFilter";
+import PosDialogCloseButton from "../../components/common/PosDialogCloseButton";
 import BusinessDocumentHeader from "../../components/common/BusinessDocumentHeader";
 import { documentBusiness } from "../settings/businessProfile";
 import { useEffect, useId, useRef, useState } from "react";
 import { Alert, Dialog, DialogActions, DialogContent, DialogTitle, Paper } from "@mui/material";
-import { Close, ExpandMore, PrintOutlined, ReceiptLongOutlined } from "@mui/icons-material";
+import { ExpandMore, PrintOutlined, ReceiptLongOutlined } from "@mui/icons-material";
 import ReceiptPrintDialog from "../../components/common/PrintButton/ReceiptPrintDialog";
 import { requestMessage, retailRequest } from "../../retailApi";
 import "./day-end.css";
@@ -181,15 +183,11 @@ export default function DayEndDialog({ token, language, onClose }: {
     onClose={saving ? undefined : onClose} aria-labelledby={heading}>
     <DialogTitle id={heading} className="cash-dialog-title">
       <ReceiptLongOutlined /><span>{t("Day-End Summary")}</span>
-      <button className="cash-close" aria-label={t("Close")} onClick={onClose} disabled={saving}><Close /></button>
+      <PosDialogCloseButton label={t("Close")} onClick={onClose} disabled={saving}/>
     </DialogTitle>
     <DialogContent dividers>
       <div className="day-end-toolbar">
-        <label>{t("Business date")} <input type="date" value={date || result?.today || ""}
-          max={result?.today} disabled={saving} onChange={event => {
-            if (!event.target.value || event.target.value === (date || result?.today)) return;
-            setError(""); setConfirming(false); setLoading(true); setResult(undefined); setDate(event.target.value);
-          }} /></label>
+        <PosDateTimeFilter language={language} mode="single" max={result?.today} disabled={saving||loading} value={{period:"custom",start:date||result?.today||"",end:date||result?.today||"",from:"",to:""}} onChange={v=>{if(v.start===(date||result?.today))return;setError("");setConfirming(false);setLoading(true);setResult(undefined);setDate(v.start)}}/>
         <button className="cash-button" onClick={refresh} disabled={loading || saving}>{t("Refresh")}</button>
         {report && <strong className="day-end-status">
           {report.branchName} · {result?.finalizedAt ? `${t("Finalized")} · ${time(result.finalizedAt)}` : t("Preview")}

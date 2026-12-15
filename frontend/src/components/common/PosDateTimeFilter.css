@@ -1,0 +1,106 @@
+
+.pos-date-portal .sales-date{border-radius:12px}
+
+.pos-date-portal .sales-date,.pos-date-portal .sales-new{height:var(--sales-control);min-height:var(--sales-control);padding:4px clamp(8px,.8cqw,13px);border-radius:clamp(9px,.9cqw,13px);font-size:var(--sales-text)}
+
+.pos-date-portal .sales-date select,
+.pos-date-portal .sales-date .pos-dropdown{min-height:0;height:100%;font-size:inherit}
+
+.pos-date-filter{position:relative;flex:0 0 auto}
+
+.pos-date-filter .sales-date-trigger{height:var(--sales-control,36px);min-height:var(--sales-control,36px);display:flex;align-items:center;gap:7px;border:1px solid #cbd7e6;border-radius:12px;background:linear-gradient(#fff,#f5f8fc);color:#142b42;padding:5px 10px;font:inherit;font-size:var(--sales-text,12px);font-weight:750;cursor:pointer;box-shadow:0 3px 9px #1e293b0d;white-space:nowrap}
+
+.pos-date-filter .sales-date-trigger svg{font-size:19px}
+
+.pos-date-filter .sales-date-trigger svg:last-child{font-size:17px;transition:transform .18s}
+
+.pos-date-filter .sales-date-trigger[aria-expanded="true"] svg:last-child{transform:rotate(180deg)}
+
+.pos-date-filter .sales-date-trigger:hover{background:#edf8f1;border-color:#9dd9b3}
+
+.pos-date-filter .sales-date-trigger:focus-visible,.pos-date-portal .sales-date-menu button:focus-visible,.pos-date-portal .sales-date-menu input:focus-visible{outline:2px solid #72bd92;outline-offset:2px}
+
+.pos-date-portal .sales-date-menu{position:absolute;right:0;top:calc(100% + 7px);z-index:100;width:min(330px,calc(100vw - 30px));padding:14px;background:white;border:1px solid #d5e0ea;border-radius:14px;box-shadow:0 12px 35px #152c4640;color:#1d2b3e}
+
+.pos-date-portal .sales-date-menu-title{font-size:14px;font-weight:800;margin-bottom:10px}
+
+.pos-date-portal .sales-date-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+
+.pos-date-portal .sales-date-presets button{min-height:34px;border-radius:9px;background:#f6f8fb;border:1px solid #d8e0e8;color:#23374b;font-size:11px;font-weight:700;cursor:pointer}
+
+.pos-date-portal .sales-date-presets button.selected{background:#ddf8e6;border-color:#75c995;color:#08712b}
+
+.pos-date-portal .sales-time-title{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:750;margin:14px 0 8px}
+
+.pos-date-portal .sales-time-title svg{font-size:18px;color:#14803d}
+
+.pos-date-portal .sales-time-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+
+.pos-date-portal .sales-time-fields label{display:grid;gap:5px;font-size:11px;font-weight:700;color:#44556a}
+
+.pos-date-portal .sales-time-fields input{min-width:0;width:100%;border:1px solid #d3deeb;border-radius:8px;padding:8px 6px;background:white;color:#1d2b3e;font:inherit;font-size:12px}
+
+.pos-date-portal .sales-date-hint{font-size:10px;line-height:1.45;color:#637487;margin:11px 0}
+
+.pos-date-portal .sales-date-menu-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+
+.pos-date-portal .sales-date-menu-actions button{border:1px solid #cbd7e6;border-radius:9px;background:#f5f8fc;padding:8px 13px;font-size:12px;font-weight:750;cursor:pointer}
+
+.pos-date-portal .sales-date-menu-actions button:last-child{background:#e1f8e9;border-color:#8bd3a5;color:#08732b}
+
+.pos-date-portal .sales-date-presets button{min-width:0}
+
+.pos-date-portal .sales-date-menu{max-height:min(480px,75dvh);overflow-y:auto}
+
+.pos-date-portal .sales-time-fields input[type="date"],.pos-date-portal .sales-time-fields input[type="time"]{color-scheme:light}
+
+
+.pos-date-portal .sales-date-error{margin:8px 0;color:#b42318;font-size:11px;font-weight:700}
+.pos-date-portal .sales-date-menu-actions button:disabled{opacity:.45;cursor:not-allowed}
+
+.pos-date-filter .sales-date-trigger,.pos-date-portal .sales-new,.pos-date-portal .sales-scan-invoice{background:#fff;padding:4px 8px;font-weight:600;font-size:var(--sales-text);transform:none}
+
+.pos-date-filter{z-index:6}
+.pos-date-filter,.pos-date-filter .sales-date-trigger{width:100%}
+.pos-date-portal .sales-date-menu{right:auto;left:0}
+
+.pos-date-portal .sales-date-menu-title{display:flex;align-items:center;gap:7px;flex-shrink:0;margin-bottom:10px}
+
+.pos-date-portal .sales-date-menu-title svg,.pos-date-portal .sales-time-toggle svg{font-size:18px;color:var(--pos-primary,#004535)}
+
+.pos-date-portal .sales-date-body{min-height:0;overflow-y:auto;scrollbar-width:thin;padding:2px}
+
+.pos-date-portal .sales-date-presets{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+
+.pos-date-portal .sales-date-presets button{border-radius:6px;padding:5px 3px;min-height:34px}
+
+.pos-date-portal .sales-date-preview{background:#f5f8f6;color:#344b3e;border-radius:6px;text-align:center;padding:9px;font-size:12px;font-variant-numeric:tabular-nums}
+
+.pos-date-portal .sales-time-toggle{display:flex;align-items:center;gap:7px;padding:10px 0 7px;margin-top:8px;border-top:1px solid #dce3df;font-size:12px;font-weight:600;cursor:pointer}
+
+.pos-date-portal .sales-time-toggle input{accent-color:var(--pos-primary,#004535);width:16px;height:16px;margin:0}
+
+.pos-date-portal .sales-date-menu-actions{flex-shrink:0;background:white;border-top:1px solid #dce3df;padding-top:10px;margin-top:10px}
+
+.pos-date-portal .sales-date-menu-actions button{flex:1;border-radius:6px}
+
+.pos-date-portal .sales-date-menu-actions button:last-child{flex:1.5;background:var(--pos-primary,#004535);color:white;border-color:var(--pos-primary,#004535)}
+
+.pos-date-portal .sales-date-menu-actions button:disabled{background:#edf2ee;color:#87978b;border-color:#dce3df;opacity:1}
+
+.pos-date-portal .sales-date-body{overflow:visible;min-height:0;padding:0}
+
+.pos-date-portal .sales-date-menu-title{margin-bottom:8px}
+
+.pos-date-portal .sales-time-toggle{margin-top:7px;padding:7px 0 6px}
+
+.pos-date-portal .sales-date-menu-actions{margin-top:8px;padding-top:8px}
+
+.pos-date-portal .sales-date-error{margin:5px 0;font-size:11px}
+
+ .pos-date-portal .sales-date-menu{position:fixed;inset:8px auto auto 50%;transform:translateX(-50%);max-height:calc(100dvh - 16px);overflow:hidden;z-index:1300}
+
+ .pos-date-portal .sales-date-body{overflow-y:auto}
+
+ .pos-date-portal .sales-date-menu-actions{flex-shrink:0}
+.pos-date-filter{flex:0 0 auto}.pos-date-filter .sales-date-trigger{height:40px;min-height:40px;width:auto;background:#fff;border-radius:5px;box-shadow:none}.pos-date-portal .sales-date-menu{position:static;max-height:calc(100dvh - 24px);width:min(360px,calc(100vw - 24px));box-shadow:none;border:0;border-radius:6px;box-sizing:border-box}.pos-date-portal .sales-date-body{display:grid;gap:8px}.pos-date-portal .sales-time-toggle{display:flex;gap:6px;align-items:center}.pos-date-portal .sales-date-menu-actions{flex:none}.pos-date-portal .sales-date-menu-actions button:last-child{background:var(--pos-button,#ff9900);color:#172132;border-color:transparent}.pos-date-portal .sales-date-menu-actions button:disabled{opacity:.5}

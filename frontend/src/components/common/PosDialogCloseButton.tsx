@@ -1,0 +1,1 @@
+import {Close} from "@mui/icons-material";import "./PosDialogCloseButton.css";export default function PosDialogCloseButton({label,onClick,disabled=false}:{label:string;onClick:()=>void;disabled?:boolean}){return <button type="button" className="pos-dialog-close" aria-label={label} title={label} onClick={onClick} disabled={disabled}><Close/></button>}
