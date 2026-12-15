@@ -6,7 +6,7 @@ export default function FinancialAmount({value}:{value:string}){
  useLayoutEffect(()=>{
   const box=host.current,node=content.current;if(!box||!node)return;
   let active=true;
-  const fit=()=>{if(!active)return;node.style.fontSize="";const width=box.clientWidth;if(width<=0)return;const natural=node.getBoundingClientRect().width;const size=parseFloat(getComputedStyle(node).fontSize);if(natural>width&&Number.isFinite(size)){node.style.fontSize=Math.max(12,Math.floor(size*width/natural*10)/10)+"px";}};
+  const fit=()=>{if(!active)return;node.style.fontSize="";const width=box.clientWidth;if(width<=0)return;const natural=node.getBoundingClientRect().width;const size=parseFloat(getComputedStyle(node).fontSize);if(natural>width&&Number.isFinite(size)&&natural>0){const fitted=Math.floor(size*width/natural*10)/10;node.style.fontSize=Math.max(12,Math.min(size,fitted))+"px";}};
   fit();const observer=new ResizeObserver(fit);observer.observe(box);void document.fonts?.ready.then(fit);
   return()=>{active=false;observer.disconnect();};
  },[value]);
