@@ -3122,18 +3122,18 @@
 /* Approved enhancement of original green/orange dashboard; no shell or workflow changes. */
 .pd-dashboard.pd-refined{background:#FAFBFA}
 .pd-dashboard.pd-refined .pd-refined-kpis,.pd-dashboard.pd-refined .pd-refined-quick{background:transparent;border:0;padding:0;box-shadow:none}
-.pd-dashboard.pd-refined .pd-refined-kpi-grid{gap:8px}
-.pd-dashboard.pd-refined .pd-refined-kpi{background:var(--metric-bg);color:var(--metric-ink);border:0;border-radius:6px;padding:9px 12px;gap:5px;min-width:0;box-shadow:none}
+.pd-dashboard.pd-refined .pd-refined-kpi-grid{gap:10px}
+.pd-dashboard.pd-refined .pd-refined-kpi{background:var(--metric-bg);color:var(--metric-ink);border:1px solid var(--metric-edge);border-radius:6px;padding:9px 12px;gap:5px;min-width:0;box-shadow:none}
 .pd-dashboard.pd-refined .pd-refined-kpi:hover{background:color-mix(in srgb,var(--metric-bg) 94%,var(--metric-ink))}
-.pd-dashboard.pd-refined .pd-refined-kpi-label{color:var(--metric-ink);font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.pd-dashboard.pd-refined .pd-refined-kpi-label{color:var(--metric-ink);font-weight:650;line-height:1.35;overflow-wrap:anywhere}
 .pd-dashboard.pd-refined .pd-refined-kpi>strong{color:var(--metric-ink)}
 .pd-dashboard.pd-refined .pd-refined-kpi>strong.negative{color:#b42318}
-.pd-kpi-0{--metric-bg:#E2F3E7;--metric-ink:#17603A}
-.pd-kpi-1{--metric-bg:#E4EEF9;--metric-ink:#285D8A}
-.pd-kpi-2{--metric-bg:#EEE8F7;--metric-ink:#65508B}
-.pd-kpi-3{--metric-bg:#FFF1DB;--metric-ink:#8B5C17}
-.pd-kpi-4{--metric-bg:#DFF2EF;--metric-ink:#246C63}
-.pd-kpi-5{--metric-bg:#F6E8ED;--metric-ink:#92516A}
+.pd-kpi-0{--metric-bg:#E2F3E7;--metric-ink:#17603A;--metric-edge:#BBDDC5}
+.pd-kpi-1{--metric-bg:#E4EEF9;--metric-ink:#285D8A;--metric-edge:#C3D8EB}
+.pd-kpi-2{--metric-bg:#EEE8F7;--metric-ink:#65508B;--metric-edge:#D8CCE9}
+.pd-kpi-3{--metric-bg:#FFF1DB;--metric-ink:#8B5C17;--metric-edge:#ECD5AF}
+.pd-kpi-4{--metric-bg:#DFF2EF;--metric-ink:#246C63;--metric-edge:#BEDFD7}
+.pd-kpi-5{--metric-bg:#F6E8ED;--metric-ink:#92516A;--metric-edge:#E6CAD5}
 .pd-dashboard.pd-refined .pd-quick-grid{gap:8px}
 .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action{--action-bg:#F0F8F6;--action-ink:#246C63;--action-edge:#BEDFD7;background:var(--action-bg);color:var(--action-ink);border:1px solid var(--action-edge);border-radius:6px;box-shadow:inset 0 -2px 0 var(--action-edge);transition:background .12s,border-color .12s,box-shadow .12s;transform:none}
 .pd-dashboard.pd-refined .pd-quick-grid .pd-action-orange{--action-bg:#F2F7FC;--action-ink:#285D8A;--action-edge:#C3D8EB}
@@ -3164,3 +3164,24 @@
 }
 
 .pd-dashboard.pd-refined .pd-quick-grid .pd-action-green .pd-quick-shortcut{background:#FFFFFFB0;color:#17603A;border-color:#BBDDC5}
+
+/* Approved dashboard visual grouping; preserve six-column desktop layout,
+   panel ordering, white content surfaces and existing interactive controls. */
+.pd-dashboard.pd-refined .pd-dashboard-content{gap:12px}
+.pd-dashboard.pd-refined .pd-refined-workspace,.pd-dashboard.pd-refined .pd-refined-right{gap:12px}
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-sales-panel{--panel-heading-bg:#EFF7F1;--panel-heading-ink:#004535;--panel-edge:#CDDCD2}
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-stock-panel{--panel-heading-bg:#FFF8EB;--panel-heading-ink:#80551C;--panel-edge:#E6D8BD}
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-category-panel{--panel-heading-bg:#EFF7F5;--panel-heading-ink:#246C63;--panel-edge:#C8DFDA}
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel{border-color:var(--panel-edge,#E1E7E3)}
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header{background:var(--panel-heading-bg,#FFFFFF);margin:-10px -10px 8px;padding:10px;min-width:0;border-radius:5px 5px 0 0}
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header .pd-panel-heading h2,
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header .pd-panel-icon,
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header .pd-view-all{color:var(--panel-heading-ink,#004535)}
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-heading{min-width:0}
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-heading h2{overflow-wrap:anywhere}
+@container(max-width:800px){
+.pd-dashboard.pd-refined .pd-dashboard-content,.pd-dashboard.pd-refined .pd-refined-workspace,.pd-dashboard.pd-refined .pd-refined-right{gap:10px}
+}
+@media(forced-colors:active){
+.pd-dashboard.pd-refined .pd-refined-kpi,.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel{border-color:ButtonText}
+}
