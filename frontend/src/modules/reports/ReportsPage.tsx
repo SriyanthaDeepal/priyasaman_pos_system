@@ -7,7 +7,7 @@ import PosDropdown from "../../components/common/PosDropdown";
 import PrintButton from "../../components/common/PrintButton/PrintButton";
 import { matchesSinglish } from "../pos/singlishSearch";
 import { useEffect, useId, useState } from "react";
-import { ShoppingCartOutlined, InventoryOutlined, LocalShippingOutlined, PeopleOutlined, BusinessOutlined, DescriptionOutlined, VerifiedUserOutlined, RefreshOutlined, DownloadOutlined } from "@mui/icons-material";
+import { ShoppingCartOutlined, InventoryOutlined, LocalShippingOutlined, PeopleOutlined, BusinessOutlined, DescriptionOutlined, VerifiedUserOutlined, RefreshOutlined, DownloadOutlined, PaidOutlined, TrendingUpOutlined, PercentOutlined, ReceiptLongOutlined, AssessmentOutlined, LocalOfferOutlined } from "@mui/icons-material";
 import { requestMessage } from "../../retailApi";
 import { loadReport, type ReportData, type Summary } from "./reportData";
 import { reportTables } from "./reportTables";
@@ -356,7 +356,8 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  }) }));
  const reportTitle = section === "financial" ? statement : reportChoice==="Overview"?tab:reportChoice;
  const chosenTables=section==="financial"||reportChoice==="Overview"?visibleTables:visibleTables.filter(table=>table.title===reportChoice);
- const screenTables=section==="sales"&&reportChoice==="Overview"?visibleTables.filter(table=>table.title==="Daily Sales"):chosenTables;
+ const salesOverview=section==="sales"&&reportChoice==="Overview";
+ const screenTables=salesOverview?[]:chosenTables;
  const isProfitLoss = section === "financial" && statement === statements[0];
  const asOf = section === "financial" && (statement === statements[1] || statement === statements[3] || statement === statements[4]);
  const timeCaption=effectiveFrom||effectiveTo?" · "+(effectiveFrom||"00:00")+" – "+(effectiveTo||"23:59"):"";
@@ -440,7 +441,7 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  const summary = data?.summary;
  const sum = (table: string, field: string) => data?.tables[table]?.reduce((total, row) => total + Number(row[field] ?? 0), 0) ?? 0;
  if (section === "sales" && summary) {
-   cards.push(["Total Sales",money(Number(summary.netSales))], ["Gross Profit",retailPreviewEnabled?"—":money(Number(summary.grossProfit))],
+   cards.push(["Net Sales Revenue",money(Number(summary.netSales))], ["Gross Profit",retailPreviewEnabled?"—":money(Number(summary.grossProfit))],
      ["Profit Margin", !retailPreviewEnabled&&Number(summary.salesRevenue) ? (Number(summary.grossProfit) / Number(summary.salesRevenue) * 100).toFixed(1) + "%" : "—"],
      ["Total Invoices",String(summary.transactionCount)], ["Average Bill",money(Number(summary.averageSaleValue))]);
  } else if (data && section === "inventory") {
@@ -518,12 +519,11 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  {data&&!(retailPreviewEnabled&&section==="financial")&&<PrintButton content={printContent} documentTitle={reportTitle+" "+data.range.to} paperSize="A4" showPaperMenu={false} label={tr("Print")} onError={error=>onNotice(error.message)}/>}
  <button className="rpt-primary" disabled={!data||retailPreviewEnabled&&section==="financial"} onClick={exportCsv}><DownloadOutlined/>{tr("⇩ Export").replace("⇩ ","")}</button>
  </header>
- {data?<><section className="rpt-summary-strip" hidden={!cards.length}>{cards.map(([name,value])=><div key={name}><span>{tr(name)}</span><strong><FinancialAmount value={value}/></strong></div>)}</section>
+ {data?<><section className="rpt-summary-strip" hidden={!cards.length}>{cards.map(([name,value],index)=>{const tone=section==="sales"?["green","blue","teal","purple","amber"][index]:["green","blue","purple","amber","teal"][index%5];const Icon=section==="sales"?[PaidOutlined,TrendingUpOutlined,PercentOutlined,ReceiptLongOutlined,ReceiptLongOutlined][index]:[AssessmentOutlined,ReceiptLongOutlined,InventoryOutlined,DescriptionOutlined,PeopleOutlined][index%5];return <div key={name} className={"rpt-metric-"+tone}><span className="rpt-metric-label"><Icon aria-hidden="true"/>{tr(name)}</span><strong><FinancialAmount value={value}/></strong></div>})}</section>
  <main className="rpt-refined-body">
- {section==="sales"&&reportChoice==="Overview"&&summary&&<SalesTrend rows={summary.salesTrend} title={tr("Daily Sales")} language={language} empty={tr("No records for this report.")} money={money}/>}
- {section==="audit"?auditTable:reportDocument}
+ {salesOverview?summary&&<div className="rpt-overview-charts"><SalesTrend rows={summary.salesTrend} title={tr("Daily Sales")} language={language} empty={tr("No records for this report.")} money={money}/><CategoryDonut rows={summary.categorySales??[]} title={tr("Sales by Category")} empty={tr("No records for this report.")} money={money} tr={tr} language={language}/></div>:section==="audit"?auditTable:reportDocument}
  </main>
- <footer className="rpt-refined-footer"><span>{rowCount} {language==="SI"?"වාර්තා":"records"}</span>{section!=="financial"&&pageCount>1&&<div><button className="rpt-control" disabled={page===0} onClick={()=>{setPage(v=>v-1);setSelectedRow(-1)}}>‹</button><span>{page+1} / {pageCount}</span><button className="rpt-control" disabled={page+1>=pageCount} onClick={()=>{setPage(v=>v+1);setSelectedRow(-1)}}>›</button></div>}</footer></>:<main className="rpt-refined-body">{reportStatus}</main>}
+ {!salesOverview&&<footer className="rpt-refined-footer"><span>{rowCount} {language==="SI"?"වාර්තා":"records"}</span>{section!=="financial"&&pageCount>1&&<div><button className="rpt-control" disabled={page===0} onClick={()=>{setPage(v=>v-1);setSelectedRow(-1)}}>‹</button><span>{page+1} / {pageCount}</span><button className="rpt-control" disabled={page+1>=pageCount} onClick={()=>{setPage(v=>v+1);setSelectedRow(-1)}}>›</button></div>}</footer>}</>:<main className="rpt-refined-body">{reportStatus}</main>}
  </div></div>;
 }
 
@@ -538,9 +538,24 @@ function SalesTrend({rows,title,empty,money,language}:{rows:Summary["salesTrend"
  const ticks=Array.from({length:Math.round((high-low)/step)+1},(_,i)=>low+i*step);
  const tick=(v:number)=>new Intl.NumberFormat("en-LK",{notation:"compact",maximumFractionDigits:1}).format(v);
  const labelEvery=Math.max(1,Math.ceil(days.length/12));
- return <section className="rpt-card rpt-trend rpt-live-trend"><div className="rpt-chart-heading"><h2>{title}</h2><span>{language==="SI"?"රු.":"LKR"}</span></div>{!days.length?<p>{empty}</p>:<div className="rpt-chart-scroll"><svg viewBox={`0 0 ${width} 202`} style={{minWidth:width>680?width:undefined}} role="img" aria-label={title}>
+ return <section className="rpt-card rpt-trend rpt-live-trend"><div className="rpt-chart-heading"><h2><AssessmentOutlined aria-hidden="true"/>{title}</h2><span>{language==="SI"?"රු.":"LKR"}</span></div>{!days.length?<p>{empty}</p>:<div className="rpt-chart-scroll"><svg viewBox={`0 0 ${width} 202`} style={{minWidth:width>680?width:undefined}} role="img" aria-label={title}>
  {ticks.map(v=><g key={v}><line x1={left} x2={right} y1={y(v)} y2={y(v)} stroke="#e0e7e3"/><text x={left-10} y={y(v)+4} textAnchor="end" fill="#52675b" fontSize="11">{tick(v)}</text></g>)}
  <line x1={left} x2={right} y1={y(0)} y2={y(0)} stroke="#aebcca"/>
- {days.map((day,i)=>{const v=Number(day.sales),w=Math.min(58,space*.55),x=left+(i+.5)*space;return <g key={day.date}><rect x={x-w/2} y={Math.min(y(0),y(v))} width={w} height={Math.max(1,Math.abs(y(v)-y(0)))} rx="2" fill="#25844b"><title>{day.date} · {money(v)}</title></rect>{days.length<=12&&<text x={x} y={v>=0?y(v)-6:y(v)+13} textAnchor="middle" fill="#004535" fontSize="11">{tick(v)}</text>}{(i%labelEvery===0||i===days.length-1)&&<text x={x} y="193" textAnchor="middle" fill="#52675b" fontSize="10">{day.date.slice(5)}</text>}</g>})}
+ {days.map((day,i)=>{const v=Number(day.sales),w=Math.min(58,space*.55),x=left+(i+.5)*space;return <g key={day.date}><rect x={x-w/2} y={Math.min(y(0),y(v))} width={w} height={Math.max(1,Math.abs(y(v)-y(0)))} rx="2" fill="#80B99B"><title>{day.date} · {money(v)}</title></rect>{days.length<=12&&<text x={x} y={v>=0?y(v)-6:y(v)+13} textAnchor="middle" fill="#004535" fontSize="11">{money(v)}</text>}{(i%labelEvery===0||i===days.length-1)&&<text x={x} y="193" textAnchor="middle" fill="#52675b" fontSize="10">{day.date.slice(5)}</text>}</g>})}
  </svg></div>}</section>;
+}
+
+/** Category contribution is a pie only when all net category values are non-negative. */
+function CategoryDonut({rows,title,empty,money,tr,language}:{rows:Summary["categorySales"];title:string;empty:string;money:(value:number)=>string;tr:(v:string)=>string;language:"EN"|"SI"}){
+ const values=rows.filter(row=>row.sales!==""&&Number.isFinite(Number(row.sales))).map(row=>({name:tr(row.name??"Uncategorized"),value:Number(row.sales)})).filter(row=>row.value!==0).sort((a,b)=>b.value-a.value);
+ const total=values.reduce((sum,row)=>sum+row.value,0);
+ const signed=values.some(row=>row.value<0);
+ const shown=values.length>5&&!signed?[...values.slice(0,5),{name:tr("Others"),value:values.slice(5).reduce((sum,row)=>sum+row.value,0)}]:values;
+ const palette=["#80B99B","#79A9D1","#A99ACD","#D6B16F","#70B5AA","#B4BCC4"];
+ let offset=0;
+ const stops=shown.map((row,i)=>{const start=offset;offset+=total>0?row.value/total*100:0;return palette[i%palette.length]+" "+start+"% "+offset+"%"});
+ return <section className="rpt-card rpt-category-overview"><div className="rpt-chart-heading"><h2><LocalOfferOutlined aria-hidden="true"/>{title}</h2></div>
+ {!values.length?<p className="rpt-chart-empty">{empty}</p>:<div className="rpt-category-overview-body">
+ {!signed&&total>0?<div className="rpt-overview-donut" role="img" aria-label={title+": "+shown.map(row=>row.name+" "+(row.value/total*100).toFixed(1)+"%").join(", ")} style={{background:"conic-gradient("+stops.join(",")+")"}}><div><small>{tr("Net Sales")}</small><strong><FinancialAmount value={money(total)}/></strong></div></div>:<p className="rpt-category-note">{language==="SI"?"ඍණ ශුද්ධ විකුණුම් ඇති නිසා කාණ්ඩ අගයන් පහත දැක්වේ.":"Signed category totals are listed below because negative sales cannot be shown accurately in a pie chart."}</p>}
+ <div className="rpt-overview-legend">{shown.map((row,i)=><div key={i}><i style={{background:signed?(row.value<0?"#b42318":"#80B99B"):palette[i%palette.length]}}/><span>{row.name}</span><strong><FinancialAmount value={money(row.value)}/></strong><small>{!signed&&total>0?(row.value/total*100).toFixed(1)+"%":"—"}</small></div>)}</div></div>}</section>;
 }
