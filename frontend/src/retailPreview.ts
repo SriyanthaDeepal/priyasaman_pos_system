@@ -260,7 +260,8 @@ const fixtures: Record<string, unknown> = {
 
 export function previewResponse(path: string): unknown {
   const route = path.split("?")[0];
-  if(route==="/cash-registers/dashboard")return {accounts:purchaseAccounts.map(a=>({...a,active:true,accountType:a.type,bankAccount_accountId_list:[]})),balances:[{accountId:"preview-purchase-boc",_sum:{amountDelta:"64000"}},{accountId:"preview-purchase-pb",_sum:{amountDelta:"50000"}},{accountId:"preview-purchase-cash",_sum:{amountDelta:"30000"}}],registers:[],sessions:[],entries:[],categories:[],owners:[]};
+  if(route==="/cash-registers/dashboard")return structuredClone(previewCashDashboard());
+  if(route==="/cash-registers")return [{id:"preview-register",name:"POS-01",cashSession_registerId_list:previewCashSessions.filter(s=>!s.closedAt).map(s=>({id:s.id}))}];
   if(route==="/purchases/orders")return structuredClone(previewPurchaseOrders());
   if(route==="/purchases/orders/payment-accounts")return structuredClone(purchaseAccounts);
   if(route==="/customers")return previewCustomers.map(c=>({...c,address:null,email:null,customerType:"Retail",paymentTerms:0,balance:"0",totalPurchases:"0",active:true,loyalty:false}));
@@ -285,4 +286,51 @@ export function previewResponse(path: string): unknown {
   const receipt=route.match(/^\/sales\/([^/]+)\/receipt$/);
   if(receipt) return structuredClone(sampleSales().find(row=>row.id===receipt[1]));
   return Object.hasOwn(fixtures, route) ? structuredClone(fixtures[route]) : undefined;
+}
+
+/* Isolated, session-only financial preview; never sends live requests. */
+type PreviewCashSession={id:string;registerId:string;openedAt:string;closedAt:string|null;openingAmount:string;cashCount_sessionId_list:{id:string;createdAt:string;counted:string;expected:string;countType:string}[]};
+type PreviewCashEntry={id:string;sessionId:string|null;accountId:string;createdAt:string;amountDelta:string;document:{id:string;number:string;documentType:string;expense_documentId_list:{description:string}[];ownerDrawing_documentId_list:{reason:string}[]}};
+const previewCashRegister={id:"preview-register",name:"POS-01",accountId:"preview-purchase-cash"};
+const previewCashSessions:PreviewCashSession[]=[{id:"preview-register-session",registerId:previewCashRegister.id,openedAt:new Date().toISOString(),closedAt:null,openingAmount:"5000",cashCount_sessionId_list:[]}];
+const previewCashEntries:PreviewCashEntry[]=[];
+const previewCashBalances:Record<string,number>={"preview-reserve":2500000,"preview-purchase-boc":6400000,"preview-purchase-pb":5000000,"preview-purchase-cash":500000};
+const previewCashCategories=[{id:"preview-transport",name:"Transport"},{id:"preview-electricity",name:"Electricity"},{id:"preview-other",name:"Other"}];
+const previewCashOwners=[{id:"preview-owner",name:"Business Owner",familyMember_ownerId_list:[{id:"preview-family",name:"Business Family"}]}];
+const previewCashAccounts=[{id:"preview-reserve",name:"Business Cash",active:true,accountType:"CASH",bankAccount_accountId_list:[]},...purchaseAccounts.filter(a=>a.type==="bank").map((a,i)=>({id:a.id,name:a.name,active:true,accountType:"BANK",bankAccount_accountId_list:[{id:"preview-bank-"+i,bankName:i?"People's Bank":"BOC",holder:"Preview business",lastFour:i?"6789":"4521",bankBranch:"",accountType:"Current"}]}))];
+function previewCashDashboard(){return {accounts:previewCashAccounts,balances:Object.entries(previewCashBalances).map(([accountId,n])=>({accountId,_sum:{amountDelta:(n/100).toFixed(2)}})),registers:[previewCashRegister],sessions:previewCashSessions,entries:previewCashEntries,categories:previewCashCategories,owners:previewCashOwners};}
+const previewCashKeys=new Map<string,unknown>();
+export function previewCashWrite(path:string,body:unknown,key?:string):{result:unknown}|{error:string}|undefined{
+ const sessionRoute=path.match(/^\/cash-registers\/sessions\/([^/]+)\/(count|close)$/);
+ if(path!=="/cash-registers/sessions"&&!sessionRoute&&!["/expenses","/owner-drawings/cash","/fund-transfers"].includes(path))return undefined;
+ if(key&&previewCashKeys.has(key))return {result:previewCashKeys.get(key)};
+ const x=(body??{}) as Record<string,string|undefined>;
+ const fail=(error:string)=>({error});
+ const ok=(result:unknown)=>{if(key)previewCashKeys.set(key,result);return {result};};
+ const active=previewCashSessions.find(s=>!s.closedAt),now=new Date().toISOString();
+ const parse=(s:string|undefined)=>s&&/^\d+(\.\d{1,2})?$/.test(s)?Math.round(Number(s)*100):NaN;
+ const id=()=>crypto.randomUUID();
+ const registerAccount=previewCashRegister.accountId;
+ const expected=()=>active?Math.round(Number(active.openingAmount)*100)+previewCashEntries.filter(e=>e.sessionId===active.id&&e.accountId===registerAccount).reduce((n,e)=>n+Math.round(Number(e.amountDelta)*100),0):0;
+ if(path==="/cash-registers/sessions"){
+   const n=parse(x.openingAmount);if(active||x.registerId!==previewCashRegister.id||!Number.isSafeInteger(n))return fail("Invalid opening session.");
+   const previous=previewCashSessions.at(-1);const retained=previous?.cashCount_sessionId_list.find(c=>c.countType==="CLOSE");const retainedCents=retained?Math.round(Number(retained.counted)*100):0;
+   if(n!==retainedCents)return fail("Preview reopening uses the retained cash amount.");
+   const row:PreviewCashSession={id:id(),registerId:previewCashRegister.id,openedAt:now,closedAt:null,openingAmount:(n/100).toFixed(2),cashCount_sessionId_list:[]};previewCashSessions.push(row);previewCashBalances[registerAccount]=n;return ok(row);
+ }
+ if(sessionRoute){
+   const n=parse(x.counted);if(!active||sessionRoute[1]!==active.id||!Number.isSafeInteger(n))return fail("Invalid cash count.");
+   const exp=expected();if(sessionRoute[2]==="close"&&n!==exp&&!x.reason?.trim())return fail("Enter a reason");
+   const count={id:id(),createdAt:now,counted:(n/100).toFixed(2),expected:(exp/100).toFixed(2),countType:sessionRoute[2]==="close"?"CLOSE":"COUNT"};active.cashCount_sessionId_list.push(count);
+   if(sessionRoute[2]==="close"){active.closedAt=now;previewCashBalances[registerAccount]=n;}return ok(count);
+ }
+ const n=parse(x.amount),source=x.sourceId??x.accountId??"",target=x.destinationId??"";
+ if(!Number.isSafeInteger(n)||n<=0||!Object.hasOwn(previewCashBalances,source)||n>previewCashBalances[source])return fail("Invalid amount or insufficient funds.");
+ if((source===registerAccount||target===registerAccount)&&(!active||x.cashSessionId!==active.id))return fail("Open the register first.");
+ if(path==="/fund-transfers"&&(!Object.hasOwn(previewCashBalances,target)||target===source))return fail("Select different accounts");
+ if(path==="/expenses"&&!previewCashCategories.some(c=>c.id===x.categoryId))return fail("Select an expense category.");
+ if(path==="/owner-drawings/cash"&&(!x.reason?.trim()||x.ownerId!=="preview-owner"))return fail("Select an owner and enter a reason.");
+ const doc={id:id(),number:String(previewCashEntries.length+1),documentType:path==="/expenses"?"EXPENSE":path==="/owner-drawings/cash"?"OWNER_DRAWING":"FUND_TRANSFER",expense_documentId_list:path==="/expenses"?[{description:x.description??"Expense"}]:[],ownerDrawing_documentId_list:path==="/owner-drawings/cash"?[{reason:x.reason??""}]:[]};
+ const post=(accountId:string,delta:number)=>{previewCashBalances[accountId]+=delta;previewCashEntries.push({id:id(),sessionId:accountId===registerAccount?active?.id??null:null,accountId,createdAt:now,amountDelta:(delta/100).toFixed(2),document:doc});};
+ post(source,-n);if(path==="/fund-transfers")post(target,n);return ok(doc);
 }
