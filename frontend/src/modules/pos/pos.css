@@ -2581,7 +2581,7 @@
 /* Visual Refined V1 — billing surfaces only, preserving interaction and responsive layout. */
 .pos-themed-root.pos-theme-original .pos-page{--pos-primary:#073B46;--pos-button:#F4B83F;--pos-soft:#DFF2EF;--pos-line:#E2E3DF;--pos-border-panel:#E2E3DF;--pos-border-section:#E2E3DF;--pos-border-card:#E2E3DF;--pos-border-divider:#EDF0EE;--pos-radius-panel:8px;background:#F5F3EF;color:#243B40}
 .pos-page .pos-products-panel,.pos-page .pos-bill-panel{border-radius:8px;box-shadow:none}
-.pos-page .pos-product-toolbar{justify-content:flex-end}
+.pos-page .pos-product-toolbar{justify-content:space-between}
 /* Option C: pastel action surfaces with an inset coloured bottom edge.
    Inset depth keeps the existing button footprint and avoids layout shifts. */
 .pos-page .pos-top-actions .pos-action{--action-surface:#FAEED8;--action-ink:#80551C;--action-edge:#DFCCA7}
@@ -2640,3 +2640,8 @@
 
 /* Reserve the brand line even when no brand is assigned. */
 .pos-page .pos-product-grid .pos-product-brand{min-height:1.35em;line-height:1.35;}
+
+/* Restore visible billing section labels and item count while retaining V1 styling. */
+.pos-themed-root.pos-theme-original .pos-page .pos-category-sidebar h3,.pos-themed-root.pos-theme-original .pos-page .pos-product-toolbar h3,.pos-themed-root.pos-theme-original .pos-page .pos-bill-heading h2{color:#243B40}
+.pos-themed-root.pos-theme-original .pos-page .pos-bill-heading svg{color:#073B46}
+.pos-themed-root.pos-theme-original .pos-page .pos-bill-item-count{background:#E9EFF1;color:#52676C}

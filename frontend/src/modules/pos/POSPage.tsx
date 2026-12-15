@@ -1208,7 +1208,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
   // with all editing controls omitted, rather than maintaining a second bill.
   const renderBillDetails = (readOnly: boolean) => (
     <>
-          <div className={`pos-bill-heading${readOnly?"":" pos-visually-hidden"}`}>
+          <div className="pos-bill-heading">
             <div>
               <ShoppingCartOutlined />
               <h2>
@@ -1652,7 +1652,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
         <section className="pos-products-panel">
           <div className="pos-products-body">
             <aside className="pos-category-sidebar">
-              <h3 className="pos-visually-hidden">{t("Categories")}</h3>
+              <h3>{t("Categories")}</h3>
 
               <div className="pos-category-list">
                 {categories.map((category) => (
@@ -1694,7 +1694,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                 }
               }
             }}>
-              <div className="pos-product-toolbar"><h3 className="pos-visually-hidden">{si ? "භාණ්ඩ" : "Products"}</h3>
+              <div className="pos-product-toolbar"><h3>{si ? "භාණ්ඩ" : "Products"}</h3>
               <div className="pos-view-switch" role="group" aria-label={si ? "භාණ්ඩ දර්ශනය" : "Product view"}>
                 <button type="button" aria-pressed={productView === "grid"} aria-label={si ? "කාඩ්පත්" : "Card view"} title={si ? "කාඩ්පත්" : "Card view"} onClick={() => setProductView("grid")}><GridViewOutlined /></button>
                 <button type="button" aria-pressed={productView === "list"} aria-label={si ? "ලැයිස්තුව" : "List view"} title={si ? "ලැයිස්තුව" : "List view"} onClick={() => setProductView("list")}><ViewListOutlined /></button>
