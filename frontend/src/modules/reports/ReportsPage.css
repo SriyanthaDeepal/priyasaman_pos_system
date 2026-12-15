@@ -423,3 +423,13 @@
 /* Measure the live plot viewport instead of letterboxing a fixed-aspect SVG. */
 .rpt-page.rpt-refined .rpt-overview-charts .rpt-live-trend .rpt-chart-scroll{flex:1 1 0;min-height:240px;min-width:0;align-items:flex-start;padding:12px 10px;overflow-x:auto;overflow-y:hidden}
 .rpt-page.rpt-refined .rpt-overview-charts .rpt-live-trend .rpt-chart-scroll>svg{display:block;aspect-ratio:auto;object-fit:fill;max-width:none;max-height:none;min-height:0;flex-shrink:0}
+
+/* Consistent neutral report empty states, independent of chart SVG rules. */
+.rpt-page.rpt-refined .rpt-empty-state{display:flex;flex:1 1 auto;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:120px;padding:24px 16px;text-align:center;color:#52675B;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.rpt-page.rpt-refined .rpt-empty-state>svg{display:block;width:32px;height:32px;min-width:32px;max-width:32px;min-height:32px;max-height:32px;flex:0 0 32px;font-size:32px;aspect-ratio:1;color:#82968B}
+.rpt-page.rpt-refined .rpt-document:not(.rpt-document-financial):has(>.rpt-empty-state),.rpt-page.rpt-refined .rpt-document:not(.rpt-document-financial):has(>.rpt-document-section>.rpt-empty-state):not(:has(table)){border:0;background:transparent;flex:1 1 auto;display:flex;flex-direction:column;justify-content:center}
+.rpt-page.rpt-refined .rpt-document-section:has(>.rpt-empty-state){display:flex;flex-direction:column;min-width:0}
+.rpt-page.rpt-refined .rpt-audit-screen:has(.rpt-empty-state){display:flex;flex-direction:column}
+.rpt-page.rpt-refined .rpt-audit-screen .rpt-live-table:has(.rpt-empty-state){flex:1 1 auto;display:flex;flex-direction:column}
+.rpt-page.rpt-refined .rpt-overview-charts .rpt-empty-state{min-height:240px}
+@media(forced-colors:active){.rpt-page.rpt-refined .rpt-empty-state,.rpt-page.rpt-refined .rpt-empty-state>svg{color:CanvasText}}

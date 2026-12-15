@@ -7,7 +7,7 @@ import PosDropdown from "../../components/common/PosDropdown";
 import PrintButton from "../../components/common/PrintButton/PrintButton";
 import { matchesSinglish } from "../pos/singlishSearch";
 import { useEffect, useId, useRef, useState } from "react";
-import { ShoppingCartOutlined, InventoryOutlined, LocalShippingOutlined, PeopleOutlined, BusinessOutlined, DescriptionOutlined, VerifiedUserOutlined, RefreshOutlined, DownloadOutlined, PaidOutlined, TrendingUpOutlined, PercentOutlined, ReceiptLongOutlined, AssessmentOutlined, LocalOfferOutlined } from "@mui/icons-material";
+import { ShoppingCartOutlined, InventoryOutlined, LocalShippingOutlined, PeopleOutlined, BusinessOutlined, DescriptionOutlined, VerifiedUserOutlined, RefreshOutlined, DownloadOutlined, PaidOutlined, TrendingUpOutlined, PercentOutlined, ReceiptLongOutlined, AssessmentOutlined, LocalOfferOutlined, InboxOutlined, InfoOutlined } from "@mui/icons-material";
 import { requestMessage } from "../../retailApi";
 import { loadReport, type ReportData, type Summary } from "./reportData";
 import { reportTables } from "./reportTables";
@@ -385,7 +385,7 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
        ? <tr className="rpt-ledger-section" key={index}><th scope="rowgroup" colSpan={table.columns.length}>{tr(String(row.metric))}</th></tr>
        : <tr className={row.style === "total" ? "rpt-ledger-total" : screen&&selectedRow===index?"rpt-selected-row":undefined} key={index} onClick={screen?()=>setSelectedRow(index):undefined}>{table.columns.map(([field,,kind]) => <td
          className={kind === "money" || kind === "number" ? "rpt-number" : undefined} key={field}>{format(row[field],kind)}</td>)}</tr>)}</tbody></table>
-   </div> : <p>{tr("No records for this report.")}</p>}
+   </div> : screen?<ReportEmpty message={tr("No records for this report.")}/>:<p>{tr("No records for this report.")}</p>}
  </section>);
  const printContent = data && <article className="rpt-print">
    <style>{`
@@ -502,13 +502,13 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
          <td><span className={"rpt-risk " + String(row.risk).toLowerCase()}>{format(row.risk,"label")}</span></td>
        </tr>)}</tbody>
      </table>
-     {!visibleTables[0]?.rows.length && <p>{tr("No matching audit events.")}</p>}
+     {!visibleTables[0]?.rows.length && <ReportEmpty message={tr("No matching audit events.")}/>}
    </div>
  </section>;
  const reportDocument = <article className={"rpt-document" + (section==="financial"?" rpt-document-financial":"")}>
    {section==="financial"&&masthead}{retailPreviewEnabled&&section==="financial"&&<p>{language==="SI"?"ගිණුම් ශේෂ තහවුරු කර නැත.":"Reconciled preview ledger is unavailable; statement amounts are not generated."}</p>}
    {section==="inventory"&&data&&<p className="rpt-note">{tr("Stock balances as of")} {data.today}</p>}
-   {renderTables(screenTables,true)}
+   {screenTables.length?renderTables(screenTables,true):<ReportEmpty message={tr("No records for this report.")}/>}
  </article>;
  const choices=section==="financial"?statements:reportChoices[tabs.indexOf(tab)];
  const rowCount=screenTables.reduce((n,t)=>n+t.rows.length,0);
@@ -556,7 +556,7 @@ function SalesTrend({rows,title,empty,money,language,hourly}:{rows:Summary["sale
  const ticks=Array.from({length:Math.round((high-low)/step)+1},(_,i)=>low+i*step);
  const tick=(v:number)=>new Intl.NumberFormat("en-LK",{notation:"compact",maximumFractionDigits:1}).format(v);
  const labelEvery=Math.max(1,Math.ceil(days.length/12));
- return <section className="rpt-card rpt-trend rpt-live-trend"><div className="rpt-chart-heading"><h2><AssessmentOutlined aria-hidden="true"/>{title}</h2><span>{language==="SI"?"රු.":"LKR"}</span></div>{!days.length?<p>{empty}</p>:<div className="rpt-chart-scroll" ref={plotHost}><svg viewBox={`0 0 ${width} ${height}`} style={{width,height,minWidth:width,flexShrink:0}} role="img" aria-label={title}>
+ return <section className="rpt-card rpt-trend rpt-live-trend"><div className="rpt-chart-heading"><h2><AssessmentOutlined aria-hidden="true"/>{title}</h2><span>{language==="SI"?"රු.":"LKR"}</span></div>{!days.length?<ReportEmpty message={empty} information={hourly}/>:<div className="rpt-chart-scroll" ref={plotHost}><svg viewBox={`0 0 ${width} ${height}`} style={{width,height,minWidth:width,flexShrink:0}} role="img" aria-label={title}>
  {ticks.map(v=><g key={v}><line x1={left} x2={right} y1={y(v)} y2={y(v)} stroke="#e0e7e3"/><text x={left-10} y={y(v)+4} textAnchor="end" fill="#52675b" fontSize="11">{tick(v)}</text></g>)}
  <line x1={left} x2={right} y1={y(0)} y2={y(0)} stroke="#aebcca"/>
  {days.map((day,i)=>{const v=Number(day.sales),w=Math.min(days.length===1?140:64,space*(days.length===1?.22:.55)),x=left+(i+.5)*space;return <g key={day.date}><rect x={x-w/2} y={Math.min(y(0),y(v))} width={w} height={v===0?0:Math.max(1,Math.abs(y(v)-y(0)))} rx="2" fill="#80B99B"><title>{day.date} · {money(v)}</title></rect>{days.length<=12&&space>=money(v).length*7+8&&<text x={x} y={v>=0?y(v)-6:y(v)+13} textAnchor="middle" fill="#004535" fontSize="11">{money(v)}</text>}{(i%labelEvery===0||i===days.length-1)&&<text x={x} y={height-12} textAnchor="middle" fill="#52675b" fontSize="10">{hourly?day.date:day.date.slice(5)}</text>}</g>})}
@@ -573,7 +573,13 @@ function CategoryDonut({rows,title,empty,money,tr,language}:{rows:Summary["categ
  let offset=0;
  const stops=shown.map((row,i)=>{const start=offset;offset+=total>0?row.value/total*100:0;return palette[i%palette.length]+" "+start+"% "+offset+"%"});
  return <section className="rpt-card rpt-category-overview"><div className="rpt-chart-heading"><h2><LocalOfferOutlined aria-hidden="true"/>{title}</h2></div>
- {!values.length?<p className="rpt-chart-empty">{empty}</p>:<div className="rpt-category-overview-body">
+ {!values.length?<ReportEmpty message={empty}/>:<div className="rpt-category-overview-body">
  {!signed&&total>0?<div className="rpt-overview-donut" role="img" aria-label={title+": "+shown.map(row=>row.name+" "+(row.value/total*100).toFixed(1)+"%").join(", ")} style={{background:"conic-gradient("+stops.join(",")+")"}}><div><small>{tr("Net Sales")}</small><strong><FinancialAmount value={money(total)}/></strong></div></div>:<p className="rpt-category-note">{language==="SI"?"ඍණ ශුද්ධ විකුණුම් ඇති නිසා කාණ්ඩ අගයන් පහත දැක්වේ.":"Signed category totals are listed below because negative sales cannot be shown accurately in a pie chart."}</p>}
  <div className="rpt-overview-legend">{shown.map((row,i)=><div key={i}><i style={{background:signed?(row.value<0?"#b42318":"#80B99B"):palette[i%palette.length]}}/><span>{row.name}</span><strong><FinancialAmount value={money(row.value)}/></strong><small>{!signed&&total>0?(row.value/total*100).toFixed(1)+"%":"—"}</small></div>)}</div></div>}</section>;
+}
+
+/** Neutral empty state shared by report tables, audit results and charts. */
+function ReportEmpty({message,information=false}:{message:string;information?:boolean}){
+ const Icon=information?InfoOutlined:InboxOutlined;
+ return <div className="rpt-empty-state" role="status"><Icon aria-hidden="true"/><span>{message}</span></div>;
 }
