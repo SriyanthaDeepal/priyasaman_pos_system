@@ -404,3 +404,18 @@
 .rpt-page.rpt-refined .rpt-overview-charts .rpt-chart-heading{min-height:42px;flex:0 0 auto}
 .rpt-page.rpt-refined .rpt-overview-charts .rpt-chart-heading h2{min-width:0;line-height:1.35}
 .rpt-page.rpt-refined .rpt-chart-heading h2 svg{display:block;width:18px;height:18px;min-width:18px;min-height:18px;max-width:18px;max-height:18px;flex:0 0 18px;aspect-ratio:1;object-fit:contain;font-size:18px}
+
+/* Match all report toolbar controls to the dashboard, including MUI PrintButton. */
+.rpt-page.rpt-refined .rpt-refined-toolbar{--rpt-control-height:40px;--rpt-control-font:13px;align-items:center}
+.rpt-page.rpt-refined .rpt-refined-toolbar>.pos-dropdown{flex:0 1 245px;min-width:150px;font-size:var(--rpt-control-font)}
+.rpt-page.rpt-refined .rpt-refined-toolbar>.pos-dropdown .MuiInputBase-root{height:var(--rpt-control-height);min-height:var(--rpt-control-height);border-radius:6px;background:#fff;font-size:var(--rpt-control-font);font-weight:500;color:#172132}
+.rpt-page.rpt-refined .rpt-refined-toolbar>.pos-dropdown .MuiSelect-select{min-height:0!important;height:100%!important;display:flex;align-items:center;padding:0 30px 0 10px!important;line-height:1.4}
+.rpt-page.rpt-refined .rpt-refined-toolbar>.pos-dropdown .MuiOutlinedInput-notchedOutline{border-color:#D5DFD9}
+.rpt-page.rpt-refined .rpt-refined-toolbar :is(.rpt-control,.rpt-primary,.sales-date-trigger,.MuiButton-root){box-sizing:border-box;height:var(--rpt-control-height);min-height:var(--rpt-control-height);font-family:inherit;font-size:var(--rpt-control-font);font-weight:500;line-height:1.4;letter-spacing:0;text-transform:none;white-space:nowrap;padding:0 10px;border:1px solid #D5DFD9;border-radius:6px!important;background:#fff;color:#172132;box-shadow:none!important;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.rpt-page.rpt-refined .rpt-refined-toolbar .MuiButton-root{min-width:0;flex:none}
+.rpt-page.rpt-refined .rpt-refined-toolbar .MuiButton-startIcon{margin:0}
+.rpt-page.rpt-refined .rpt-refined-toolbar .MuiButton-startIcon svg,.rpt-page.rpt-refined .rpt-refined-toolbar :is(.rpt-control,.rpt-primary,.sales-date-trigger)>svg{width:18px;height:18px;font-size:18px;flex:none}
+.rpt-page.rpt-refined .rpt-refined-toolbar .rpt-control{min-width:40px}
+.rpt-page.rpt-refined .rpt-refined-toolbar .rpt-primary{background:#fff;color:#172132;border-color:#D5DFD9}
+.rpt-page.rpt-refined .rpt-refined-toolbar :is(.rpt-control,.rpt-primary,.sales-date-trigger,.MuiButton-root):hover:not(:disabled){background:#F5F8F6;border-color:#A9C6B3}
+.rpt-page.rpt-refined .rpt-refined-toolbar :is(.rpt-control,.rpt-primary,.sales-date-trigger,.MuiButton-root):focus-visible{outline:2px solid #25844B;outline-offset:2px}
