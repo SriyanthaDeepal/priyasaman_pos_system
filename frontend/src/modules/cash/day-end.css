@@ -112,3 +112,5 @@
   .day-end-counter summary > span:first-child { grid-column: 1 / -1; }
   .day-end-status { margin-inline-start: 0; }
 }
+
+.day-end-approved-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}.day-end-approved-columns .day-end-section{border-radius:5px;padding:12px;display:flex;flex-direction:column;gap:8px}.day-end-approved-columns .day-end-section h3{background:transparent;border-bottom:1px solid #dce5df;padding:6px 0;margin:0;color:var(--pos-primary,#004535)}.day-end-approved-columns .day-end-section dl{margin:0}.day-end-net-sales{background:#d8f2df;color:#004535;border-radius:5px;padding:12px;display:flex;justify-content:space-between;gap:8px;align-items:center}.day-end-net-sales strong{font-size:20px}.day-end-expected{background:#e1f2e6;border-radius:5px;padding:8px}.day-end-transfer-note{font-size:12px;color:#62756a;margin-top:auto}.day-end .cash-dialog-title .pos-dialog-close{margin-left:auto}@media(max-width:650px){.day-end-approved-columns{grid-template-columns:1fr}}
