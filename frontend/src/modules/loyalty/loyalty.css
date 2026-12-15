@@ -9,3 +9,16 @@
 .cus-page .loyalty-section-card{padding-block:4px;gap:4px}
 .cus-page .loyalty-section-card .loyalty-detail-card{padding:4px 0;gap:8px;border-bottom:0}
 @media screen{.cus-page .loyalty-section-card .loyalty-physical-card{width:min(100%,340px);padding:14px;gap:6px}.cus-page .loyalty-section-card .loyalty-card-actions{flex-wrap:nowrap}.cus-page .loyalty-section-card .loyalty-card-actions button{min-width:0;min-height:36px;padding:6px;white-space:normal}}
+
+/* The card preview may shrink or scroll; Print and Replace must never be clipped. */
+@media screen {
+.cus-page .cus-detail-main>.loyalty-section-card{display:flex;flex-direction:column;flex:1 1 0;min-height:0;padding:0;gap:0;overflow:hidden}
+.cus-page .loyalty-section-card>.loyalty-detail-card{display:flex;flex-direction:column;flex:1 1 0;min-height:0;padding:0;gap:8px;overflow:hidden}
+.cus-page .loyalty-section-card .loyalty-card-viewport{display:flex;flex-direction:column;flex:1 1 0;min-height:0;min-width:0;overflow:auto;scrollbar-width:none;container-type:size}
+.cus-page .loyalty-section-card .loyalty-card-viewport::-webkit-scrollbar{display:none}
+.cus-page .loyalty-section-card .loyalty-card-viewport>.loyalty-physical-card{flex:0 0 auto;width:min(100%,340px,max(220px,calc(100cqh * 1.586)));max-width:100%;height:auto;aspect-ratio:1.586;margin:auto;min-height:0;padding:clamp(8px,4cqw,14px);gap:clamp(3px,1.5cqw,6px)}
+.cus-page .loyalty-section-card .loyalty-card-actions{flex:0 0 auto;min-height:40px;align-items:stretch;padding-bottom:2px}
+.cus-page .loyalty-section-card .loyalty-card-actions button{min-height:38px;height:auto;line-height:1.35;padding:7px 5px}
+.cus-page .loyalty-section-card>.loyalty-create-card{flex:0 0 auto;min-height:38px}
+}
+@media print{.cus-page .loyalty-section-card .loyalty-card-viewport{display:contents;overflow:visible;container-type:normal}}
