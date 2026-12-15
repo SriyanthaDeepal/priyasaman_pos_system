@@ -1,3 +1,4 @@
+import FinancialAmount from "../../components/common/FinancialAmount";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowBack, CheckCircle, CreditCard, LocalAtm, Payments, PhoneAndroid, Print, PictureAsPdf, Email, Sms, Redeem, AccountBalanceWallet, SwapHoriz, RestartAlt, QrCode2, AccountBalance, ReceiptLong, Calculate, Close, EditNote, RadioButtonUnchecked, Send, LinkOff, PersonOutlined, InfoOutlined, Search, ChevronRight } from "@mui/icons-material";
 import { Alert, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, TextField } from "@mui/material";
@@ -442,16 +443,16 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
           {billDetails}
           <button type="button" className="checkout-bill-toggle" aria-expanded={billExpanded} onClick={() => setBillExpanded(previous => !previous)}>{billExpanded ? (si ? "බිල් විස්තර සඟවන්න" : "Hide bill details") : t("Bill Details")} {billExpanded ? "▴" : "▾"}</button>
           <div className="checkout-totals pos-totals">
-            <div><span>{t("Subtotal")}</span><strong>{formatMoney(subtotal)}</strong></div>
+            <div><span>{t("Subtotal")}</span><strong><FinancialAmount value={String(formatMoney(subtotal))}/></strong></div>
             {Math.abs(discount - productDiscount - billDiscount - couponDiscount) < 0.005 && (productDiscount > 0 || billDiscount > 0 || couponDiscount > 0) ? <>
               {productDiscount > 0 && <div><span>{si ? "භාණ්ඩ වට්ටම්" : "Item discounts"}</span><strong>− {formatMoney(productDiscount)}</strong></div>}
               {billDiscount > 0 && <div><span>{si ? "බිල්පත් වට්ටම" : "Bill discount"}</span><strong>− {formatMoney(billDiscount)}</strong></div>}
               {couponDiscount > 0 && <div><span>{si ? "කූපන් වට්ටම" : "Coupon discount"}</span><strong>− {formatMoney(couponDiscount)}</strong></div>}
             </> : <div><span>{t("Discount")}</span><strong>− {formatMoney(discount)}</strong></div>}
             {couponCode && <div><span>{si ? "කූපනය" : "Coupon"}</span><strong>{couponCode}</strong></div>}
-            <div><span>{registers ? (si ? "බදු" : "Tax") : t("Tax (demo VAT 15%)")}</span><strong>{formatMoney(tax)}</strong></div>
+            <div><span>{registers ? (si ? "බදු" : "Tax") : t("Tax (demo VAT 15%)")}</span><strong><FinancialAmount value={String(formatMoney(tax))}/></strong></div>
           </div>
-          <div className="pos-grand-total checkout-total"><div className="pos-grand-total-label"><strong>{t("Total Amount")}</strong></div><strong>{formatMoney(billTotal)}</strong></div>
+          <div className="pos-grand-total checkout-total"><div className="pos-grand-total-label"><strong>{t("Total Amount")}</strong></div><strong><FinancialAmount value={String(formatMoney(billTotal))}/></strong></div>
         </section>
         <section className="checkout-card checkout-payment">
           <h2><LocalAtm color="success" /> {t("Payment Method")}</h2>
@@ -473,7 +474,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
             </div>
             {cashMode === "count" ? (
               <div className="checkout-counted-amount" aria-live="polite">
-                <div><span>{si ? "ගණනය කළ මුදල" : "Counted cash"}</span><strong>{formatMoney(countedAmount)}</strong></div>
+                <div><span>{si ? "ගණනය කළ මුදල" : "Counted cash"}</span><strong><FinancialAmount value={String(formatMoney(countedAmount))}/></strong></div>
                 <Calculate aria-hidden="true" />
               </div>
             ) : <>
@@ -508,7 +509,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
                 <div><strong>{cardTerminal.code}</strong><small>{integratedCard ? (si ? "ඒකාබද්ධ පර්යන්තය" : "Integrated terminal") : (si ? "ස්වාධීන පර්යන්තය" : "Standalone terminal")}</small></div>
                 {integratedCard && <span className="checkout-terminal-unavailable"><LinkOff /> {si ? "සම්බන්ධ නැත" : "Not connected"}</span>}
               </div>
-              <div className="checkout-card-charge"><span>{t("Amount to charge on terminal")}</span><strong>{formatMoney(total)}</strong></div>
+              <div className="checkout-card-charge"><span>{t("Amount to charge on terminal")}</span><strong><FinancialAmount value={String(formatMoney(total))}/></strong></div>
               {integratedCard ? <>
                 <Button variant="contained" disableElevation fullWidth disabled startIcon={<Send />} className="checkout-terminal-send">{si ? "මුදල යන්ත්‍රයට යවන්න" : "Send amount to terminal"}</Button>
                 <div className="checkout-terminal-message" role="status"><LinkOff /><span>{si ? "ගෙවීම් සේවාව සම්බන්ධ කර නැත. පරිපාලක අමතන්න." : "Payment provider not connected. Contact the administrator."}</span></div>
@@ -523,8 +524,8 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
               </> : <Alert severity="warning">{si ? "පර්යන්ත සැකසුම් වලංගු නොවේ." : "Invalid terminal configuration."}</Alert>}
             </> : <div className="checkout-terminal-empty"><CreditCard /><strong>{si ? "කාඩ් පර්යන්තයක් අනුයුක්ත කර නැත" : "No card terminal assigned"}</strong><small>{si ? "පරිපාලක අමතන්න හෝ වෙනත් ගෙවීමේ ක්‍රමයක් භාවිත කරන්න." : "Contact the administrator or use another payment method."}</small></div>}
           </div> : method === "mixed" ? <div className="checkout-cash">
-            <div className="checkout-card-charge"><span>{t("Amount to Pay")}</span><strong>{formatMoney(billTotal)}</strong></div>
-            <div className="checkout-mixed-overview" aria-live="polite"><span>{si ? "වෙන් කළ මුදල" : "Allocated Amount"}<strong>{formatMixedMoney(mixedTotal + (creditAllocation?.amount ?? 0))}</strong></span><span className={unallocated === 0 ? "settled" : "pending"}>{t("Remaining to pay")}<strong>{formatMixedMoney(unallocated)}</strong></span></div>
+            <div className="checkout-card-charge"><span>{t("Amount to Pay")}</span><strong><FinancialAmount value={String(formatMoney(billTotal))}/></strong></div>
+            <div className="checkout-mixed-overview" aria-live="polite"><span>{si ? "වෙන් කළ මුදල" : "Allocated Amount"}<strong><FinancialAmount value={String(formatMixedMoney(mixedTotal + (creditAllocation?.amount ?? 0)))}/></strong></span><span className={unallocated === 0 ? "settled" : "pending"}>{t("Remaining to pay")}<strong><FinancialAmount value={String(formatMixedMoney(unallocated))}/></strong></span></div>
             {mixedMethods.map(({ id, label }) => {
               const line = mixedPayments.find(row => row.method === id);
               const unavailable = id === "CARD" ? !standaloneCard : id === "MOBILE" ? !accountId : false;
@@ -535,7 +536,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
                 <button type="button" className="checkout-mixed-method-row" disabled={!canOpen} onClick={open}>
                   <span className="checkout-terminal-icon">{id === "CASH" ? <Payments /> : id === "CARD" ? <CreditCard /> : <PhoneAndroid />}</span>
                   <span className="checkout-mixed-method-label"><strong>{t(label)}</strong><small>{line ? (si ? "තහවුරු කර ඇත" : "Confirmed") : unavailable ? (si ? "ලබා ගත නොහැක" : "Unavailable") : (si ? "ගෙවීම එක් කරන්න" : "Add payment")}</small></span>
-                  {!editableAmount && <strong>{formatMoney(Number(line?.amount ?? 0))}</strong>}
+                  {!editableAmount && <strong><FinancialAmount value={String(formatMoney(Number(line?.amount ?? 0)))}/></strong>}
                 </button>
                 {editableAmount && <TextField size="small" value={mixedDraftAmounts[id]} placeholder={(line ? Number(line.amount) : unallocated / 10000).toFixed(2)}
                   onFocus={cancelAutoNavigation} onBlur={cancelAutoNavigation}
@@ -547,12 +548,12 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
             })}
             <button type="button" className={`checkout-mixed-method-row${creditAllocation ? " is-confirmed" : ""}`} disabled={frozen || !onChooseCreditCustomer || !mixedPayments.length || (!creditAllocation && unallocated <= 0)} onClick={() => openMixedStep("credit")}>
               <span className="checkout-terminal-icon"><AccountBalanceWallet /></span><span className="checkout-mixed-method-label"><strong>{si ? "ණය" : "Credit"}</strong><small>{creditAllocation ? customer : (si ? "ඉතිරි මුදල ණයට" : "Remaining balance on credit")}</small></span>
-              <strong>{formatMixedMoney(creditAllocation?.amount ?? 0)}</strong>{creditAllocation ? <CheckCircle color="success" /> : <ChevronRight />}
+              <strong><FinancialAmount value={String(formatMixedMoney(creditAllocation?.amount ?? 0))}/></strong>{creditAllocation ? <CheckCircle color="success" /> : <ChevronRight />}
             </button>
-            {previewPayout > 0 && <div className="checkout-card-due"><span>{si ? "ආපසු ලබා දිය යුතු මුදල්" : "Cash to return"}</span><strong>{formatMixedMoney(previewPayout)}</strong></div>}
-            {mixedPayments.some(line => line.method === "CASH" && Number(line.tendered) > Number(line.amount)) && <div className="checkout-card-due"><span>{t("Change")}</span><strong>{formatMoney(mixedPayments.filter(line => line.method === "CASH").reduce((sum,line) => sum + Number(line.tendered ?? line.amount) - Number(line.amount),0))}</strong></div>}
+            {previewPayout > 0 && <div className="checkout-card-due"><span>{si ? "ආපසු ලබා දිය යුතු මුදල්" : "Cash to return"}</span><strong><FinancialAmount value={String(formatMixedMoney(previewPayout))}/></strong></div>}
+            {mixedPayments.some(line => line.method === "CASH" && Number(line.tendered) > Number(line.amount)) && <div className="checkout-card-due"><span>{t("Change")}</span><strong><FinancialAmount value={String(formatMoney(mixedPayments.filter(line => line.method === "CASH").reduce((sum,line) => sum + Number(line.tendered ?? line.amount) - Number(line.amount),0)))}/></strong></div>}
           </div> : method === "credit" ? <div className="checkout-cash checkout-credit-payment">
-            <div className="checkout-card-charge"><span>{si ? "ණයට ලබා දෙන මුදල" : "Credit Amount"}</span><strong>{formatMoney(total)}</strong></div>
+            <div className="checkout-card-charge"><span>{si ? "ණයට ලබා දෙන මුදල" : "Credit Amount"}</span><strong><FinancialAmount value={String(formatMoney(total))}/></strong></div>
             <div className="checkout-terminal-identity">
               <span className="checkout-terminal-icon"><PersonOutlined /></span>
               <div><strong>{activeCreditCustomer ? (stagedCredit?.choice.name ?? customer) : (si ? "පාරිභෝගිකයා" : "Customer")}</strong><small>{activeCreditCustomer ? ((stagedCredit ? stagedCredit.choice.phone : creditCustomerPhone) || (si ? "ලියාපදිංචි පාරිභෝගිකයා" : "Registered customer")) : (si ? "පාරිභෝගිකයෙකු තෝරා නැත" : "No customer selected")}</small></div>
@@ -568,7 +569,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
             </div>
           </div> : <div className="checkout-cash checkout-mobile-payment">
             <h3><PhoneAndroid color="success" /> {t("Mobile Payment")}</h3>
-            <div className="checkout-card-charge"><span>{t("Amount to Pay")}</span><strong>{formatMoney(total)}</strong></div>
+            <div className="checkout-card-charge"><span>{t("Amount to Pay")}</span><strong><FinancialAmount value={String(formatMoney(total))}/></strong></div>
             <div className="checkout-mobile-types checkout-mobile-types-refined">
               <button type="button" aria-pressed={mobileType === "qr"} className={mobileType === "qr" ? "is-active" : ""} disabled={frozen} onClick={() => { if (mobileType !== "qr") { setMobileType("qr"); setMobileConfirmed(false); setWarning(""); } }}><QrCode2 /><span>{t("QR Payment")}</span>{mobileType === "qr" && <CheckCircle className="checkout-mobile-type-check" />}</button>
               <button type="button" aria-pressed={mobileType === "transfer"} className={mobileType === "transfer" ? "is-active" : ""} disabled={frozen} onClick={() => { if (mobileType !== "transfer") { setMobileType("transfer"); setMobileConfirmed(false); setWarning(""); } }}><AccountBalance /><span>{t("Online Transfer")}</span>{mobileType === "transfer" && <CheckCircle className="checkout-mobile-type-check" />}</button>
@@ -588,11 +589,11 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
           <div className="checkout-summary-content">
           <h2 className="checkout-summary-title"><ReceiptLong /> {t("Payment Summary")}</h2>
           <div className="checkout-summary-body">
-          <div className="checkout-summary-row checkout-summary-payable"><span>{t("Total Amount")}</span><strong>{formatMoney(total)}</strong></div>
-          <div className="checkout-summary-row checkout-summary-received"><span>{t("Amount Received")}</span><strong>{method === "mixed" ? formatMixedMoney(mixedTotal) : formatMoney(method === "credit" ? 0 : method === "mobile" ? (mobileReady ? total : 0) : method === "card" ? (cardReady ? total : 0) : (validAmount ? received : 0))}</strong></div>
+          <div className="checkout-summary-row checkout-summary-payable"><span>{t("Total Amount")}</span><strong><FinancialAmount value={String(formatMoney(total))}/></strong></div>
+          <div className="checkout-summary-row checkout-summary-received"><span>{t("Amount Received")}</span><strong><FinancialAmount value={String(method === "mixed" ? formatMixedMoney(mixedTotal) : formatMoney(method === "credit" ? 0 : method === "mobile" ? (mobileReady ? total : 0) : method === "card" ? (cardReady ? total : 0) : (validAmount ? received : 0)))}/></strong></div>
           {method === "mixed" ? <div className={`checkout-change ${!Number.isSafeInteger(mixedTotal) || unallocated < 0 ? "checkout-status-error" : canComplete ? "checkout-status-ready" : "checkout-status-pending"}`} aria-live="polite">
             <strong>{!Number.isSafeInteger(mixedTotal) ? (si ? "වලංගු නොවන මුදල" : "Invalid amount") : t(unallocated < 0 ? "Overpayment" : "Remaining to pay")}</strong>
-            <strong>{Number.isSafeInteger(mixedTotal) ? formatMixedMoney(Math.abs(unallocated)) : "—"}</strong>
+            <strong><FinancialAmount value={String(Number.isSafeInteger(mixedTotal) ? formatMixedMoney(Math.abs(unallocated)) : "—")}/></strong>
           </div> : <div id={method === "cash" ? "checkout-cash-status" : undefined} className={`checkout-change ${method === "card" || method === "mobile" ? "checkout-card-status " : ""}${method === "cash" && !validAmount ? "checkout-status-error" : (method === "cash" ? validAmount && received >= total : canComplete) ? "checkout-status-ready" : "checkout-status-pending"}`} aria-live="polite"><strong>{method === "credit" ? (si ? "ගෙවීමට ඇති මුදල" : "Amount due") : method === "mobile" ? t("Payment Status") : method === "card" ? t("Card Status") : (!validAmount ? (si ? "වලංගු නොවන මුදල" : "Invalid amount") : received < total ? (si ? "ගෙවීමට ඉතිරි මුදල" : "Remaining to pay") : t("Change"))}</strong><strong>{method === "credit" ? formatMoney(total) : method === "mobile" ? (!mobileAvailable ? (si ? "ගෙවීම් පහසුකම නොමැත" : "Payment unavailable") : mobileReady ? t("Manually confirmed") : t("Awaiting verification")) : method === "card" ? (!cardTerminal ? (si ? "පර්යන්තයක් නොමැත" : "No terminal assigned") : integratedCard ? (si ? "සම්බන්ධ නැත" : "Not connected") : cardReady ? (si ? "තහවුරු කර ඇත" : "Manually confirmed") : t("Awaiting confirmation")) : !validAmount ? "—" : formatMoney(received < total ? Math.round((total - received) * 100) / 100 : change)}</strong></div>}
           <div className="checkout-receipt-options">
             <div className="checkout-receipt-heading">{t("Receipt Options")}</div>
@@ -631,7 +632,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
           <p id="checkout-count-switch-description">{si ? "දැනට ඇතුළත් කර ඇති මුදල ඉවත් කර මුදල් ගණන් කිරීම ආරම්භ කරන්නද?" : "Clear the entered amount and start counting cash?"}</p>
           <div className="checkout-count-switch-amount">
             <span>{si ? "ඇතුළත් කළ මුදල" : "Entered amount"}</span>
-            <strong>{validCashAmount.test(amount) && validAmount ? formatMoney(Number(amount)) : (si ? "වලංගු නොවන මුදල" : "Invalid amount")}</strong>
+            <strong><FinancialAmount value={String(validCashAmount.test(amount) && validAmount ? formatMoney(Number(amount)) : (si ? "වලංගු නොවන මුදල" : "Invalid amount"))}/></strong>
           </div>
         </DialogContent>
         <DialogActions>

@@ -1,3 +1,4 @@
+import FinancialAmount from "../../components/common/FinancialAmount";
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -698,11 +699,11 @@ function DashboardContent({
               <div className="pd-summary-list">
                 <div className="pd-summary-row">
                   <span className="pd-summary-icon pd-summary-icon-sales"><PaidOutlined /></span>
-                  <span className="pd-summary-details"><small>{t("Net Sales")}</small><strong>{showMoney(netSales)}</strong></span>
+                  <span className="pd-summary-details"><small>{t("Net Sales")}</small><strong><FinancialAmount value={String(showMoney(netSales))}/></strong></span>
                 </div>
                 <div className="pd-summary-row">
                   <span className="pd-summary-icon pd-summary-icon-profit"><TrendingUpOutlined /></span>
-                  <span className="pd-summary-details"><small>{t("Gross Profit")}</small><strong>{showMoney(profit)}</strong></span>
+                  <span className="pd-summary-details"><small>{t("Gross Profit")}</small><strong><FinancialAmount value={String(showMoney(profit))}/></strong></span>
                 </div>
                 <div className="pd-summary-row">
                   <span className="pd-summary-icon pd-summary-icon-margin"><PercentOutlined /></span>
@@ -710,7 +711,7 @@ function DashboardContent({
                 </div>
                 <div className="pd-summary-row">
                   <span className="pd-summary-icon pd-summary-icon-average"><ReceiptLongOutlined /></span>
-                  <span className="pd-summary-details"><small>{t("Avg. Sale Value")}</small><strong>{showMoney(Number(data?.averageSaleValue ?? 0))}</strong></span>
+                  <span className="pd-summary-details"><small>{t("Avg. Sale Value")}</small><strong><FinancialAmount value={String(showMoney(Number(data?.averageSaleValue ?? 0)))}/></strong></span>
                 </div>
               </div>
             </Panel>

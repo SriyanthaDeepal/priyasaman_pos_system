@@ -1,3 +1,4 @@
+import FinancialAmount from "../../components/common/FinancialAmount";
 import PosDateTimeFilter from "../../components/common/PosDateTimeFilter";
 import PosDialogCloseButton from "../../components/common/PosDialogCloseButton";
 import BusinessDocumentHeader from "../../components/common/BusinessDocumentHeader";
@@ -211,12 +212,12 @@ export default function DayEndDialog({ token, language, onClose }: {
             <div className="day-end-movements"><strong>{t("Session activity")}</strong>
               {row.movements.length ? row.movements.map(movement => <div key={movement.id}>
                 <span>{time(movement.time)} · {t(movement.type)} #{movement.reference}</span>
-                <strong>{money(movement.amount)}</strong>
+                <strong><FinancialAmount value={String(money(movement.amount))}/></strong>
               </div>) : <p>{t("No movements")}</p>}
             </div>
           </details>)}
         </section>
-        <div className="day-end-approved-columns"><section className="day-end-section"><h3>{t("Sales")}</h3><dl>{sections[0].rows.slice(1).map(([name,amount])=><div key={name}><dt>{name}</dt><dd>{retailPreviewEnabled?"—":amount}</dd></div>)}</dl><div className="day-end-net-sales"><span>{t("Net sales")}</span><strong>{retailPreviewEnabled?"—":money(report.netSales)}</strong></div><h3>{t("Money collected")}</h3><dl>{retailPreviewEnabled?<div><dt>{t("No payments")}</dt><dd>—</dd></div>:sections[1].rows.map(([name,amount])=><div key={name}><dt>{name}</dt><dd>{amount}</dd></div>)}</dl></section><section className="day-end-section"><h3>{t("Other cash movements")}</h3><dl>{sections[2].rows.map(([name,amount])=><div key={name}><dt>{name}</dt><dd>{amount}</dd></div>)}</dl><p className="day-end-transfer-note">{si?"ගිණුම් අතර මාරු කිරීම් ව්‍යාපාරික වියදම් නොවේ.":"Internal transfers are not business expenses."}</p></section></div>
+        <div className="day-end-approved-columns"><section className="day-end-section"><h3>{t("Sales")}</h3><dl>{sections[0].rows.slice(1).map(([name,amount])=><div key={name}><dt>{name}</dt><dd>{retailPreviewEnabled?"—":amount}</dd></div>)}</dl><div className="day-end-net-sales"><span>{t("Net sales")}</span><strong><FinancialAmount value={String(retailPreviewEnabled?"—":money(report.netSales))}/></strong></div><h3>{t("Money collected")}</h3><dl>{retailPreviewEnabled?<div><dt>{t("No payments")}</dt><dd>—</dd></div>:sections[1].rows.map(([name,amount])=><div key={name}><dt>{name}</dt><dd>{amount}</dd></div>)}</dl></section><section className="day-end-section"><h3>{t("Other cash movements")}</h3><dl>{sections[2].rows.map(([name,amount])=><div key={name}><dt>{name}</dt><dd>{amount}</dd></div>)}</dl><p className="day-end-transfer-note">{si?"ගිණුම් අතර මාරු කිරීම් ව්‍යාපාරික වියදම් නොවේ.":"Internal transfers are not business expenses."}</p></section></div>
         {!result?.finalizedAt && openRegisters && <Alert severity="info">{t("Close all drawer sessions for this date to finalize.")}</Alert>}
         {confirming && <Alert severity="warning">{t("Save this summary as the finalized record for the selected date?")}</Alert>}
       </>}
