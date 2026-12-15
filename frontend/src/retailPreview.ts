@@ -1,3 +1,4 @@
+import {previewExpenseCategories} from "./modules/cash/expenseCategories";
 import type {InventoryProduct} from "./modules/inventory/InventoryPage";
 import type {CatalogItem} from "./retailApi";
 import type {PurchaseOrder, PurchaseInvoice, PurchaseReceiptItem} from "./modules/purchases/purchaseApi";
@@ -295,7 +296,7 @@ const previewCashRegister={id:"preview-register",name:"POS-01",accountId:"previe
 const previewCashSessions:PreviewCashSession[]=[{id:"preview-register-session",registerId:previewCashRegister.id,openedAt:new Date().toISOString(),closedAt:null,openingAmount:"5000",cashCount_sessionId_list:[]}];
 const previewCashEntries:PreviewCashEntry[]=[];
 const previewCashBalances:Record<string,number>={"preview-reserve":2500000,"preview-purchase-boc":6400000,"preview-purchase-pb":5000000,"preview-purchase-cash":500000};
-const previewCashCategories=[{id:"preview-transport",name:"Transport"},{id:"preview-electricity",name:"Electricity"},{id:"preview-other",name:"Other"}];
+const previewCashCategories=previewExpenseCategories;
 const previewCashOwners=[{id:"preview-owner",name:"Business Owner",familyMember_ownerId_list:[{id:"preview-family",name:"Business Family"}]}];
 const previewCashAccounts=[{id:"preview-reserve",name:"Business Cash",active:true,accountType:"CASH",bankAccount_accountId_list:[]},...purchaseAccounts.filter(a=>a.type==="bank").map((a,i)=>({id:a.id,name:a.name,active:true,accountType:"BANK",bankAccount_accountId_list:[{id:"preview-bank-"+i,bankName:i?"People's Bank":"BOC",holder:"Preview business",lastFour:i?"6789":"4521",bankBranch:"",accountType:"Current"}]}))];
 function previewCashDashboard(){return {accounts:previewCashAccounts,balances:Object.entries(previewCashBalances).map(([accountId,n])=>({accountId,_sum:{amountDelta:(n/100).toFixed(2)}})),registers:[previewCashRegister],sessions:previewCashSessions,entries:previewCashEntries,categories:previewCashCategories,owners:previewCashOwners};}
