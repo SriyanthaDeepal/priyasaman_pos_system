@@ -571,7 +571,7 @@ export default function MainLayout({
         return token && <SuppliersPage token={token} language={language} onNotice={setFeedback} />;
 
       case "customers":
-        return <CustomersPage token={token} lastSaleId={lastSaleId} onReceipt={id => {if(token) void retailRequest<PostedSale>(`/sales/${id}/receipt`, token).then(setReceipt).catch(error => setFeedback(requestMessage(error)));}} language={language} key={quickAction === "add-customer" ? "quick-add-customer" : "customers"} openNewOnMount={quickAction === "add-customer"} onNotice={setFeedback} />;
+        return <CustomersPage branding={{...appliedBranding,displayName:businessProfile.name.trim()||appliedBranding.displayName}} businessLogo={businessProfile.logo} token={token} lastSaleId={lastSaleId} onReceipt={id => {if(token) void retailRequest<PostedSale>(`/sales/${id}/receipt`, token).then(setReceipt).catch(error => setFeedback(requestMessage(error)));}} language={language} key={quickAction === "add-customer" ? "quick-add-customer" : "customers"} openNewOnMount={quickAction === "add-customer"} onNotice={setFeedback} />;
 
       case "settings":
         return session && <SettingsPage language={language} theme={theme} onSave={saveTheme} onPreview={setPreviewTheme} branding={branding} onBrandingPreview={setPreviewBranding} onBrandingSave={saveBranding} token={session.token} terminalId={session.terminalId} onSwitchBranch={switchBranch} />;
