@@ -6,7 +6,7 @@ import { documentBusiness } from "../settings/businessProfile";
 import PosDropdown from "../../components/common/PosDropdown";
 import PrintButton from "../../components/common/PrintButton/PrintButton";
 import { matchesSinglish } from "../pos/singlishSearch";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ShoppingCartOutlined, InventoryOutlined, LocalShippingOutlined, PeopleOutlined, BusinessOutlined, DescriptionOutlined, VerifiedUserOutlined, RefreshOutlined, DownloadOutlined, PaidOutlined, TrendingUpOutlined, PercentOutlined, ReceiptLongOutlined, AssessmentOutlined, LocalOfferOutlined } from "@mui/icons-material";
 import { requestMessage } from "../../retailApi";
 import { loadReport, type ReportData, type Summary } from "./reportData";
@@ -529,19 +529,31 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
 
 function SalesTrend({rows,title,empty,money,language}:{rows:Summary["salesTrend"];title:string;empty:string;money:(value:number)=>string;language:"EN"|"SI"}){
  const days=[...rows].filter(row=>Number.isFinite(Number(row.sales))).sort((a,b)=>a.date.localeCompare(b.date));
+ const plotHost=useRef<HTMLDivElement>(null);
+ const [plotSize,setPlotSize]=useState({width:680,height:340});
+ const hasDays=days.length>0;
+ useEffect(()=>{
+   const host=plotHost.current;if(!host)return;
+   const observer=new ResizeObserver(([entry])=>{
+     if(!entry)return;
+     const width=Math.floor(entry.contentRect.width),height=Math.floor(entry.contentRect.height);
+     if(width>0&&height>0)setPlotSize(old=>old.width===width&&old.height===height?old:{width,height});
+   });
+   observer.observe(host);return()=>observer.disconnect();
+ },[hasDays]);
  const amounts=days.map(row=>Number(row.sales));
  const min=Math.min(0,...amounts),max=Math.max(0,...amounts),span=Math.max(1,max-min);
  const rough=span/4,scale=10**Math.floor(Math.log10(rough)),step=[1,2,2.5,5,10].map(n=>n*scale).find(n=>n>=rough)??scale*10;
  const low=Math.floor(min/step)*step,high=Math.max(low+step,Math.ceil(max/step)*step);
- const width=Math.max(680,days.length*32+100),left=80,right=width-18,top=22,bottom=172;
+ const width=Math.max(plotSize.width,days.length*32+100,240),height=Math.max(240,plotSize.height),left=56,right=width-20,top=28,bottom=height-34;
  const y=(v:number)=>bottom-(v-low)/(high-low)*(bottom-top),space=(right-left)/Math.max(1,days.length);
  const ticks=Array.from({length:Math.round((high-low)/step)+1},(_,i)=>low+i*step);
  const tick=(v:number)=>new Intl.NumberFormat("en-LK",{notation:"compact",maximumFractionDigits:1}).format(v);
  const labelEvery=Math.max(1,Math.ceil(days.length/12));
- return <section className="rpt-card rpt-trend rpt-live-trend"><div className="rpt-chart-heading"><h2><AssessmentOutlined aria-hidden="true"/>{title}</h2><span>{language==="SI"?"රු.":"LKR"}</span></div>{!days.length?<p>{empty}</p>:<div className="rpt-chart-scroll"><svg viewBox={`0 0 ${width} 202`} style={{minWidth:width>680?width:undefined}} role="img" aria-label={title}>
+ return <section className="rpt-card rpt-trend rpt-live-trend"><div className="rpt-chart-heading"><h2><AssessmentOutlined aria-hidden="true"/>{title}</h2><span>{language==="SI"?"රු.":"LKR"}</span></div>{!days.length?<p>{empty}</p>:<div className="rpt-chart-scroll" ref={plotHost}><svg viewBox={`0 0 ${width} ${height}`} style={{width,height,minWidth:width,flexShrink:0}} role="img" aria-label={title}>
  {ticks.map(v=><g key={v}><line x1={left} x2={right} y1={y(v)} y2={y(v)} stroke="#e0e7e3"/><text x={left-10} y={y(v)+4} textAnchor="end" fill="#52675b" fontSize="11">{tick(v)}</text></g>)}
  <line x1={left} x2={right} y1={y(0)} y2={y(0)} stroke="#aebcca"/>
- {days.map((day,i)=>{const v=Number(day.sales),w=Math.min(58,space*.55),x=left+(i+.5)*space;return <g key={day.date}><rect x={x-w/2} y={Math.min(y(0),y(v))} width={w} height={Math.max(1,Math.abs(y(v)-y(0)))} rx="2" fill="#80B99B"><title>{day.date} · {money(v)}</title></rect>{days.length<=12&&<text x={x} y={v>=0?y(v)-6:y(v)+13} textAnchor="middle" fill="#004535" fontSize="11">{money(v)}</text>}{(i%labelEvery===0||i===days.length-1)&&<text x={x} y="193" textAnchor="middle" fill="#52675b" fontSize="10">{day.date.slice(5)}</text>}</g>})}
+ {days.map((day,i)=>{const v=Number(day.sales),w=Math.min(days.length===1?140:64,space*(days.length===1?.22:.55)),x=left+(i+.5)*space;return <g key={day.date}><rect x={x-w/2} y={Math.min(y(0),y(v))} width={w} height={Math.max(1,Math.abs(y(v)-y(0)))} rx="2" fill="#80B99B"><title>{day.date} · {money(v)}</title></rect>{days.length<=12&&space>=money(v).length*7+8&&<text x={x} y={v>=0?y(v)-6:y(v)+13} textAnchor="middle" fill="#004535" fontSize="11">{money(v)}</text>}{(i%labelEvery===0||i===days.length-1)&&<text x={x} y={height-12} textAnchor="middle" fill="#52675b" fontSize="10">{day.date.slice(5)}</text>}</g>})}
  </svg></div>}</section>;
 }
 

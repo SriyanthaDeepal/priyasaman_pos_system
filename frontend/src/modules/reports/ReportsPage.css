@@ -419,3 +419,7 @@
 .rpt-page.rpt-refined .rpt-refined-toolbar .rpt-primary{background:#fff;color:#172132;border-color:#D5DFD9}
 .rpt-page.rpt-refined .rpt-refined-toolbar :is(.rpt-control,.rpt-primary,.sales-date-trigger,.MuiButton-root):hover:not(:disabled){background:#F5F8F6;border-color:#A9C6B3}
 .rpt-page.rpt-refined .rpt-refined-toolbar :is(.rpt-control,.rpt-primary,.sales-date-trigger,.MuiButton-root):focus-visible{outline:2px solid #25844B;outline-offset:2px}
+
+/* Measure the live plot viewport instead of letterboxing a fixed-aspect SVG. */
+.rpt-page.rpt-refined .rpt-overview-charts .rpt-live-trend .rpt-chart-scroll{flex:1 1 0;min-height:240px;min-width:0;align-items:flex-start;padding:12px 10px;overflow-x:auto;overflow-y:hidden}
+.rpt-page.rpt-refined .rpt-overview-charts .rpt-live-trend .rpt-chart-scroll>svg{display:block;aspect-ratio:auto;object-fit:fill;max-width:none;max-height:none;min-height:0;flex-shrink:0}
