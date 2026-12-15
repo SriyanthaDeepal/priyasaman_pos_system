@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 
 import {
   AddBoxOutlined,
+  CheckCircleOutlined,
   RefreshOutlined,
   StorefrontOutlined,
   TrendingUpOutlined,
@@ -276,10 +277,11 @@ function SalesChart({
           <g key={point.date}>
             <rect x={point.x - barWidth / 2} y={Math.min(point.y, zeroY)} width={barWidth}
               height={Math.max(1.5, Math.abs(point.y - zeroY))} rx={Math.min(4, barWidth / 2)}
-              fill={point.value < 0 ? "#b42318" : hoverIndex === index ? "#004535" : "#acd9b9"} opacity={1}
+              fill={point.value < 0 ? "#b42318" : hoverIndex === index ? "#004535" : "#80BD99"} opacity={1}
               onPointerEnter={() => setHoverIndex(index)} onClick={() => setHoverIndex(index)}>
               <title>{`${point.label}: ${amount(point.value)}`}</title>
             </rect>
+            {points.length===1&&point.value!==0&&<text x={point.x} y={point.value>0?Math.max(15,point.y-8):Math.min(height-30,point.y+15)} textAnchor="middle" fontSize="13" fontWeight="600" fill="#004535">{amount(point.value)}</text>}
             {labelPositions.has(point.x) && <text x={point.x} y={height - 13} textAnchor="middle" fontSize="13" fill="#344054">{point.label}</text>}
           </g>
         ))}
@@ -445,7 +447,7 @@ function DashboardContent({
     {token&&!summaryError&&(!summaryResult||!alertResult)&&<p className="pd-refined-status" role="status">{si?"තොරතුරු පූරණය වෙමින් පවතී…":"Loading dashboard…"}</p>}
     {(summaryError||alertError)&&<div className="pd-notice" role="alert"><span>{[...new Set([summaryError,alertError].filter(Boolean))].join(" · ")}</span><button type="button" onClick={()=>setRefresh(v=>v+1)}>{si?"නැවත උත්සාහ කරන්න":"Retry"}</button></div>}
     <section className="pd-refined-kpis" aria-label={si?"ව්‍යාපාර සාරාංශය":"Business summary"}>
-      <div className="pd-refined-kpi-grid">{stats.map(stat=><button key={stat.label} type="button" className="pd-refined-kpi" onClick={()=>navigate(stat.path)} aria-label={stat.label+": "+stat.value}><span className="pd-refined-kpi-label">{stat.icon}{stat.label}</span><strong className={stat.value.startsWith("Rs. -")||stat.value.startsWith("රු. -")||stat.value.startsWith("-")?"negative":""}><FinancialAmount value={stat.value}/></strong></button>)}</div>
+      <div className="pd-refined-kpi-grid">{stats.map((stat,index)=><button key={stat.label} type="button" className={`pd-refined-kpi pd-kpi-${index}`} onClick={()=>navigate(stat.path)} aria-label={stat.label+": "+stat.value}><span className="pd-refined-kpi-label">{stat.icon}{stat.label}</span><strong className={stat.value.startsWith("Rs. -")||stat.value.startsWith("රු. -")||stat.value.startsWith("-")?"negative":""}><FinancialAmount value={stat.value}/></strong></button>)}</div>
     </section>
     <section className="pd-refined-quick" aria-label={t("Quick Actions")}><div className="pd-quick-grid">
       <QuickAction icon={<ShoppingCartOutlined/>} label={t("New Sale")} tone="green" onClick={()=>navigate("/pos")}/>
@@ -464,7 +466,7 @@ function DashboardContent({
         <Panel title={si?"තොග දැනුම්දීම්":"Stock Alerts"} icon={<WarningAmberOutlined/>} className="pd-stock-panel" action={<ViewAll onClick={()=>navigate("/inventory/low-stock")}/>}>
           <div className="pd-stock-filters" role="group" aria-label={si?"තොග තත්ත්වය":"Stock status"}>{(["all","low","out"] as const).map(value=><button key={value} type="button" className={stockFilter===value?"active":""} aria-pressed={stockFilter===value} onClick={()=>setStockFilter(value)}>{value==="all"?(si?"සියල්ල":"All"):value==="low"?(si?"අඩු තොග":"Low stock"):(si?"තොග අවසන්":"Out of stock")}</button>)}</div>
           <div className="pd-stock-list" role="region" aria-label={t("Low Stock Alerts")} tabIndex={0}>
-            {alertResult?.data&&stockRows.length===0&&<p className="pd-analytics-empty">{si?"ගැළපෙන තොග දැනුම්දීම් නැත.":"No matching stock alerts."}</p>}
+            {alertResult?.data&&stockRows.length===0&&<div className="pd-analytics-empty pd-stock-empty" role="status">{alertResult.data.length===0&&<CheckCircleOutlined/>}<span>{si?"ගැළපෙන තොග දැනුම්දීම් නැත.":"No matching stock alerts."}</span></div>}
             {stockRows.map(item=><button type="button" key={item.id} className="pd-stock-row" onClick={()=>navigate("/inventory/low-stock")}>
               <span className="pd-stock-image" aria-hidden="true"><ProductThumbnail id={item.thumbnailId} token={token} fallback="📦"/></span>
               <span className="pd-stock-info"><strong>{item.productName}{item.variantName&&!["default",item.productName.toLowerCase()].includes(item.variantName.toLowerCase())?" "+item.variantName:""}</strong><small>{item.sku} · {item.warehouseName}</small></span>

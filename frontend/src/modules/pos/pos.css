@@ -2577,3 +2577,19 @@
     overscroll-behavior:contain;
   }
 }
+
+/* Option C shared visual direction: pastel shortcuts with a restrained bottom edge.
+   Keep original billing geometry, keyboard badges and action handlers. */
+.pos-page .pos-top-actions .pos-action{--action-bg:#FFFAF1;--action-ink:#8B5C17;--action-edge:#ECD5AF}
+.pos-page .pos-top-actions .pos-action-blue{--action-bg:#F2F7FC;--action-ink:#285D8A;--action-edge:#C3D8EB}
+.pos-page .pos-top-actions .pos-action-green{--action-bg:#F6F3FA;--action-ink:#65508B;--action-edge:#D8CCE9}
+.pos-page .pos-top-actions .pos-action-red{--action-bg:#FDF5F5;--action-ink:#AC4343;--action-edge:#E3BDBD}
+.pos-page .pos-top-actions .pos-action-customer{--action-bg:#F2F9F7;--action-ink:#246C63;--action-edge:#BEDFD7}
+.pos-page .pos-top-actions .pos-action{background:var(--action-bg);color:var(--action-ink);border:1px solid var(--action-edge);border-radius:6px;box-shadow:inset 0 -2px 0 var(--action-edge);transition:background .12s,border-color .12s,box-shadow .12s;transform:none}
+@media(hover:hover){.pos-page .pos-top-actions .pos-action:hover:not(:disabled){background:color-mix(in srgb,var(--action-bg) 94%,var(--action-ink));border-color:color-mix(in srgb,var(--action-edge) 70%,var(--action-ink));box-shadow:inset 0 -2px 0 var(--action-edge);transform:none}}
+.pos-page .pos-top-actions .pos-action:active:not(:disabled){background:color-mix(in srgb,var(--action-bg) 90%,var(--action-ink));box-shadow:inset 0 2px 3px #17213220;transform:none}
+.pos-page .pos-top-actions .pos-action:disabled{background:#f0f2f0;color:#68776f;border-color:#d5dfd9;box-shadow:none;cursor:not-allowed}
+.pos-page .pos-top-actions .pos-action:disabled .pos-action-key{color:inherit;border-color:#c5ceca}
+.pos-page .pos-top-actions .pos-action:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.pos-page .pos-top-actions .pos-action{transition:none}}
+@media(forced-colors:active){.pos-page .pos-top-actions .pos-action{border:1px solid ButtonText;box-shadow:none}.pos-page .pos-top-actions .pos-action:disabled{color:GrayText;border-color:GrayText}}
