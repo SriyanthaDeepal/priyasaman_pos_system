@@ -1782,7 +1782,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                       <div className="pos-product-name">
                         {(si ? product.sinhalaName || product.name : product.name).replace(/\s*·\s*/g, " ")}
                       </div>
-                      {product.brand?.trim() && <div className="pos-product-brand" title={product.brand.trim()}>{product.brand.trim()}</div>}
+                      <div className="pos-product-brand" title={product.brand?.trim() || undefined} aria-hidden={!product.brand?.trim()}>{product.brand?.trim() || "\u00a0"}</div>
 
                       <div className="pos-product-price">
                         {formatMoney(product.price)}

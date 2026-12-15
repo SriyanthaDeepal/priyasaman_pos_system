@@ -2626,3 +2626,6 @@
 .pos-themed-root.pos-theme-original .pos-page.pos-mobile .pos-cart-table tbody tr.pos-last-added>td{background:transparent!important;box-shadow:none!important}
 .pos-page.pos-mobile .pos-grand-total>strong:last-child{white-space:nowrap}
 }
+
+/* Reserve the brand line even when no brand is assigned. */
+.pos-page .pos-product-grid .pos-product-brand{min-height:1.35em;line-height:1.35;}
