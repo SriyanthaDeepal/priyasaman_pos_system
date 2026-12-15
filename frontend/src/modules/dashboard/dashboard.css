@@ -3152,3 +3152,13 @@
 .pd-dashboard.pd-refined .pd-refined-categories{gap:12px}
 @media(prefers-reduced-motion:reduce){.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action{transition:none}}
 @media(forced-colors:active){.pd-dashboard.pd-refined .pd-refined-kpi,.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action{border:1px solid ButtonText;box-shadow:none}}
+
+/* Approved dashboard grouping: open toolbar, independent KPIs, grouped quick actions. */
+.pd-dashboard.pd-refined{background:#FFFFFF}
+.pd-dashboard.pd-refined .pd-refined-toolbar{border:0;background:transparent;padding:0;box-shadow:none;border-radius:0}
+.pd-dashboard.pd-refined .pd-refined-quick{border:1px solid #D5DFD9;border-radius:6px;background:#FFFFFF;padding:8px;box-shadow:none}
+.pd-dashboard.pd-refined .pd-refined-quick-heading{display:flex;align-items:center;gap:6px;margin:0 0 7px;padding:0;color:var(--pos-primary,#004535);font-size:14px;font-weight:650;line-height:1.35}
+.pd-dashboard.pd-refined .pd-refined-quick-heading svg{font-size:19px;flex:none}
+@container(min-width:1101px){
+.pd-dashboard.pd-refined .pd-refined-kpi-grid,.pd-dashboard.pd-refined .pd-quick-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+}

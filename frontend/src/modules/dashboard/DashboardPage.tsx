@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import {
   AddBoxOutlined,
   CheckCircleOutlined,
+  FlashOnOutlined,
   RefreshOutlined,
   StorefrontOutlined,
   TrendingUpOutlined,
@@ -52,7 +53,7 @@ const translations: Record<string,string> = {
   "Items Sold": "විකුණූ භාණ්ඩ ගණන",
   "New Customers": "නව පාරිභෝගිකයින්",
   "vs yesterday": "ඊයේට සාපේක්ෂව",
-  "Quick Actions": "කෙටි මාර්ග",
+  "Quick Actions": "ක්ෂණික ක්‍රියාකාරකම්",
   "New Sale": "නව බිල්පතක්",
   "Add Product": "භාණ්ඩයක් එක් කරන්න",
   "Purchase Order": "භාණ්ඩ ඇණවුම් කිරීම",
@@ -449,7 +450,7 @@ function DashboardContent({
     <section className="pd-refined-kpis" aria-label={si?"ව්‍යාපාර සාරාංශය":"Business summary"}>
       <div className="pd-refined-kpi-grid">{stats.map((stat,index)=><button key={stat.label} type="button" className={`pd-refined-kpi pd-kpi-${index}`} onClick={()=>navigate(stat.path)} aria-label={stat.label+": "+stat.value}><span className="pd-refined-kpi-label">{stat.icon}{stat.label}</span><strong className={stat.value.startsWith("Rs. -")||stat.value.startsWith("රු. -")||stat.value.startsWith("-")?"negative":""}><FinancialAmount value={stat.value}/></strong></button>)}</div>
     </section>
-    <section className="pd-refined-quick" aria-label={t("Quick Actions")}><div className="pd-quick-grid">
+    <section className="pd-refined-quick" aria-labelledby="pd-quick-heading"><h2 id="pd-quick-heading" className="pd-refined-quick-heading"><FlashOnOutlined aria-hidden="true"/>{t("Quick Actions")}</h2><div className="pd-quick-grid">
       <QuickAction icon={<ShoppingCartOutlined/>} label={t("New Sale")} tone="green" onClick={()=>navigate("/pos")}/>
       <QuickAction icon={<AddBoxOutlined/>} label={t("Add Product")} tone="orange" onClick={()=>navigate("/products/new")}/>
       <QuickAction icon={<Inventory2Outlined/>} label={t("Purchase Order")} tone="purple" onClick={()=>navigate("/purchases/new")}/>
