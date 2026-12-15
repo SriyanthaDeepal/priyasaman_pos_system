@@ -1,3 +1,6 @@
+import { retailPreviewEnabled } from "../../retailPreview";
+import LoyaltySettings from "../loyalty/LoyaltySettings";
+import {getLoyaltyRules,saveLoyaltyRules,validateLoyaltyRules} from "../loyalty/loyaltyPreview";
 import { businessProfileKey, loadBusinessProfile } from "./businessProfile";
 import { useEffect, useRef, useState } from "react";
 import { AccountBalanceOutlined, BadgeOutlined, DeleteOutlined, EmailOutlined, ImageOutlined, LanguageOutlined, PhoneOutlined, PlaceOutlined, UploadFile } from "@mui/icons-material";
@@ -34,11 +37,13 @@ const sections = [
   ["Devices & Hardware", "Printers, scanners and connected devices", "▣"],
   ["Backup & Synchronization", "Data backup, recovery and synchronization", "▤"],
   ["Notifications & Alerts", "Notification rules and recipients", "♧"],
+  ["Loyalty Program", "Configure customer rewards", "◇"],
   ["Theme & Appearance", "Colors and interface customization", "◉"],
 ] as const;
 const validHex = (s: string) => /^#[0-9a-fA-F]{6}$/.test(s);
 const palette = ["#003F2D", "#047857", "#006C73", "#164B8B", "#2563EB", "#53338C", "#842D42", "#283341", "#FF9200", "#F59E0B", "#DC2626", "#E8F3EC", "#FFFFFF", "#111827"];
 const settingsLabels: Record<string,string> = {
+  "Loyalty Program":"පාරිභෝගික ප්‍රතිලාභ", "Configure customer rewards":"පාරිභෝගික ප්‍රතිලාභ නීති",
   "Business Identity": "ව්‍යාපාර අනන්‍යතාව",
   "Street address": "වීථි ලිපිනය",
   "City": "නගරය",
@@ -194,6 +199,9 @@ export default function SettingsPage({ language="EN", theme, onSave, onPreview, 
     setSavedNotice(false);
     onBrandingPreview(next);
   };
+  const [loyaltySaved,setLoyaltySaved]=useState(getLoyaltyRules);
+  const [loyaltyDraft,setLoyaltyDraft]=useState(getLoyaltyRules);
+  const loyaltyDirty=retailPreviewEnabled&&JSON.stringify(loyaltySaved)!==JSON.stringify(loyaltyDraft);
   const [section, setSection] = useState<string>("Business Profile");
   const [draft, setDraft] = useState<POSTheme>(theme);
   const [autoButton, setAutoButton] = useState(theme.button === null);
@@ -227,11 +235,12 @@ export default function SettingsPage({ language="EN", theme, onSave, onPreview, 
   const [employeesVisited, setEmployeesVisited] = useState(false);
   const [securityVisited, setSecurityVisited] = useState(false);
   const localDirty = JSON.stringify(draft) !== JSON.stringify(theme) || JSON.stringify(brandDraft) !== JSON.stringify(branding) || JSON.stringify(businessDraft) !== JSON.stringify(savedBusiness);
-  const dirty = localDirty || branchDirty || warehouseDirty || employeeDirty || hardwareDirty || backupDirty || notificationDirty;
+  const dirty = loyaltyDirty || localDirty || branchDirty || warehouseDirty || employeeDirty || hardwareDirty || backupDirty || notificationDirty;
   useEffect(()=>{if(!dirty)return;const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue="";};window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn);},[dirty]);
   const discardAll = () => {
     if (saveInProgress.current) return;
     logoRequest.current++; setLogoLoading(false); setLogoError(""); setDraft(theme); setAutoButton(theme.button === null); setAutoHeader(theme.header === null); onPreview(null); setBrandDraft(branding); onBrandingPreview(null); setBusinessDraft(savedBusiness); setSavedNotice(false);
+    setLoyaltyDraft(loyaltySaved);
     setBranchDirty(false); setWarehouseDirty(false); setEmployeeDirty(false); setHardwareDirty(false); setBackupDirty(false); setNotificationDirty(false); setEditorVersion(version => version + 1); setSaveError("");
   };
   const saveAll = async () => {
@@ -241,6 +250,7 @@ export default function SettingsPage({ language="EN", theme, onSave, onPreview, 
     setSaveError("");
     setSavedNotice(false);
     try {
+      if(loyaltyDirty)validateLoyaltyRules(loyaltyDraft);
       branchEditor.current?.validate();
       warehouseEditor.current?.validate();
       employeeEditor.current?.validate();
@@ -263,6 +273,7 @@ export default function SettingsPage({ language="EN", theme, onSave, onPreview, 
         setBrandDraft(normalizedBrand);
         setSavedBusiness({ ...businessDraft });
       }
+      if(loyaltyDirty){const saved=saveLoyaltyRules(loyaltyDraft);setLoyaltySaved(saved);setLoyaltyDraft(saved);}
       setSavedNotice(true);
     } catch (error) {
       setSaveError(requestMessage(error));
@@ -274,7 +285,7 @@ export default function SettingsPage({ language="EN", theme, onSave, onPreview, 
   };
   return <div className="st-page">
     <div className="st-layout" inert={savingAll}>
-      <nav className="st-navigation" aria-label={tr("Settings sections")}>{sections.map(([name, description, icon]) => <button key={name} type="button" className={section === name ? "st-nav-item selected" : "st-nav-item"} aria-pressed={section === name} onClick={() => {
+      <nav className="st-navigation" aria-label={tr("Settings sections")}>{sections.filter(([name])=>name!=="Loyalty Program"||retailPreviewEnabled).map(([name, description, icon]) => <button key={name} type="button" className={section === name ? "st-nav-item selected" : "st-nav-item"} aria-pressed={section === name} onClick={() => {
         setSection(name);
         if (name === "Branch Management") setBranchVisited(true);
         if (name === "Warehouse Management") setWarehouseVisited(true);
@@ -396,6 +407,7 @@ export default function SettingsPage({ language="EN", theme, onSave, onPreview, 
 
 
         </> : null}
+        {retailPreviewEnabled&&section==="Loyalty Program"&&<LoyaltySettings value={loyaltyDraft} onChange={setLoyaltyDraft} language={language}/>}
         {branchVisited && <div hidden={section !== "Branch Management"}><BranchManagement key={editorVersion} editorRef={branchEditor}
           onDirtyChange={setBranchDirty} refreshVersion={refreshVersion} token={token} terminalId={terminalId} onSwitchBranch={async terminal => {
             if (dirty) { setSaveError(language === "SI" ? "ශාඛාව මාරු කිරීමට පෙර වෙනස්කම් සුරකින්න හෝ ඉවත් කරන්න." : "Save or discard settings changes before switching branches."); return; }

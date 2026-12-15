@@ -1,3 +1,5 @@
+import {getLoyaltyRules,getMember,findLoyaltyCard,loyaltyOffer,completeLoyalty,availableRewards} from "../loyalty/loyaltyPreview";
+import "../loyalty/loyalty.css";
 import SinglishSuggestions from "../../components/common/SinglishSuggestions";
 
 import {
@@ -433,6 +435,8 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
   const [heldListState, setHeldListState] = useState<{ loading: boolean; error?: string }>({ loading: true });
   const [heldBillId, setHeldBillId] = useState<string>();
   const [selectedCustomer, setSelectedCustomer] = useState<CustomerChoice>();
+  const [loyaltyChoice,setLoyaltyChoice]=useState<"none"|"points"|"milestone">("none");
+  useEffect(()=>setLoyaltyChoice("none"),[selectedCustomer?.id]);
   const [customerDirectory, setCustomerDirectory] = useState<{ rows: CustomerChoice[]; error?: string }>();
   useEffect(() => {
     if (modal !== "customer" || !thumbnailToken) return;
@@ -626,6 +630,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     draftId.current = null;
     setHeldBillId(undefined);
     setSelectedCustomer(undefined);
+    setLoyaltyChoice("none");
   };
 
   const clearSale = async () => {
@@ -662,11 +667,15 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     [cart]
   );
 
-  const discount = Math.min(
+  const baseDiscount = Math.min(
     subtotal,
     manualDiscount + couponDiscount + cart.reduce((sum, item) => sum + (item.discount ?? 0), 0)
   );
 
+  const loyaltyRules=getLoyaltyRules();
+  const loyaltyMember=retailPreviewEnabled&&selectedCustomer?getMember(selectedCustomer.id):undefined;
+  const loyalty=loyaltyOffer(retailPreviewEnabled?selectedCustomer?.id??"":"",Math.max(0,subtotal-baseDiscount),baseDiscount,loyaltyChoice);
+  const discount=roundMoney(baseDiscount+loyalty.discount);
   const taxableAmount = Math.max(
     0,
     subtotal - discount
@@ -917,6 +926,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     if (paymentLock.current) return false;
     const code = raw.trim();
     if (!code) return false;
+    if(retailPreviewEnabled&&code.toUpperCase().startsWith("LOY-")){const id=findLoyaltyCard(code);const choice=previewCustomers.find(c=>c.id===id);if(!choice){setNotice(si?"කාඩ්පත හමු නොවීය.":"Loyalty card not found.","warning");return false;}chooseCustomer(choice);setSearch("");return true;}
     const padded = allowShort && /^\d{1,3}$/.test(code) && Number(code) > 0 ? code.padStart(4, "0") : undefined;
     const matches = products.filter(item => {
       const codes = item.barcodes ?? [item.barcode];
@@ -1030,6 +1040,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     if (retailPreviewEnabled) {
       const sample = previewCustomers.find(row => row.id === choice.id);
       if (!sample) throw new Error("Customer unavailable.");
+      if(loyalty.discount>0&&sample.id!==selectedCustomer?.id)throw new Error("Return to billing to change the customer when a loyalty reward is applied.");
       if (!validateOnly) {
         setCheckoutQuote({ ...checkoutQuote, cart: { ...checkoutQuote.cart, customerId: sample.id }, quote: { ...checkoutQuote.quote, customer: sample } });
         setSelectedCustomer(choice);
@@ -1065,6 +1076,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     if (!canPay || paymentLock.current) return;
     if (retailPreviewEnabled) {
       // Complete the local UI workflow only; never post a sale or emit a posted-sale event in preview.
+      if(loyaltyMember&&selectedCustomer){try{completeLoyalty(selectedCustomer.id,newRequestKey(),Math.max(0,subtotal-discount),loyalty,method!=="credit"&&method!=="mixed");}catch(error){setPaymentError(requestMessage(error));return;}}
       setInvoiceNumber(previous => previous + 1);
       resetBill();
       setPaymentError("");
@@ -1212,6 +1224,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             <PersonAddAlt1 fontSize="small" aria-hidden="true" /><span title={t(customer)}>{t(customer)}</span>
             <small className="pos-bill-summary-reference" title={billReference}>{heldBillId || !liveCheckout || retailPreviewEnabled ? `${t("Bill No:")} ${billReference}` : billReference}</small>
           </div>
+          {retailPreviewEnabled&&loyaltyRules.enabled&&loyaltyMember&&<div className="loyalty-bill"><strong>{si?"ලකුණු":"Points"}: {loyaltyMember.points}</strong><span>{si?"බිල්පත්":"Bills"}: {loyaltyMember.version===loyaltyRules.version?loyaltyMember.bills:0}/{loyaltyRules.bills}</span><select aria-label={si?"ප්‍රතිලාභ":"Loyalty reward"} value={loyaltyChoice} onChange={e=>setLoyaltyChoice(e.target.value as typeof loyaltyChoice)}><option value="none">{si?"ප්‍රතිලාභ නැත":"No reward"}</option>{(loyaltyRules.mode==="points"||loyaltyRules.mode==="hybrid")&&<option value="points">{si?"ලකුණු භාවිතය":"Redeem points"}</option>}{availableRewards(loyaltyMember.customerId).length>0&&<option value="milestone">{si?"වට්ටම භාවිතය":"Redeem reward"}</option>}</select></div>}
           <div className={`pos-cart-table-wrap${cart.length === 0 ? " pos-cart-table-empty" : ""}`}>
             <table className="pos-cart-table">
               <thead>
@@ -1870,9 +1883,10 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
             <div>
               <span>{t("Discount")}</span>
-              <strong>− {formatMoney(discount)}</strong>
+              <strong>− {formatMoney(baseDiscount)}</strong>
             </div>
 
+            {loyalty.discount>0&&<div><span>{si?"ප්‍රතිලාභ වට්ටම":"Loyalty reward"}</span><strong>− {formatMoney(loyalty.discount)}</strong></div>}
             <div>
               <span>{liveCheckout ? (si ? "බදු" : "Tax") : `${si ? "බදු" : "Tax"} (VAT ${TAX_RATE * 100}%)`}</span>
               <strong>{liveCheckout && cart.length ? (si ? "ගෙවීමේදී ගණනය කෙරේ" : "Calculated at checkout") : formatMoney(tax)}</strong>

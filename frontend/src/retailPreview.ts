@@ -263,6 +263,7 @@ export function previewResponse(path: string): unknown {
   if(route==="/cash-registers/dashboard")return {accounts:purchaseAccounts.map(a=>({...a,active:true,accountType:a.type,bankAccount_accountId_list:[]})),balances:[{accountId:"preview-purchase-boc",_sum:{amountDelta:"64000"}},{accountId:"preview-purchase-pb",_sum:{amountDelta:"50000"}},{accountId:"preview-purchase-cash",_sum:{amountDelta:"30000"}}],registers:[],sessions:[],entries:[],categories:[],owners:[]};
   if(route==="/purchases/orders")return structuredClone(previewPurchaseOrders());
   if(route==="/purchases/orders/payment-accounts")return structuredClone(purchaseAccounts);
+  if(route==="/customers")return previewCustomers.map(c=>({...c,address:null,email:null,customerType:"Retail",paymentTerms:0,balance:"0",totalPurchases:"0",active:true,loyalty:false}));
   if(route==="/suppliers")return structuredClone(sampleSuppliers());
   if(route==="/pos/catalog")return {...fixtures[route] as object,items:previewCatalogueItems()};
   const images=route.match(/^\/products\/([^/]+)\/image-files$/);if(images)return structuredClone(previewProductRows().find(p=>p.familyId===images[1])?.images??[]);
