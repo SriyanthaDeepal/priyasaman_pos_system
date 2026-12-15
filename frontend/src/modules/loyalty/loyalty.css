@@ -4,3 +4,8 @@
 
 .cus-page .loyalty-highlight{background:var(--cus-highlight,#d8f0e0)}.cus-page .loyalty-physical-card{max-width:340px;padding:18px;gap:7px}.cus-page .loyalty-card-brand strong{font-size:14px}.cus-page .loyalty-card-name{font-size:16px}.cus-page .loyalty-card-logo{width:29px;height:29px}.cus-page .loyalty-card-label{color:color-mix(in srgb,var(--pos-accent,#ff9900) 40%,white)}.cus-page .loyalty-card-code{padding:2px}.cus-page .loyalty-create-card{background:var(--pos-button,#ff9900);border-color:var(--pos-button,#ff9900);color:#172132}.cus-page .loyalty-section-card .loyalty-detail-card{padding:8px}.cus-page .loyalty-member-refined progress{height:10px;border:0;border-radius:4px;overflow:hidden;background:#edf4ef}.cus-page .loyalty-member-refined progress::-webkit-progress-bar{background:#edf4ef}.cus-page .loyalty-member-refined progress::-webkit-progress-value{background:var(--pos-primary,#25844b)}
 @media print{body:has(.loyalty-physical-card) .loyalty-physical-card{max-width:none;width:85.6mm;height:54mm;padding:5mm;gap:2mm}}
+
+/* Keep card and its two actions together in customer details. */
+.cus-page .loyalty-section-card{padding-block:4px;gap:4px}
+.cus-page .loyalty-section-card .loyalty-detail-card{padding:4px 0;gap:8px;border-bottom:0}
+@media screen{.cus-page .loyalty-section-card .loyalty-physical-card{width:min(100%,340px);padding:14px;gap:6px}.cus-page .loyalty-section-card .loyalty-card-actions{flex-wrap:nowrap}.cus-page .loyalty-section-card .loyalty-card-actions button{min-width:0;min-height:36px;padding:6px;white-space:normal}}
