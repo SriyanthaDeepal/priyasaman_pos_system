@@ -6,12 +6,12 @@ import type { ReactNode } from "react";
 
 import {
   AddBoxOutlined,
-  ArrowForwardOutlined,
-  BoltOutlined,
-  CalendarTodayOutlined,
-  PaidOutlined,
-  PercentOutlined,
+  RefreshOutlined,
+  StorefrontOutlined,
   TrendingUpOutlined,
+  PercentOutlined,
+  PaidOutlined,
+  ArrowForwardOutlined,
   AssessmentOutlined,
   GroupsOutlined,
   Inventory2Outlined,
@@ -20,7 +20,6 @@ import {
   ShoppingCartOutlined,
   SwapHorizOutlined,
   WarningAmberOutlined,
-  WbSunnyOutlined,
 } from "@mui/icons-material";
 
 import "./dashboard.css";
@@ -97,7 +96,6 @@ function useFormatting() { const si = useContext(LanguageContext) === "SI"; retu
 
 type Metric = "sales" | "transactions" | "profit";
 type Period = "today" | "week" | "month" | "custom";
-type Tone = "green" | "orange" | "blue" | "purple";
 
 interface DashboardPageProps {
   language?: "EN" | "SI";
@@ -132,7 +130,6 @@ type StockAlert = {
   reorderLevel: string | null;
 };
 
-const categoryColors = ["#4acc2c", "#0789f8", "#ff8500", "#963df0", "#f75b89", "#a3acba"];
 
 function reportRange(period: Period, range: { start: string; end: string } | null) {
   if (period === "custom" && range) return range;
@@ -160,12 +157,6 @@ function compactMoney(value: number): string {
   return money(value);
 }
 
-function greeting(): string {
-  const hour = new Date().getHours();
-  if (hour < 12) return "Good Morning";
-  if (hour < 17) return "Good Afternoon";
-  return "Good Evening";
-}
 
 function Panel({
   title,
@@ -191,37 +182,6 @@ function Panel({
       </div>
       {children}
     </section>
-  );
-}
-
-function StatCard({
-  label,
-  value,
-
-  icon,
-  tone,
-  onClick,
-  destination,
-}: {
-  label: string;
-  value: string;
-
-  icon: ReactNode;
-  tone: Tone;
-  onClick: () => void;
-  destination: string;
-}) {
-  const t = useTranslation();
-  return (
-    <button type="button" className={`pd-stat-card pd-stat-${tone}`} onClick={onClick} aria-label={`${label}: ${value}. ${t(`Open ${destination}`)}`} title={t(`Open ${destination}`)}>
-      <div className="pd-stat-main">
-        <div className="pd-stat-icon">{icon}</div>
-        <div className="pd-stat-body">
-          <span className="pd-stat-label">{label}</span>
-          <strong className="pd-stat-value">{value}</strong>
-        </div>
-      </div>
-    </button>
   );
 }
 
@@ -311,7 +271,7 @@ function SalesChart({
           <g key={point.date}>
             <rect x={point.x - barWidth / 2} y={Math.min(point.y, zeroY)} width={barWidth}
               height={Math.max(1.5, Math.abs(point.y - zeroY))} rx={Math.min(4, barWidth / 2)}
-              fill={point.value < 0 ? "#b42318" : "#008e2d"} opacity={hoverIndex === index ? 1 : 0.84}
+              fill={point.value < 0 ? "#b42318" : hoverIndex === index ? "#004535" : "#acd9b9"} opacity={1}
               onPointerEnter={() => setHoverIndex(index)} onClick={() => setHoverIndex(index)}>
               <title>{`${point.label}: ${amount(point.value)}`}</title>
             </rect>
@@ -331,60 +291,12 @@ function SalesChart({
 }
 
 function CategoryChart({ rows }: { rows: DashboardSummary["categorySales"] }) {
-  const t = useTranslation();
-  const positiveRows = rows.filter(row => Number(row.sales) > 0);
-  const total = positiveRows.reduce((sum, row) => sum + Number(row.sales), 0);
-  if (total <= 0) return <p className="pd-analytics-empty" role="status">{t("No category sales for this period.")}</p>;
-  const categories = positiveRows.map((row, index) => ({
-    id: row.id,
-    name: row.name ?? "Uncategorized",
-    share: Number(row.sales) * 100 / total,
-    color: categoryColors[index % categoryColors.length],
-  }));
-  const gradient = categories
-    .map((category, index) => {
-      const start = categories
-        .slice(0, index)
-        .reduce((sum, item) => sum + item.share, 0);
-
-      return `${category.color} ${start}% ${
-        start + category.share
-      }%`;
-    })
-    .join(", ");
-
-  return (
-    <div className="pd-category-content">
-      <div
-        className="pd-donut"
-        style={{
-          background: `conic-gradient(${gradient})`,
-        }}
-        role="img"
-        aria-label={t("Sales by category distribution")}
-      >
-        <div className="pd-donut-center" aria-hidden="true" />
-      </div>
-
-      <div className="pd-category-legend" role="region" aria-label={t("Sales by Category")} tabIndex={categories.length > 3 ? 0 : undefined}>
-        {categories.map((category) => (
-          <div
-            className="pd-legend-row"
-            key={category.id ?? "uncategorized"}
-          >
-            <span
-              className="pd-legend-dot"
-              style={{ backgroundColor: category.color }}
-            />
-            <span className="pd-legend-name">
-              {t(category.name)}
-            </span>
-            <strong>{category.share.toFixed(1)}%</strong>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+ const t=useTranslation(),{money}=useFormatting();
+ const categories=[...rows].filter(row=>Number.isFinite(Number(row.sales))&&Number(row.sales)!==0).sort((a,b)=>Number(b.sales)-Number(a.sales));
+ const total=categories.reduce((sum,row)=>sum+Math.max(0,Number(row.sales)),0);
+ const max=Math.max(1,...categories.map(row=>Math.abs(Number(row.sales))));
+ if(!categories.length)return <p className="pd-analytics-empty" role="status">{t("No category sales for this period.")}</p>;
+ return <div className="pd-refined-categories" role="region" aria-label={t("Sales by Category")} tabIndex={0}>{categories.map(row=>{const value=Number(row.sales);return <div className="pd-category-bar-row" key={row.id??row.name??"uncategorized"}><div className="pd-category-bar-label"><span>{t(row.name??"Uncategorized")}</span><strong><FinancialAmount value={money(value)}/></strong></div><div className="pd-category-bar-bottom"><div className="pd-category-track"><div style={{width:Math.abs(value)/max*100+"%",background:value<0?"#b42318":undefined}}/></div><small>{value>=0&&total>0?(value/total*100).toFixed(1)+"%":"—"}</small></div></div>})}</div>;
 }
 
 function QuickAction({
@@ -435,6 +347,7 @@ function DashboardContent({
   const t = useTranslation();
   const { money, si } = useFormatting();
   const [metric, setMetric] = useState<Metric>("sales");
+  const [stockFilter,setStockFilter]=useState<"all"|"low"|"out">("all");
   const [period, setPeriod] = useState<Period>("today");
   const [notice, setNotice] = useState<string | null>(null);
   const [dashboardTime,setDashboardTime]=useState({from:"",to:""});
@@ -478,14 +391,15 @@ function DashboardContent({
   const netSales = Number(data?.netSales ?? 0);
   const profit = Number(data?.grossProfit ?? 0);
   const revenue = Number(data?.salesRevenue ?? 0);
-  const showMoney = (value: number) => data ? money(value) : "—";
-  const series = metric === "sales"
-    ? (data?.salesByOriginalTime ?? []).map(row => ({ date: row.bucket, value: Number(row.sales) })).reverse()
-    : period === "today"
-      ? (data?.hourlyTrend ?? []).map(row => ({ date: row.hour, value: Number(row[metric]) }))
-      : metric === "profit"
-        ? (data?.profitTrend ?? []).map(row => ({ date: row.date, value: Number(row.profit) })).reverse()
-        : (data?.salesTrend ?? []).map(row => ({ date: row.date, value: row.transactions })).reverse();
+  const showMoney = (value: number) => data && Number.isFinite(value) ? money(value) : "—";
+  const hasProfit=!!data&&data.grossProfit!==""&&Number.isFinite(profit);
+  const stockRows=alertResult?.data?.filter(item=>stockFilter==="all"||(stockFilter==="out"?Number(item.available)<=0:Number(item.available)>0))??[];
+  const series = (metric==="sales"
+    ? (data?.salesByOriginalTime?.length?data.salesByOriginalTime.map(row=>({date:row.bucket,value:Number(row.sales)})):(data?.salesTrend??[]).map(row=>({date:row.date,value:Number(row.sales)})))
+    : period==="today"&&data?.hourlyTrend?.length
+      ? data.hourlyTrend.map(row=>({date:row.hour,value:Number(row[metric])}))
+      : metric==="profit"?(data?.profitTrend??[]).map(row=>({date:row.date,value:Number(row.profit)})):(data?.salesTrend??[]).map(row=>({date:row.date,value:row.transactions})))
+    .filter(row=>Number.isFinite(row.value)).sort((a,b)=>a.date.localeCompare(b.date));
 
   const navigate = (path: string) => {
     if (onNavigate) {
@@ -497,247 +411,52 @@ function DashboardContent({
     }
   };
 
-  return (
-    <div className="pd-dashboard">
-      <div className="pd-dashboard-content">
-        {/* WELCOME */}
-        <div className="pd-welcome-row">
-          <div className="pd-welcome-left">
-            <WbSunnyOutlined className="pd-sun-icon" />
-            <div>
-              <h1>
-                {t(greeting())}{session?.fullName ? `, ${session.fullName}` : ""}!
-              </h1>
-              <p>
-                {t("Here's what's happening at Priyasaman POS today.")}
-              </p>
-            </div>
+  const stats=[
+    {label:t("Net Sales"),value:showMoney(netSales),icon:<PaidOutlined/>,path:"/sales"},
+    {label:t("Gross Profit"),value:hasProfit?money(profit):"—",icon:<TrendingUpOutlined/>,path:"/reports"},
+    {label:t("Transactions"),value:data?.transactionCount?.toLocaleString()??"—",icon:<ReceiptLongOutlined/>,path:"/sales"},
+    {label:t("Avg. Sale Value"),value:data?.averageSaleValue!=null?showMoney(Number(data.averageSaleValue)):"—",icon:<ReceiptLongOutlined/>,path:"/sales"},
+    {label:t("Profit Margin"),value:hasProfit&&revenue>0?(profit/revenue*100).toFixed(1)+"%":"—",icon:<PercentOutlined/>,path:"/reports"},
+    {label:t("New Customers"),value:data?.newCustomerCount?.toLocaleString()??"—",icon:<GroupsOutlined/>,path:"/customers"},
+  ];
+  return <div className="pd-dashboard pd-refined"><div className="pd-dashboard-content">
+    <header className="pd-refined-toolbar">
+      <div className="pd-business-label"><StorefrontOutlined/><span>{si?"ව්‍යාපාර සාරාංශය":"Business Overview"}</span></div>
+      <div className="pd-refined-toolbar-actions"><PosDateTimeFilter language={si?"SI":"EN"} value={{period,...dateBounds(period,appliedRange?.start,appliedRange?.end),...dashboardTime}} onChange={v=>{setPeriod(v.period as Period);setDashboardTime({from:v.from,to:v.to});setAppliedRange(v.period==="custom"?{start:v.start,end:v.end}:null)}}/><button type="button" className="pd-refined-control" aria-label={si?"යාවත්කාලීන කරන්න":"Refresh dashboard"} onClick={()=>setRefresh(v=>v+1)}><RefreshOutlined/></button></div>
+    </header>
+    {notice&&<div className="pd-notice" role="status"><span>{notice}</span><button type="button" aria-label={t("Dismiss message")} onClick={()=>setNotice(null)}>×</button></div>}
+    {token&&(!summaryResult||!alertResult)&&<p className="pd-refined-status" role="status">{si?"තොරතුරු පූරණය වෙමින් පවතී…":"Loading dashboard…"}</p>}
+    {(summaryError||alertError)&&<div className="pd-notice" role="alert"><span>{[...new Set([summaryError,alertError].filter(Boolean))].join(" · ")}</span><button type="button" onClick={()=>setRefresh(v=>v+1)}>{si?"නැවත උත්සාහ කරන්න":"Retry"}</button></div>}
+    <section className="pd-refined-kpis" aria-label={si?"ව්‍යාපාර සාරාංශය":"Business summary"}>
+      <div className="pd-refined-kpi-grid">{stats.map(stat=><button key={stat.label} type="button" className="pd-refined-kpi" onClick={()=>navigate(stat.path)} aria-label={stat.label+": "+stat.value}><span className="pd-refined-kpi-label">{stat.icon}{stat.label}</span><strong className={stat.value.startsWith("Rs. -")||stat.value.startsWith("රු. -")||stat.value.startsWith("-")?"negative":""}><FinancialAmount value={stat.value}/></strong></button>)}</div>
+      <div className="pd-refined-kpi-footer"><span>{si?"විකුණුම් අයිතම":"Sale Lines"} <strong>{data?.saleLineCount?.toLocaleString()??"—"}</strong></span><span>{start===end?start:start+" – "+end}{dashboardTime.from||dashboardTime.to?" · "+(dashboardTime.from||"00:00")+" – "+(dashboardTime.to||"23:59"):""}</span></div>
+    </section>
+    <section className="pd-refined-quick" aria-label={t("Quick Actions")}><div className="pd-quick-grid">
+      <QuickAction icon={<ShoppingCartOutlined/>} label={t("New Sale")} tone="green" onClick={()=>navigate("/pos")}/>
+      <QuickAction icon={<AddBoxOutlined/>} label={t("Add Product")} tone="orange" onClick={()=>navigate("/products/new")}/>
+      <QuickAction icon={<Inventory2Outlined/>} label={t("Purchase Order")} tone="purple" onClick={()=>navigate("/purchases/new")}/>
+      <QuickAction icon={<SwapHorizOutlined/>} label={t("Stock Adjustment")} tone="blue" onClick={()=>navigate("/inventory/adjustments")}/>
+      <QuickAction icon={<GroupsOutlined/>} label={t("Add Customer")} tone="teal" onClick={()=>navigate("/customers/new")}/>
+      <QuickAction icon={<AssessmentOutlined/>} label={t("View Reports")} tone="pink" onClick={()=>navigate("/reports")}/>
+    </div></section>
+    <div className="pd-refined-workspace">
+      <Panel title={t("Sales Overview")} icon={<AssessmentOutlined/>} className="pd-sales-panel" action={<div className="pd-chart-tabs" role="group" aria-label={t("Sales chart metric")}>{(["sales","transactions","profit"] as Metric[]).map(item=><button type="button" key={item} className={metric===item?"active":""} aria-pressed={metric===item} onClick={()=>setMetric(item)}>{t(item==="sales"?"Net Sales":item==="transactions"?"Transactions":"Profit")}</button>)}</div>}>
+        {data&&<SalesChart metric={metric} series={series}/>}
+      </Panel>
+      <div className="pd-refined-right">
+        <Panel title={t("Sales by Category")} icon={<LocalOfferOutlined/>} className="pd-category-panel">{data&&<CategoryChart rows={data.categorySales??[]}/>}</Panel>
+        <Panel title={si?"තොග දැනුම්දීම්":"Stock Alerts"} icon={<WarningAmberOutlined/>} className="pd-stock-panel" action={<ViewAll onClick={()=>navigate("/inventory/low-stock")}/>}>
+          <div className="pd-stock-filters" role="group" aria-label={si?"තොග තත්ත්වය":"Stock status"}>{(["all","low","out"] as const).map(value=><button key={value} type="button" className={stockFilter===value?"active":""} aria-pressed={stockFilter===value} onClick={()=>setStockFilter(value)}>{value==="all"?(si?"සියල්ල":"All"):value==="low"?(si?"අඩු තොග":"Low stock"):(si?"තොග අවසන්":"Out of stock")}</button>)}</div>
+          <div className="pd-stock-list" role="region" aria-label={t("Low Stock Alerts")} tabIndex={0}>
+            {alertResult?.data&&stockRows.length===0&&<p className="pd-analytics-empty">{si?"ගැළපෙන තොග දැනුම්දීම් නැත.":"No matching stock alerts."}</p>}
+            {stockRows.map(item=><button type="button" key={item.id} className="pd-stock-row" onClick={()=>navigate("/inventory/low-stock")}>
+              <span className="pd-stock-image" aria-hidden="true"><ProductThumbnail id={item.thumbnailId} token={token} fallback="📦"/></span>
+              <span className="pd-stock-info"><strong>{item.productName}{item.variantName&&!["default",item.productName.toLowerCase()].includes(item.variantName.toLowerCase())?" "+item.variantName:""}</strong><small>{item.sku} · {item.warehouseName}</small></span>
+              <span className={"pd-stock-quantity "+(Number(item.available)<=0?"out":"low")}><strong>{Number(item.available).toLocaleString("en-LK",{maximumFractionDigits:6})}</strong><small>{Number(item.available)<=0?(si?"තොග අවසන්":"Out of stock"):(si?"අඩු තොග":"Low stock")}</small></span>
+            </button>)}
           </div>
-
-          <PosDateTimeFilter language={si?"SI":"EN"} value={{period,...dateBounds(period,appliedRange?.start,appliedRange?.end),...dashboardTime}} onChange={v=>{setPeriod(v.period as Period);setDashboardTime({from:v.from,to:v.to});setAppliedRange(v.period==="custom"?{start:v.start,end:v.end}:null)}}/>
-        </div>
-
-        {notice && (
-          <div className="pd-notice" role="status">
-            <span>{notice}</span>
-            <button
-              type="button"
-              aria-label={t("Dismiss message")}
-              onClick={() => setNotice(null)}
-            >
-              ×
-            </button>
-          </div>
-        )}
-
-        {token && (!summaryResult || !alertResult) && <p role="status">{si ? "තොරතුරු පූරණය වෙමින් පවතී…" : "Loading dashboard…"}</p>}
-        {(summaryError || alertError) && (
-          <div className="pd-notice" role="alert">
-            <span>{[...new Set([summaryError, alertError].filter(Boolean))].join(" · ")}</span>
-            <button type="button" onClick={() => setRefresh(previous => previous + 1)}>{si ? "නැවත උත්සාහ කරන්න" : "Retry"}</button>
-          </div>
-        )}
-
-        {/* KPI CARDS */}
-        <div className="pd-kpis">
-          <StatCard
-            label={t(period === "today" ? "Today's Sales" : "Total Sales")}
-            onClick={() => navigate("/sales")}
-            destination="Sales"
-            value={showMoney(netSales)}
-            icon={<ShoppingCartOutlined />}
-            tone="green"
-          />
-          <StatCard
-            label={t("Transactions")}
-            onClick={() => navigate("/sales")}
-            destination="Sales"
-            value={data?.transactionCount.toLocaleString() ?? "—"}
-            icon={<ReceiptLongOutlined />}
-            tone="orange"
-          />
-          <StatCard
-            label={si ? "විකුණුම් අයිතම" : "Sale Lines"}
-            onClick={() => navigate("/products")}
-            destination="Products"
-            value={data?.saleLineCount.toLocaleString() ?? "—"}
-            icon={<Inventory2Outlined />}
-            tone="blue"
-          />
-          <StatCard
-            label={t("New Customers")}
-            onClick={() => navigate("/customers")}
-            destination="Customers"
-            value={data?.newCustomerCount.toLocaleString() ?? "—"}
-            icon={<GroupsOutlined />}
-            tone="purple"
-          />
-        </div>
-
-        {/* ROW TWO: QUICK ACTIONS */}
-        <div className="pd-action-row">
-            <Panel
-              title={t("Quick Actions")}
-              icon={<BoltOutlined />}
-              className="pd-quick-panel"
-            >
-              <div className="pd-quick-grid">
-                <QuickAction
-                  icon={<ShoppingCartOutlined />}
-                  label="New Sale (F2)"
-                  tone="green"
-                  onClick={() => navigate("/pos")}
-                />
-                <QuickAction
-                  icon={<AddBoxOutlined />}
-                  label={t("Add Product")}
-                  tone="orange"
-                  onClick={() => navigate("/products/new")}
-                />
-                <QuickAction
-                  icon={<Inventory2Outlined />}
-                  label={t("Purchase Order")}
-                  tone="purple"
-                  onClick={() => navigate("/purchases/new")}
-                />
-                <QuickAction
-                  icon={<SwapHorizOutlined />}
-                  label={t("Stock Adjustment")}
-                  tone="blue"
-                  onClick={() =>
-                    navigate("/inventory/adjustments")
-                  }
-                />
-                <QuickAction
-                  icon={<GroupsOutlined />}
-                  label={t("Add Customer")}
-                  tone="teal"
-                  onClick={() => navigate("/customers/new")}
-                />
-                <QuickAction
-                  icon={<AssessmentOutlined />}
-                  label={t("View Reports")}
-                  tone="pink"
-                  onClick={() => navigate("/reports")}
-                />
-              </div>
-            </Panel>
-
-        </div>
-
-        {/* ROW THREE: SUMMARY AND STOCK ALERTS */}
-        <div className="pd-insights-row">
-            <Panel
-              title={period === "today" ? t("Today's Summary") : si ? "තෝරාගත් කාලයේ සාරාංශය" : "Selected Period Summary"}
-              icon={<CalendarTodayOutlined />}
-              className="pd-summary-panel"
-            >
-              <div className="pd-summary-list">
-                <div className="pd-summary-row">
-                  <span className="pd-summary-icon pd-summary-icon-sales"><PaidOutlined /></span>
-                  <span className="pd-summary-details"><small>{t("Net Sales")}</small><strong><FinancialAmount value={String(showMoney(netSales))}/></strong></span>
-                </div>
-                <div className="pd-summary-row">
-                  <span className="pd-summary-icon pd-summary-icon-profit"><TrendingUpOutlined /></span>
-                  <span className="pd-summary-details"><small>{t("Gross Profit")}</small><strong><FinancialAmount value={String(showMoney(profit))}/></strong></span>
-                </div>
-                <div className="pd-summary-row">
-                  <span className="pd-summary-icon pd-summary-icon-margin"><PercentOutlined /></span>
-                  <span className="pd-summary-details"><small>{t("Profit Margin")}</small><strong>{data && revenue > 0 ? `${(profit / revenue * 100).toFixed(1)}%` : "—"}</strong></span>
-                </div>
-                <div className="pd-summary-row">
-                  <span className="pd-summary-icon pd-summary-icon-average"><ReceiptLongOutlined /></span>
-                  <span className="pd-summary-details"><small>{t("Avg. Sale Value")}</small><strong><FinancialAmount value={String(showMoney(Number(data?.averageSaleValue ?? 0)))}/></strong></span>
-                </div>
-              </div>
-            </Panel>
-          <Panel
-            title={t("Low Stock Alerts")}
-            icon={<WarningAmberOutlined />}
-            className="pd-stock-panel"
-            action={
-              <ViewAll
-                onClick={() =>
-                  navigate("/inventory/low-stock")
-                }
-              />
-            }
-          >
-            <div className="pd-stock-list" role="region" aria-label={t("Low Stock Alerts")} tabIndex={0}>
-              {alertResult?.data?.length === 0 && <p>{si ? "අඩු තොග දැනුම්දීම් නැත." : "No low stock alerts."}</p>}
-              {alertResult?.data?.map((item) => (
-                <button
-                  type="button"
-                  key={item.id}
-                  className="pd-stock-row"
-                  onClick={() =>
-                    navigate("/inventory/low-stock")
-                  }
-                >
-                  <span
-                    className="pd-stock-image"
-                    aria-hidden="true"
-                  >
-                    <ProductThumbnail id={item.thumbnailId} token={token} fallback="📦" />
-                  </span>
-                  <span className="pd-stock-info">
-                    <strong>{item.productName}{item.variantName && !["default", item.productName.toLowerCase()].includes(item.variantName.toLowerCase()) ? ` ${item.variantName}` : ""}</strong>
-                    <small>{item.sku} · {item.warehouseName}</small>
-                  </span>
-                  <span className={`pd-stock-quantity ${Number(item.available) <= 0 ? "out" : Number(item.available) <= Number(item.reorderLevel ?? 0) ? "low" : ""}`}>
-                    {Number(item.available).toLocaleString("en-LK", { maximumFractionDigits: 6 })} {si ? "ඉතිරි" : "left"}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </Panel>
-        </div>
-
-        {/* ROW FOUR: ANALYTICS */}
-        <div className="pd-analytics-row">
-            <Panel
-              title={t("Sales Overview")}
-              icon={<AssessmentOutlined />}
-              className="pd-sales-panel"
-              action={
-                <div
-                  className="pd-chart-tabs"
-                  role="group"
-                  aria-label={t("Sales chart metric")}
-                >
-                  {(
-                    ["sales", "transactions", "profit"] as Metric[]
-                  ).map((item) => (
-                    <button
-                      type="button"
-                      key={item}
-                      className={
-                        metric === item ? "active" : ""
-                      }
-                      aria-pressed={metric === item}
-                      onClick={() => setMetric(item)}
-                    >
-                      {t(item === "sales" ? "Net Sales" : item === "transactions" ? "Transactions" : "Profit")}
-                    </button>
-                  ))}
-                </div>
-              }
-            >
-              {data && <SalesChart
-                metric={metric}
-                series={series}
-              />}
-            </Panel>
-
-            <Panel
-              title={t("Sales by Category")}
-              icon={<LocalOfferOutlined />}
-              className="pd-category-panel"
-            >
-              {data && <CategoryChart rows={data.categorySales} />}
-            </Panel>
-        </div>
+        </Panel>
       </div>
     </div>
-  );
+  </div></div>;
 }
