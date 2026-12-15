@@ -1,3 +1,4 @@
+import PosDropdown from "../../components/common/PosDropdown";
 import PosDateTimeFilter,{dateBounds} from "../../components/common/PosDateTimeFilter";
 import FinancialAmount from "../../components/common/FinancialAmount";
 
@@ -104,10 +105,12 @@ interface DashboardPageProps {
   onNavigate?: (path: string) => void;
 }
 
+type DashboardScope={businesses:{id:string;name:string;currency:string;branches:{id:string;name:string}[]}[];currentBusiness:string;currentBranch:string};
 type DashboardSummary = {
+  currency?:string;
   transactionCount: number;
   saleLineCount: number;
-  newCustomerCount: number;
+  newCustomerCount: number | null;
   netSales: string;
   averageSaleValue: string;
   grossProfit: string;
@@ -188,7 +191,9 @@ function Panel({
 function SalesChart({
   metric,
   series,
+  currencyCode,
 }: {
+  currencyCode?:string;
   metric: Metric;
   series: { date: string; value: number }[];
 }) {
@@ -219,7 +224,7 @@ function SalesChart({
     ? { hour: "numeric", minute: "2-digit", timeZone: "UTC" }
     : { day: "numeric", month: "short", timeZone: "UTC" });
   const axisFormat = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 2 });
-  const currency = si ? "රු." : "Rs.";
+  const currency = currencyCode&&currencyCode!=="LKR"?currencyCode:si?"රු.":"Rs.";
   const chartName = metric === "sales" ? t("Net Sales") : t(metric === "profit" ? "Profit" : "Transactions");
 
   const width = 900;
@@ -251,7 +256,7 @@ function SalesChart({
   const active = hoverIndex === null ? undefined : points[hoverIndex];
   const tooltipX = active ? Math.max(110, Math.min(active.x, width - 110)) : 0;
   const tooltipY = active ? Math.max(2, Math.min(active.y, zeroY) - 70) : 0;
-  const amount = (value: number) => metric === "transactions" ? value.toLocaleString(locale) : money(value);
+  const amount = (value: number) => metric === "transactions" ? value.toLocaleString(locale) : currencyCode&&currencyCode!=="LKR"?currencyCode+" "+value.toLocaleString(locale,{minimumFractionDigits:2,maximumFractionDigits:2}):money(value);
 
   return (
     <div className="pd-chart-container">
@@ -290,13 +295,13 @@ function SalesChart({
   );
 }
 
-function CategoryChart({ rows }: { rows: DashboardSummary["categorySales"] }) {
+function CategoryChart({ rows,currency }: { rows: DashboardSummary["categorySales"];currency?:string }) {
  const t=useTranslation(),{money}=useFormatting();
  const categories=[...rows].filter(row=>Number.isFinite(Number(row.sales))&&Number(row.sales)!==0).sort((a,b)=>Number(b.sales)-Number(a.sales));
  const total=categories.reduce((sum,row)=>sum+Math.max(0,Number(row.sales)),0);
  const max=Math.max(1,...categories.map(row=>Math.abs(Number(row.sales))));
  if(!categories.length)return <p className="pd-analytics-empty" role="status">{t("No category sales for this period.")}</p>;
- return <div className="pd-refined-categories" role="region" aria-label={t("Sales by Category")} tabIndex={0}>{categories.map(row=>{const value=Number(row.sales);return <div className="pd-category-bar-row" key={row.id??row.name??"uncategorized"}><div className="pd-category-bar-label"><span>{t(row.name??"Uncategorized")}</span><strong><FinancialAmount value={money(value)}/></strong></div><div className="pd-category-bar-bottom"><div className="pd-category-track"><div style={{width:Math.abs(value)/max*100+"%",background:value<0?"#b42318":undefined}}/></div><small>{value>=0&&total>0?(value/total*100).toFixed(1)+"%":"—"}</small></div></div>})}</div>;
+ return <div className="pd-refined-categories" role="region" aria-label={t("Sales by Category")} tabIndex={0}>{categories.map(row=>{const value=Number(row.sales);return <div className="pd-category-bar-row" key={row.id??row.name??"uncategorized"}><div className="pd-category-bar-label"><span>{t(row.name??"Uncategorized")}</span><strong><FinancialAmount value={currency&&currency!=="LKR"?currency+" "+value.toLocaleString("en-LK",{minimumFractionDigits:2,maximumFractionDigits:2}):money(value)}/></strong></div><div className="pd-category-bar-bottom"><div className="pd-category-track"><div style={{width:Math.abs(value)/max*100+"%",background:value<0?"#b42318":undefined}}/></div><small>{value>=0&&total>0?(value/total*100).toFixed(1)+"%":"—"}</small></div></div>})}</div>;
 }
 
 function QuickAction({
@@ -354,44 +359,56 @@ function DashboardContent({
   const [appliedRange, setAppliedRange] = useState<{ start: string; end: string } | null>(null);
 
   const token = session?.token;
+  const [scopeResult,setScopeResult]=useState<{token:string;data?:DashboardScope;error?:string}>();
+  const [scopeSelection,setScopeSelection]=useState<{token:string;business:string;branch:string}>();
+  const scopes=scopeResult?.token===token?scopeResult.data:undefined;
+  const scope=scopeSelection?.token===token?scopeSelection:undefined;
+  const business=scope?.business??scopes?.currentBusiness??"";
+  const branch=scope?.branch??scopes?.currentBranch??"";
+  const selectedBusiness=scopes?.businesses.find(b=>b.id===business);
+  const scopeReady=!!scopes&&!!business&&!!branch;
+  useEffect(()=>{if(!token)return;let active=true;void retailRequest<DashboardScope>("/dashboard/scopes",token).then(data=>{if(!active)return;setScopeResult({token,data});setScopeSelection({token,business:data.businesses.some(b=>b.id===data.currentBusiness)?data.currentBusiness:data.businesses[0]?.id??"",branch:data.businesses.find(b=>b.id===data.currentBusiness)?.branches.some(b=>b.id===data.currentBranch)?data.currentBranch:"all"});},error=>{if(active)setScopeResult({token,error:requestMessage(error)});});return()=>{active=false;};},[token]);
   const { start, end } = reportRange(period, appliedRange);
   const summaryParams=new URLSearchParams({from:start,to:end});if(dashboardTime.from)summaryParams.set("timeFrom",dashboardTime.from);if(dashboardTime.to)summaryParams.set("timeTo",dashboardTime.to);
-  const summaryPath = period === "today"&&!dashboardTime.from&&!dashboardTime.to ? "/dashboard/summary" : `/reports/summary?${summaryParams}`;
+  const scopeParams=new URLSearchParams({business,branch});
+  const summaryPath=`/dashboard/scoped-summary?${scopeParams}&${summaryParams}`;
+  const alertsPath=`/dashboard/scoped-alerts?${scopeParams}`;
   const [summary, setSummary] = useState<{ key: string; data?: DashboardSummary; error?: string }>();
   const [alerts, setAlerts] = useState<{ key: string; data?: StockAlert[]; error?: string }>();
   const [refresh, setRefresh] = useState(0);
-  const alertsKey = `${token}:${lastSaleId ?? ""}:${refresh}`;
+  const alertsKey = `${token}:${lastSaleId ?? ""}:${refresh}:${alertsPath}`;
   const summaryKey = `${alertsKey}:${summaryPath}`;
 
   useEffect(() => {
-    if (!token) return;
+    if (!token||!scopeReady) return;
     let current = true;
     void retailRequest<DashboardSummary>(summaryPath, token).then(
       data => { if (current) setSummary({ key: summaryKey, data }); },
       error => { if (current) setSummary({ key: summaryKey, error: requestMessage(error) }); },
     );
     return () => { current = false; };
-  }, [token, summaryPath, summaryKey]);
+  }, [token, summaryPath, summaryKey,scopeReady]);
 
   useEffect(() => {
-    if (!token) return;
+    if (!token||!scopeReady) return;
     let current = true;
-    void retailRequest<{ stockAlerts: StockAlert[] }>("/dashboard/alerts", token).then(
+    void retailRequest<{ stockAlerts: StockAlert[] }>(alertsPath, token).then(
       ({ stockAlerts }) => { if (current) setAlerts({ key: alertsKey, data: stockAlerts }); },
       error => { if (current) setAlerts({ key: alertsKey, error: requestMessage(error) }); },
     );
     return () => { current = false; };
-  }, [token, alertsKey]);
+  }, [token, alertsKey,alertsPath,scopeReady]);
 
   const summaryResult = summary?.key === summaryKey ? summary : undefined;
   const alertResult = alerts?.key === alertsKey ? alerts : undefined;
-  const summaryError = summaryResult?.error;
+  const summaryError = scopeResult?.token===token?scopeResult.error??summaryResult?.error:summaryResult?.error;
   const alertError = alertResult?.error;
   const data = summaryResult?.data;
   const netSales = Number(data?.netSales ?? 0);
   const profit = Number(data?.grossProfit ?? 0);
   const revenue = Number(data?.salesRevenue ?? 0);
-  const showMoney = (value: number) => data && Number.isFinite(value) ? money(value) : "—";
+  const displayMoney=(value:number)=>data?.currency&&data.currency!=="LKR"?data.currency+" "+value.toLocaleString("en-LK",{minimumFractionDigits:2,maximumFractionDigits:2}):money(value);
+  const showMoney = (value: number) => data && Number.isFinite(value) ? displayMoney(value) : "—";
   const hasProfit=!!data&&data.grossProfit!==""&&Number.isFinite(profit);
   const stockRows=alertResult?.data?.filter(item=>stockFilter==="all"||(stockFilter==="out"?Number(item.available)<=0:Number(item.available)>0))??[];
   const series = (metric==="sales"
@@ -413,7 +430,7 @@ function DashboardContent({
 
   const stats=[
     {label:t("Net Sales"),value:showMoney(netSales),icon:<PaidOutlined/>,path:"/sales"},
-    {label:t("Gross Profit"),value:hasProfit?money(profit):"—",icon:<TrendingUpOutlined/>,path:"/reports"},
+    {label:t("Gross Profit"),value:hasProfit?displayMoney(profit):"—",icon:<TrendingUpOutlined/>,path:"/reports"},
     {label:t("Transactions"),value:data?.transactionCount?.toLocaleString()??"—",icon:<ReceiptLongOutlined/>,path:"/sales"},
     {label:t("Avg. Sale Value"),value:data?.averageSaleValue!=null?showMoney(Number(data.averageSaleValue)):"—",icon:<ReceiptLongOutlined/>,path:"/sales"},
     {label:t("Profit Margin"),value:hasProfit&&revenue>0?(profit/revenue*100).toFixed(1)+"%":"—",icon:<PercentOutlined/>,path:"/reports"},
@@ -422,10 +439,10 @@ function DashboardContent({
   return <div className="pd-dashboard pd-refined"><div className="pd-dashboard-content">
     <header className="pd-refined-toolbar">
       <div className="pd-business-label"><StorefrontOutlined/><span>{si?"ව්‍යාපාර සාරාංශය":"Business Overview"}</span></div>
-      <div className="pd-refined-toolbar-actions"><PosDateTimeFilter language={si?"SI":"EN"} value={{period,...dateBounds(period,appliedRange?.start,appliedRange?.end),...dashboardTime}} onChange={v=>{setPeriod(v.period as Period);setDashboardTime({from:v.from,to:v.to});setAppliedRange(v.period==="custom"?{start:v.start,end:v.end}:null)}}/><button type="button" className="pd-refined-control" aria-label={si?"යාවත්කාලීන කරන්න":"Refresh dashboard"} onClick={()=>setRefresh(v=>v+1)}><RefreshOutlined/></button></div>
+      <div className="pd-refined-toolbar-actions"><PosDropdown aria-label={si?"ව්‍යාපාරය":"Business"} disabled={!scopes} value={business} onChange={e=>{if(token)setScopeSelection({token,business:e.target.value,branch:"all"})}}>{!scopes&&<option value="">{si?"ව්‍යාපාරය":"Business"}</option>}{(scopes?.businesses.length??0)>1&&<option value="all">{si?"සියලු ව්‍යාපාර":"All Businesses"}</option>}{scopes?.businesses.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</PosDropdown><PosDropdown aria-label={si?"ශාඛාව":"Branch"} disabled={!selectedBusiness} value={branch} onChange={e=>{if(token)setScopeSelection({token,business,branch:e.target.value})}}><option value="all">{si?"සියලු ශාඛා":"All Branches"}</option>{selectedBusiness?.branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</PosDropdown><PosDateTimeFilter language={si?"SI":"EN"} value={{period,...dateBounds(period,appliedRange?.start,appliedRange?.end),...dashboardTime}} onChange={v=>{setPeriod(v.period as Period);setDashboardTime({from:v.from,to:v.to});setAppliedRange(v.period==="custom"?{start:v.start,end:v.end}:null)}}/><button type="button" className="pd-refined-control" aria-label={si?"යාවත්කාලීන කරන්න":"Refresh dashboard"} onClick={()=>setRefresh(v=>v+1)}><RefreshOutlined/></button></div>
     </header>
     {notice&&<div className="pd-notice" role="status"><span>{notice}</span><button type="button" aria-label={t("Dismiss message")} onClick={()=>setNotice(null)}>×</button></div>}
-    {token&&(!summaryResult||!alertResult)&&<p className="pd-refined-status" role="status">{si?"තොරතුරු පූරණය වෙමින් පවතී…":"Loading dashboard…"}</p>}
+    {token&&!summaryError&&(!summaryResult||!alertResult)&&<p className="pd-refined-status" role="status">{si?"තොරතුරු පූරණය වෙමින් පවතී…":"Loading dashboard…"}</p>}
     {(summaryError||alertError)&&<div className="pd-notice" role="alert"><span>{[...new Set([summaryError,alertError].filter(Boolean))].join(" · ")}</span><button type="button" onClick={()=>setRefresh(v=>v+1)}>{si?"නැවත උත්සාහ කරන්න":"Retry"}</button></div>}
     <section className="pd-refined-kpis" aria-label={si?"ව්‍යාපාර සාරාංශය":"Business summary"}>
       <div className="pd-refined-kpi-grid">{stats.map(stat=><button key={stat.label} type="button" className="pd-refined-kpi" onClick={()=>navigate(stat.path)} aria-label={stat.label+": "+stat.value}><span className="pd-refined-kpi-label">{stat.icon}{stat.label}</span><strong className={stat.value.startsWith("Rs. -")||stat.value.startsWith("රු. -")||stat.value.startsWith("-")?"negative":""}><FinancialAmount value={stat.value}/></strong></button>)}</div>
@@ -440,10 +457,10 @@ function DashboardContent({
     </div></section>
     <div className="pd-refined-workspace">
       <Panel title={t("Sales Overview")} icon={<AssessmentOutlined/>} className="pd-sales-panel" action={<div className="pd-chart-tabs" role="group" aria-label={t("Sales chart metric")}>{(["sales","transactions","profit"] as Metric[]).map(item=><button type="button" key={item} className={metric===item?"active":""} aria-pressed={metric===item} onClick={()=>setMetric(item)}>{t(item==="sales"?"Net Sales":item==="transactions"?"Transactions":"Profit")}</button>)}</div>}>
-        {data&&<SalesChart metric={metric} series={series}/>}
+        {data&&<SalesChart metric={metric} series={series} currencyCode={data.currency}/>}
       </Panel>
       <div className="pd-refined-right">
-        <Panel title={t("Sales by Category")} icon={<LocalOfferOutlined/>} className="pd-category-panel">{data&&<CategoryChart rows={data.categorySales??[]}/>}</Panel>
+        <Panel title={t("Sales by Category")} icon={<LocalOfferOutlined/>} className="pd-category-panel">{data&&<CategoryChart rows={data.categorySales??[]} currency={data.currency}/>}</Panel>
         <Panel title={si?"තොග දැනුම්දීම්":"Stock Alerts"} icon={<WarningAmberOutlined/>} className="pd-stock-panel" action={<ViewAll onClick={()=>navigate("/inventory/low-stock")}/>}>
           <div className="pd-stock-filters" role="group" aria-label={si?"තොග තත්ත්වය":"Stock status"}>{(["all","low","out"] as const).map(value=><button key={value} type="button" className={stockFilter===value?"active":""} aria-pressed={stockFilter===value} onClick={()=>setStockFilter(value)}>{value==="all"?(si?"සියල්ල":"All"):value==="low"?(si?"අඩු තොග":"Low stock"):(si?"තොග අවසන්":"Out of stock")}</button>)}</div>
           <div className="pd-stock-list" role="region" aria-label={t("Low Stock Alerts")} tabIndex={0}>

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Controller,
   Get,
   Injectable,
@@ -13,7 +14,7 @@ import {
 import { IsDateString, IsOptional, IsUUID, Matches } from 'class-validator';
 import { DatabaseService } from '../database/database.service.js';
 import { Prisma } from '../generated/prisma/client.js';
-import { requireTenantPermission } from '../database/tenant-authorization.js';
+import { hasTenantPermission, requireTenantPermission } from '../database/tenant-authorization.js';
 import {
   Identity,
   RetailAuthGuard,
@@ -34,6 +35,11 @@ class DateRange {
 class SalesSummaryQuery extends DateRange {
   @IsOptional() @Matches(/^(?:[01]\d|2[0-3]):[0-5]\d$/) timeFrom?: string;
   @IsOptional() @Matches(/^(?:[01]\d|2[0-3]):[0-5]\d$/) timeTo?: string;
+}
+
+class DashboardScopeQuery extends SalesSummaryQuery {
+  @IsOptional() @Matches(/^(all|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i) business?:string;
+  @IsOptional() @Matches(/^(all|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i) branch?:string;
 }
 
 class SalesQuery extends ListQuery {
@@ -61,14 +67,14 @@ function dateFilter(range: DateRange) {
 
 function retailSalesActivity(
   businessId: string,
-  branchId: string,
+  branchId: string | string[],
   { gte, lte }: ReturnType<typeof dateFilter>,
   timeFilter = Prisma.empty,
 ) {
   const scopedDocuments = Prisma.sql`
     SELECT id, business_id, business_date, created_at, document_type
     FROM core.business_documents
-    WHERE business_id=${businessId}::uuid AND branch_id=${branchId}::uuid AND status='POSTED'
+    WHERE business_id=${businessId}::uuid AND branch_id IN (${Prisma.join((Array.isArray(branchId)?branchId:[branchId]).map(id=>Prisma.sql`${id}::uuid`))}) AND status='POSTED'
       AND (${gte ?? null}::date IS NULL OR business_date >= ${gte ?? null}::date)
       AND (${lte ?? null}::date IS NULL OR business_date <= ${lte ?? null}::date)
       ${timeFilter}`;
@@ -207,10 +213,14 @@ export class RetailReadModels {
     });
   }
 
-  report(identity: RetailIdentity, range: SalesSummaryQuery, today = false) {
+  report(identity: RetailIdentity, range: SalesSummaryQuery, today = false, authorizedBranches?:string[]) {
     const { businessId, branchId } = identity;
     return this.db.transaction(async (tx) => {
-      await requireTenantPermission(tx, identity, 'reports.read');
+      const branchIds=authorizedBranches??[branchId];
+      if(!branchIds.length)throw new ForbiddenException('Permission denied');
+      for(const id of branchIds)await requireTenantPermission(tx,{userId:identity.userId,businessId,branchId:id},'reports.read');
+      const branchSql=Prisma.join(branchIds.map(id=>Prisma.sql`${id}::uuid`));
+      const fullBusinessAccess=await hasTenantPermission(tx,{userId:identity.userId,businessId},'reports.read');
       let filter = dateFilter(range);
       const { timezone } = await tx.business.findUniqueOrThrow({
         where: { id: businessId },
@@ -223,11 +233,11 @@ export class RetailReadModels {
       if(range.timeFrom&&range.timeTo&&range.timeFrom>range.timeTo)throw new BadRequestException('Invalid time range');
       const hasTime=!!(range.timeFrom||range.timeTo);
       const timeClause=(clock:Prisma.Sql)=>Prisma.sql`AND (${range.timeFrom??null}::text IS NULL OR ${clock} >= ${range.timeFrom??null}) AND (${range.timeTo??null}::text IS NULL OR ${clock} <= ${range.timeTo??null})`;
-      const timeIds=hasTime?await tx.$queryRaw<{id:string}[]>`SELECT id FROM core.business_documents WHERE business_id=${businessId}::uuid AND branch_id=${branchId}::uuid AND status='POSTED' AND (${filter.gte??null}::date IS NULL OR business_date>=${filter.gte??null}::date) AND (${filter.lte??null}::date IS NULL OR business_date<=${filter.lte??null}::date) ${timeClause(Prisma.sql`to_char(created_at AT TIME ZONE ${timezone}, 'HH24:MI')`)}`:[];
+      const timeIds=hasTime?await tx.$queryRaw<{id:string}[]>`SELECT id FROM core.business_documents WHERE business_id=${businessId}::uuid AND branch_id IN (${branchSql}) AND status='POSTED' AND (${filter.gte??null}::date IS NULL OR business_date>=${filter.gte??null}::date) AND (${filter.lte??null}::date IS NULL OR business_date<=${filter.lte??null}::date) ${timeClause(Prisma.sql`to_char(created_at AT TIME ZONE ${timezone}, 'HH24:MI')`)}`:[];
       const document = {
         ...(hasTime?{id:{in:timeIds.map(row=>row.id)}}:{}),
         businessId,
-        branchId,
+        branchId:{in:branchIds},
         status: 'POSTED',
         businessDate: filter,
       };
@@ -279,7 +289,7 @@ export class RetailReadModels {
           entry: {
             status: 'POSTED',
             document: {
-              businessId,branchId,status:"POSTED",
+              businessId,branchId:{in:branchIds},status:"POSTED",
               businessDate: { lte: filter.lte },
             },
           },
@@ -325,7 +335,7 @@ export class RetailReadModels {
         _sum: { amountDelta: true },
       });
       const { gte, lte } = filter;
-      const salesActivity = retailSalesActivity(businessId, branchId, filter,hasTime?timeClause(Prisma.sql`to_char(created_at AT TIME ZONE ${timezone}, 'HH24:MI')`):Prisma.empty);
+      const salesActivity = retailSalesActivity(businessId, branchIds, filter,hasTime?timeClause(Prisma.sql`to_char(created_at AT TIME ZONE ${timezone}, 'HH24:MI')`):Prisma.empty);
       const [newCustomers] = await tx.$queryRaw<{ count: number }[]>`
         SELECT count(*)::int AS count FROM customer.customers c
         WHERE c.business_id=${businessId}::uuid
@@ -335,7 +345,7 @@ export class RetailReadModels {
       const [inventory] = await tx.$queryRaw<{ value: string }[]>`
         SELECT coalesce(sum(b.quantity*b.average_cost),0)::text AS value
         FROM inventory.stock_balances b JOIN core.warehouses w ON w.id=b.warehouse_id AND w.business_id=b.business_id
-        WHERE b.business_id=${businessId}::uuid AND w.branch_id=${branchId}::uuid`;
+        WHERE b.business_id=${businessId}::uuid AND w.branch_id IN (${branchSql})`;
       const cashFlowByDocument = await tx.$queryRaw<
         { documentType: string; received: string; paid: string }[]
       >`
@@ -343,7 +353,7 @@ export class RetailReadModels {
           coalesce(sum(f.amount_delta) FILTER (WHERE f.amount_delta>0),0)::text AS received,
           coalesce(-sum(f.amount_delta) FILTER (WHERE f.amount_delta<0),0)::text AS paid
         FROM finance.financial_entrys f JOIN core.business_documents d ON d.id=f.document_id AND d.business_id=f.business_id
-        WHERE f.business_id=${businessId}::uuid AND d.branch_id=${branchId}::uuid AND d.status='POSTED'
+        WHERE f.business_id=${businessId}::uuid AND d.branch_id IN (${branchSql}) AND d.status='POSTED'
           AND (${gte ?? null}::date IS NULL OR d.business_date >= ${gte ?? null}::date)
           AND (${lte ?? null}::date IS NULL OR d.business_date <= ${lte ?? null}::date)
         ${hasTime?timeClause(Prisma.sql`to_char(d.created_at AT TIME ZONE ${timezone}, 'HH24:MI')`):Prisma.empty}
@@ -369,7 +379,7 @@ export class RetailReadModels {
           FROM returns.sales_returns r
           JOIN core.business_documents d ON d.id=r.document_id AND d.business_id=r.business_id
           WHERE r.sale_id=s.id AND r.business_id=s.business_id
-            AND d.branch_id=${branchId}::uuid AND d.status='POSTED'
+            AND d.branch_id IN (${branchSql}) AND d.status='POSTED'
         ) refunds ON true
         GROUP BY 1 ORDER BY bucket DESC LIMIT 366`;
       const transactionCount = salesDays.reduce((total, row) => total + row.transactions, 0);
@@ -405,7 +415,7 @@ export class RetailReadModels {
         JOIN accounting.journal_entrys e ON e.id=l.entry_id AND e.business_id=l.business_id AND e.status='POSTED'
         JOIN accounting.ledger_accounts a ON a.id=l.account_id AND a.business_id=l.business_id
         JOIN core.business_documents d ON d.id=e.document_id AND d.business_id=e.business_id
-        WHERE l.business_id=${businessId}::uuid AND d.branch_id=${branchId}::uuid AND d.status='POSTED'
+        WHERE l.business_id=${businessId}::uuid AND d.branch_id IN (${branchSql}) AND d.status='POSTED'
           AND (a.code IN (${Prisma.join(salesRevenueCodes)}) OR a.code='5000')
           AND (${gte ?? null}::date IS NULL OR d.business_date >= ${gte ?? null}::date)
           AND (${lte ?? null}::date IS NULL OR d.business_date <= ${lte ?? null}::date)
@@ -437,7 +447,8 @@ export class RetailReadModels {
       return {
         transactionCount,
         saleLineCount,
-        newCustomerCount: newCustomers.count,
+        newCustomerCount: authorizedBranches&&!fullBusinessAccess?null:newCustomers.count,
+        retainedTotal,
         sales: sales._sum,
         netSales,
         averageSaleValue: transactionCount ? money(retainedTotal.div(transactionCount)) : money(0),
@@ -462,10 +473,13 @@ export class RetailReadModels {
     });
   }
 
-  alerts(identity: RetailIdentity) {
+  alerts(identity: RetailIdentity, authorizedBranches?:string[]) {
     const { businessId, branchId } = identity;
     return this.db.transaction(async (tx) => {
-      await requireTenantPermission(tx, identity, 'reports.read');
+      const branchIds=authorizedBranches??[branchId];
+      if(!branchIds.length)throw new ForbiddenException('Permission denied');
+      for(const id of branchIds)await requireTenantPermission(tx,{userId:identity.userId,businessId,branchId:id},'reports.read');
+      const branchSql=Prisma.join(branchIds.map(id=>Prisma.sql`${id}::uuid`));
       const business = await tx.business.findUniqueOrThrow({
         where: { id: businessId },
       });
@@ -490,7 +504,7 @@ export class RetailReadModels {
         FROM inventory.stock_balances b JOIN core.warehouses w ON w.id=b.warehouse_id AND w.business_id=b.business_id
         JOIN catalog.variants v ON v.id=b.variant_id AND v.business_id=b.business_id AND v.active
         JOIN catalog.products p ON p.id=v.product_id AND p.business_id=v.business_id AND p.active
-        WHERE b.business_id=${businessId}::uuid AND w.branch_id=${branchId}::uuid
+        WHERE b.business_id=${businessId}::uuid AND w.branch_id IN (${branchSql})
           AND (b.quantity=b.reserved OR b.quantity-b.reserved <= b.reorder_level)
         ORDER BY b.quantity-b.reserved, b.id LIMIT 100`;
       const products = stockAlerts.length
@@ -501,7 +515,7 @@ export class RetailReadModels {
         : [];
       const thumbnails = new Map(products.map(product => [product.id, product.images[0]?.fileId]));
       const registers = await tx.cashRegister.findMany({
-        where: { businessId, branchId, active: true },
+        where: { businessId, branchId:{in:branchIds}, active: true },
         select: {
           id: true,
           name: true,
@@ -527,7 +541,7 @@ export class RetailReadModels {
         FROM inventory.stock_movements m JOIN inventory.stock_batchs b
           ON b.id=m.batch_id AND b.business_id=m.business_id AND b.variant_id=m.variant_id
         JOIN core.warehouses w ON w.id=m.warehouse_id AND w.business_id=m.business_id
-        WHERE m.business_id=${businessId}::uuid AND w.branch_id=${branchId}::uuid
+        WHERE m.business_id=${businessId}::uuid AND w.branch_id IN (${branchSql})
           AND b.expiry_date <= ${date}::date + 30
         GROUP BY b.id, m.warehouse_id, b.variant_id, b.expiry_date
         HAVING sum(m.quantity_delta)>0 ORDER BY b.expiry_date, b.id, m.warehouse_id LIMIT 100`;
@@ -541,6 +555,46 @@ export class RetailReadModels {
       };
     });
   }
+  dashboardScopes(identity:RetailIdentity) {
+    return this.db.transaction(async tx=>{
+      const branches=await tx.branch.findMany({where:{business:{membership_businessId_list:{some:{userId:identity.userId,active:true}}}},select:{id:true,name:true,businessId:true,business:{select:{id:true,displayName:true,currency:true}}},orderBy:{name:'asc'}});
+      const result=new Map<string,{id:string;name:string;currency:string;branches:{id:string;name:string}[]}>();
+      for(const branch of branches){
+        if(!await hasTenantPermission(tx,{userId:identity.userId,businessId:branch.businessId,branchId:branch.id},'reports.read'))continue;
+        const group=result.get(branch.businessId)??{id:branch.businessId,name:branch.business.displayName,currency:branch.business.currency,branches:[]};
+        group.branches.push({id:branch.id,name:branch.name});result.set(group.id,group);
+      }
+      return {businesses:[...result.values()],currentBusiness:identity.businessId,currentBranch:identity.branchId};
+    });
+  }
+
+  async scopedDashboard(identity:RetailIdentity, query:DashboardScopeQuery, alertsOnly=false){
+    const scopes=await this.dashboardScopes(identity);
+    const business=query.business??identity.businessId,branch=query.branch??(business===identity.businessId?identity.branchId:'all');
+    if(business==='all'&&branch!=='all')throw new BadRequestException('Select a business first');
+    const groups=scopes.businesses.filter(item=>business==='all'||item.id===business).map(item=>({...item,branches:item.branches.filter(b=>branch==='all'||b.id===branch)})).filter(item=>item.branches.length);
+    if(!groups.length)throw new ForbiddenException('Permission denied');
+    if(!alertsOnly&&new Set(groups.map(g=>g.currency)).size>1)throw new BadRequestException('Select businesses with the same reporting currency');
+    const selected=groups.map(g=>({group:g,identity:{...identity,businessId:g.id,branchId:g.branches[0].id},ids:g.branches.map(b=>b.id)}));
+    if(alertsOnly){
+      const results=await Promise.all(selected.map(async x=>({group:x.group,data:await this.alerts(x.identity,x.ids)})));
+      return {stockAlerts:results.flatMap(x=>x.data.stockAlerts.map(row=>({...row,thumbnailId:x.group.id===identity.businessId?row.thumbnailId:undefined,warehouseName:groups.length>1?x.group.name+' · '+row.warehouseName:row.warehouseName})))};
+    }
+    const rows=await Promise.all(selected.map(x=>this.report(x.identity,query,false,x.ids)));
+    const sum=(key:'netSales'|'grossProfit'|'salesRevenue'|'retainedTotal')=>rows.reduce((v,row)=>v.plus(row[key]),money(0));
+    const transactionCount=rows.reduce((v,row)=>v+row.transactionCount,0);
+    const days=new Map<string,{date:string;transactions:number;sales:Prisma.Decimal}>();
+    const profits=new Map<string,Prisma.Decimal>();
+    const categories=new Map<string,{id:string;name:string|null;sales:Prisma.Decimal}>();
+    for(const row of rows){
+      for(const day of row.salesTrend){const old=days.get(day.date)??{date:day.date,transactions:0,sales:money(0)};old.transactions+=day.transactions;old.sales=old.sales.plus(day.sales);days.set(day.date,old);}
+      for(const day of row.profitTrend)profits.set(day.date,(profits.get(day.date)??money(0)).plus(day.profit));
+      for(const category of row.categorySales){const name=category.name??'Uncategorized';const old=categories.get(name)??{id:name,name:category.name,sales:money(0)};old.sales=old.sales.plus(category.sales);categories.set(name,old);}
+    }
+    const salesTrend=[...days.values()].sort((a,b)=>a.date.localeCompare(b.date)).map(row=>({...row,sales:row.sales.toString()}));
+    return {currency:groups[0].currency,transactionCount,saleLineCount:rows.reduce((v,row)=>v+row.saleLineCount,0),newCustomerCount:rows.some(row=>row.newCustomerCount==null)?null:rows.reduce((v,row)=>v+(row.newCustomerCount??0),0),netSales:sum('netSales').toString(),grossProfit:sum('grossProfit').toString(),salesRevenue:sum('salesRevenue').toString(),averageSaleValue:transactionCount?sum('retainedTotal').div(transactionCount).toString():'0',salesTrend,salesByOriginalTime:[],hourlyTrend:[],profitTrend:[...profits].map(([date,profit])=>({date,profit:profit.toString()})),categorySales:[...categories.values()].map(row=>({...row,sales:row.sales.toString()}))};
+  }
+
 }
 
 @Controller('api/v1/sales')
@@ -579,6 +633,15 @@ export class RetailReportsController {
   report(@Identity() identity: RetailIdentity, @Query() range: SalesSummaryQuery) {
     return this.reads.report(identity, range);
   }
+
+  @Get('dashboard/scopes')
+  scopes(@Identity() identity:RetailIdentity){return this.reads.dashboardScopes(identity);}
+
+  @Get('dashboard/scoped-summary')
+  scopedSummary(@Identity() identity:RetailIdentity,@Query() query:DashboardScopeQuery){return this.reads.scopedDashboard(identity,query);}
+
+  @Get('dashboard/scoped-alerts')
+  scopedAlerts(@Identity() identity:RetailIdentity,@Query() query:DashboardScopeQuery){return this.reads.scopedDashboard(identity,query,true);}
 
   @Get('dashboard/summary')
   dashboard(@Identity() identity: RetailIdentity) {
