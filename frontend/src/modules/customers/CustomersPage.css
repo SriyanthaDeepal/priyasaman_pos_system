@@ -171,3 +171,42 @@
 .cus-page>.cus-keyboard-overlay .stk-panel{max-height:100%;min-height:0;overflow:hidden;--stk-key-height:clamp(30px,4dvh,44px)}
 .cus-page>.cus-keyboard-overlay .stk-body{min-height:0;overflow:auto}.cus-page>.cus-keyboard-overlay .stk-footer{flex:none}
 @container(max-width:850px){.cus-page>.cus-keyboard-overlay{width:calc(100% - 20px);min-width:0;max-height:50dvh}}
+
+/* Products-style customer workspace: compact controls, white surfaces and semantic status colours. */
+.cus-page{--cus-selected:#eaf8ed;--cus-tab:#dcefe2;--cus-highlight:#d8f2df;--cus-identity:white;padding:clamp(10px,1.2cqw,18px);background:white}
+.cus-page .cus-content{grid-template-columns:minmax(0,2.3fr) minmax(290px,1fr);gap:12px}
+.cus-page .cus-list-panel{padding:10px;gap:8px}
+.cus-page .cus-searchbar{padding:0;gap:6px;flex-wrap:wrap;align-items:stretch}
+.cus-page .cus-search{flex:1 1 180px;min-width:0;height:42px}
+.cus-page .cus-searchbar .cus-button,.cus-page .cus-keyboard-toggle{height:42px;min-height:42px;white-space:normal}
+.cus-page .cus-keyboard-toggle{background:#edf4ef}.cus-page .cus-keyboard-toggle:first-of-type{background:white}
+.cus-page .cus-filterbar{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;flex:none}
+.cus-page .cus-filter-selects{display:flex;gap:6px;min-width:0;flex-wrap:wrap}
+.cus-page .cus-filter-selects .pos-dropdown{min-height:40px;max-width:100%}
+.cus-page .cus-filterbar .cus-actions{padding:0;border:0;gap:6px}
+.cus-page .cus-table-scroll{min-height:0;flex:1 1 0}
+.cus-page .cus-table-scroll table{min-width:470px}
+.cus-page .cus-table-scroll th{background:#e9edf1;padding:12px 7px}
+.cus-page .cus-table-scroll td{padding:9px 7px}
+.cus-page .cus-table-scroll tbody tr.selected{background:#eaf8ed;box-shadow:inset 3px 0 #25844b}
+.cus-page .cus-name{color:var(--pos-primary,#004535);font-weight:700}
+.cus-page .cus-status.yes{background:#e1f2e6;color:#176239;padding:5px 8px;border-radius:5px}
+.cus-page .cus-status.no{background:#fcebed;color:#b6303c;padding:5px 8px;border-radius:5px}
+.cus-page .cus-pagination{background:white;border:0;padding:6px 0;gap:8px;flex-wrap:wrap}
+.cus-page .cus-pages{gap:8px}.cus-page .cus-pages button{border-radius:50%;background:white;border:1px solid #e4e9e5;color:var(--pos-primary,#004535)}
+.cus-page .cus-right-workspace{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+.cus-page .cus-right-workspace>.cus-detail-panel{flex:1 1 0;min-height:0;overflow:hidden}
+.cus-page .cus-identity{background:white;border:0;padding:12px}
+.cus-page .cus-detail-tabs{margin:0 10px;background:white}
+.cus-page .cus-detail-tabs button.active{background:#eaf8ed;border-bottom-color:#25844b}
+.cus-page .cus-detail-main{padding:10px}
+.cus-page .cus-detail-actions,.cus-page .cus-history-head-actions{padding:0;margin:0;border:0;display:flex;gap:6px;flex:0 0 auto;flex-wrap:wrap}
+.cus-page .cus-detail-actions button,.cus-page .cus-history-head-actions button{min-height:42px;flex:1 1 125px;background:#edf4ef;border:1px solid #d5dfd9;border-radius:5px;color:var(--pos-primary,#004535);font-weight:600}
+.cus-page .cus-detail-actions .cus-deactivate{background:#fff3f3;color:#b6303c;border-color:#e7b9bf}
+.cus-page .cus-detail-actions button:disabled{opacity:.45}
+.cus-page .loyalty-detail-card{border:0;border-bottom:1px solid #dce5df;border-radius:0;padding:8px 2px}
+.cus-page .loyalty-highlight{background:#d8f2df;color:#004535}
+.cus-page .cus-history-filters button.active{background:#e1f2e6;border-color:#9dc4aa}
+.cus-page .cus-history-scroll{flex:1;min-height:0}
+@container(max-width:1050px){.cus-page .cus-content{grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr)}}
+@container(max-width:850px){.cus-page .cus-content{grid-template-columns:minmax(0,1fr);flex:0 0 auto}.cus-page .cus-list-panel{min-height:380px}.cus-page .cus-right-workspace>.cus-detail-panel{min-height:300px}.cus-page .cus-detail-body{max-height:65dvh}}
