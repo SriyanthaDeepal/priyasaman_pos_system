@@ -304,6 +304,8 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  const [page,setPage]=useState(0);
  const [customFrom,setCustomFrom]=useState("");
  const [customTo,setCustomTo]=useState("");
+ const [timeFrom,setTimeFrom]=useState("");
+ const [timeTo,setTimeTo]=useState("");
  const [query,setQuery]=useState("");
  const auditDetailsGroup = useId();
  const [auditModule, setAuditModule] = useState("");
@@ -313,14 +315,16 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  const section = sectionKeys[tabs.indexOf(tab)];
  const [revision, setRevision] = useState(0);
  const [result, setResult] = useState<{ key: string; data?: ReportData; error?: string }>();
- const requestKey = JSON.stringify([section, period, customFrom, customTo, revision]);
+ const supportsTime=section==="sales"||section==="audit";
+ const effectiveFrom=supportsTime?timeFrom:"",effectiveTo=supportsTime?timeTo:"";
+ const requestKey = JSON.stringify([section, period, customFrom, customTo, effectiveFrom,effectiveTo,revision]);
  useEffect(() => {
    let active = true;
-   void loadReport(token, section, period, customFrom, customTo)
+   void loadReport(token, section, period, customFrom, customTo,effectiveFrom,effectiveTo)
      .then(data => { if (active) setResult({ key: requestKey, data }); })
      .catch(error => { if (active) setResult({ key: requestKey, error: requestMessage(error) }); });
    return () => { active = false; };
- }, [token, section, period, customFrom, customTo, revision, requestKey]);
+ }, [token, section, period, customFrom, customTo,effectiveFrom,effectiveTo, revision, requestKey]);
  const data = result?.key === requestKey ? result.data : undefined;
  const error = result?.key === requestKey ? result.error : undefined;
  const money = (value: number) => {
@@ -355,9 +359,10 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  const screenTables=section==="sales"&&reportChoice==="Overview"?visibleTables.filter(table=>table.title==="Daily Sales"):chosenTables;
  const isProfitLoss = section === "financial" && statement === statements[0];
  const asOf = section === "financial" && (statement === statements[1] || statement === statements[3] || statement === statements[4]);
- const reportDates = data && (asOf
+ const timeCaption=effectiveFrom||effectiveTo?" · "+(effectiveFrom||"00:00")+" – "+(effectiveTo||"23:59"):"";
+ const reportDates = data && ((asOf
    ? tr("As at") + " " + (statement === statements[4] ? data.today : data.range.to)
-   : data.range.from ? tr("For the period") + " " + data.range.from + " – " + data.range.to : tr("Through") + " " + data.range.to);
+   : data.range.from ? tr("For the period") + " " + data.range.from + " – " + data.range.to : tr("Through") + " " + data.range.to)+timeCaption);
  const business = documentBusiness(data ? tr(data.businessName) : "");
  const masthead = data && <header className="rpt-document-heading">
    <BusinessDocumentHeader business={business} language={language} />
@@ -502,13 +507,13 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  const rowCount=screenTables.reduce((n,t)=>n+t.rows.length,0);
  const pageCount=Math.max(1,Math.ceil(Math.max(0,...screenTables.map(t=>t.rows.length))/12));
  return <div className="rpt-page rpt-refined">
- <nav className="rpt-tabs" aria-label={tr("Report types")}>{tabs.map((name,i)=>{const Icon=tabIcons[i];return <button key={name} className={tab===name?"active":""} aria-pressed={tab===name} onClick={()=>{setTab(name);setReportChoice(reportChoices[i][0]??"Overview");setQuery("");setAuditModule("");setAuditRisk("");setPage(0);setSelectedRow(-1)}}><Icon/>{tr(name)}</button>})}</nav>
+ <nav className="rpt-tabs" aria-label={tr("Report types")}>{tabs.map((name,i)=>{const Icon=tabIcons[i];return <button key={name} className={tab===name?"active":""} aria-pressed={tab===name} onClick={()=>{setTab(name);setTimeFrom("");setTimeTo("");setReportChoice(reportChoices[i][0]??"Overview");setQuery("");setAuditModule("");setAuditRisk("");setPage(0);setSelectedRow(-1)}}><Icon/>{tr(name)}</button>})}</nav>
  <div className="rpt-refined-workspace">
  <header className={"rpt-refined-toolbar "+(section==="audit"?"rpt-audit-toolbar":"")}>
  {section!=="audit"&&<PosDropdown aria-label={tr("Report Type")} value={section==="financial"?statement:reportChoice} onChange={e=>{if(section==="financial")setStatement(e.target.value);else setReportChoice(e.target.value);setQuery("");setPage(0);setSelectedRow(-1)}}>{choices.map(n=><option key={n} value={n}>{tr(n)}</option>)}</PosDropdown>}
  {showSearch&&searchReport}
  <div className="rpt-toolbar-spacer"/>
- <PosDateTimeFilter language={language} mode="date" allowAll allowLast resetPeriod="month" value={{period,...dateBounds(period,customFrom,customTo),from:"",to:""}} onChange={v=>{setPeriod(v.period as Period);setCustomFrom(v.start);setCustomTo(v.end);setPage(0);setSelectedRow(-1)}}/>
+ <PosDateTimeFilter language={language} mode={supportsTime?"datetime":"date"} resetPeriod="today" value={{period,...dateBounds(period,customFrom,customTo),from:effectiveFrom,to:effectiveTo}} onChange={v=>{setPeriod(v.period as Period);setCustomFrom(v.start);setCustomTo(v.end);setTimeFrom(v.from);setTimeTo(v.to);setPage(0);setSelectedRow(-1)}}/>
  <button className="rpt-control" aria-label={tr("Refresh Report")} onClick={()=>setRevision(v=>v+1)}><RefreshOutlined/></button>
  {data&&!(retailPreviewEnabled&&section==="financial")&&<PrintButton content={printContent} documentTitle={reportTitle+" "+data.range.to} paperSize="A4" showPaperMenu={false} label={tr("Print")} onError={error=>onNotice(error.message)}/>}
  <button className="rpt-primary" disabled={!data||retailPreviewEnabled&&section==="financial"} onClick={exportCsv}><DownloadOutlined/>{tr("⇩ Export").replace("⇩ ","")}</button>

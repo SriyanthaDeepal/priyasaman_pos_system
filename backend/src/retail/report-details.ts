@@ -38,6 +38,8 @@ class ReportQuery {
   @IsIn(['today', 'week', 'month', 'last', 'all', 'custom']) period: string;
   @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) from?: string;
   @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) to?: string;
+  @IsOptional() @Matches(/^(?:[01]\d|2[0-3]):[0-5]\d$/) timeFrom?: string;
+  @IsOptional() @Matches(/^(?:[01]\d|2[0-3]):[0-5]\d$/) timeTo?: string;
 }
 
 function reportDates(today: Date, query: ReportQuery) {
@@ -130,9 +132,12 @@ export class RetailReportDetails {
         query.section === 'financial'
           ? precedingPeriod(range, query.period)
           : null;
+      if(query.timeFrom&&query.timeTo&&query.timeFrom>query.timeTo)throw new BadRequestException('Invalid time range');
+      if((query.timeFrom||query.timeTo)&&!['sales','audit'].includes(query.section))throw new BadRequestException('Time filtering is unavailable for this report');
+      const timeFilter=query.section==='sales'?Prisma.sql`AND (${query.timeFrom??null}::text IS NULL OR to_char(d.created_at AT TIME ZONE ${timezone}, 'HH24:MI') >= ${query.timeFrom??null}) AND (${query.timeTo??null}::text IS NULL OR to_char(d.created_at AT TIME ZONE ${timezone}, 'HH24:MI') <= ${query.timeTo??null})`:Prisma.empty;
       const scoped = Prisma.sql`d.business_id=${businessId}::uuid AND d.branch_id=${branchId}::uuid AND d.status='POSTED'
         AND (${range.from}::date IS NULL OR d.business_date >= ${range.from}::date)
-        AND d.business_date <= ${range.to}::date`;
+        AND d.business_date <= ${range.to}::date ${timeFilter}`;
       let tables: Rows;
       switch (query.section) {
         case 'sales':
@@ -286,7 +291,7 @@ export class RetailReportDetails {
           break;
         case 'audit':
           tables = {
-            audit: await this.audit(tx, identity, scoped, timezone, range),
+            audit: await this.audit(tx, identity, scoped, timezone, range,query.timeFrom,query.timeTo),
           };
           break;
       }
@@ -452,6 +457,7 @@ export class RetailReportDetails {
     scoped: Prisma.Sql,
     timezone: string,
     range: { from: string | null; to: string },
+    timeFrom?:string,timeTo?:string,
   ): Promise<Row[]> {
     const { businessId, branchId, userId } = identity;
     const globalRoles = await hasTenantPermission(
@@ -560,6 +566,8 @@ export class RetailReportDetails {
         e.action,e.reference,e.details,e.source_type AS "sourceType",e.metadata
       FROM exceptions e LEFT JOIN auth.users u ON u.id=e.user_id
       LEFT JOIN core.terminals t ON t.id=e.terminal_id AND t.business_id=${businessId}::uuid
+      WHERE (${timeFrom??null}::text IS NULL OR to_char(e.created_at AT TIME ZONE ${timezone}, 'HH24:MI') >= ${timeFrom??null})
+      AND (${timeTo??null}::text IS NULL OR to_char(e.created_at AT TIME ZONE ${timezone}, 'HH24:MI') <= ${timeTo??null})
       ORDER BY e.created_at DESC,e.id DESC`;
   }
 }

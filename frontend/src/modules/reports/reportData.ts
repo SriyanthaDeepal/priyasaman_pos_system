@@ -29,17 +29,21 @@ export type Summary = {
   trialBalance: Row[];
 };
 
-export async function loadReport(token: string, section: string, period: string, from: string, to: string) {
+export async function loadReport(token: string, section: string, period: string, from: string, to: string,timeFrom="",timeTo="") {
   const query = new URLSearchParams({ section, period });
   if (period === "custom") {
     query.set("from", from);
     query.set("to", to);
   }
+  if(timeFrom)query.set("timeFrom",timeFrom);
+  if(timeTo)query.set("timeTo",timeTo);
   const details = await retailRequest<Details>(`/reports/details?${query}`, token);
   let summary: Summary | undefined;
   if (section === "sales" || section === "financial") {
     const range = new URLSearchParams({ to: details.range.to });
     if (details.range.from) range.set("from", details.range.from);
+    if(timeFrom)range.set("timeFrom",timeFrom);
+    if(timeTo)range.set("timeTo",timeTo);
     summary = await retailRequest<Summary>(`/reports/summary?${range}`, token);
   }
   return { ...details, summary };
