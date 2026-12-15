@@ -3185,3 +3185,18 @@
 @media(forced-colors:active){
 .pd-dashboard.pd-refined .pd-refined-kpi,.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel{border-color:ButtonText}
 }
+
+/* Approved quick-action header and labelled scope filters. */
+.pd-dashboard.pd-refined .pd-refined-quick{border-color:#D8CCE9}
+.pd-dashboard.pd-refined .pd-refined-quick-heading{background:#F0EDF7;color:#65508B;margin:-8px -8px 8px;padding:9px 10px;border-radius:5px 5px 0 0}
+.pd-dashboard.pd-refined .pd-scope-filter{--scope-bg:#EEF6EE;--scope-edge:#C6DBCD;--scope-ink:#195D40;display:flex;flex-direction:column;gap:4px;min-width:0;width:clamp(130px,15cqw,230px);padding:6px 8px;border:1px solid var(--scope-edge);border-radius:6px;background:var(--scope-bg)}
+.pd-dashboard.pd-refined .pd-scope-branch{--scope-bg:#EFF5FA;--scope-edge:#CAD9E9;--scope-ink:#285D8A}
+.pd-dashboard.pd-refined .pd-scope-label{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:650;color:var(--scope-ink);line-height:1.3}
+.pd-dashboard.pd-refined .pd-scope-label svg{font-size:15px;flex:none}
+.pd-dashboard.pd-refined .pd-scope-filter .pos-dropdown{width:100%;min-height:28px}
+.pd-dashboard.pd-refined .pd-scope-filter .MuiInputBase-root{min-height:28px;border-radius:16px;background:transparent;font-size:13px}
+.pd-dashboard.pd-refined .pd-scope-filter .MuiSelect-select{min-height:28px!important;padding:4px 28px 4px 9px!important;display:block;line-height:20px}
+.pd-dashboard.pd-refined .pd-scope-filter .MuiOutlinedInput-notchedOutline{border-color:var(--scope-edge)}
+.pd-dashboard.pd-refined .pd-scope-filter .MuiSelect-icon{color:var(--scope-ink)}
+@container(max-width:600px){.pd-dashboard.pd-refined .pd-scope-filter{flex:1 1 125px;width:auto}}
+@media(forced-colors:active){.pd-dashboard.pd-refined .pd-scope-filter,.pd-dashboard.pd-refined .pd-refined-quick{border-color:ButtonText}}
