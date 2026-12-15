@@ -261,6 +261,7 @@ const fixtures: Record<string, unknown> = {
 
 export function previewResponse(path: string): unknown {
   const route = path.split("?")[0];
+  if(route==="/reports/details"||route==="/reports/summary")return previewReportResponse(route,new URLSearchParams(path.split("?")[1]??""));
   if(route==="/day-end")return previewDayEnd(new URLSearchParams(path.split("?")[1]??"").get("date"));
   if(route==="/cash-registers/dashboard")return structuredClone(previewCashDashboard());
   if(route==="/cash-registers")return [{id:"preview-register",name:"POS-01",cashSession_registerId_list:previewCashSessions.filter(s=>!s.closedAt).map(s=>({id:s.id}))}];
@@ -350,4 +351,22 @@ function previewDayEnd(date:string|null){
  return {id:s.id,name:previewCashRegister.name,terminal:previewCashRegister.name,openedAt:s.openedAt,stillOpen:!close,opening:s.openingAmount,expected:close?.expected??cash(expected),counted:close?.counted??null,variance:close?cash(Math.round((Number(close.counted)-Number(close.expected))*100)):null,movements:movements.filter(e=>day(e.createdAt)===selected).map(e=>({id:e.id,time:e.createdAt,type:e.document.documentType,reference:e.document.number,amount:e.amountDelta}))};
  });
  return {today,finalizedAt:null,canFinalize:false,report:{date:selected,timezone:"Asia/Colombo",currency:"LKR",businessName:"Priyasaman Super Mart",branchName:"Preview",counters,completedBills:0,netSales:"0",creditSales:"0",creditCollections:"0",collected:[],expenses:cash(sum("EXPENSE")),supplierPayments:cash(sum("PAYMENT")),withdrawals:cash(sum("OWNER_DRAWING")),refunds:"0",transfers:cash(sum("FUND_TRANSFER")),activityCount:entries.length}};
+}
+
+function previewReportResponse(route:string,q:URLSearchParams){
+ const today=previewDay(),period=q.get("period")??"custom";
+ const from=period==="all"?null:period==="today"?today:period==="month"?today.slice(0,7)+"-01":period==="week"?purchaseDay(-((new Date(today+"T12:00:00+05:30").getDay()+6)%7)):period==="last"?(()=>{const d=new Date(today+"T12:00:00Z");d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-1);return d.toISOString().slice(0,10)})():q.get("from");
+ const to=period==="last"?purchaseDay(-Number(today.slice(-2))):q.get("to")??today;
+ const inRange=(day:string)=>(!from||day>=from)&&day<=to;
+ const sales=sampleSales().filter(row=>inRange(row.document.businessDate)&&!row.salesReturn_saleId_list.length);
+ const netSales=sales.reduce((n,row)=>n+Number(row.total),0),money=(v:number)=>v.toFixed(2);
+ const saleDays=[...new Set(sales.map(x=>x.document.businessDate))].map(date=>({date,sales:money(sales.filter(x=>x.document.businessDate===date).reduce((n,x)=>n+Number(x.total),0)),transactions:sales.filter(x=>x.document.businessDate===date).length}));
+ if(route==="/reports/summary")return {...summary,netSales:money(netSales),transactionCount:sales.length,averageSaleValue:money(sales.length?netSales/sales.length:0),salesRevenue:money(netSales),grossProfit:"",salesTrend:saleDays,categorySales:sales.length?[{name:"Groceries",sales:money(netSales)}]:[],revenue:"",expenses:"",costOfGoodsSold:"",netProfit:"",balanceSheet:{assets:"",liabilities:"",equity:"",earnings:""},trialBalance:[]};
+ const orders=previewPurchaseOrders().filter(o=>inRange(o.document.businessDate));
+ const invoices=[...new Map(orders.flatMap(o=>o.purchaseOrderItem_orderId_list.flatMap(l=>l.receiptItem_orderItemId_list.flatMap(r=>r.receiptMatch_receiptItemId_list.map(m=>[m.invoiceItem.invoice.id,{invoice:m.invoiceItem.invoice,order:o}] as const))))).values()];
+ const stock=previewProductRows().map(x=>({product:[x.name,x.variantName].filter(Boolean).join(" "),sku:x.id,warehouse:warehouse.name,unit:x.unit,quantity:x.stock,reserved:0,available:x.stock,reorder:x.reorder,cost:x.buy||null,value:x.buy?x.buy*x.stock:null}));
+ const customers=previewCustomers.map(c=>{const own=sales.filter(x=>x.customer?.id===c.id);return {contact:c.name,count:own.length,total:money(own.reduce((n,x)=>n+Number(x.total),0))}});
+ const suppliers=sampleSuppliers();
+ const audit=previewCashEntries.filter(e=>inRange(e.createdAt.slice(0,10))).map(e=>({date:e.createdAt,actor:previewSession.fullName,terminal:terminal.code,action:e.document.documentType,reference:e.document.number,details:e.document.expense_documentId_list[0]?.description??e.document.ownerDrawing_documentId_list[0]?.reason??e.document.documentType}));
+ return {businessName:"Priyasaman Traders",branchName:branch.name,currency:"LKR",timezone:"Asia/Colombo",today,range:{from,to},priorRange:null,tables:{products:sales.length?[{product:"Sugar",unit:"kg",quantity:sales.reduce((n,x)=>n+Number(x.saleItem_saleId_list[0].quantity),0),total:money(netSales)}]:[],stock,movements:[],orders:orders.map(o=>({date:o.document.businessDate,reference:o.document.number,supplier:o.supplier.name,warehouse:warehouse.name,expected:o.expectedDate})),receipts:[],invoices:invoices.map(({invoice,order})=>({date:order.document.businessDate,reference:invoice.invoiceNumber,supplier:order.supplier.name,due:invoice.dueDate,tax:invoice.tax,total:invoice.total})),returns:[],activity:q.get("section")==="suppliers"?suppliers.map(x=>({contact:x.name,count:invoices.filter(v=>v.order.supplierId===x.id).length,total:money(invoices.filter(v=>v.order.supplierId===x.id).reduce((n,v)=>n+Number(v.invoice.total),0))})):customers,ledger:[],audit,profitLoss:[],cash:[],receivables:[],payables:[]}};
 }
