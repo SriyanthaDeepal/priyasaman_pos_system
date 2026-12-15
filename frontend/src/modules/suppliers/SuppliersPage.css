@@ -340,3 +340,33 @@
 @container(max-width:1050px){.sup-page .sup-content{grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr)}}
 @container(max-width:850px){.sup-page .sup-content{grid-template-columns:minmax(0,1fr);flex:0 0 auto}.sup-page .sup-list-panel{height:380px;min-height:0}.sup-page .sup-detail-panel{min-height:320px}.sup-detail-body{max-height:65dvh}.sup-keyboard-overlay{width:calc(100% - 20px);min-width:0}}
 @media(max-width:600px){.sup-editor-grid{grid-template-columns:1fr}.sup-form-keyboard{max-height:35dvh}}
+
+/* Keep the shared keyboard inside the visible workspace; only character keys scroll. */
+.sup-page > .sup-keyboard-overlay {
+  display:flex; flex-direction:column; min-height:0;
+  max-height:min(56dvh, max(0px,calc(100% - 120px)));
+  overflow:hidden; box-sizing:border-box;
+}
+.sup-page > .sup-keyboard-overlay > .stk-panel {
+  flex:0 1 auto; min-height:0; max-height:inherit;
+  overflow:hidden; --stk-key-height:clamp(30px,3.8dvh,40px);
+}
+.sup-page > .sup-keyboard-overlay .stk-body,
+.sup-editor .sup-form-keyboard .stk-body {flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
+.sup-page > .sup-keyboard-overlay .stk-heading,
+.sup-page > .sup-keyboard-overlay .stk-footer,
+.sup-editor .sup-form-keyboard .stk-heading,
+.sup-editor .sup-form-keyboard .stk-footer {flex:0 0 auto}
+.sup-page > .sup-keyboard-overlay .stk-footer button,
+.sup-editor .sup-form-keyboard .stk-footer button {min-height:36px;padding:4px 8px}
+.sup-editor .sup-form-keyboard {display:flex;flex-direction:column;min-height:0;overflow:hidden;box-sizing:border-box}
+.sup-editor .sup-form-keyboard > .stk-panel {flex:0 1 auto;min-height:0;max-height:100%;overflow:hidden;--stk-key-height:clamp(28px,3.5dvh,36px)}
+@container(max-width:850px){
+ .sup-page > .sup-keyboard-overlay {position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:auto;min-width:0;max-width:none;max-height:55dvh}
+}
+@media(max-width:600px){
+ .sup-page > .sup-keyboard-overlay .stk-footer,.sup-editor .sup-form-keyboard .stk-footer{display:grid;gap:4px}
+ .sup-page > .sup-keyboard-overlay .stk-controls,.sup-editor .sup-form-keyboard .stk-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+ .sup-page > .sup-keyboard-overlay .stk-modes,.sup-editor .sup-form-keyboard .stk-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:0}
+ .sup-page > .sup-keyboard-overlay .stk-footer button,.sup-editor .sup-form-keyboard .stk-footer button{min-width:0;min-height:34px;padding:3px;font-size:11px;white-space:normal}
+}
