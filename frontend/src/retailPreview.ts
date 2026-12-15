@@ -364,7 +364,7 @@ function previewReportResponse(route:string,q:URLSearchParams){
  const netSales=sales.reduce((n,row)=>n+Number(row.total),0),money=(v:number)=>v.toFixed(2);
  const saleDays=[...new Set(sales.map(x=>x.document.businessDate))].map(date=>({date,sales:money(sales.filter(x=>x.document.businessDate===date).reduce((n,x)=>n+Number(x.total),0)),transactions:sales.filter(x=>x.document.businessDate===date).length}));
  if(route==="/reports/summary")return {...summary,netSales:money(netSales),transactionCount:sales.length,averageSaleValue:money(sales.length?netSales/sales.length:0),salesRevenue:money(netSales),grossProfit:"",salesTrend:saleDays,categorySales:sales.length?[{name:"Groceries",sales:money(netSales)}]:[],revenue:"",expenses:"",costOfGoodsSold:"",netProfit:"",balanceSheet:{assets:"",liabilities:"",equity:"",earnings:""},trialBalance:[]};
- const orders=previewPurchaseOrders().filter(o=>inRange(o.document.businessDate));
+ const orders=previewPurchaseOrders().filter(o=>inRange(o.document.businessDate)&&inTime(o.document.createdAt));
  const invoices=[...new Map(orders.flatMap(o=>o.purchaseOrderItem_orderId_list.flatMap(l=>l.receiptItem_orderItemId_list.flatMap(r=>r.receiptMatch_receiptItemId_list.map(m=>[m.invoiceItem.invoice.id,{invoice:m.invoiceItem.invoice,order:o}] as const))))).values()];
  const stock=previewProductRows().map(x=>({product:[x.name,x.variantName].filter(Boolean).join(" "),sku:x.id,warehouse:warehouse.name,unit:x.unit,quantity:x.stock,reserved:0,available:x.stock,reorder:x.reorder,cost:x.buy||null,value:x.buy?x.buy*x.stock:null}));
  const customers=previewCustomers.map(c=>{const own=sales.filter(x=>x.customer?.id===c.id);return {contact:c.name,count:own.length,total:money(own.reduce((n,x)=>n+Number(x.total),0))}});

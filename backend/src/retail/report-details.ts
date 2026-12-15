@@ -133,8 +133,8 @@ export class RetailReportDetails {
           ? precedingPeriod(range, query.period)
           : null;
       if(query.timeFrom&&query.timeTo&&query.timeFrom>query.timeTo)throw new BadRequestException('Invalid time range');
-      if((query.timeFrom||query.timeTo)&&!['sales','audit'].includes(query.section))throw new BadRequestException('Time filtering is unavailable for this report');
-      const timeFilter=query.section==='sales'?Prisma.sql`AND (${query.timeFrom??null}::text IS NULL OR to_char(d.created_at AT TIME ZONE ${timezone}, 'HH24:MI') >= ${query.timeFrom??null}) AND (${query.timeTo??null}::text IS NULL OR to_char(d.created_at AT TIME ZONE ${timezone}, 'HH24:MI') <= ${query.timeTo??null})`:Prisma.empty;
+      if((query.timeFrom||query.timeTo)&&query.section==='financial')throw new BadRequestException('Time filtering is unavailable for this report');
+      const timeFilter=query.section!=='audit'&&query.section!=='financial'?Prisma.sql`AND (${query.timeFrom??null}::text IS NULL OR to_char(d.created_at AT TIME ZONE ${timezone}, 'HH24:MI') >= ${query.timeFrom??null}) AND (${query.timeTo??null}::text IS NULL OR to_char(d.created_at AT TIME ZONE ${timezone}, 'HH24:MI') <= ${query.timeTo??null})`:Prisma.empty;
       const scoped = Prisma.sql`d.business_id=${businessId}::uuid AND d.branch_id=${branchId}::uuid AND d.status='POSTED'
         AND (${range.from}::date IS NULL OR d.business_date >= ${range.from}::date)
         AND d.business_date <= ${range.to}::date ${timeFilter}`;

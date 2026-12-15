@@ -315,7 +315,7 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  const section = sectionKeys[tabs.indexOf(tab)];
  const [revision, setRevision] = useState(0);
  const [result, setResult] = useState<{ key: string; data?: ReportData; error?: string }>();
- const supportsTime=section==="sales"||section==="audit";
+ const supportsTime=section!=="financial"&&(section!=="inventory"||reportChoice==="Stock Movements")&&!(section==="customers"&&reportChoice==="Customer Receivables")&&!(section==="suppliers"&&reportChoice==="Supplier Payables");
  const effectiveFrom=supportsTime?timeFrom:"",effectiveTo=supportsTime?timeTo:"";
  const requestKey = JSON.stringify([section, period, customFrom, customTo, effectiveFrom,effectiveTo,revision]);
  useEffect(() => {
@@ -510,7 +510,7 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  <nav className="rpt-tabs" aria-label={tr("Report types")}>{tabs.map((name,i)=>{const Icon=tabIcons[i];return <button key={name} className={tab===name?"active":""} aria-pressed={tab===name} onClick={()=>{setTab(name);setTimeFrom("");setTimeTo("");setReportChoice(reportChoices[i][0]??"Overview");setQuery("");setAuditModule("");setAuditRisk("");setPage(0);setSelectedRow(-1)}}><Icon/>{tr(name)}</button>})}</nav>
  <div className="rpt-refined-workspace">
  <header className={"rpt-refined-toolbar "+(section==="audit"?"rpt-audit-toolbar":"")}>
- {section!=="audit"&&<PosDropdown aria-label={tr("Report Type")} value={section==="financial"?statement:reportChoice} onChange={e=>{if(section==="financial")setStatement(e.target.value);else setReportChoice(e.target.value);setQuery("");setPage(0);setSelectedRow(-1)}}>{choices.map(n=><option key={n} value={n}>{tr(n)}</option>)}</PosDropdown>}
+ {section!=="audit"&&<PosDropdown aria-label={tr("Report Type")} value={section==="financial"?statement:reportChoice} onChange={e=>{setTimeFrom("");setTimeTo("");if(section==="financial")setStatement(e.target.value);else setReportChoice(e.target.value);setQuery("");setPage(0);setSelectedRow(-1)}}>{choices.map(n=><option key={n} value={n}>{tr(n)}</option>)}</PosDropdown>}
  {showSearch&&searchReport}
  <div className="rpt-toolbar-spacer"/>
  <PosDateTimeFilter language={language} mode={supportsTime?"datetime":"date"} resetPeriod="today" value={{period,...dateBounds(period,customFrom,customTo),from:effectiveFrom,to:effectiveTo}} onChange={v=>{setPeriod(v.period as Period);setCustomFrom(v.start);setCustomTo(v.end);setTimeFrom(v.from);setTimeTo(v.to);setPage(0);setSelectedRow(-1)}}/>

@@ -207,7 +207,7 @@ export class RetailReadModels {
     });
   }
 
-  report(identity: RetailIdentity, range: DateRange, today = false) {
+  report(identity: RetailIdentity, range: SalesSummaryQuery, today = false) {
     const { businessId, branchId } = identity;
     return this.db.transaction(async (tx) => {
       await requireTenantPermission(tx, identity, 'reports.read');
@@ -220,7 +220,12 @@ export class RetailReadModels {
         const date = businessDate(timezone, new Date());
         filter = { gte: date, lte: date };
       }
+      if(range.timeFrom&&range.timeTo&&range.timeFrom>range.timeTo)throw new BadRequestException('Invalid time range');
+      const hasTime=!!(range.timeFrom||range.timeTo);
+      const timeClause=(clock:Prisma.Sql)=>Prisma.sql`AND (${range.timeFrom??null}::text IS NULL OR ${clock} >= ${range.timeFrom??null}) AND (${range.timeTo??null}::text IS NULL OR ${clock} <= ${range.timeTo??null})`;
+      const timeIds=hasTime?await tx.$queryRaw<{id:string}[]>`SELECT id FROM core.business_documents WHERE business_id=${businessId}::uuid AND branch_id=${branchId}::uuid AND status='POSTED' AND (${filter.gte??null}::date IS NULL OR business_date>=${filter.gte??null}::date) AND (${filter.lte??null}::date IS NULL OR business_date<=${filter.lte??null}::date) ${timeClause(Prisma.sql`to_char(created_at AT TIME ZONE ${timezone}, 'HH24:MI')`)}`:[];
       const document = {
+        ...(hasTime?{id:{in:timeIds.map(row=>row.id)}}:{}),
         businessId,
         branchId,
         status: 'POSTED',
@@ -274,7 +279,7 @@ export class RetailReadModels {
           entry: {
             status: 'POSTED',
             document: {
-              ...document,
+              businessId,branchId,status:"POSTED",
               businessDate: { lte: filter.lte },
             },
           },
@@ -320,13 +325,13 @@ export class RetailReadModels {
         _sum: { amountDelta: true },
       });
       const { gte, lte } = filter;
-      const salesActivity = retailSalesActivity(businessId, branchId, filter);
+      const salesActivity = retailSalesActivity(businessId, branchId, filter,hasTime?timeClause(Prisma.sql`to_char(created_at AT TIME ZONE ${timezone}, 'HH24:MI')`):Prisma.empty);
       const [newCustomers] = await tx.$queryRaw<{ count: number }[]>`
         SELECT count(*)::int AS count FROM customer.customers c
         WHERE c.business_id=${businessId}::uuid
           AND NOT EXISTS (SELECT 1 FROM ownership.family_members f WHERE f.customer_id=c.id AND f.business_id=c.business_id)
           AND (${gte ?? null}::date IS NULL OR (c.created_at AT TIME ZONE ${timezone})::date >= ${gte ?? null}::date)
-          AND (${lte ?? null}::date IS NULL OR (c.created_at AT TIME ZONE ${timezone})::date <= ${lte ?? null}::date)`;
+          AND (${lte ?? null}::date IS NULL OR (c.created_at AT TIME ZONE ${timezone})::date <= ${lte ?? null}::date) ${hasTime?timeClause(Prisma.sql`to_char(c.created_at AT TIME ZONE ${timezone}, 'HH24:MI')`):Prisma.empty}`;
       const [inventory] = await tx.$queryRaw<{ value: string }[]>`
         SELECT coalesce(sum(b.quantity*b.average_cost),0)::text AS value
         FROM inventory.stock_balances b JOIN core.warehouses w ON w.id=b.warehouse_id AND w.business_id=b.business_id
@@ -341,6 +346,7 @@ export class RetailReadModels {
         WHERE f.business_id=${businessId}::uuid AND d.branch_id=${branchId}::uuid AND d.status='POSTED'
           AND (${gte ?? null}::date IS NULL OR d.business_date >= ${gte ?? null}::date)
           AND (${lte ?? null}::date IS NULL OR d.business_date <= ${lte ?? null}::date)
+        ${hasTime?timeClause(Prisma.sql`to_char(d.created_at AT TIME ZONE ${timezone}, 'HH24:MI')`):Prisma.empty}
         GROUP BY d.document_type ORDER BY d.document_type`;
       const salesDays = await tx.$queryRaw<
         { date: string; transactions: number; sales: string; saleLines: number; retainedValue: string }[]
@@ -403,6 +409,7 @@ export class RetailReadModels {
           AND (a.code IN (${Prisma.join(salesRevenueCodes)}) OR a.code='5000')
           AND (${gte ?? null}::date IS NULL OR d.business_date >= ${gte ?? null}::date)
           AND (${lte ?? null}::date IS NULL OR d.business_date <= ${lte ?? null}::date)
+        ${hasTime?timeClause(Prisma.sql`to_char(d.created_at AT TIME ZONE ${timezone}, 'HH24:MI')`):Prisma.empty}
         GROUP BY d.business_date ORDER BY d.business_date DESC LIMIT 366`;
       const hourlyTrend = today ? await tx.$queryRaw<
         { hour: string; transactions: number; sales: string; profit: string }[]
@@ -569,7 +576,7 @@ export class RetailReportsController {
   constructor(private readonly reads: RetailReadModels) {}
 
   @Get('reports/summary')
-  report(@Identity() identity: RetailIdentity, @Query() range: DateRange) {
+  report(@Identity() identity: RetailIdentity, @Query() range: SalesSummaryQuery) {
     return this.reads.report(identity, range);
   }
 

@@ -437,11 +437,13 @@ function DashboardContent({
   const [metric, setMetric] = useState<Metric>("sales");
   const [period, setPeriod] = useState<Period>("today");
   const [notice, setNotice] = useState<string | null>(null);
+  const [dashboardTime,setDashboardTime]=useState({from:"",to:""});
   const [appliedRange, setAppliedRange] = useState<{ start: string; end: string } | null>(null);
 
   const token = session?.token;
   const { start, end } = reportRange(period, appliedRange);
-  const summaryPath = period === "today" ? "/dashboard/summary" : `/reports/summary?${new URLSearchParams({ from: start, to: end })}`;
+  const summaryParams=new URLSearchParams({from:start,to:end});if(dashboardTime.from)summaryParams.set("timeFrom",dashboardTime.from);if(dashboardTime.to)summaryParams.set("timeTo",dashboardTime.to);
+  const summaryPath = period === "today"&&!dashboardTime.from&&!dashboardTime.to ? "/dashboard/summary" : `/reports/summary?${summaryParams}`;
   const [summary, setSummary] = useState<{ key: string; data?: DashboardSummary; error?: string }>();
   const [alerts, setAlerts] = useState<{ key: string; data?: StockAlert[]; error?: string }>();
   const [refresh, setRefresh] = useState(0);
@@ -512,7 +514,7 @@ function DashboardContent({
             </div>
           </div>
 
-          <PosDateTimeFilter language={si?"SI":"EN"} mode="date" value={{period,...dateBounds(period,appliedRange?.start,appliedRange?.end),from:"",to:""}} onChange={v=>{setPeriod(v.period as Period);setAppliedRange(v.period==="custom"?{start:v.start,end:v.end}:null)}}/>
+          <PosDateTimeFilter language={si?"SI":"EN"} value={{period,...dateBounds(period,appliedRange?.start,appliedRange?.end),...dashboardTime}} onChange={v=>{setPeriod(v.period as Period);setDashboardTime({from:v.from,to:v.to});setAppliedRange(v.period==="custom"?{start:v.start,end:v.end}:null)}}/>
         </div>
 
         {notice && (
