@@ -1,6 +1,7 @@
+import PosDateTimeFilter,{dateBounds} from "../../components/common/PosDateTimeFilter";
 import FinancialAmount from "../../components/common/FinancialAmount";
 
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 import {
@@ -12,8 +13,6 @@ import {
   PercentOutlined,
   TrendingUpOutlined,
   AssessmentOutlined,
-  CalendarMonthOutlined,
-  KeyboardArrowDownOutlined,
   GroupsOutlined,
   Inventory2Outlined,
   LocalOfferOutlined,
@@ -143,12 +142,6 @@ function reportRange(period: Period, range: { start: string; end: string } | nul
   if (period === "month") start.setUTCDate(1);
   return { start: start.toISOString().slice(0, 10), end };
 }
-const periodOptions: Record<Period, string> = {
-  today: "Today",
-  week: "This Week",
-  month: "This Month",
-  custom: "Custom Range",
-};
 
 function money(value: number): string {
   return `Rs. ${value.toLocaleString("en-LK", {
@@ -444,26 +437,6 @@ function DashboardContent({
   const [metric, setMetric] = useState<Metric>("sales");
   const [period, setPeriod] = useState<Period>("today");
   const [notice, setNotice] = useState<string | null>(null);
-  const [customOpen, setCustomOpen] = useState(false);
-  const [draftPeriod, setDraftPeriod] = useState<Period>("today");
-  const datePickerRef = useRef<HTMLDivElement>(null);
-  const openCustomPicker = () => {
-    setDraftPeriod(period);
-    setCustomStart(appliedRange?.start ?? "");
-    setCustomEnd(appliedRange?.end ?? "");
-    setCustomOpen(true);
-  };
-  const closeCustomPicker = () => setCustomOpen(false);
-  useEffect(() => {
-    if (!customOpen) return;
-    const outside = (event: PointerEvent) => { if (!datePickerRef.current?.contains(event.target as Node)) closeCustomPicker(); };
-    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") closeCustomPicker(); };
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("keydown", escape);
-    return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); };
-  }, [customOpen]);
-  const [customStart, setCustomStart] = useState("");
-  const [customEnd, setCustomEnd] = useState("");
   const [appliedRange, setAppliedRange] = useState<{ start: string; end: string } | null>(null);
 
   const token = session?.token;
@@ -512,15 +485,6 @@ function DashboardContent({
         ? (data?.profitTrend ?? []).map(row => ({ date: row.date, value: Number(row.profit) })).reverse()
         : (data?.salesTrend ?? []).map(row => ({ date: row.date, value: row.transactions })).reverse();
 
-  const applyDateFilter = () => {
-    if (draftPeriod === "custom") {
-      if (!customStart || !customEnd || customStart > customEnd) return;
-      setAppliedRange({ start: customStart, end: customEnd });
-    }
-    setPeriod(draftPeriod);
-    closeCustomPicker();
-  };
-
   const navigate = (path: string) => {
     if (onNavigate) {
       onNavigate(path);
@@ -548,37 +512,7 @@ function DashboardContent({
             </div>
           </div>
 
-          <div className="pd-date-picker-wrap" ref={datePickerRef}>
-            <button type="button" className="pd-date-trigger" aria-expanded={customOpen} aria-haspopup="dialog" onClick={() => customOpen ? closeCustomPicker() : openCustomPicker()}>
-              <CalendarMonthOutlined />
-              <span>{t(periodOptions[period])}</span>
-              <KeyboardArrowDownOutlined className="pd-date-chevron" aria-hidden="true" />
-            </button>
-            {customOpen && (
-              <div className="pd-date-popover" role="dialog" aria-label={t("Dashboard date filter")}>
-                <div className="pd-date-popover-heading">{t("Date Filter")}</div>
-                <div className="pd-date-presets">
-                  {(Object.entries(periodOptions) as [Period, string][]).map(([value, label]) => (
-                    <button type="button" key={value} className={draftPeriod === value ? "selected" : ""} onClick={() => {setDraftPeriod(value);if(value!=="custom"){setPeriod(value);closeCustomPicker();}}}>{t(label)}</button>
-                  ))}
-                </div>
-                {draftPeriod === "custom" && (
-                  <>
-                    <div className="pd-date-section-title"><CalendarMonthOutlined /> {t("Specific date or date range")}</div>
-                    <div className="pd-date-inputs">
-                      <label><span>{t("From date")}</span><input type="date" value={customStart} max={customEnd || undefined} onChange={(event) => setCustomStart(event.target.value)} /></label>
-                      <label><span>{t("To date")}</span><input type="date" value={customEnd} min={customStart || undefined} onChange={(event) => setCustomEnd(event.target.value)} /></label>
-                    </div>
-                  </>
-                )}
-                <div className="pd-date-popover-actions">
-                  <button type="button" className="pd-date-cancel" onClick={() => { setDraftPeriod(period); setCustomStart(appliedRange?.start ?? ""); setCustomEnd(appliedRange?.end ?? ""); }}>{t("Reset")}</button>
-                  <button type="button" className="pd-date-apply" disabled={draftPeriod === "custom" && (!customStart || !customEnd || customStart > customEnd)} onClick={applyDateFilter}>{t("Apply")}</button>
-                </div>
-              </div>
-            )}
-            {period === "custom" && appliedRange && <span className="pd-date-range-caption">{appliedRange.start} – {appliedRange.end}</span>}
-          </div>
+          <PosDateTimeFilter language={si?"SI":"EN"} mode="date" value={{period,...dateBounds(period,appliedRange?.start,appliedRange?.end),from:"",to:""}} onChange={v=>{setPeriod(v.period as Period);setAppliedRange(v.period==="custom"?{start:v.start,end:v.end}:null)}}/>
         </div>
 
         {notice && (
