@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 
 import {
   AddBoxOutlined,
+  CheckCircleOutlined,
   RefreshOutlined,
   StorefrontOutlined,
   TrendingUpOutlined,
@@ -262,11 +263,12 @@ function SalesChart({
     <div className="pd-chart-container">
       <svg className="pd-chart-svg" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={chartName}
         onPointerLeave={() => setHoverIndex(null)}>
+        <defs><linearGradient id="pd-visual-sales-bar" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#55BBA7"/><stop offset="100%" stopColor="#168B79"/></linearGradient></defs>
         {ticks.map(value => {
           const y = yFor(value);
           return <g key={value}>
             <line x1={left} x2={width - right} y1={y} y2={y}
-              stroke={value === 0 ? "#64748b" : "#dfe7ee"} strokeWidth={value === 0 ? 2 : 1} />
+              stroke={value === 0 ? "#AABDB9" : "#E3E9E7"} strokeDasharray={value===0?undefined:"4 4"} strokeWidth={value === 0 ? 2 : 1} />
             <text x={left - 12} y={y + 5} textAnchor="end" fontSize="15" fill="#475467">
               {metric === "transactions" ? axisFormat.format(value) : `${currency} ${axisFormat.format(value)}`}
             </text>
@@ -276,7 +278,7 @@ function SalesChart({
           <g key={point.date}>
             <rect x={point.x - barWidth / 2} y={Math.min(point.y, zeroY)} width={barWidth}
               height={Math.max(1.5, Math.abs(point.y - zeroY))} rx={Math.min(4, barWidth / 2)}
-              fill={point.value < 0 ? "#b42318" : hoverIndex === index ? "#004535" : "#acd9b9"} opacity={1}
+              fill={point.value < 0 ? "#AC4343" : hoverIndex === index ? "#08796B" : "url(#pd-visual-sales-bar)"} opacity={1}
               onPointerEnter={() => setHoverIndex(index)} onClick={() => setHoverIndex(index)}>
               <title>{`${point.label}: ${amount(point.value)}`}</title>
             </rect>
@@ -301,7 +303,7 @@ function CategoryChart({ rows,currency }: { rows: DashboardSummary["categorySale
  const total=categories.reduce((sum,row)=>sum+Math.max(0,Number(row.sales)),0);
  const max=Math.max(1,...categories.map(row=>Math.abs(Number(row.sales))));
  if(!categories.length)return <p className="pd-analytics-empty" role="status">{t("No category sales for this period.")}</p>;
- return <div className="pd-refined-categories" role="region" aria-label={t("Sales by Category")} tabIndex={0}>{categories.map(row=>{const value=Number(row.sales);return <div className="pd-category-bar-row" key={row.id??row.name??"uncategorized"}><div className="pd-category-bar-label"><span>{t(row.name??"Uncategorized")}</span><strong><FinancialAmount value={currency&&currency!=="LKR"?currency+" "+value.toLocaleString("en-LK",{minimumFractionDigits:2,maximumFractionDigits:2}):money(value)}/></strong></div><div className="pd-category-bar-bottom"><div className="pd-category-track"><div style={{width:Math.abs(value)/max*100+"%",background:value<0?"#b42318":undefined}}/></div><small>{value>=0&&total>0?(value/total*100).toFixed(1)+"%":"—"}</small></div></div>})}</div>;
+ return <div className="pd-refined-categories" role="region" aria-label={t("Sales by Category")} tabIndex={0}>{categories.map((row,index)=>{const value=Number(row.sales);return <div className="pd-category-bar-row" key={row.id??row.name??"uncategorized"}><div className="pd-category-bar-label"><span>{t(row.name??"Uncategorized")}</span><strong><FinancialAmount value={currency&&currency!=="LKR"?currency+" "+value.toLocaleString("en-LK",{minimumFractionDigits:2,maximumFractionDigits:2}):money(value)}/></strong></div><div className="pd-category-bar-bottom"><div className="pd-category-track"><div style={{width:Math.abs(value)/max*100+"%",background:value<0?"#AC4343":["#168B79","#648EBA","#C8A05D","#9985BC","#7DA5A9"][index%5]}}/></div><small>{value>=0&&total>0?(value/total*100).toFixed(1)+"%":"—"}</small></div></div>})}</div>;
 }
 
 function QuickAction({
@@ -445,7 +447,7 @@ function DashboardContent({
     {token&&!summaryError&&(!summaryResult||!alertResult)&&<p className="pd-refined-status" role="status">{si?"තොරතුරු පූරණය වෙමින් පවතී…":"Loading dashboard…"}</p>}
     {(summaryError||alertError)&&<div className="pd-notice" role="alert"><span>{[...new Set([summaryError,alertError].filter(Boolean))].join(" · ")}</span><button type="button" onClick={()=>setRefresh(v=>v+1)}>{si?"නැවත උත්සාහ කරන්න":"Retry"}</button></div>}
     <section className="pd-refined-kpis" aria-label={si?"ව්‍යාපාර සාරාංශය":"Business summary"}>
-      <div className="pd-refined-kpi-grid">{stats.map(stat=><button key={stat.label} type="button" className="pd-refined-kpi" onClick={()=>navigate(stat.path)} aria-label={stat.label+": "+stat.value}><span className="pd-refined-kpi-label">{stat.icon}{stat.label}</span><strong className={stat.value.startsWith("Rs. -")||stat.value.startsWith("රු. -")||stat.value.startsWith("-")?"negative":""}><FinancialAmount value={stat.value}/></strong></button>)}</div>
+      <div className="pd-refined-kpi-grid">{stats.map((stat,index)=><button key={stat.label} type="button" className={`pd-refined-kpi pd-kpi-${index}`} onClick={()=>navigate(stat.path)} aria-label={stat.label+": "+stat.value}><span className="pd-refined-kpi-label">{stat.icon}{stat.label}</span><strong className={stat.value.startsWith("Rs. -")||stat.value.startsWith("රු. -")||stat.value.startsWith("-")?"negative":""}><FinancialAmount value={stat.value}/></strong></button>)}</div>
     </section>
     <section className="pd-refined-quick" aria-label={t("Quick Actions")}><div className="pd-quick-grid">
       <QuickAction icon={<ShoppingCartOutlined/>} label={t("New Sale")} tone="green" onClick={()=>navigate("/pos")}/>
@@ -461,10 +463,10 @@ function DashboardContent({
       </Panel>
       <div className="pd-refined-right">
         <Panel title={t("Sales by Category")} icon={<LocalOfferOutlined/>} className="pd-category-panel">{data&&<CategoryChart rows={data.categorySales??[]} currency={data.currency}/>}</Panel>
-        <Panel title={si?"තොග දැනුම්දීම්":"Stock Alerts"} icon={<WarningAmberOutlined/>} className="pd-stock-panel" action={<ViewAll onClick={()=>navigate("/inventory/low-stock")}/>}>
+        <Panel title={si?"තොග දැනුම්දීම්":"Stock Alerts"} icon={alertResult?.data&&alertResult.data.length===0?<CheckCircleOutlined/>:<WarningAmberOutlined/>} className="pd-stock-panel" action={<ViewAll onClick={()=>navigate("/inventory/low-stock")}/>}>
           <div className="pd-stock-filters" role="group" aria-label={si?"තොග තත්ත්වය":"Stock status"}>{(["all","low","out"] as const).map(value=><button key={value} type="button" className={stockFilter===value?"active":""} aria-pressed={stockFilter===value} onClick={()=>setStockFilter(value)}>{value==="all"?(si?"සියල්ල":"All"):value==="low"?(si?"අඩු තොග":"Low stock"):(si?"තොග අවසන්":"Out of stock")}</button>)}</div>
           <div className="pd-stock-list" role="region" aria-label={t("Low Stock Alerts")} tabIndex={0}>
-            {alertResult?.data&&stockRows.length===0&&<p className="pd-analytics-empty">{si?"ගැළපෙන තොග දැනුම්දීම් නැත.":"No matching stock alerts."}</p>}
+            {alertResult?.data&&stockRows.length===0&&<div className={`pd-stock-empty ${stockFilter==="all"?"pd-stock-clear":""}`} role="status">{stockFilter==="all"&&<CheckCircleOutlined/>}<strong>{stockFilter==="all"?(si?"තොග දැනුම්දීම් නැත":"All clear"):(si?"ගැළපෙන තොග දැනුම්දීම් නැත.":"No matching stock alerts.")}</strong>{stockFilter==="all"&&<span>{si?"ගැටලු නොමැත":"No stock alerts"}</span>}</div>}{alertError&&<p className="pd-analytics-empty" role="status">{si?"තොග තොරතුරු ලබාගත නොහැක.":"Stock information unavailable."}</p>}
             {stockRows.map(item=><button type="button" key={item.id} className="pd-stock-row" onClick={()=>navigate("/inventory/low-stock")}>
               <span className="pd-stock-image" aria-hidden="true"><ProductThumbnail id={item.thumbnailId} token={token} fallback="📦"/></span>
               <span className="pd-stock-info"><strong>{item.productName}{item.variantName&&!["default",item.productName.toLowerCase()].includes(item.variantName.toLowerCase())?" "+item.variantName:""}</strong><small>{item.sku} · {item.warehouseName}</small></span>
