@@ -361,7 +361,7 @@ function DashboardContent({
   const token = session?.token;
   const [scopeResult,setScopeResult]=useState<{token:string;data?:DashboardScope;error?:string}>();
   const [scopeSelection,setScopeSelection]=useState<{token:string;business:string;branch:string}>();
-  const scopes=scopeResult?.token===token?scopeResult.data:undefined;
+  const scopes=scopeResult&&scopeResult.token===token?scopeResult.data:undefined;
   const scope=scopeSelection?.token===token?scopeSelection:undefined;
   const business=scope?.business??scopes?.currentBusiness??"";
   const branch=scope?.branch??scopes?.currentBranch??"";
@@ -401,7 +401,7 @@ function DashboardContent({
 
   const summaryResult = summary?.key === summaryKey ? summary : undefined;
   const alertResult = alerts?.key === alertsKey ? alerts : undefined;
-  const summaryError = scopeResult?.token===token?scopeResult.error??summaryResult?.error:summaryResult?.error;
+  const summaryError = scopeResult&&scopeResult.token===token?scopeResult.error??summaryResult?.error:summaryResult?.error;
   const alertError = alertResult?.error;
   const data = summaryResult?.data;
   const netSales = Number(data?.netSales ?? 0);
