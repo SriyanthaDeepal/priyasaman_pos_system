@@ -1796,9 +1796,9 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                           product.stock <= 0 ? "out" : product.stock <= (product.reorderLevel ?? 0) ? "low" : ""
                         }`}
                       >
-                        {si
+                        <span className="pos-stock-text">{si
                           ? `තොගය: ${product.unit === "pcs" ? "ඒකක" : t(product.unit)} ${formatQuantity(product.stock)}`
-                          : `Stock: ${formatQuantity(product.stock)} ${product.unit === "pcs" ? (product.stock === 1 ? "unit" : "units") : product.unit}`}
+                          : `Stock: ${formatQuantity(product.stock)} ${product.unit === "pcs" ? (product.stock === 1 ? "unit" : "units") : product.unit}`}</span>
                         {!listView && product.stock > 0 && <span className="pos-card-add" aria-hidden="true">+ {t("Add")}</span>}
                       </div>
                       {listView && <span className="pos-list-add-slot" aria-hidden="true">{product.stock > 0 && <span className="pos-card-add">+ {t("Add")}</span>}</span>}
