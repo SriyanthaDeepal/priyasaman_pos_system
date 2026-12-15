@@ -6,6 +6,7 @@ import { Close, ExpandMore, PrintOutlined, ReceiptLongOutlined } from "@mui/icon
 import ReceiptPrintDialog from "../../components/common/PrintButton/ReceiptPrintDialog";
 import { requestMessage, retailRequest } from "../../retailApi";
 import "./day-end.css";
+import { retailPreviewEnabled } from "../../retailPreview";
 
 type Counter = {
   id: string; name: string; terminal: string; openedAt: string; stillOpen: boolean;
@@ -196,7 +197,7 @@ export default function DayEndDialog({ token, language, onClose }: {
       </div>
       {loading && <p role="status">{t("Loading")}…</p>}
       {error && <Alert severity="error">{error}</Alert>}
-      {report && <>
+      {report && <>{retailPreviewEnabled&&<p className="day-end-preview-note">{si?"පෙරදසුනේ මුදල් ගනුදෙනු පමණි. විකුණුම් දත්ත සම්බන්ධ කර නැත.":"Preview cash operations only. Sales and payment-method totals are not connected."}</p>}
         <section className="day-end-section">
           <h3>{t("Drawer reconciliation")}</h3>
           {!report.counters.length && <p>{t("No drawer sessions")}</p>}

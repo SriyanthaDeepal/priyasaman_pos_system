@@ -261,6 +261,7 @@ const fixtures: Record<string, unknown> = {
 
 export function previewResponse(path: string): unknown {
   const route = path.split("?")[0];
+  if(route==="/day-end")return previewDayEnd(new URLSearchParams(path.split("?")[1]??"").get("date"));
   if(route==="/cash-registers/dashboard")return structuredClone(previewCashDashboard());
   if(route==="/cash-registers")return [{id:"preview-register",name:"POS-01",cashSession_registerId_list:previewCashSessions.filter(s=>!s.closedAt).map(s=>({id:s.id}))}];
   if(route==="/purchases/orders")return structuredClone(previewPurchaseOrders());
@@ -334,4 +335,19 @@ export function previewCashWrite(path:string,body:unknown,key?:string):{result:u
  const doc={id:id(),number:String(previewCashEntries.length+1),documentType:path==="/expenses"?"EXPENSE":path==="/owner-drawings/cash"?"OWNER_DRAWING":"FUND_TRANSFER",expense_documentId_list:path==="/expenses"?[{description:x.description??"Expense"}]:[],ownerDrawing_documentId_list:path==="/owner-drawings/cash"?[{reason:x.reason??""}]:[]};
  const post=(accountId:string,delta:number)=>{previewCashBalances[accountId]+=delta;previewCashEntries.push({id:id(),sessionId:accountId===registerAccount?active?.id??null:null,accountId,createdAt:now,amountDelta:(delta/100).toFixed(2),document:doc});};
  post(source,-n);if(path==="/fund-transfers")post(target,n);return ok(doc);
+}
+
+function previewDayEnd(date:string|null){
+ const day=(s:string)=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Colombo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(s));
+ const today=day(new Date().toISOString()),selected=date??today;
+ const entries=previewCashEntries.filter(e=>day(e.createdAt)===selected);
+ const sum=(type:string)=>entries.filter(e=>e.document.documentType===type&&Number(e.amountDelta)<0).reduce((n,e)=>n-Math.round(Number(e.amountDelta)*100),0);
+ const cash=(n:number)=>(n/100).toFixed(2);
+ const counters=previewCashSessions.filter(s=>day(s.openedAt)<=selected&&(!s.closedAt||day(s.closedAt)>=selected)).map(s=>{
+ const movements=previewCashEntries.filter(e=>e.sessionId===s.id&&day(e.createdAt)<=selected);
+ const close=s.cashCount_sessionId_list.find(c=>c.countType==="CLOSE"&&day(c.createdAt)<=selected);
+ const expected=Math.round(Number(s.openingAmount)*100)+movements.reduce((n,e)=>n+Math.round(Number(e.amountDelta)*100),0);
+ return {id:s.id,name:previewCashRegister.name,terminal:previewCashRegister.name,openedAt:s.openedAt,stillOpen:!close,opening:s.openingAmount,expected:close?.expected??cash(expected),counted:close?.counted??null,variance:close?cash(Math.round((Number(close.counted)-Number(close.expected))*100)):null,movements:movements.filter(e=>day(e.createdAt)===selected).map(e=>({id:e.id,time:e.createdAt,type:e.document.documentType,reference:e.document.number,amount:e.amountDelta}))};
+ });
+ return {today,finalizedAt:null,canFinalize:false,report:{date:selected,timezone:"Asia/Colombo",currency:"LKR",businessName:"Priyasaman Super Mart",branchName:"Preview",counters,completedBills:0,netSales:"0",creditSales:"0",creditCollections:"0",collected:[],expenses:cash(sum("EXPENSE")),supplierPayments:cash(sum("PAYMENT")),withdrawals:cash(sum("OWNER_DRAWING")),refunds:"0",transfers:cash(sum("FUND_TRANSFER")),activityCount:entries.length}};
 }
