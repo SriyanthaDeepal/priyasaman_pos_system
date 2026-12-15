@@ -3201,3 +3201,12 @@
 .pd-dashboard.pd-refined .pd-refined-toolbar-actions .sales-date-trigger,.pd-dashboard.pd-refined .pd-refined-control{height:var(--pd-toolbar-control-height);min-height:var(--pd-toolbar-control-height);border-radius:6px;border-color:#D5DFD9;background:#fff;box-shadow:none}
 @container(max-width:600px){.pd-dashboard.pd-refined .pd-scope-filter{flex:1 1 140px;width:auto}}
 @media(forced-colors:active){.pd-dashboard.pd-refined .pd-scope-filter .MuiOutlinedInput-notchedOutline,.pd-dashboard.pd-refined .pd-refined-quick{border-color:ButtonText}}
+
+/* Final dashboard typography and compact section hierarchy. */
+.pd-dashboard.pd-refined .pd-refined-kpi>strong{font-size:clamp(18px,1.65cqw,26px);font-weight:650;line-height:1.25;min-width:0;max-width:100%;font-variant-numeric:tabular-nums}
+.pd-dashboard.pd-refined .pd-refined-kpi>strong .pos-financial-amount{max-width:100%;min-width:0}
+.pd-dashboard.pd-refined .pd-refined-quick-heading,.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header{box-sizing:border-box;min-height:42px;padding:5px 10px;align-items:center}
+.pd-dashboard.pd-refined .pd-chart-tabs button{min-height:30px;padding:4px 8px}
+.pd-dashboard.pd-refined .pd-stock-empty{text-align:center;gap:6px}
+.pd-dashboard.pd-refined .pd-stock-empty strong{color:#17603A;font-size:13px;font-weight:650}
+.pd-dashboard.pd-refined .pd-stock-empty span{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
