@@ -429,7 +429,6 @@ function DashboardContent({
     {(summaryError||alertError)&&<div className="pd-notice" role="alert"><span>{[...new Set([summaryError,alertError].filter(Boolean))].join(" · ")}</span><button type="button" onClick={()=>setRefresh(v=>v+1)}>{si?"නැවත උත්සාහ කරන්න":"Retry"}</button></div>}
     <section className="pd-refined-kpis" aria-label={si?"ව්‍යාපාර සාරාංශය":"Business summary"}>
       <div className="pd-refined-kpi-grid">{stats.map(stat=><button key={stat.label} type="button" className="pd-refined-kpi" onClick={()=>navigate(stat.path)} aria-label={stat.label+": "+stat.value}><span className="pd-refined-kpi-label">{stat.icon}{stat.label}</span><strong className={stat.value.startsWith("Rs. -")||stat.value.startsWith("රු. -")||stat.value.startsWith("-")?"negative":""}><FinancialAmount value={stat.value}/></strong></button>)}</div>
-      <div className="pd-refined-kpi-footer"><span>{si?"විකුණුම් අයිතම":"Sale Lines"} <strong>{data?.saleLineCount?.toLocaleString()??"—"}</strong></span><span>{start===end?start:start+" – "+end}{dashboardTime.from||dashboardTime.to?" · "+(dashboardTime.from||"00:00")+" – "+(dashboardTime.to||"23:59"):""}</span></div>
     </section>
     <section className="pd-refined-quick" aria-label={t("Quick Actions")}><div className="pd-quick-grid">
       <QuickAction icon={<ShoppingCartOutlined/>} label={t("New Sale")} tone="green" onClick={()=>navigate("/pos")}/>
