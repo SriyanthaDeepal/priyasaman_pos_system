@@ -1,3 +1,4 @@
+import FinancialAmount from "../../components/common/FinancialAmount";
 import {getLoyaltyRules,getMember,findLoyaltyCard,loyaltyOffer,completeLoyalty,availableRewards} from "../loyalty/loyaltyPreview";
 import "../loyalty/loyalty.css";
 import SinglishSuggestions from "../../components/common/SinglishSuggestions";
@@ -61,14 +62,14 @@ import { retailPreviewEnabled, previewCardTerminal, previewMobilePayment, previe
 
 // Preserve real thumbnails and existing product-specific icons. Only replace generic fallbacks.
 const billingProductFallback = (product: Product): string => {
-  if (product.emoji && product.emoji !== "📦") return product.emoji;
   const name = `${product.name} ${product.sinhalaName ?? ""}`.toLowerCase();
   if (/\brice\b|හාල්|සහල්/u.test(name)) return "🍚";
   if (/\bsugar\b|සීනි/u.test(name)) return "🧂";
   if (/\btea\b|තේ කොළ/u.test(name)) return "🍵";
   if (/\bmilk\b|කිරි/u.test(name)) return "🥛";
-  if (/\boil\b|තෙල්/u.test(name)) return "🫗";
+  if (/\boil\b|තෙල්/u.test(name)) return "🧴";
   if (/\bsoap\b|සබන්/u.test(name)) return "🧼";
+  if (product.emoji && product.emoji !== "📦") return product.emoji;
   const icons: Partial<Record<Product["category"], string>> = {
     Groceries: "🛒", Vegetables: "🥬", Fruits: "🍎", Beverages: "🥤",
     Household: "🏠", "Personal Care": "🧴", Snacks: "🍪",
@@ -1207,7 +1208,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
   // with all editing controls omitted, rather than maintaining a second bill.
   const renderBillDetails = (readOnly: boolean) => (
     <>
-          <div className="pos-bill-heading">
+          <div className={`pos-bill-heading${readOnly?"":" pos-visually-hidden"}`}>
             <div>
               <ShoppingCartOutlined />
               <h2>
@@ -1651,7 +1652,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
         <section className="pos-products-panel">
           <div className="pos-products-body">
             <aside className="pos-category-sidebar">
-              <h3>{t("Categories")}</h3>
+              <h3 className="pos-visually-hidden">{t("Categories")}</h3>
 
               <div className="pos-category-list">
                 {categories.map((category) => (
@@ -1693,7 +1694,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                 }
               }
             }}>
-              <div className="pos-product-toolbar"><h3>{si ? "භාණ්ඩ" : "Products"}</h3>
+              <div className="pos-product-toolbar"><h3 className="pos-visually-hidden">{si ? "භාණ්ඩ" : "Products"}</h3>
               <div className="pos-view-switch" role="group" aria-label={si ? "භාණ්ඩ දර්ශනය" : "Product view"}>
                 <button type="button" aria-pressed={productView === "grid"} aria-label={si ? "කාඩ්පත්" : "Card view"} title={si ? "කාඩ්පත්" : "Card view"} onClick={() => setProductView("grid")}><GridViewOutlined /></button>
                 <button type="button" aria-pressed={productView === "list"} aria-label={si ? "ලැයිස්තුව" : "List view"} title={si ? "ලැයිස්තුව" : "List view"} onClick={() => setProductView("list")}><ViewListOutlined /></button>
@@ -1781,7 +1782,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                       <div className="pos-product-name">
                         {(si ? product.sinhalaName || product.name : product.name).replace(/\s*·\s*/g, " ")}
                       </div>
-                      {(!listView || product.brand?.trim()) && <div className="pos-product-brand" title={product.brand?.trim() || undefined}>{product.brand?.trim() || (si ? "වෙළඳ නාමය සඳහන් කර නැත" : "Brand not specified")}</div>}
+                      {product.brand?.trim() && <div className="pos-product-brand" title={product.brand.trim()}>{product.brand.trim()}</div>}
 
                       <div className="pos-product-price">
                         {formatMoney(product.price)}
@@ -1897,7 +1898,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             <div className="pos-grand-total-label"><strong>{liveCheckout && cart.length ? (si ? "ඇස්තමේන්තුගත මුළු මුදල" : "Estimated total") : t("Total Amount")}</strong>
               {liveCheckout && cart.length > 0 && <small>{t("Final amount confirmed at payment")}</small>}
             </div>
-            <strong>{formatMoney(grandTotal)}</strong>
+            <strong><FinancialAmount value={formatMoney(grandTotal)}/></strong>
           </div>
 
           <button

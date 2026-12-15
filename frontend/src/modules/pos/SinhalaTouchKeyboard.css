@@ -172,3 +172,14 @@
   .pos-mobile-search-keyboard .stk-letter-grid,.pos-mobile-search-keyboard .stk-vowel-grid { grid-template-columns:repeat(8,minmax(0,1fr)); }
   .pos-mobile-search-keyboard .stk-form-grid { grid-template-columns:repeat(6,minmax(0,1fr)); }
 }
+
+/* Visual Refined V1 shared keyboard palette; key geometry unchanged. */
+.stk-panel{--stk-accent:#168B79;--stk-selected:#DFF2EF;--stk-selected-light:#EAF5F2;--stk-selected-text:#073B46;--stk-selected-border:#83B9AE;--stk-done-top:#073B46;--stk-done-bottom:#073B46}
+.stk-panel .stk-right-pane{background:#F7F9F8;border-color:#E2E3DF}
+.stk-panel .stk-key:hover{background:#EAF5F2}
+.stk-panel .stk-letter-grid .stk-key:not(.stk-key-active){background:#F7F9F8}
+.stk-panel .stk-done{background:var(--stk-done-bottom);box-shadow:none}
+.stk-panel .stk-mode-active{background:var(--stk-selected)}
+.stk-panel .stk-neutral{background:#F5F6F7}
+.stk-panel .stk-delete{background:#E4EEF7;color:#315D80}
+.stk-panel .stk-clear{background:#F8E8E8;color:#AC4343}

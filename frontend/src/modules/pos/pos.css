@@ -2577,3 +2577,52 @@
     overscroll-behavior:contain;
   }
 }
+
+/* Visual Refined V1 — billing surfaces only, preserving interaction and responsive layout. */
+.pos-themed-root.pos-theme-original .pos-page{--pos-primary:#073B46;--pos-button:#F4B83F;--pos-soft:#DFF2EF;--pos-line:#E2E3DF;--pos-border-panel:#E2E3DF;--pos-border-section:#E2E3DF;--pos-border-card:#E2E3DF;--pos-border-divider:#EDF0EE;--pos-radius-panel:8px;background:#F5F3EF;color:#243B40}
+.pos-page .pos-products-panel,.pos-page .pos-bill-panel{border-radius:8px;box-shadow:none}
+.pos-page .pos-product-toolbar{justify-content:flex-end}
+.pos-page .pos-top-actions .pos-action{background:#FAEED8;color:#80551C;border-color:#E7D7B8;box-shadow:none}
+.pos-page .pos-top-actions .pos-action-blue{background:#E4EEF7;color:#315D80;border-color:#C9DCEB}
+.pos-page .pos-top-actions .pos-action-green{background:#EEE8F8;color:#66518E;border-color:#DCD2ED}
+.pos-page .pos-top-actions .pos-action-red{background:#F8E8E8;color:#AC4343;border-color:#EBCACA}
+.pos-page .pos-top-actions .pos-action-customer{background:#DFF2EF;color:#26766D;border-color:#BCDCD5}
+.pos-page .pos-top-actions .pos-action:hover:not(:disabled){filter:brightness(.97);box-shadow:none}
+.pos-themed-root.pos-theme-original .pos-page .pos-products-body>.pos-category-sidebar{background:#F7F8F6}
+.pos-themed-root.pos-theme-original .pos-page .pos-category-list button.active{background:#DFF2EF;color:#073B46;border-color:#83B9AE;box-shadow:none}
+.pos-themed-root.pos-theme-original .pos-page .pos-category-list button:disabled{color:#84918C}
+.pos-themed-root.pos-theme-original .pos-page .pos-product-grid .pos-product-card{background:#fff;border-color:#E2E3DF;border-radius:7px;box-shadow:none}
+.pos-themed-root.pos-theme-original .pos-page .pos-product-card:hover:not(:disabled){border-color:#83B9AE;background:#F9FCFB}
+.pos-themed-root.pos-theme-original .pos-page .pos-product-image{background:#F3F5F2!important}
+.pos-themed-root.pos-theme-original .pos-page .pos-product-name{color:#243B40}
+.pos-themed-root.pos-theme-original .pos-page .pos-product-price{color:#073B46}
+.pos-themed-root.pos-theme-original .pos-page .pos-stock:not(.low):not(.out){color:#26766D}
+.pos-themed-root.pos-theme-original .pos-page .pos-stock.low{color:#80551C;background:#FAEED8}
+.pos-themed-root.pos-theme-original .pos-page .pos-stock.out{color:#AC4343;background:#F8E8E8}
+.pos-themed-root.pos-theme-original .pos-page .pos-card-add{background:#DFF2EF;color:#125B46}
+.pos-themed-root.pos-theme-original .pos-page .pos-search-row .pos-compact-scan,.pos-themed-root.pos-theme-original .pos-page .pos-search-row .pos-compact-language[aria-pressed=true]{background:#DFF2EF;color:#073B46;border-color:#83B9AE;box-shadow:none}
+.pos-themed-root.pos-theme-original .pos-page .pos-view-switch{background:#F0F3F2}
+.pos-themed-root.pos-theme-original .pos-page .pos-view-switch button[aria-pressed=true]{background:#DFF2EF;color:#073B46;box-shadow:none}
+.pos-themed-root.pos-theme-original .pos-page .pos-bill-panel .pos-bill-customer{background:#F0F5F5;color:#073B46}
+.pos-themed-root.pos-theme-original .pos-page .pos-cart-table thead,.pos-themed-root.pos-theme-original .pos-page .pos-cart-table th{background:#E9EFF1;color:#243B40}
+.pos-themed-root.pos-theme-original .pos-page .pos-cart-table tbody tr.pos-last-added>td{background:#DFF2EF}
+.pos-themed-root.pos-theme-original .pos-page .pos-cart-table tbody tr.pos-last-added>td:first-child{box-shadow:inset 3px 0 0 #168B79}
+.pos-themed-root.pos-theme-original .pos-page .pos-qty button,.pos-themed-root.pos-theme-original .pos-page .pos-unit-price-edit svg{color:#168B79}
+.pos-themed-root.pos-theme-original .pos-page .pos-remove{color:#AC4343}
+.pos-themed-root.pos-theme-original .pos-page .pos-coupon>button{background:#073B46;color:#fff;border-color:#073B46;box-shadow:none}
+.pos-themed-root.pos-theme-original .pos-page .pos-grand-total{background:#073B46;color:#fff;border-color:#073B46;box-shadow:none;border-radius:7px}
+.pos-themed-root.pos-theme-original .pos-page .pos-grand-total>strong,.pos-themed-root.pos-theme-original .pos-page .pos-grand-total-label strong{color:#fff}
+.pos-themed-root.pos-theme-original .pos-page .pos-grand-total-label small{color:#C2DEE0}
+.pos-page .pos-grand-total>strong:last-child{flex:1 1 0;min-width:0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pos-page .pos-grand-total-label{flex:0 1 48%}
+.pos-themed-root.pos-theme-original .pos-page .pos-pay-button{background:#F4B83F;color:#513600;box-shadow:none;border-color:#E7A92F}
+.pos-themed-root.pos-theme-original .pos-page .pos-pay-button:disabled{background:#F5E7C7;color:#87795E;opacity:1;cursor:not-allowed}
+.pos-themed-root.pos-theme-original .pos-page .pos-pay-button:hover:not(:disabled){background:#EDAC31}
+.pos-billing-dialog.MuiPaper-root{border-radius:8px!important}
+.pos-billing-dialog .MuiDialogTitle-root .MuiIconButton-root{color:#AC4343;background:#F8E8E8;border-radius:6px}
+.pos-billing-dialog .MuiButton-root:not(.Mui-disabled):not(.stk-footer button){box-shadow:none}
+@media(max-width:520px){
+.pos-themed-root.pos-theme-original .pos-page.pos-mobile .pos-cart-table tbody tr.pos-last-added{background:#DFF2EF;box-shadow:inset 3px 0 0 #168B79}
+.pos-themed-root.pos-theme-original .pos-page.pos-mobile .pos-cart-table tbody tr.pos-last-added>td{background:transparent!important;box-shadow:none!important}
+.pos-page.pos-mobile .pos-grand-total>strong:last-child{white-space:nowrap}
+}
