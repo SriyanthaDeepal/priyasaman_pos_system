@@ -26,3 +26,7 @@ body {
   width: 0 !important;
   height: 0 !important;
 }
+
+/* Hide sample/placeholder hints during editing, across native inputs and MUI portals.
+   Existing values, labels, validation and unfocused hints remain unchanged. */
+input:focus::placeholder, textarea:focus::placeholder { opacity: 0 !important; color: transparent !important; }
