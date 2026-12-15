@@ -3212,7 +3212,7 @@
 .pd-dashboard.pd-refined .pd-stock-empty span{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 
 /* Quick Actions: compact legend-style heading interrupts the top border. */
-.pd-dashboard.pd-refined .pd-refined-quick{position:relative;margin-top:9px;padding:15px 8px 8px;background:#fff;border:1px solid #D8CCE9;border-radius:6px;overflow:visible}
+.pd-dashboard.pd-refined .pd-refined-quick{position:relative;margin-top:9px;padding:15px 8px 8px;background:#fff;border:1.5px solid #B4A2CF;border-radius:6px;overflow:visible}
 .pd-dashboard.pd-refined .pd-refined-quick-heading{position:absolute;top:0;left:10px;transform:translateY(-50%);display:inline-flex;align-items:center;gap:6px;width:max-content;max-width:calc(100% - 20px);min-height:0;height:auto;margin:0;padding:0 6px;background:#fff;color:#65508B;border-radius:0;line-height:1.35;font-size:14px;font-weight:650}
 .pd-dashboard.pd-refined .pd-refined-quick-heading svg{font-size:17px;flex:none}
 @media(forced-colors:active){.pd-dashboard.pd-refined .pd-refined-quick{border-color:ButtonText}.pd-dashboard.pd-refined .pd-refined-quick-heading{background:Canvas;color:CanvasText}}
