@@ -173,6 +173,8 @@ const reportLabels: Record<string,string> = {
   "Net Sales": "ශුද්ධ විකුණුම්",
   "Average Bill": "සාමාන්‍ය බිල් අගය",
   "Daily Sales": "දෛනික විකුණුම්",
+  "Hourly Sales": "පැය අනුව විකුණුම්",
+  "Hourly data unavailable": "පැය අනුව දත්ත ලබාගත නොහැක.",
   "Sales Summary": "විකුණුම් සාරාංශය",
   "Sales by Category": "කාණ්ඩ අනුව විකුණුම්",
   "Top Selling Products": "වැඩිම විකුණුම් ඇති භාණ්ඩ",
@@ -298,7 +300,7 @@ const reportLabels: Record<string,string> = {
 export default function ReportsPage({token,onNotice,language="EN"}:{token:string;language?:"EN"|"SI";onNotice:(message:string)=>void}) {
  const tr=(v:string)=>language==='SI'?(reportLabels[v]??v):v;
  const [tab,setTab]=useState<Tab>("Sales Report");
- const [period,setPeriod]=useState<Period>("month");
+ const [period,setPeriod]=useState<Period>("today");
  const [reportChoice,setReportChoice]=useState("Overview");
  const [selectedRow,setSelectedRow]=useState(-1);
  const [page,setPage]=useState(0);
@@ -439,6 +441,10 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  };
  const cards: [string, string][] = [];
  const summary = data?.summary;
+ const hourly=!!data&&data.range.from===data.range.to;
+ const hourRows=summary?.hourlyTrend;
+ const hourlyAvailable=Array.isArray(hourRows)&&(hourRows.length>0||!summary?.salesTrend.length);
+ const chartRows=hourly?(hourlyAvailable?Array.from({length:24},(_,hour)=>{const label=String(hour).padStart(2,"0")+":00";const matches=(hourRows??[]).filter(row=>row.hour.slice(11,16)===label);return {date:label,sales:String(matches.reduce((n,row)=>n+Number(row.sales),0)),transactions:matches.reduce((n,row)=>n+row.transactions,0)};}).filter(row=>(!effectiveFrom||row.date.slice(0,2)>=effectiveFrom.slice(0,2))&&(!effectiveTo||row.date.slice(0,2)<=effectiveTo.slice(0,2))):[]):summary?.salesTrend??[];
  const sum = (table: string, field: string) => data?.tables[table]?.reduce((total, row) => total + Number(row[field] ?? 0), 0) ?? 0;
  if (section === "sales" && summary) {
    cards.push(["Net Sales Revenue",money(Number(summary.netSales))], ["Gross Profit",retailPreviewEnabled?"—":money(Number(summary.grossProfit))],
@@ -521,13 +527,13 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  </header>
  {data?<><section className="rpt-summary-strip" hidden={!cards.length}>{cards.map(([name,value],index)=>{const tone=section==="sales"?["green","blue","teal","purple","amber"][index]:["green","blue","purple","amber","teal"][index%5];const Icon=section==="sales"?[PaidOutlined,TrendingUpOutlined,PercentOutlined,ReceiptLongOutlined,ReceiptLongOutlined][index]:[AssessmentOutlined,ReceiptLongOutlined,InventoryOutlined,DescriptionOutlined,PeopleOutlined][index%5];return <div key={name} className={"rpt-metric-"+tone}><span className="rpt-metric-label"><Icon aria-hidden="true"/>{tr(name)}</span><strong><FinancialAmount value={value}/></strong></div>})}</section>
  <main className="rpt-refined-body">
- {salesOverview?summary&&<div className="rpt-overview-charts"><SalesTrend rows={summary.salesTrend} title={tr("Daily Sales")} language={language} empty={tr("No records for this report.")} money={money}/><CategoryDonut rows={summary.categorySales??[]} title={tr("Sales by Category")} empty={tr("No records for this report.")} money={money} tr={tr} language={language}/></div>:section==="audit"?auditTable:reportDocument}
+ {salesOverview?summary&&<div className="rpt-overview-charts"><SalesTrend rows={chartRows} hourly={hourly} title={tr(hourly?"Hourly Sales":"Daily Sales")} language={language} empty={tr(hourly&&!hourlyAvailable?"Hourly data unavailable":"No records for this report.")} money={money}/><CategoryDonut rows={summary.categorySales??[]} title={tr("Sales by Category")} empty={tr("No records for this report.")} money={money} tr={tr} language={language}/></div>:section==="audit"?auditTable:reportDocument}
  </main>
  {!salesOverview&&<footer className="rpt-refined-footer"><span>{rowCount} {language==="SI"?"වාර්තා":"records"}</span>{section!=="financial"&&pageCount>1&&<div><button className="rpt-control" disabled={page===0} onClick={()=>{setPage(v=>v-1);setSelectedRow(-1)}}>‹</button><span>{page+1} / {pageCount}</span><button className="rpt-control" disabled={page+1>=pageCount} onClick={()=>{setPage(v=>v+1);setSelectedRow(-1)}}>›</button></div>}</footer>}</>:<main className="rpt-refined-body">{reportStatus}</main>}
  </div></div>;
 }
 
-function SalesTrend({rows,title,empty,money,language}:{rows:Summary["salesTrend"];title:string;empty:string;money:(value:number)=>string;language:"EN"|"SI"}){
+function SalesTrend({rows,title,empty,money,language,hourly}:{rows:Summary["salesTrend"];title:string;empty:string;money:(value:number)=>string;language:"EN"|"SI";hourly:boolean}){
  const days=[...rows].filter(row=>Number.isFinite(Number(row.sales))).sort((a,b)=>a.date.localeCompare(b.date));
  const plotHost=useRef<HTMLDivElement>(null);
  const [plotSize,setPlotSize]=useState({width:680,height:340});
@@ -545,7 +551,7 @@ function SalesTrend({rows,title,empty,money,language}:{rows:Summary["salesTrend"
  const min=Math.min(0,...amounts),max=Math.max(0,...amounts),span=Math.max(1,max-min);
  const rough=span/4,scale=10**Math.floor(Math.log10(rough)),step=[1,2,2.5,5,10].map(n=>n*scale).find(n=>n>=rough)??scale*10;
  const low=Math.floor(min/step)*step,high=Math.max(low+step,Math.ceil(max/step)*step);
- const width=Math.max(plotSize.width,days.length*32+100,240),height=Math.max(240,plotSize.height),left=56,right=width-20,top=28,bottom=height-34;
+ const width=Math.max(plotSize.width,days.length*(hourly?24:32)+100,240),height=Math.max(240,plotSize.height),left=56,right=width-20,top=28,bottom=height-34;
  const y=(v:number)=>bottom-(v-low)/(high-low)*(bottom-top),space=(right-left)/Math.max(1,days.length);
  const ticks=Array.from({length:Math.round((high-low)/step)+1},(_,i)=>low+i*step);
  const tick=(v:number)=>new Intl.NumberFormat("en-LK",{notation:"compact",maximumFractionDigits:1}).format(v);
@@ -553,7 +559,7 @@ function SalesTrend({rows,title,empty,money,language}:{rows:Summary["salesTrend"
  return <section className="rpt-card rpt-trend rpt-live-trend"><div className="rpt-chart-heading"><h2><AssessmentOutlined aria-hidden="true"/>{title}</h2><span>{language==="SI"?"රු.":"LKR"}</span></div>{!days.length?<p>{empty}</p>:<div className="rpt-chart-scroll" ref={plotHost}><svg viewBox={`0 0 ${width} ${height}`} style={{width,height,minWidth:width,flexShrink:0}} role="img" aria-label={title}>
  {ticks.map(v=><g key={v}><line x1={left} x2={right} y1={y(v)} y2={y(v)} stroke="#e0e7e3"/><text x={left-10} y={y(v)+4} textAnchor="end" fill="#52675b" fontSize="11">{tick(v)}</text></g>)}
  <line x1={left} x2={right} y1={y(0)} y2={y(0)} stroke="#aebcca"/>
- {days.map((day,i)=>{const v=Number(day.sales),w=Math.min(days.length===1?140:64,space*(days.length===1?.22:.55)),x=left+(i+.5)*space;return <g key={day.date}><rect x={x-w/2} y={Math.min(y(0),y(v))} width={w} height={Math.max(1,Math.abs(y(v)-y(0)))} rx="2" fill="#80B99B"><title>{day.date} · {money(v)}</title></rect>{days.length<=12&&space>=money(v).length*7+8&&<text x={x} y={v>=0?y(v)-6:y(v)+13} textAnchor="middle" fill="#004535" fontSize="11">{money(v)}</text>}{(i%labelEvery===0||i===days.length-1)&&<text x={x} y={height-12} textAnchor="middle" fill="#52675b" fontSize="10">{day.date.slice(5)}</text>}</g>})}
+ {days.map((day,i)=>{const v=Number(day.sales),w=Math.min(days.length===1?140:64,space*(days.length===1?.22:.55)),x=left+(i+.5)*space;return <g key={day.date}><rect x={x-w/2} y={Math.min(y(0),y(v))} width={w} height={v===0?0:Math.max(1,Math.abs(y(v)-y(0)))} rx="2" fill="#80B99B"><title>{day.date} · {money(v)}</title></rect>{days.length<=12&&space>=money(v).length*7+8&&<text x={x} y={v>=0?y(v)-6:y(v)+13} textAnchor="middle" fill="#004535" fontSize="11">{money(v)}</text>}{(i%labelEvery===0||i===days.length-1)&&<text x={x} y={height-12} textAnchor="middle" fill="#52675b" fontSize="10">{hourly?day.date:day.date.slice(5)}</text>}</g>})}
  </svg></div>}</section>;
 }
 
