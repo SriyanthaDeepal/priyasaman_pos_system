@@ -466,3 +466,8 @@
 .inventory-stock-editor .inv-transfer-history-empty svg{font-size:25px;color:#82968B}
 @container(max-width:1050px){.inventory-stock-editor .inv-stock-workspace>.inv-lines{height:auto;min-height:240px}.inventory-stock-editor .inv-stock-workspace>.inv-editor-side{overflow:visible}}
 @media(max-width:900px){.inventory-stock-editor.inventory-page{display:flex;flex-direction:column;overflow:auto}.inventory-stock-editor>.inv-stock-workspace{display:flex;flex-direction:column;flex:1 0 auto}.inventory-stock-editor .inv-stock-workspace>.inv-lines{height:auto;min-height:260px}.inventory-stock-editor .inv-transfer-history{min-height:160px}.inventory-stock-editor>.inv-editor-bottom-actions{flex-wrap:wrap}}
+
+/* Equal-width action buttons aligned to the full right column. */
+.inventory-stock-editor>.inv-editor-bottom-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%;align-items:stretch;justify-content:stretch}
+.inventory-stock-editor>.inv-editor-bottom-actions .inv-editor-neutral,.inventory-stock-editor>.inv-editor-bottom-actions .inv-primary{width:100%;min-width:0;height:100%;min-height:40px;padding:6px;white-space:normal;line-height:1.25;text-align:center;overflow-wrap:anywhere;box-sizing:border-box}
+.inventory-stock-editor>.inv-editor-bottom-actions svg{flex:0 0 17px;width:17px;height:17px}
