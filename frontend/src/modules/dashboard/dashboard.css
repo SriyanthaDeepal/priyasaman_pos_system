@@ -3216,3 +3216,17 @@
 .pd-dashboard.pd-refined .pd-refined-quick-heading{position:absolute;top:0;left:10px;transform:translateY(-50%);display:inline-flex;align-items:center;gap:6px;width:max-content;max-width:calc(100% - 20px);min-height:0;height:auto;margin:0;padding:0 6px;background:#fff;color:#65508B;border-radius:0;line-height:1.35;font-size:14px;font-weight:650}
 .pd-dashboard.pd-refined .pd-refined-quick-heading svg{font-size:17px;flex:none}
 @media(forced-colors:active){.pd-dashboard.pd-refined .pd-refined-quick{border-color:ButtonText}.pd-dashboard.pd-refined .pd-refined-quick-heading{background:Canvas;color:CanvasText}}
+
+/* Visual refinement — Option 03: balanced contrast. */
+.pd-dashboard.pd-refined .pd-refined-kpi{background:#fff;border-color:var(--metric-ink);padding:0;gap:0;overflow:hidden}
+.pd-dashboard.pd-refined .pd-refined-kpi-label{background:var(--metric-ink);color:#fff;padding:7px 10px;min-height:34px;box-sizing:border-box}
+.pd-dashboard.pd-refined .pd-refined-kpi>strong{padding:10px 12px;box-sizing:border-box}
+.pd-dashboard.pd-refined .pd-refined-kpi:hover{background:#F5F8F6}
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-sales-panel{--panel-heading-bg:#17603A;--panel-heading-ink:#fff;--panel-edge:#17603A}
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-stock-panel{--panel-heading-bg:#8B5C17;--panel-heading-ink:#fff;--panel-edge:#8B5C17}
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-category-panel{--panel-heading-bg:#246C63;--panel-heading-ink:#fff;--panel-edge:#246C63}
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header .pd-view-all svg{color:inherit}
+.pd-dashboard.pd-refined .pd-chart-tabs button{background:#fff;color:#263C31;border-color:#fff}
+.pd-dashboard.pd-refined .pd-chart-tabs button.active{background:#E2F3E7;color:#17603A;border-color:#BBDDC5}
+.pd-dashboard.pd-refined .pd-panel-header button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(forced-colors:active){.pd-dashboard.pd-refined .pd-refined-kpi-label,.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header{background:Canvas;color:CanvasText}.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header :is(h2,.pd-panel-icon,.pd-view-all){color:CanvasText}.pd-dashboard.pd-refined .pd-refined-kpi,.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel{border-color:ButtonText}}
