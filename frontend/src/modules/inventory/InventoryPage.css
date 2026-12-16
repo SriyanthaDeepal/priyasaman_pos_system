@@ -343,3 +343,37 @@
 .inventory-overview-page .inv-warehouse-summary strong{white-space:nowrap;color:#004535;font-weight:600}
 .inventory-overview-page .inv-warehouse-summary .inv-muted{margin:6px 0;text-align:center}
 @media(max-width:850px){.inventory-overview-page .inv-overview-filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Align inventory typography and search controls with the approved catalogue and billing interfaces. */
+.inventory-overview-page .inv-kpi div{font-size:12px;font-weight:600;gap:4px;line-height:1.35}
+.inventory-overview-page .inv-kpi strong{font-size:clamp(18px,1.65cqw,26px);font-weight:650;line-height:1.25}
+.inventory-overview-page .inv-search input{font-size:13px;font-weight:400}
+.inventory-overview-page .inv-search-row .inv-soft-green{height:40px;min-height:40px;font-size:12px;font-weight:600;gap:5px;padding:0 10px;background:color-mix(in srgb,var(--pos-primary,#004535) 8%,white);border-color:#B5D0BD;color:var(--pos-primary,#004535)}
+.inventory-overview-page .inv-search-row .inv-soft-green svg{font-size:19px;flex:none}
+.inventory-overview-page .inv-search-language[aria-pressed="true"]{background:color-mix(in srgb,var(--pos-primary,#004535) 18%,white);border-color:var(--pos-primary,#004535)}
+.inventory-overview-page .inv-catalog .inv-table{font-size:12px;color:#172033;table-layout:fixed}
+.inventory-overview-page .inv-catalog .inv-table th{font-weight:600;background:#E9EEF1;padding:10px 7px}
+.inventory-overview-page .inv-catalog .inv-table td{height:49px;padding:6px 7px;font-weight:400}
+.inventory-overview-page .inv-catalog .inv-table th:nth-child(1){width:38%}
+.inventory-overview-page .inv-catalog .inv-table th:nth-child(2){width:30%}
+.inventory-overview-page .inv-catalog .inv-table th:nth-child(3){width:16%}
+.inventory-overview-page .inv-catalog .inv-table th:nth-child(4){width:16%}
+.inventory-overview-page .inv-catalog .inv-table :is(th,td):nth-child(4){text-align:center}
+.inventory-overview-page .inv-catalog .inv-table strong{font-weight:600}
+.inventory-overview-page .inv-catalog .inv-product-name strong{color:var(--pos-primary,#004535);font-weight:650;white-space:normal;overflow-wrap:anywhere}
+.inventory-overview-page .inv-catalog .inv-table td small{font-size:11px;color:#62766B;font-weight:400}
+.inventory-overview-page .inv-status{font-size:11px;font-weight:600;min-height:24px;line-height:1.3;padding:4px 7px}
+.inventory-overview-page .inv-detail-head h2{font-size:16px;font-weight:650;color:var(--pos-primary,#004535);line-height:1.35;margin-bottom:4px}
+.inventory-overview-page .inv-detail-head p{font-size:11px;color:#62766B;font-weight:400}
+.inventory-overview-page .inv-detail-tabs button{font-size:12px;font-weight:600}
+.inventory-overview-page .inv-detail-kpis>div{font-size:12px;font-weight:600;padding:10px}
+.inventory-overview-page .inv-detail-kpis strong{font-size:clamp(17px,1.4cqw,22px);font-weight:650;line-height:1.25;margin-top:6px}
+.inventory-overview-page .inv-warehouse-summary legend{font-size:14px;font-weight:650;line-height:1.35}
+.inventory-overview-page .inv-warehouse-summary>div{font-size:12px;line-height:1.5;font-weight:400;padding:8px 0}
+.inventory-overview-page .inv-warehouse-summary strong{font-size:12px;font-weight:600}
+.inventory-overview-page .inv-table-footer{font-size:11px;font-weight:400;color:#62766B}
+.inventory-overview-page .inv-overview-actions button{font-size:12px;font-weight:600;background:#F0F8F2;border-color:#BBDDC5;box-shadow:inset 0 -2px 0 #BBDDC5}
+.inventory-overview-page .inv-overview-actions button svg{font-size:19px}
+.inventory-overview-page>.inv-pos-keyboard-overlay{top:auto;left:auto;right:10px;bottom:10px;width:min(70%,1150px);min-width:min(760px,calc(100% - 20px));height:auto;max-height:75%;padding:0}
+.inventory-overview-page>.inv-pos-keyboard-overlay>.stk-panel{height:auto;max-height:65dvh;overflow:auto;scrollbar-width:none}
+@media(max-width:850px){.inventory-overview-page>.inv-pos-keyboard-overlay{position:fixed;right:0;bottom:0;width:100%;min-width:0;max-height:75dvh}.inventory-overview-page .inv-catalog .inv-table{min-width:420px}}
