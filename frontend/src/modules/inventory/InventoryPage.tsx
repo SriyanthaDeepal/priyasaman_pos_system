@@ -22,7 +22,7 @@ type Props = { thumbnailToken?: string; language?:"EN"|"SI"; view: InventoryView
     post: (operation: StockOperation) => Promise<void> } };
 type Line = { id: string; qty: number; remarks: string; increase: boolean; reason: string; notes: string; reference: string };
 export type StockOperation = { lines: { id: string; qty: number; remarks: string; increase?: boolean; reason?: string }[]; from?: string; to?: string };
-export type StockEditorNavigation = { hasItems: boolean; isPosting: () => boolean; save: () => Promise<boolean> };
+export type StockEditorNavigation = { hasItems: boolean; canSave: boolean; isPosting: () => boolean; save: () => Promise<boolean> };
 const defaultAdjustmentReason = "Stock Count Correction";
 const newLine = (id: string): Line => ({ id, qty: 1, remarks: "", increase: true, reason: defaultAdjustmentReason, notes: "", reference: "" });
 function StockQuantity({ label, value, measured, invalid, onChange }: { label: string; value: number; measured: boolean; invalid: boolean; onChange: (value: number) => void }) {
@@ -370,9 +370,10 @@ export default function InventoryPage({view,onNavigate,products,setProducts,onNo
     setTransferLines([]);onNotice(t("Demo source stock updated. Destination ledger requires backend integration."));return true;
   };
   const saveStock = view === "adjustment" ? commitAdjustment : commitTransfer;
+  const canSaveStock = Boolean(activeLines.length) && (Boolean(live?.needsConfirmation) || (!activeLines.some(line=>!validQty(line)) && !hasStockError && (view==="adjustment" ? !activeLines.some(line=>!line.reason) : Boolean(from && to && from!==to && (!live || sourceBalances)))));
   useEffect(() => {
     if (!stockEditorNavigationRef || view === "overview") return;
-    stockEditorNavigationRef.current = { hasItems: activeLines.length > 0, isPosting: () => stockActionPosting.current, save: saveStock };
+    stockEditorNavigationRef.current = { hasItems: activeLines.length > 0, canSave: canSaveStock, isPosting: () => stockActionPosting.current, save: saveStock };
     return () => { stockEditorNavigationRef.current = null; };
   });
   const [clearItemsOpen,setClearItemsOpen]=useState(false);
