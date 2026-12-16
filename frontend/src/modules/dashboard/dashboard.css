@@ -3230,3 +3230,13 @@
 .pd-dashboard.pd-refined .pd-chart-tabs button.active{background:#E2F3E7;color:#17603A;border-color:#BBDDC5}
 .pd-dashboard.pd-refined .pd-panel-header button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media(forced-colors:active){.pd-dashboard.pd-refined .pd-refined-kpi-label,.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header{background:Canvas;color:CanvasText}.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header :is(h2,.pd-panel-icon,.pd-view-all){color:CanvasText}.pd-dashboard.pd-refined .pd-refined-kpi,.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel{border-color:ButtonText}}
+
+/* Quick Actions — Option C: split solid icon and white label. */
+.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action,
+.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action.pd-action-green{background:#fff;color:var(--action-ink);border-color:var(--action-ink);box-shadow:none;padding:0;gap:0;justify-content:flex-start;align-items:stretch;overflow:hidden}
+.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action .pd-quick-icon{background:var(--action-ink);color:#fff;flex:0 0 38px;width:38px;height:auto;align-self:stretch;align-items:center;justify-content:center;border-radius:0}
+.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action .pd-quick-label{flex:1;align-self:center;padding:6px 5px;text-align:center;overflow-wrap:anywhere}
+@media(hover:hover){.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:hover:not(:disabled){background:var(--action-bg);border-color:var(--action-ink);box-shadow:none}}
+.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:disabled{background:#f0f2f0;color:#68776f;border-color:#d5dfd9}
+.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:disabled .pd-quick-icon{background:#68776f}
+@media(forced-colors:active){.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action .pd-quick-icon{background:ButtonFace;color:ButtonText;border-inline-end:1px solid ButtonText}.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action{border-color:ButtonText;color:ButtonText}}
