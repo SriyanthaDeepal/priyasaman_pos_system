@@ -146,11 +146,11 @@ function HeaderClock({ language }: { language: Language }) {
 
 
   return (
-    <Box className="pos-shell-divider" sx={{display:"flex", alignItems:"center", flexShrink:0, gap:.7, pl:.75, borderLeft:"1px solid rgba(54,74,82,.15)", whiteSpace:"nowrap", "@media (max-width:520px)": {display:"none"}}}>
-      <AccessTimeIcon className="pos-shell-muted" fontSize="small" color="action" />
+    <Box sx={{display:"flex", alignItems:"center", flexShrink:0, gap:.7, pl:.75, borderLeft:"1px solid rgba(54,74,82,.15)", whiteSpace:"nowrap", "@media (max-width:520px)": {display:"none"}}}>
+      <AccessTimeIcon fontSize="small" color="action" />
       <Box sx={{display:"flex", flexDirection:"column", gap:.15, "@container pos-global-header (min-width: 1450px)": {flexDirection:"row", alignItems:"center", gap:.75}}}>
         <Typography variant="body2" sx={{fontVariantNumeric:"tabular-nums", fontWeight:500, lineHeight:1.2}}>{formattedTime}</Typography>
-        <Typography className="pos-shell-muted" component="span" sx={{fontSize:11, lineHeight:1.2, color:"#344054"}}>{formattedDate}</Typography>
+        <Typography component="span" sx={{fontSize:11, lineHeight:1.2, color:"#344054"}}>{formattedDate}</Typography>
       </Box>
     </Box>
   );
@@ -438,7 +438,7 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
               display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center",
               gap:.5, minWidth:0, maxWidth:"100%",
             }}>
-              <Typography className="pos-shell-title" component="span" title={pageLabel} sx={{
+              <Typography component="span" title={pageLabel} sx={{
                 display:"-webkit-box", WebkitLineClamp:2, WebkitBoxOrient:"vertical",
                 fontSize:18, fontWeight:750, lineHeight:1.15, maxWidth:"100%",
                 color:"#004535",
@@ -479,7 +479,6 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
         >
           {/* Peripheral connections: neutral until actual health checks are supplied. */}
           <Box
-            className="pos-shell-divider"
             role="group"
             aria-label="Hardware and local database connections"
             sx={{
@@ -495,7 +494,6 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
             {connectionItems.map((item) => (
               <Tooltip key={item.key} arrow title={`${t(item.label)}: ${t(connectionLabels[item.state])}`}>
                 <Box
-                  className="pos-shell-device"
                   role="img"
                   aria-label={`${t(item.label)}: ${t(connectionLabels[item.state])}`}
                   sx={{
@@ -530,7 +528,7 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
 
           {/* Sync Status */}
 
-          {sync && <Box className="pos-shell-sync" data-state={effectiveSync} role="status" aria-label={t(sync.label)} title={t(sync.label)}
+          {sync && <Box role="status" aria-label={t(sync.label)} title={t(sync.label)}
             sx={{
               display:"inline-flex", alignItems:"center", justifyContent:"center",
               width:30, height:32, flexShrink:0, p:0,
@@ -637,7 +635,6 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
              ===================================== */}
 
           <Box
-            className="pos-shell-divider"
             onClick={handleUserMenuOpen}
             role="button"
             tabIndex={0}
@@ -665,7 +662,6 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
             }}
           >
             <Avatar
-              className="pos-shell-avatar"
               sx={{
                 width: 36,
                 height: 36,
@@ -699,7 +695,6 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
               </Typography>
 
               <Typography
-                className="pos-shell-muted"
                 variant="caption"
                 color="text.secondary"
               >

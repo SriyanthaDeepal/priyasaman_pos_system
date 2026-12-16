@@ -3217,7 +3217,7 @@
 .pd-dashboard.pd-refined .pd-refined-quick-heading svg{font-size:17px;flex:none}
 @media(forced-colors:active){.pd-dashboard.pd-refined .pd-refined-quick{border-color:ButtonText}.pd-dashboard.pd-refined .pd-refined-quick-heading{background:Canvas;color:CanvasText}}
 
-/* Visual refinement trial C: charcoal component outlines, original surfaces retained. */
-.pd-dashboard.pd-refined{--pd-component-outline:#454C50}
+/* Visual refinement trial C: muted green component outlines, original surfaces retained. */
+.pd-dashboard.pd-refined{--pd-component-outline:#78958A}
 .pd-dashboard.pd-refined .pd-refined-kpi,.pd-dashboard.pd-refined .pd-refined-quick,.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel{border:1px solid var(--pd-component-outline)}
 @media(forced-colors:active){.pd-dashboard.pd-refined{--pd-component-outline:ButtonText}}

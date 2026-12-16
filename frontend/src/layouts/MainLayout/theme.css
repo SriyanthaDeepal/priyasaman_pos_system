@@ -50,18 +50,3 @@
 .pos-themed-root .inventory-overview-page .inv-catalog .inv-table tbody tr.inv-selected-row>td:first-child,.pos-themed-root .inventory-stock-editor .inv-lines .inv-table tbody tr.inv-selected-row>td:first-child{box-shadow:inset 3px 0 0 var(--pos-list-accent)}
 .pos-themed-root .inventory-page .inv-search-row :is(.inv-search-scan,.inv-search-language):not([aria-pressed="true"]),.pos-themed-root .inventory-page .inv-lines-head :is(.inv-search-scan,.inv-search-language):not([aria-pressed="true"]),.pos-themed-root .products-page--listing .catalogue-toolbar :is(.catalogue-control.soft,.catalogue-control[aria-pressed="false"]),.pos-themed-root .pos-page .pos-search-row :is(.pos-compact-scan,.pos-compact-language):not([aria-pressed="true"]),.pos-themed-root .sales-page .sales-scan-invoice{background:var(--pos-list-selection);border-color:var(--pos-search-action-border)}
 .pos-themed-root .inventory-page .inv-search-row :is(.inv-search-scan,.inv-search-language):not([aria-pressed="true"]):hover,.pos-themed-root .inventory-page .inv-lines-head :is(.inv-search-scan,.inv-search-language):not([aria-pressed="true"]):hover,.pos-themed-root .pos-page .pos-search-row :is(.pos-compact-scan,.pos-compact-language):not([aria-pressed="true"]):hover{border-color:var(--pos-list-accent)}
-
-/* Shell option D: green charcoal for the original theme; custom themes remain user-controlled. */
-.pos-themed-root.pos-theme-original .ps-sidebar{background:#252F2C!important}
-.pos-themed-root.pos-theme-original .pos-themed-header.MuiAppBar-root{background:#3E4945!important;color:#F5F8F6;border-bottom-color:#58645E}
-.pos-themed-root.pos-theme-original .pos-themed-header .MuiToolbar-root .MuiIconButton-root{color:#F5F8F6}
-.pos-themed-root.pos-theme-original .pos-themed-header .pos-shell-title{color:#F5F8F6}
-.pos-themed-root.pos-theme-original .pos-themed-header .pos-shell-muted{color:#D8E3DD}
-.pos-themed-root.pos-theme-original .pos-themed-header .pos-shell-device{color:#D8E3DD}
-.pos-themed-root.pos-theme-original .pos-themed-header .pos-shell-sync[data-state="synced"]{color:#A5E4B7}
-.pos-themed-root.pos-theme-original .pos-themed-header .pos-shell-sync[data-state="syncing"]{color:#FFD58A}
-.pos-themed-root.pos-theme-original .pos-themed-header .pos-shell-sync[data-state="failed"]{color:#FFB9BF}
-.pos-themed-root.pos-theme-original .pos-themed-header .pos-shell-sync[data-state="offline"]{color:#D8E3DD}
-.pos-themed-root.pos-theme-original .pos-themed-header .pos-shell-avatar{background:#252F2C;color:#fff;border:1px solid #718078}
-.pos-themed-root.pos-theme-original .pos-themed-header .pos-shell-divider{border-color:#FFFFFF30}
-@media(forced-colors:active){.pos-themed-root.pos-theme-original .ps-sidebar,.pos-themed-root.pos-theme-original .pos-themed-header.MuiAppBar-root{background:Canvas!important;color:CanvasText}}
