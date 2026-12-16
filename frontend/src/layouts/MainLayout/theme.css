@@ -52,6 +52,14 @@
 .pos-themed-root .inventory-page .inv-search-row :is(.inv-search-scan,.inv-search-language):not([aria-pressed="true"]):hover,.pos-themed-root .inventory-page .inv-lines-head :is(.inv-search-scan,.inv-search-language):not([aria-pressed="true"]):hover,.pos-themed-root .pos-page .pos-search-row :is(.pos-compact-scan,.pos-compact-language):not([aria-pressed="true"]):hover{border-color:var(--pos-list-accent)}
 
 /* Visual-refined-v1 experiment: only workspace surfaces, not component colours. */
-.pos-themed-root{--pos-workspace-bg:#EAF0EC}
+.pos-themed-root{--pos-workspace-bg:#F7F8F7}
 .pos-themed-root main{background:var(--pos-workspace-bg)}
 .pos-themed-root main :is(.pd-dashboard.pd-refined,.pd-dashboard.pd-refined .pd-dashboard-content,.inventory-page.inventory-overview-page,.inventory-page.inventory-stock-editor,.products-page,.bulk-page.bulk-refined,.pos-page,.checkout-page,.cash-page,.cus-page,.pur-page,.rpt-page,.sales-page,.rex-page,.st-page,.sup-page){background:var(--pos-workspace-bg)}
+
+/* Version 03 — soft floating surfaces. Dashboard geometry and palette retained. */
+.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-kpi{box-shadow:0 2px 5px rgba(23,33,50,.07)}
+.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel{background:#fff;box-shadow:0 2px 6px rgba(23,33,50,.08)}
+.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header{background:#fff;border-bottom:1px solid #DFE7E1}
+.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-quick{background:#fff;box-shadow:0 2px 5px rgba(23,33,50,.05)}
+.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-quick-heading{background:var(--pos-workspace-bg)}
+@media(forced-colors:active){.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-kpi,.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel,.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-quick{box-shadow:none}}
