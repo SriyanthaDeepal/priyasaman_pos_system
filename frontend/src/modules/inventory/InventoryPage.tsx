@@ -102,7 +102,7 @@ const inventoryTranslations: Record<string,string> = {
   "A destination warehouse is required.": "තොගය ලබන ගබඩාවක් අවශ්‍යයි.",
   "Exceeds available stock.": "පවතින තොගය ඉක්මවයි.",
   "Assigned when posted": "සටහන් කරන විට පවරනු ලැබේ",
-  "Date": "දිනය",
+  
   "Movement": "තොග වෙනස්වීම",
   "Quantity": "ප්‍රමාණය",
   "ADJUSTMENT": "තොග ගැලපීම",
