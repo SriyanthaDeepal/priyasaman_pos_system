@@ -444,3 +444,8 @@
 .inventory-stock-editor>.inv-pos-keyboard-overlay>.stk-panel{position:relative;inset:auto;width:100%;height:auto;max-height:65dvh;overflow:auto;pointer-events:auto;scrollbar-width:none}
 @container(max-width:1050px){.inventory-stock-editor .inv-stock-workspace{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}.inventory-stock-editor .inv-editor-side{overflow:visible}.inventory-stock-editor .inv-editor-confirm{margin-top:0}}
 @container(max-width:650px){.inventory-stock-editor .inv-lines-head{flex-wrap:wrap}.inventory-stock-editor .inv-lines-head>.MuiAutocomplete-root{flex:1 0 100%}.inventory-stock-editor>.inv-pos-keyboard-overlay{position:fixed;width:100%;min-width:0;right:0;bottom:0;max-height:75dvh}}
+
+/* Shared action row outside both editor cards. */
+.inventory-stock-editor>.inv-editor-bottom-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:0 0 auto;margin:0;padding:0;flex-wrap:wrap}
+.inventory-stock-editor>.inv-editor-bottom-actions .inv-editor-neutral,.inventory-stock-editor>.inv-editor-bottom-actions .inv-primary{width:auto;min-height:40px;height:40px;padding:0 14px;font-size:12px;font-weight:600;white-space:nowrap}
+.inventory-stock-editor>.inv-editor-bottom-actions .inv-primary svg{font-size:19px;flex:none}
