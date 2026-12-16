@@ -493,7 +493,7 @@
 
 /* Adjustment-only form and summary refinement; transfer layout remains unchanged. */
 .inventory-stock-editor .inv-adjustment-side .inv-adjustment-fields{display:flex;flex-direction:column;min-width:0;gap:0}
-.inventory-stock-editor .inv-adjustment-side .inv-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.inventory-stock-editor .inv-adjustment-side .inv-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,calc((100dvh - 700px) * 0.04),12px);margin-bottom:clamp(8px,calc((100dvh - 700px) * 0.04),12px)}
 .inventory-stock-editor .inv-adjustment-side .inv-form-grid>div:nth-child(1){grid-column:1/-1;grid-row:1}
 .inventory-stock-editor .inv-adjustment-side .inv-form-grid>div:nth-child(2){grid-column:1;grid-row:2}
 .inventory-stock-editor .inv-adjustment-side .inv-form-grid>div:nth-child(4){grid-column:2;grid-row:2}
@@ -504,7 +504,7 @@
 .inventory-stock-editor .inv-adjustment-side .inv-choice-row button{min-height:40px;height:auto;white-space:normal}
 .inventory-stock-editor .inv-adjustment-side .inv-choice-row button:first-child.active{background:#EAF8ED;border-color:#25844B;color:#17603A;box-shadow:none}
 .inventory-stock-editor .inv-adjustment-side .inv-choice-row button:last-child.active{background:#FCEDEE;border-color:#C43540;color:#B43540;box-shadow:none}
-.inventory-stock-editor .inv-adjustment-side .inv-form textarea{min-height:44px;height:44px;max-height:100px}
+.inventory-stock-editor .inv-adjustment-side .inv-form textarea{box-sizing:border-box;min-height:44px;height:clamp(44px,calc(100dvh - 650px),90px);max-height:160px}
 .inventory-stock-editor .inv-adjustment-side .inv-summary{flex:1 0 auto;display:flex;flex-direction:column;min-height:0}
 .inventory-stock-editor .inv-adjustment-summary-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px}
 .inventory-stock-editor .inv-adjustment-metric{display:flex;flex-direction:column;gap:5px;border:1px solid;border-radius:5px;padding:9px 10px;min-width:0}
@@ -522,7 +522,7 @@
 .inventory-stock-editor .inv-adjustment-side .inv-choice-row button{min-height:36px;height:36px;padding:4px 6px}
 .inventory-stock-editor .inv-adjustment-side .inv-editing-product{margin-bottom:6px}
 .inventory-stock-editor .inv-adjustment-side .inv-summary{flex:1 0 auto;min-height:min-content}
-.inventory-stock-editor .inv-adjustment-side .inv-summary-line{padding:6px 0}
+.inventory-stock-editor .inv-adjustment-side .inv-summary-line{flex:1 0 auto;padding:clamp(6px,calc((100dvh - 700px) * 0.04),10px) 0;align-items:center}
 .inventory-stock-editor .inv-adjustment-side .inv-adjustment-metric{padding:7px 9px;gap:3px}
 .inventory-stock-editor>.inv-editor-bottom-actions{align-self:end}
 @media(max-width:480px){.inventory-stock-editor .inv-adjustment-side .inv-form-grid{grid-template-columns:minmax(0,1fr)}.inventory-stock-editor .inv-adjustment-side .inv-form-grid>div:nth-child(n){grid-column:1;grid-row:auto}}
