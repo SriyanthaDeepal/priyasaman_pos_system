@@ -64,11 +64,21 @@
 .pos-themed-root main .pd-dashboard.pd-refined .pd-refined-quick-heading{position:static;transform:none;background:transparent;margin:0 0 7px;padding:0;min-height:0;font-weight:650}
 @media(forced-colors:active){.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-kpi,.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel,.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-quick{box-shadow:none;border-color:ButtonText}}
 
-/* Version C — white workspace with charcoal structural surfaces. Dashboard only. */
+/* Inverted Version B — white workspace, charcoal panels, white chart. Dashboard only. */
 .pos-themed-root main:has(>.pd-dashboard.pd-refined){background:#fff}
 .pos-themed-root main :is(.pd-dashboard.pd-refined,.pd-dashboard.pd-refined .pd-dashboard-content){background:#fff}
-.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-toolbar-actions{background:#454C50;border-radius:6px;padding:5px;box-sizing:border-box}
 .pos-themed-root main .pd-dashboard.pd-refined .pd-refined-quick{background:#454C50;border-color:#454C50}
 .pos-themed-root main .pd-dashboard.pd-refined .pd-refined-quick-heading{color:#fff}
-.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel{background:#fff;border:1px solid #454C50;box-shadow:0 0 0 2px #454C50,0 3px 9px rgba(23,33,50,.10)}
-@media(forced-colors:active){.pos-themed-root main:has(>.pd-dashboard.pd-refined),.pos-themed-root main :is(.pd-dashboard.pd-refined,.pd-dashboard.pd-refined .pd-dashboard-content,.pd-dashboard.pd-refined .pd-refined-toolbar-actions,.pd-dashboard.pd-refined .pd-refined-quick){background:Canvas}.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-quick-heading{color:CanvasText}.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel{border-color:ButtonText;box-shadow:none}}
+.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel{background:#454C50;border-color:#454C50;color:#fff}
+.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header{background:var(--panel-heading-bg,#fff)}
+.pos-themed-root main .pd-dashboard.pd-refined .pd-chart-container{background:#fff;border-radius:4px}
+.pos-themed-root main .pd-dashboard.pd-refined :is(.pd-category-bar-label,.pd-category-bar-label strong,.pd-category-bar-bottom small,.pd-analytics-empty,.pd-stock-empty strong,.pd-stock-empty span){color:#fff}
+.pos-themed-root main .pd-dashboard.pd-refined .pd-stock-empty svg{color:#A5E4B7}
+.pos-themed-root main .pd-dashboard.pd-refined .pd-category-track{background:#687278}
+.pos-themed-root main .pd-dashboard.pd-refined .pd-category-track>div{background:#82B99A}
+.pos-themed-root main .pd-dashboard.pd-refined .pd-stock-row{background:#454C50;color:#fff;border-bottom-color:#687278}
+.pos-themed-root main .pd-dashboard.pd-refined .pd-stock-row:hover{background:#596267}
+.pos-themed-root main .pd-dashboard.pd-refined .pd-stock-info :is(strong,small){color:#fff}
+.pos-themed-root main .pd-dashboard.pd-refined .pd-stock-quantity{color:#FFE2A3}
+.pos-themed-root main .pd-dashboard.pd-refined .pd-stock-quantity.out{color:#FFB9BF}
+@media(forced-colors:active){.pos-themed-root main:has(>.pd-dashboard.pd-refined),.pos-themed-root main :is(.pd-dashboard.pd-refined,.pd-dashboard.pd-refined .pd-dashboard-content,.pd-dashboard.pd-refined .pd-refined-quick,.pd-dashboard.pd-refined .pd-panel,.pd-dashboard.pd-refined .pd-stock-row,.pd-dashboard.pd-refined .pd-chart-container){background:Canvas;color:CanvasText}.pos-themed-root main .pd-dashboard.pd-refined :is(.pd-refined-quick-heading,.pd-category-bar-label,.pd-category-bar-label strong,.pd-category-bar-bottom small,.pd-analytics-empty,.pd-stock-empty strong,.pd-stock-empty span,.pd-stock-info strong,.pd-stock-info small,.pd-stock-quantity){color:CanvasText}}
