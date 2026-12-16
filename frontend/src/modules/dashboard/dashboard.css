@@ -3217,26 +3217,25 @@
 .pd-dashboard.pd-refined .pd-refined-quick-heading svg{font-size:17px;flex:none}
 @media(forced-colors:active){.pd-dashboard.pd-refined .pd-refined-quick{border-color:ButtonText}.pd-dashboard.pd-refined .pd-refined-quick-heading{background:Canvas;color:CanvasText}}
 
-/* Visual refinement — Option 03: balanced contrast. */
-.pd-dashboard.pd-refined .pd-refined-kpi{background:#fff;border-color:var(--metric-ink);padding:0;gap:0;overflow:hidden}
-.pd-dashboard.pd-refined .pd-refined-kpi-label{background:var(--metric-ink);color:#fff;padding:7px 10px;min-height:34px;box-sizing:border-box}
-.pd-dashboard.pd-refined .pd-refined-kpi>strong{padding:10px 12px;box-sizing:border-box}
-.pd-dashboard.pd-refined .pd-refined-kpi:hover{background:#F5F8F6}
-.pd-dashboard.pd-refined .pd-refined-workspace .pd-sales-panel{--panel-heading-bg:#17603A;--panel-heading-ink:#fff;--panel-edge:#17603A}
-.pd-dashboard.pd-refined .pd-refined-workspace .pd-stock-panel{--panel-heading-bg:#8B5C17;--panel-heading-ink:#fff;--panel-edge:#8B5C17}
-.pd-dashboard.pd-refined .pd-refined-workspace .pd-category-panel{--panel-heading-bg:#246C63;--panel-heading-ink:#fff;--panel-edge:#246C63}
-.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header .pd-view-all svg{color:inherit}
-.pd-dashboard.pd-refined .pd-chart-tabs button{background:#fff;color:#263C31;border-color:#fff}
-.pd-dashboard.pd-refined .pd-chart-tabs button.active{background:#E2F3E7;color:#17603A;border-color:#BBDDC5}
-.pd-dashboard.pd-refined .pd-panel-header button:focus-visible{outline:2px solid #fff;outline-offset:2px}
-@media(forced-colors:active){.pd-dashboard.pd-refined .pd-refined-kpi-label,.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header{background:Canvas;color:CanvasText}.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header :is(h2,.pd-panel-icon,.pd-view-all){color:CanvasText}.pd-dashboard.pd-refined .pd-refined-kpi,.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel{border-color:ButtonText}}
 
-/* Quick Actions — Option C: split solid icon and white label. */
-.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action,
-.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action.pd-action-green{background:#fff;color:var(--action-ink);border-color:var(--action-ink);box-shadow:none;padding:0;gap:0;justify-content:flex-start;align-items:stretch;overflow:hidden}
-.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action .pd-quick-icon{background:var(--action-ink);color:#fff;flex:0 0 38px;width:38px;height:auto;align-self:stretch;align-items:center;justify-content:center;border-radius:0}
-.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action .pd-quick-label{flex:1;align-self:center;padding:6px 5px;text-align:center;overflow-wrap:anywhere}
-@media(hover:hover){.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:hover:not(:disabled){background:var(--action-bg);border-color:var(--action-ink);box-shadow:none}}
-.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:disabled{background:#f0f2f0;color:#68776f;border-color:#d5dfd9}
-.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:disabled .pd-quick-icon{background:#68776f}
-@media(forced-colors:active){.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action .pd-quick-icon{background:ButtonFace;color:ButtonText;border-inline-end:1px solid ButtonText}.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action{border-color:ButtonText;color:ButtonText}}
+/* Modern Retail V1 — neutral surfaces, forest green primary action. */
+.pd-dashboard.pd-refined{--pd-neutral:#F3F5F4;--pd-edge:#C9D1CC;--pd-ink:#34443D;background:#fff}
+.pd-dashboard.pd-refined .pd-refined-kpi{--metric-bg:#fff;--metric-ink:#26352E;--metric-edge:#C9D1CC;background:var(--metric-bg);border-color:var(--metric-edge);padding:0;gap:0;overflow:hidden}
+.pd-dashboard.pd-refined .pd-refined-kpi.pd-kpi-0{--metric-bg:#EAF2ED;--metric-ink:#17603A;--metric-edge:#9BB6A5}
+.pd-dashboard.pd-refined .pd-refined-kpi-label{background:var(--pd-neutral);color:var(--pd-ink);padding:7px 10px;min-height:34px;box-sizing:border-box}
+.pd-dashboard.pd-refined .pd-kpi-0 .pd-refined-kpi-label{background:#DCEAE0;color:#17603A}
+.pd-dashboard.pd-refined .pd-refined-kpi>strong{padding:10px 12px;box-sizing:border-box}
+.pd-dashboard.pd-refined .pd-refined-quick{border:1px solid var(--pd-edge);margin-top:0;padding:8px}
+.pd-dashboard.pd-refined .pd-refined-quick-heading{position:static;transform:none;margin:0 0 7px;padding:0;color:var(--pd-ink)}
+.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action{--action-bg:#F3F5F4;--action-ink:#34443D;--action-edge:#C9D1CC;background:var(--action-bg);color:var(--action-ink);border-color:var(--action-edge);box-shadow:none}
+.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action.pd-action-green{--action-bg:#17603A;--action-ink:#fff;--action-edge:#17603A;background:#17603A;color:#fff;border-color:#17603A;box-shadow:none}
+.pd-dashboard.pd-refined .pd-quick-grid .pd-action-green .pd-quick-shortcut{background:#FFFFFF20;color:#fff;border-color:#FFFFFF60}
+.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action .pd-quick-icon{color:inherit}
+@media(hover:hover){.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:hover:not(:disabled){background:#E5EBE7;box-shadow:none}.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action.pd-action-green:hover:not(:disabled){background:#104D2D}}
+.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:disabled{background:#F0F2F0;color:#68776F;border-color:#C9D1CC;box-shadow:none}
+.pd-dashboard.pd-refined .pd-refined-workspace :is(.pd-sales-panel,.pd-stock-panel,.pd-category-panel){--panel-heading-bg:#F3F5F4;--panel-heading-ink:#34443D;--panel-edge:#C9D1CC}
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header{border-bottom:1px solid var(--pd-edge)}
+.pd-dashboard.pd-refined .pd-chart-tabs button{background:#fff;color:#34443D;border-color:#C9D1CC}
+.pd-dashboard.pd-refined .pd-chart-tabs button.active{background:#DCEAE0;color:#17603A;border-color:#9BB6A5}
+.pd-dashboard.pd-refined .pd-category-bar-bottom>span{background:#649B7B}
+@media(forced-colors:active){.pd-dashboard.pd-refined .pd-refined-kpi,.pd-dashboard.pd-refined .pd-refined-quick,.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel,.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action{border-color:ButtonText}.pd-dashboard.pd-refined .pd-refined-kpi-label,.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header{background:Canvas;color:CanvasText}}
