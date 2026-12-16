@@ -490,3 +490,21 @@
 .inventory-stock-editor .inv-editor-quantity>small{display:block;font-size:10px;line-height:1.2;margin-top:3px;text-align:center}
 .inventory-stock-editor .inv-editor-delete .MuiIconButton-root{padding:5px}
 .inventory-stock-editor .inv-editor-delete svg{font-size:18px}
+
+/* Adjustment-only form and summary refinement; transfer layout remains unchanged. */
+.inventory-stock-editor .inv-adjustment-side .inv-adjustment-fields{display:flex;flex-direction:column;min-width:0;gap:0}
+.inventory-stock-editor .inv-adjustment-side .inv-form-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-bottom:12px}
+.inventory-stock-editor .inv-adjustment-side .inv-form-grid>div{min-width:0}
+.inventory-stock-editor .inv-adjustment-side .inv-form label{display:block;margin-bottom:6px}
+.inventory-stock-editor .inv-adjustment-side .inv-choice-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.inventory-stock-editor .inv-adjustment-side .inv-choice-row button{min-height:40px;height:auto;white-space:normal}
+.inventory-stock-editor .inv-adjustment-side .inv-choice-row button:first-child.active{background:#EAF8ED;border-color:#25844B;color:#17603A;box-shadow:none}
+.inventory-stock-editor .inv-adjustment-side .inv-choice-row button:last-child.active{background:#FCEDEE;border-color:#C43540;color:#B43540;box-shadow:none}
+.inventory-stock-editor .inv-adjustment-side .inv-form textarea{min-height:68px}
+.inventory-stock-editor .inv-adjustment-side .inv-summary{flex:1 0 auto;display:flex;flex-direction:column;min-height:0}
+.inventory-stock-editor .inv-adjustment-summary-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.inventory-stock-editor .inv-adjustment-metric{display:flex;flex-direction:column;gap:5px;border:1px solid;border-radius:5px;padding:9px 10px;min-width:0}
+.inventory-stock-editor .inv-adjustment-metric.current{background:#E4EEF9;border-color:#C3D8EB;color:#285D8A}
+.inventory-stock-editor .inv-adjustment-metric.next{background:#EAF8ED;border-color:#BBDDC5;color:#17603A}
+.inventory-stock-editor .inv-adjustment-metric span{font-size:12px;font-weight:600}
+.inventory-stock-editor .inv-adjustment-metric strong{font-size:clamp(17px,1.4cqw,22px);font-weight:650;line-height:1.3;overflow-wrap:anywhere}
