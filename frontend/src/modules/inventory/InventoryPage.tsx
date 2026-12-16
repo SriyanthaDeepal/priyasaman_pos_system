@@ -36,7 +36,7 @@ function StockQuantity({ label, value, measured, invalid, onChange }: { label: s
   return <div className={"inv-qty"+(invalid?" inv-qty-invalid":"")}>
     <button type="button" aria-label={`− ${label}`} onClick={() => stepBy(-increment)}>−</button>
     <input type="number" aria-label={label} aria-invalid={invalid || undefined} min={step} step={step} inputMode={measured ? "decimal" : "numeric"}
-      value={draft ?? value} onBlur={() => setDraft(undefined)}
+      value={draft ?? value} onFocus={() => setDraft("")} onBlur={() => setDraft(undefined)}
       onChange={event => {
         const input = event.currentTarget;
         setDraft(input.value);
