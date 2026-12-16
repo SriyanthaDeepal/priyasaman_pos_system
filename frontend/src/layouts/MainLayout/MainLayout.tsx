@@ -15,7 +15,7 @@ import type { StockEditorNavigation, InventoryProduct, InventoryView, StockOpera
 import type { ReactNode } from "react";
 
 import { Alert, Box, Dialog, DialogTitle, DialogContent, DialogActions, Button } from "@mui/material";
-import { ReceiptLongOutlined, ArrowBackOutlined, DeleteOutlined, Pause, InfoOutlined } from "@mui/icons-material";
+import { ReceiptLongOutlined, ArrowBackOutlined, DeleteOutlined, Pause, InfoOutlined, WarningAmberOutlined, CloseOutlined } from "@mui/icons-material";
 import { connectRegisterPrompt, newRequestKey, requestMessage, RetailRequestError, retailRequest, type Catalog, type LoginTerminal, type PostedSale, type Register, type RetailSession } from "../../retailApi";
 import { loadProducts, saveProductRows, type ProductData } from "../../modules/products/productApi";
 import { toCatalogProduct, type Product } from "../../modules/pos/productCatalog";
@@ -628,19 +628,19 @@ export default function MainLayout({
         registers={registerOptions} language={language} finish={opened => activeRegisterPrompt.current?.finish(opened)} />}
       <FeedbackSnackbar open={Boolean(feedback)} message={feedback} onClose={() => setFeedback("")} />
       <Dialog open={Boolean(pendingStockPage)} onClose={() => { if (!leavingStockEditor) setPendingStockPage(undefined); }}
-        fullWidth maxWidth="xs" aria-labelledby="pending-stock-title" slotProps={{ paper: { className: "pos-dialog" } }}>
-        <DialogTitle id="pending-stock-title">{activePage === "stock-transfer"
+        fullWidth maxWidth="xs" aria-labelledby="pending-stock-title" aria-describedby="pending-stock-description" slotProps={{ paper: { className: "pos-dialog pos-stock-unsaved-dialog", sx: {"--stock-dialog-primary": appliedTheme.primary} } }}>
+        <DialogTitle id="pending-stock-title"><WarningAmberOutlined fontSize="small"/><span>{activePage === "stock-transfer"
           ? (language === "SI" ? "සුරැකීමට ඇති තොග මාරුව" : "Unsaved stock transfer")
-          : (language === "SI" ? "සුරැකීමට ඇති තොග වෙනස්වීම්" : "Unsaved stock adjustment")}</DialogTitle>
-        <DialogContent sx={{ pt: "16px !important" }}>
+          : (language === "SI" ? "සුරැකීමට ඇති තොග වෙනස්වීම්" : "Unsaved stock adjustment")}</span><Button className="pos-stock-close" aria-label={language==="SI"?"වසන්න":"Close"} disabled={leavingStockEditor} onClick={()=>setPendingStockPage(undefined)}><CloseOutlined fontSize="small"/></Button></DialogTitle>
+        <DialogContent id="pending-stock-description">
           {stockNeedsConfirmation
             ? (language === "SI" ? "පිටවීමට පෙර තොග ගනුදෙනුව සුරැකී ඇති බව තහවුරු කරන්න." : "Confirm the pending stock transaction before leaving.")
-            : (language === "SI" ? "පිටවීමට පෙර තොග ගනුදෙනුව සුරකින්න හෝ ලැයිස්තුව හිස් කරන්න." : "Save the stock transaction or clear the item list before leaving.")}
+            : (language === "SI" ? "පිටවීමට පෙර තොග ගනුදෙනුව සුරකින්න හෝ ලැයිස්තුව හිස් කරන්න." : "You have unsaved stock changes. Save or discard your changes before leaving.")}
         </DialogContent>
-        <DialogActions sx={{ flexWrap: "wrap", gap: 0.5 }}>
-          <Button disabled={leavingStockEditor} onClick={() => setPendingStockPage(undefined)}>{language === "SI" ? "මෙහි රැඳෙන්න" : "Stay"}</Button>
-          <Button disabled={leavingStockEditor || stockNeedsConfirmation} color="error" onClick={() => void leaveStockEditor(false)}>{language === "SI" ? "හිස් කර පිටවන්න" : "Clear and leave"}</Button>
-          <Button disabled={leavingStockEditor} variant="contained" color="success" onClick={() => void leaveStockEditor(true)}>{language === "SI" ? "සුරකින්න" : "Save and leave"}</Button>
+        <DialogActions>
+          <Button className="pos-stock-stay" variant="outlined" disabled={leavingStockEditor} onClick={() => setPendingStockPage(undefined)}>{language === "SI" ? "මෙහි රැඳෙන්න" : "Stay"}</Button>
+          <Button className="pos-stock-discard" variant="outlined" disabled={leavingStockEditor || stockNeedsConfirmation} color="error" onClick={() => void leaveStockEditor(false)}>{language === "SI" ? "හිස් කර පිටවන්න" : "Discard & leave"}</Button>
+          <Button className="pos-stock-save" disabled={leavingStockEditor || (!stockNeedsConfirmation && !stockEditorNavigationRef.current?.canSave)} variant="contained" color="success" onClick={() => void leaveStockEditor(true)}>{language === "SI" ? "සුරකින්න" : "Save & leave"}</Button>
         </DialogActions>
       </Dialog>
       <Dialog open={pendingPage!==null} onClose={()=>{ if (!leavingBilling) setPendingPage(null);shortcutIntent.current=null; }} fullWidth maxWidth="xs" aria-labelledby="unfinished-bill-title" aria-describedby="unfinished-bill-description" slotProps={{ paper: { className: "pos-dialog pos-billing-dialog pos-unfinished-bill-dialog" } }}>

@@ -108,27 +108,3 @@
 
 /* Original approved Sales selector: one canonical layout across modules. */
 .pos-date-filter .sales-date-trigger{height:40px;min-height:40px;border-radius:7px!important;background:#fff;color:#142b42;font-size:12px;font-weight:600;padding:4px 8px;box-shadow:none;justify-content:space-between}.pos-date-portal .sales-date-menu{width:min(380px,calc(100vw - 24px));padding:10px 12px;border-radius:10px;max-height:calc(100dvh - 24px);color:#1d2b3e}.pos-date-portal .sales-date-body{display:block;padding:0;overflow-y:auto;min-height:0;scrollbar-width:thin}.pos-date-portal .sales-date-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.pos-date-portal .sales-date-presets button{min-height:34px;border-radius:6px;padding:5px 3px;font-size:11px;font-weight:700;overflow-wrap:normal}.pos-date-portal .sales-custom-dates{margin-top:10px}.pos-date-portal .sales-time-toggle{margin-top:7px;padding:7px 0 6px}.pos-date-portal .sales-time-editors{margin-top:4px}.pos-date-portal .sales-date-menu-actions{margin-top:8px;padding-top:8px;flex-shrink:0}.pos-date-portal .sales-date-menu-actions button{flex:1;border-radius:6px}.pos-date-portal .sales-date-menu-actions button:last-child{flex:1.5;background:var(--pos-primary,#004535);color:#fff;border-color:var(--pos-primary,#004535)}.pos-date-portal .sales-date-menu-actions button:disabled{background:#edf2ee;color:#87978b;border-color:#dce3df;opacity:1}.pos-date-portal .sales-date-menu-title{margin-bottom:8px}.pos-date-portal .sales-date-error{margin:5px 0;font-size:11px}
-
-/* Visual refined v1: shared selector palette, including portaled popup. */
-.pos-date-filter .sales-date-trigger{background:#fff;color:#243B40;border-color:#E2E3DF}
-.pos-date-filter .sales-date-trigger:hover{background:#DFF2EF;border-color:#83B9AE}
-.pos-date-portal .sales-date-menu{background:#fff;color:#243B40}
-.pos-date-portal .sales-date-menu-title{color:#243B40;font-weight:700}
-.pos-date-portal .sales-date-menu-title svg{color:#073B46;background:#DFF2EF;padding:5px;border-radius:5px;box-sizing:content-box}
-.pos-date-portal .sales-date-presets button{background:#F5F6F7;border-color:#E2E3DF;color:#243B40}
-.pos-date-portal .sales-date-presets button.selected{background:#DFF2EF;border-color:#83B9AE;color:#125B46}
-.pos-date-portal .sales-date-presets button:hover{border-color:#83B9AE}
-.pos-date-portal .sales-time-fields label{color:#52676C}
-.pos-date-portal .sales-time-fields input:not([type="checkbox"]){background:white;border-color:#E2E3DF;color:#243B40}
-.pos-date-portal .sales-time-toggle{border-color:#E2E3DF;color:#243B40}
-.pos-date-portal .sales-time-toggle svg,.pos-date-portal .sales-time-title svg{color:#168B79}
-.pos-date-portal .sales-time-toggle input[type="checkbox"]{appearance:none;-webkit-appearance:none;display:inline-grid;place-content:center;box-sizing:border-box;width:18px;height:18px;min-width:18px;flex:0 0 18px;margin:0;padding:0;border:1.5px solid #829692;border-radius:50%;background:#fff;cursor:pointer}
-.pos-date-portal .sales-time-toggle input[type="checkbox"]:checked{background:#168B79;border-color:#168B79}
-.pos-date-portal .sales-time-toggle input[type="checkbox"]:checked::after{content:"";width:7px;height:4px;border-left:2px solid white;border-bottom:2px solid white;transform:translateY(-1px) rotate(-45deg)}
-.pos-date-portal .sales-date-menu-actions{border-color:#E2E3DF}
-.pos-date-portal .sales-date-menu-actions button{background:#F5F6F7;border-color:#DCE3E2;color:#243B40}
-.pos-date-portal .sales-date-menu-actions button:last-child{background:#073B46;border-color:#073B46;color:#fff}
-.pos-date-portal .sales-date-menu-actions button:last-child:hover:not(:disabled){background:#125360}
-.pos-date-portal .sales-date-menu-actions button:disabled{background:#EDF1EF;border-color:#E2E3DF;color:#71817E;opacity:1}
-.pos-date-filter .sales-date-trigger:focus-visible,.pos-date-portal .sales-date-menu button:focus-visible,.pos-date-portal .sales-date-menu input:focus-visible{outline:2px solid #168B79;outline-offset:2px}
-@media(forced-colors:active){.pos-date-portal .sales-time-toggle input[type="checkbox"]{appearance:auto;-webkit-appearance:auto}.pos-date-portal .sales-time-toggle input[type="checkbox"]:checked::after{content:none}}

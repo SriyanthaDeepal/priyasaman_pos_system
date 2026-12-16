@@ -44,7 +44,6 @@ export const brandingIconComponents: Record<BrandIcon, typeof ShoppingCartIcon> 
 import FactCheckOutlinedIcon from "@mui/icons-material/FactCheckOutlined";
 import TuneOutlinedIcon from "@mui/icons-material/TuneOutlined";
 import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
-import HistoryIcon from "@mui/icons-material/History";
 
 import "./Sidebar.css";
 
@@ -115,11 +114,6 @@ const inventorySubItems = [
     id: "stock-transfer",
     label: "Stock Transfer",
     icon: SwapHorizIcon,
-  },
-  {
-    id: "stock-history",
-    label: "Stock History",
-    icon: HistoryIcon,
   },
 ] as const;
 
@@ -201,7 +195,7 @@ function Sidebar({
   const navigate = (page: SidebarPage) => {
     if (inventoryPages.includes(page)) {
       // Keep Inventory expanded when selecting
-      // Stock Overview, Adjustments, Transfer, or History.
+      // Stock Overview, Adjustments, or Transfer.
       setInventoryExpanded(true);
     } else {
       // Automatically collapse Inventory when
@@ -498,7 +492,7 @@ const translations: Record<string, string> = {
 
 // Keep header navigation context in sync with the sidebar's localized labels.
 export function sidebarPageLabel(page: SidebarPage, language: SidebarProps["language"]): string {
-  const label = page === "settings" ? "Settings" : [...navigationItems, ...inventorySubItems].find(item => item.id === page)?.label ?? "Dashboard";
+  const label = page === "settings" ? "Settings" : page === "stock-history" ? "Stock History" : [...navigationItems, ...inventorySubItems].find(item => item.id === page)?.label ?? "Dashboard";
   return language === "SI" ? translations[label] ?? label : label;
 }
 

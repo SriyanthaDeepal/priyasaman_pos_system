@@ -19,6 +19,7 @@ export type Summary = {
   grossProfit: string;
   salesRevenue: string;
   salesTrend: { date: string; sales: string; transactions: number }[];
+  hourlyTrend?: { hour: string; sales: string; transactions: number; profit: string }[];
   categorySales: { name: string | null; sales: string }[];
   revenue: string;
   expenses: string;

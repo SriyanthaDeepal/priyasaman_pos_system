@@ -3119,16 +3119,100 @@
 
 .pd-dashboard.pd-refined .pd-refined-toolbar-actions{flex-wrap:wrap;justify-content:flex-end;min-width:0;margin-left:auto}.pd-dashboard.pd-refined .pd-refined-toolbar-actions>.pos-dropdown{width:clamp(130px,15cqw,230px);min-width:0}.pd-dashboard.pd-refined .pd-refined-toolbar-actions>.pos-dropdown .MuiInputBase-root{min-height:40px;border-radius:6px}.pd-dashboard.pd-refined .pd-refined-toolbar-actions .pos-date-filter{flex:none}@container(max-width:600px){.pd-dashboard.pd-refined .pd-refined-toolbar-actions{width:100%;margin-left:0}.pd-dashboard.pd-refined .pd-refined-toolbar-actions>.pos-dropdown{flex:1 1 125px;width:auto}}
 
-/* Visual refined v1 — approved SVG palette, retaining the existing viewport layout. */
-.pd-dashboard.pd-refined{--pd-ink:#243B40;--pd-muted:#617772;--pd-border:#E2E3DF;--pd-surface:#FFFFFF;--pd-ocean:#073B46;--pd-gold:#F4B83F;background:#F5F3EF;color:var(--pd-ink)}
-.pd-dashboard.pd-refined .pd-refined-toolbar,.pd-dashboard.pd-refined .pd-refined-quick,.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel{background:var(--pd-surface);border-color:var(--pd-border);border-radius:8px;box-shadow:0 1px 3px #243b4008}
-.pd-dashboard.pd-refined .pd-refined-kpis{background:transparent;border:0;padding:0;box-shadow:none}.pd-dashboard.pd-refined .pd-refined-kpi-grid{gap:8px;align-items:stretch}.pd-dashboard.pd-refined .pd-refined-kpi{background:var(--kpi-bg);color:#183B3E;border:1px solid color-mix(in srgb,var(--kpi-bg) 75%,var(--kpi-fg) 25%);border-radius:8px;padding:12px;gap:10px;min-width:0;box-shadow:none}.pd-dashboard.pd-refined .pd-refined-kpi:hover{background:color-mix(in srgb,var(--kpi-bg) 92%,var(--kpi-fg))}.pd-dashboard.pd-refined .pd-refined-kpi-label{color:var(--kpi-fg);font-weight:600;line-height:1.35;min-height:28px;align-items:center;overflow-wrap:anywhere}.pd-dashboard.pd-refined .pd-refined-kpi-label svg{box-sizing:content-box;font-size:18px;padding:5px;background:#ffffffb8;border-radius:5px;flex:none}.pd-dashboard.pd-refined .pd-refined-kpi>strong{font-size:clamp(20px,2cqw,32px);color:#183B3E;line-height:1.25;min-width:0}.pd-dashboard.pd-refined .pd-refined-kpi>strong.negative{color:#AC4343}
-.pd-kpi-0{--kpi-bg:#DDF2E8;--kpi-fg:#125B46}.pd-kpi-1{--kpi-bg:#E4EEF7;--kpi-fg:#315D80}.pd-kpi-2{--kpi-bg:#EEE8F8;--kpi-fg:#66518E}.pd-kpi-3{--kpi-bg:#FAEED8;--kpi-fg:#80551C}.pd-kpi-4{--kpi-bg:#DFF2EF;--kpi-fg:#26766D}.pd-kpi-5{--kpi-bg:#E5EFF6;--kpi-fg:#315D80}
-.pd-dashboard.pd-refined .pd-business-label,.pd-dashboard.pd-refined .pd-panel-heading h2{color:var(--pd-ink);font-weight:650}.pd-dashboard.pd-refined .pd-panel-icon{background:#DDF2E8;color:#125B46;border-radius:5px;width:30px;height:30px;display:grid;place-items:center;flex:none}.pd-dashboard.pd-refined .pd-stock-panel .pd-panel-icon{background:#FAEED8;color:#80551C}.pd-dashboard.pd-refined .pd-stock-panel:has(.pd-stock-clear) .pd-panel-icon{background:#EDF6F1;color:#216B51}.pd-dashboard.pd-refined .pd-category-panel .pd-panel-icon{background:#DFF2EF;color:#26766D}
-.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action{border-color:#DFE4E2;color:var(--pd-ink);min-height:42px;border-radius:6px;box-shadow:none}.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action.pd-action-green{background:var(--pd-gold);border-color:#E7A92F;color:#513600}.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:hover{background:#F5F3EF}.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action.pd-action-green:hover{background:#edac31}.pd-dashboard.pd-refined .pd-action-orange .pd-quick-icon{color:#326F9C}.pd-dashboard.pd-refined .pd-action-purple .pd-quick-icon{color:#25816E}.pd-dashboard.pd-refined .pd-action-blue .pd-quick-icon{color:#80551C}.pd-dashboard.pd-refined .pd-action-teal .pd-quick-icon{color:#7760A1}.pd-dashboard.pd-refined .pd-action-pink .pd-quick-icon{color:#216D71}.pd-dashboard.pd-refined .pd-quick-shortcut{background:#FAD58C;color:#513600}
-.pd-dashboard.pd-refined .pd-chart-tabs button.active,.pd-dashboard.pd-refined .pd-stock-filters button.active{background:#DDF2E8;border-color:#8DBEAD;color:#125B46}.pd-dashboard.pd-refined .pd-stock-row{background:#F7F8F6;border:0;border-radius:5px;padding:5px 7px;margin-bottom:4px}.pd-dashboard.pd-refined .pd-stock-row:hover{background:#E7F1EC}.pd-dashboard.pd-refined .pd-stock-quantity{color:#80551C}.pd-dashboard.pd-refined .pd-stock-quantity.out{color:#AC4343}.pd-dashboard.pd-refined .pd-stock-image{background:#FAEED8}.pd-dashboard.pd-refined .pd-stock-row:has(.pd-stock-quantity.out) .pd-stock-image{background:#F8E5E5}.pd-dashboard.pd-refined .pd-stock-empty{margin:auto 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:65px;padding:8px;border-radius:7px;color:var(--pd-muted);background:#F7F8F6;font-size:12px;text-align:center}.pd-dashboard.pd-refined .pd-stock-clear{background:#EDF6F1;color:#216B51}.pd-stock-clear svg{font-size:28px}.pd-dashboard.pd-refined .pd-category-panel{order:2}.pd-dashboard.pd-refined .pd-stock-panel{order:1}.pd-dashboard.pd-refined .pd-category-bar-label strong{color:var(--pd-ink)}.pd-dashboard.pd-refined .pd-category-track{background:#EDF1EF;height:8px}.pd-dashboard.pd-refined .pd-refined-categories{gap:12px}.pd-dashboard.pd-refined .pd-view-all{color:var(--pd-ocean)}.pd-dashboard.pd-refined button:focus-visible{outline:2px solid #168B79;outline-offset:2px}.pd-dashboard.pd-refined .pd-refined-control{border-color:var(--pd-border)}
-/* Keep user-selected custom primary and action colours effective. */
-.pos-themed-root:not(.pos-theme-original) .pd-dashboard.pd-refined{--pd-ocean:var(--pos-primary);--pd-gold:var(--pos-button)}
-.pos-themed-root:not(.pos-theme-original) .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action.pd-action-green:hover{background:var(--pos-button);filter:brightness(.96)}
-@container(max-width:800px){.pd-dashboard.pd-refined .pd-refined-workspace{grid-template-columns:1fr;grid-template-rows:auto auto}.pd-dashboard.pd-refined .pd-refined-right{grid-template-rows:minmax(210px,auto)}}
-@container(max-width:520px){.pd-dashboard.pd-refined .pd-refined-right{grid-template-rows:auto auto}.pd-dashboard.pd-refined .pd-refined-kpi{padding:9px;gap:6px}}
+/* Approved enhancement of original green/orange dashboard; no shell or workflow changes. */
+.pd-dashboard.pd-refined{background:#FAFBFA}
+.pd-dashboard.pd-refined .pd-refined-kpis,.pd-dashboard.pd-refined .pd-refined-quick{background:transparent;border:0;padding:0;box-shadow:none}
+.pd-dashboard.pd-refined .pd-refined-kpi-grid{gap:10px}
+.pd-dashboard.pd-refined .pd-refined-kpi{background:var(--metric-bg);color:var(--metric-ink);border:1px solid var(--metric-edge);border-radius:6px;padding:9px 12px;gap:5px;min-width:0;box-shadow:none}
+.pd-dashboard.pd-refined .pd-refined-kpi:hover{background:color-mix(in srgb,var(--metric-bg) 94%,var(--metric-ink))}
+.pd-dashboard.pd-refined .pd-refined-kpi-label{color:var(--metric-ink);font-weight:650;line-height:1.35;overflow-wrap:anywhere}
+.pd-dashboard.pd-refined .pd-refined-kpi>strong{color:var(--metric-ink)}
+.pd-dashboard.pd-refined .pd-refined-kpi>strong.negative{color:#b42318}
+.pd-kpi-0{--metric-bg:#E2F3E7;--metric-ink:#17603A;--metric-edge:#BBDDC5}
+.pd-kpi-1{--metric-bg:#E4EEF9;--metric-ink:#285D8A;--metric-edge:#C3D8EB}
+.pd-kpi-2{--metric-bg:#EEE8F7;--metric-ink:#65508B;--metric-edge:#D8CCE9}
+.pd-kpi-3{--metric-bg:#FFF1DB;--metric-ink:#8B5C17;--metric-edge:#ECD5AF}
+.pd-kpi-4{--metric-bg:#DFF2EF;--metric-ink:#246C63;--metric-edge:#BEDFD7}
+.pd-kpi-5{--metric-bg:#F6E8ED;--metric-ink:#92516A;--metric-edge:#E6CAD5}
+.pd-dashboard.pd-refined .pd-quick-grid{gap:8px}
+.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action{--action-bg:#F0F8F6;--action-ink:#246C63;--action-edge:#BEDFD7;background:var(--action-bg);color:var(--action-ink);border:1px solid var(--action-edge);border-radius:6px;box-shadow:inset 0 -2px 0 var(--action-edge);transition:background .12s,border-color .12s,box-shadow .12s;transform:none}
+.pd-dashboard.pd-refined .pd-quick-grid .pd-action-orange{--action-bg:#F2F7FC;--action-ink:#285D8A;--action-edge:#C3D8EB}
+.pd-dashboard.pd-refined .pd-quick-grid .pd-action-purple{--action-bg:#F6F3FA;--action-ink:#65508B;--action-edge:#D8CCE9}
+.pd-dashboard.pd-refined .pd-quick-grid .pd-action-blue{--action-bg:#FFFAF1;--action-ink:#8B5C17;--action-edge:#ECD5AF}
+.pd-dashboard.pd-refined .pd-quick-grid .pd-action-teal{--action-bg:#FBF5F7;--action-ink:#92516A;--action-edge:#E6CAD5}
+.pd-dashboard.pd-refined .pd-quick-grid .pd-action-pink{--action-bg:#F2F9F7;--action-ink:#246C63;--action-edge:#BEDFD7}
+.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action.pd-action-green{--action-bg:#F0F8F2;--action-ink:#17603A;--action-edge:#BBDDC5;background:var(--action-bg);color:var(--action-ink);border-color:var(--action-edge);box-shadow:inset 0 -2px 0 var(--action-edge)}
+@media(hover:hover){.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:hover:not(:disabled){background:color-mix(in srgb,var(--action-bg) 94%,var(--action-ink));border-color:color-mix(in srgb,var(--action-edge) 70%,var(--action-ink));box-shadow:inset 0 -2px 0 var(--action-edge);transform:none}}
+.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:active:not(:disabled){box-shadow:inset 0 2px 3px #17213220;transform:none}
+.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:disabled{background:#f0f2f0;color:#68776f;border-color:#d5dfd9;box-shadow:none;cursor:not-allowed}
+.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-label{font-weight:600}
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel{border-color:#E1E7E3}
+.pd-dashboard.pd-refined .pd-stock-empty{display:flex;flex-direction:column;align-items:center;gap:8px}
+.pd-dashboard.pd-refined .pd-stock-empty svg{color:#25844b;font-size:27px}
+.pd-dashboard.pd-refined .pd-refined-categories{gap:12px}
+@media(prefers-reduced-motion:reduce){.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action{transition:none}}
+@media(forced-colors:active){.pd-dashboard.pd-refined .pd-refined-kpi,.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action{border:1px solid ButtonText;box-shadow:none}}
+
+/* Approved dashboard grouping: open toolbar, independent KPIs, grouped quick actions. */
+.pd-dashboard.pd-refined{background:#FFFFFF}
+.pd-dashboard.pd-refined .pd-refined-toolbar{border:0;background:transparent;padding:0;box-shadow:none;border-radius:0}
+.pd-dashboard.pd-refined .pd-refined-quick{border:1px solid #D5DFD9;border-radius:6px;background:#FFFFFF;padding:8px;box-shadow:none}
+.pd-dashboard.pd-refined .pd-refined-quick-heading{display:flex;align-items:center;gap:6px;margin:0 0 7px;padding:0;color:var(--pos-primary,#004535);font-size:14px;font-weight:650;line-height:1.35}
+.pd-dashboard.pd-refined .pd-refined-quick-heading svg{font-size:19px;flex:none}
+@container(min-width:1101px){
+.pd-dashboard.pd-refined .pd-refined-kpi-grid,.pd-dashboard.pd-refined .pd-quick-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+
+.pd-dashboard.pd-refined .pd-quick-grid .pd-action-green .pd-quick-shortcut{background:#FFFFFFB0;color:#17603A;border-color:#BBDDC5}
+
+/* Approved dashboard visual grouping; preserve six-column desktop layout,
+   panel ordering, white content surfaces and existing interactive controls. */
+.pd-dashboard.pd-refined .pd-dashboard-content{gap:12px}
+.pd-dashboard.pd-refined .pd-refined-workspace,.pd-dashboard.pd-refined .pd-refined-right{gap:12px}
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-sales-panel{--panel-heading-bg:#EFF7F1;--panel-heading-ink:#004535;--panel-edge:#CDDCD2}
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-stock-panel{--panel-heading-bg:#FFF8EB;--panel-heading-ink:#80551C;--panel-edge:#E6D8BD}
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-category-panel{--panel-heading-bg:#EFF7F5;--panel-heading-ink:#246C63;--panel-edge:#C8DFDA}
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel{border-color:var(--panel-edge,#E1E7E3)}
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header{background:var(--panel-heading-bg,#FFFFFF);margin:-10px -10px 8px;padding:10px;min-width:0;border-radius:5px 5px 0 0}
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header .pd-panel-heading h2,
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header .pd-panel-icon,
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header .pd-view-all{color:var(--panel-heading-ink,#004535)}
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-heading{min-width:0}
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-heading h2{overflow-wrap:anywhere}
+@container(max-width:800px){
+.pd-dashboard.pd-refined .pd-dashboard-content,.pd-dashboard.pd-refined .pd-refined-workspace,.pd-dashboard.pd-refined .pd-refined-right{gap:10px}
+}
+@media(forced-colors:active){
+.pd-dashboard.pd-refined .pd-refined-kpi,.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel{border-color:ButtonText}
+}
+
+/* Approved quick-action header and labelled scope filters. */
+.pd-dashboard.pd-refined .pd-refined-quick{border-color:#D8CCE9}
+.pd-dashboard.pd-refined .pd-refined-quick-heading{background:#F0EDF7;color:#65508B;margin:-8px -8px 8px;padding:9px 10px;border-radius:5px 5px 0 0}
+/* Compact neutral scope controls; match dashboard date and refresh controls. */
+.pd-dashboard.pd-refined .pd-refined-toolbar-actions{--pd-toolbar-control-height:40px}
+.pd-dashboard.pd-refined .pd-scope-filter{position:relative;display:flex;align-items:center;min-width:0;width:clamp(140px,15cqw,230px);height:var(--pd-toolbar-control-height);background:transparent}
+.pd-dashboard.pd-refined .pd-scope-icon{position:absolute;left:10px;z-index:1;pointer-events:none;font-size:19px;color:#172132}
+.pd-dashboard.pd-refined .pd-scope-filter .pos-dropdown{width:100%;min-height:0}
+.pd-dashboard.pd-refined .pd-scope-filter .MuiInputBase-root{height:var(--pd-toolbar-control-height);min-height:0;border-radius:6px;background:#fff;color:#172132;font-size:13px}
+.pd-dashboard.pd-refined .pd-scope-filter .MuiSelect-select{min-height:0!important;height:100%!important;padding:0 30px 0 36px!important;display:flex;align-items:center;line-height:1.4}
+.pd-dashboard.pd-refined .pd-scope-filter .MuiOutlinedInput-notchedOutline{border-color:#D5DFD9}
+.pd-dashboard.pd-refined .pd-scope-filter .MuiSelect-icon{color:#172132}
+.pd-dashboard.pd-refined .pd-refined-toolbar-actions .sales-date-trigger,.pd-dashboard.pd-refined .pd-refined-control{height:var(--pd-toolbar-control-height);min-height:var(--pd-toolbar-control-height);border-radius:6px;border-color:#D5DFD9;background:#fff;box-shadow:none}
+@container(max-width:600px){.pd-dashboard.pd-refined .pd-scope-filter{flex:1 1 140px;width:auto}}
+@media(forced-colors:active){.pd-dashboard.pd-refined .pd-scope-filter .MuiOutlinedInput-notchedOutline,.pd-dashboard.pd-refined .pd-refined-quick{border-color:ButtonText}}
+
+/* Final dashboard typography and compact section hierarchy. */
+.pd-dashboard.pd-refined .pd-refined-kpi>strong{font-size:clamp(18px,1.65cqw,26px);font-weight:650;line-height:1.25;min-width:0;max-width:100%;font-variant-numeric:tabular-nums}
+.pd-dashboard.pd-refined .pd-refined-kpi>strong .pos-financial-amount{max-width:100%;min-width:0}
+.pd-dashboard.pd-refined .pd-refined-quick-heading,.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header{box-sizing:border-box;min-height:42px;padding:5px 10px;align-items:center}
+.pd-dashboard.pd-refined .pd-chart-tabs button{min-height:30px;padding:4px 8px}
+.pd-dashboard.pd-refined .pd-stock-empty{text-align:center;gap:6px}
+.pd-dashboard.pd-refined .pd-stock-empty strong{color:#17603A;font-size:13px;font-weight:650}
+.pd-dashboard.pd-refined .pd-stock-empty span{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+
+/* Quick Actions: compact legend-style heading interrupts the top border. */
+.pd-dashboard.pd-refined .pd-refined-quick{position:relative;margin-top:9px;padding:15px 8px 8px;background:#fff;border:1.5px solid #B4A2CF;border-radius:6px;overflow:visible}
+.pd-dashboard.pd-refined .pd-refined-quick-heading{position:absolute;top:0;left:10px;transform:translateY(-50%);display:inline-flex;align-items:center;gap:6px;width:max-content;max-width:calc(100% - 20px);min-height:0;height:auto;margin:0;padding:0 6px;background:#fff;color:#65508B;border-radius:0;line-height:1.35;font-size:14px;font-weight:650}
+.pd-dashboard.pd-refined .pd-refined-quick-heading svg{font-size:17px;flex:none}
+@media(forced-colors:active){.pd-dashboard.pd-refined .pd-refined-quick{border-color:ButtonText}.pd-dashboard.pd-refined .pd-refined-quick-heading{background:Canvas;color:CanvasText}}

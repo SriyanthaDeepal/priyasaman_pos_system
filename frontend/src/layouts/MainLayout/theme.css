@@ -29,10 +29,29 @@
 .pos-themed-root:not(.pos-theme-original) .MuiRadio-colorPrimary.Mui-checked,
 .pos-themed-root:not(.pos-theme-original) .MuiSwitch-colorPrimary.Mui-checked{color:var(--pos-primary)}
 
-/* Approved visual-refined-v1 default shell. Custom themes retain their own rules. */
-.pos-themed-root.pos-theme-original .ps-sidebar{background:#073B46;box-shadow:none}
-.pos-themed-root.pos-theme-original .ps-sidebar-brand-icon{color:#F4B83F;transform:none}
-.pos-themed-root.pos-theme-original .ps-sidebar-brand-curve{height:1px;border:0;border-radius:0;transform:none;background:#38616A}
-.pos-themed-root.pos-theme-original .ps-sidebar-nav-row-active,.pos-themed-root.pos-theme-original .ps-sidebar-item-active.MuiListItemButton-root.Mui-selected,.pos-themed-root.pos-theme-original .ps-sidebar-item-active.MuiListItemButton-root.Mui-selected:hover,.pos-themed-root.pos-theme-original .ps-sidebar-subitem-active.MuiListItemButton-root,.pos-themed-root.pos-theme-original .ps-sidebar-subitem-active.MuiListItemButton-root.Mui-selected{background:#F4B83F!important;color:#513600;box-shadow:none;border-radius:6px}
-.pos-themed-root.pos-theme-original .ps-sidebar-nav-row-active .ps-sidebar-item-active.MuiListItemButton-root{background:transparent!important;color:#513600}.pos-themed-root.pos-theme-original .ps-sidebar-nav-row-active .ps-sidebar-expand-icon{color:#513600}
-.pos-themed-root.pos-theme-original .pos-themed-header.MuiAppBar-root{background-color:#FAF9F6!important;box-shadow:0 1px 2px #243b4010}
+/* Unsaved stock navigation: consistent compact confirmation for both stock editors. */
+.MuiDialog-paper.pos-dialog.pos-stock-unsaved-dialog{border:1px solid #D5DFD9;border-radius:8px;background:#fff;box-shadow:0 10px 28px #17213224;padding:0;max-width:440px}
+.pos-dialog.pos-stock-unsaved-dialog .MuiDialogTitle-root{display:flex;align-items:center;gap:8px;background:#fff;color:var(--stock-dialog-primary,#004535);font-size:16px;font-weight:650;line-height:1.4;padding:16px 16px 8px;border:0}
+.pos-dialog.pos-stock-unsaved-dialog .MuiDialogTitle-root>svg{color:#A87824;flex:none;font-size:22px}
+.pos-dialog.pos-stock-unsaved-dialog .MuiDialogTitle-root>span{flex:1;min-width:0}
+.pos-dialog.pos-stock-unsaved-dialog .pos-stock-close.MuiButton-root{min-width:32px;width:32px;height:32px;padding:0;background:transparent;color:#62766B;box-shadow:none}
+.pos-dialog.pos-stock-unsaved-dialog .MuiDialogContent-root{padding:8px 16px 16px;font-size:13px;line-height:1.5;color:#52645B;background:white}
+.pos-dialog.pos-stock-unsaved-dialog .MuiDialogActions-root{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:12px 16px 16px;border-top:1px solid #E5EAE7;background:white}
+.pos-dialog.pos-stock-unsaved-dialog .MuiDialogActions-root .MuiButton-root{margin:0;min-width:0;width:100%;min-height:40px;height:100%;padding:6px 4px;border-radius:5px;font-size:12px;font-weight:600;text-transform:none;line-height:1.25;box-shadow:none;white-space:normal}
+.pos-dialog.pos-stock-unsaved-dialog .pos-stock-stay:not(.Mui-disabled){background:white;border-color:#D5DFD9;color:var(--stock-dialog-primary,#004535)}
+.pos-dialog.pos-stock-unsaved-dialog .pos-stock-discard:not(.Mui-disabled){background:#FCEDEE;border-color:#EBC6CA;color:#B43540}
+.pos-dialog.pos-stock-unsaved-dialog .pos-stock-save:not(.Mui-disabled){background:var(--stock-dialog-primary,#004535);color:white;border:1px solid var(--stock-dialog-primary,#004535)}
+.pos-dialog.pos-stock-unsaved-dialog .pos-stock-save.Mui-disabled{background:#E5EBE7;color:#68776F;box-shadow:none}
+
+/* Shared product-list selection and search action palette. */
+.pos-themed-root{--pos-list-selection:#eaf8ed;--pos-list-accent:#25844b;--pos-search-action-border:#b5d0bd}
+.pos-themed-root:not(.pos-theme-original){--pos-list-selection:color-mix(in srgb,var(--pos-primary) 10%,white);--pos-list-accent:var(--pos-primary);--pos-search-action-border:color-mix(in srgb,var(--pos-primary) 30%,white)}
+.pos-themed-root .inventory-overview-page .inv-catalog .inv-table tbody tr.inv-selected-row>td,.pos-themed-root .inventory-stock-editor .inv-lines .inv-table tbody tr.inv-selected-row>td{background:var(--pos-list-selection)}
+.pos-themed-root .inventory-overview-page .inv-catalog .inv-table tbody tr.inv-selected-row>td:first-child,.pos-themed-root .inventory-stock-editor .inv-lines .inv-table tbody tr.inv-selected-row>td:first-child{box-shadow:inset 3px 0 0 var(--pos-list-accent)}
+.pos-themed-root .inventory-page .inv-search-row :is(.inv-search-scan,.inv-search-language):not([aria-pressed="true"]),.pos-themed-root .inventory-page .inv-lines-head :is(.inv-search-scan,.inv-search-language):not([aria-pressed="true"]),.pos-themed-root .products-page--listing .catalogue-toolbar :is(.catalogue-control.soft,.catalogue-control[aria-pressed="false"]),.pos-themed-root .pos-page .pos-search-row :is(.pos-compact-scan,.pos-compact-language):not([aria-pressed="true"]),.pos-themed-root .sales-page .sales-scan-invoice{background:var(--pos-list-selection);border-color:var(--pos-search-action-border)}
+.pos-themed-root .inventory-page .inv-search-row :is(.inv-search-scan,.inv-search-language):not([aria-pressed="true"]):hover,.pos-themed-root .inventory-page .inv-lines-head :is(.inv-search-scan,.inv-search-language):not([aria-pressed="true"]):hover,.pos-themed-root .pos-page .pos-search-row :is(.pos-compact-scan,.pos-compact-language):not([aria-pressed="true"]):hover{border-color:var(--pos-list-accent)}
+
+/* Visual-refined-v1 experiment: only workspace surfaces, not component colours. */
+.pos-themed-root{--pos-workspace-bg:#F0F2F4}
+.pos-themed-root main{background:var(--pos-workspace-bg)}
+.pos-themed-root main :is(.pd-dashboard.pd-refined,.pd-dashboard.pd-refined .pd-dashboard-content,.inventory-page.inventory-overview-page,.inventory-page.inventory-stock-editor,.products-page,.bulk-page.bulk-refined,.pos-page,.checkout-page,.cash-page,.cus-page,.pur-page,.rpt-page,.sales-page,.rex-page,.st-page,.sup-page){background:var(--pos-workspace-bg)}

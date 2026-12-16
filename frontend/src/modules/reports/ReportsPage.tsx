@@ -6,8 +6,8 @@ import { documentBusiness } from "../settings/businessProfile";
 import PosDropdown from "../../components/common/PosDropdown";
 import PrintButton from "../../components/common/PrintButton/PrintButton";
 import { matchesSinglish } from "../pos/singlishSearch";
-import { useEffect, useId, useState } from "react";
-import { ShoppingCartOutlined, InventoryOutlined, LocalShippingOutlined, PeopleOutlined, BusinessOutlined, DescriptionOutlined, VerifiedUserOutlined, RefreshOutlined, DownloadOutlined } from "@mui/icons-material";
+import { useEffect, useId, useRef, useState } from "react";
+import { ShoppingCartOutlined, InventoryOutlined, LocalShippingOutlined, PeopleOutlined, BusinessOutlined, DescriptionOutlined, VerifiedUserOutlined, RefreshOutlined, DownloadOutlined, PaidOutlined, TrendingUpOutlined, PercentOutlined, ReceiptLongOutlined, AssessmentOutlined, LocalOfferOutlined, InboxOutlined, InfoOutlined } from "@mui/icons-material";
 import { requestMessage } from "../../retailApi";
 import { loadReport, type ReportData, type Summary } from "./reportData";
 import { reportTables } from "./reportTables";
@@ -18,7 +18,7 @@ type Tab = "Sales Report"|"Inventory Report"|"Purchase Report"|"Customer Report"
 type Period = "today"|"week"|"month"|"last"|"all"|"custom";
 const tabs:Tab[]=["Sales Report","Inventory Report","Purchase Report","Customer Report","Supplier Report","Financial Statements","Audit Reports"];
 const tabIcons=[ShoppingCartOutlined,InventoryOutlined,LocalShippingOutlined,PeopleOutlined,BusinessOutlined,DescriptionOutlined,VerifiedUserOutlined];
-const reportChoices:string[][]=[["Overview","Daily Sales","Top Selling Products","Sales by Category","Sales Summary"],["Current Stock","Stock Movements"],["Purchase Orders","Goods Receipts","Supplier Invoices","Purchase Returns"],["Customer Sales Activity","Customer Receivables"],["Supplier Invoice Activity","Supplier Payables"],[],["Audit Activity Log"]];
+const reportChoices:string[][]=[["Overview","Daily Sales","Top Selling Products"],["Current Stock","Stock Movements"],["Purchase Orders","Goods Receipts","Supplier Invoices","Purchase Returns"],["Customer Sales Activity","Customer Receivables"],["Supplier Invoice Activity","Supplier Payables"],[],["Audit Activity Log"]];
 const sectionKeys = ["sales", "inventory", "purchases", "customers", "suppliers", "financial", "audit"] as const;
 const statements = ["Profit & Loss Statement", "Balance Sheet", "Cash Flow Statement", "Trial Balance", "Receivables & Payables Aging"];
 const reportLabels: Record<string,string> = {
@@ -173,6 +173,8 @@ const reportLabels: Record<string,string> = {
   "Net Sales": "ශුද්ධ විකුණුම්",
   "Average Bill": "සාමාන්‍ය බිල් අගය",
   "Daily Sales": "දෛනික විකුණුම්",
+  "Hourly Sales": "පැය අනුව විකුණුම්",
+  "Hourly data unavailable": "පැය අනුව දත්ත ලබාගත නොහැක.",
   "Sales Summary": "විකුණුම් සාරාංශය",
   "Sales by Category": "කාණ්ඩ අනුව විකුණුම්",
   "Top Selling Products": "වැඩිම විකුණුම් ඇති භාණ්ඩ",
@@ -298,7 +300,7 @@ const reportLabels: Record<string,string> = {
 export default function ReportsPage({token,onNotice,language="EN"}:{token:string;language?:"EN"|"SI";onNotice:(message:string)=>void}) {
  const tr=(v:string)=>language==='SI'?(reportLabels[v]??v):v;
  const [tab,setTab]=useState<Tab>("Sales Report");
- const [period,setPeriod]=useState<Period>("month");
+ const [period,setPeriod]=useState<Period>("today");
  const [reportChoice,setReportChoice]=useState("Overview");
  const [selectedRow,setSelectedRow]=useState(-1);
  const [page,setPage]=useState(0);
@@ -356,7 +358,8 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  }) }));
  const reportTitle = section === "financial" ? statement : reportChoice==="Overview"?tab:reportChoice;
  const chosenTables=section==="financial"||reportChoice==="Overview"?visibleTables:visibleTables.filter(table=>table.title===reportChoice);
- const screenTables=section==="sales"&&reportChoice==="Overview"?visibleTables.filter(table=>table.title==="Daily Sales"):chosenTables;
+ const salesOverview=section==="sales"&&reportChoice==="Overview";
+ const screenTables=salesOverview?[]:chosenTables;
  const isProfitLoss = section === "financial" && statement === statements[0];
  const asOf = section === "financial" && (statement === statements[1] || statement === statements[3] || statement === statements[4]);
  const timeCaption=effectiveFrom||effectiveTo?" · "+(effectiveFrom||"00:00")+" – "+(effectiveTo||"23:59"):"";
@@ -382,7 +385,7 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
        ? <tr className="rpt-ledger-section" key={index}><th scope="rowgroup" colSpan={table.columns.length}>{tr(String(row.metric))}</th></tr>
        : <tr className={row.style === "total" ? "rpt-ledger-total" : screen&&selectedRow===index?"rpt-selected-row":undefined} key={index} onClick={screen?()=>setSelectedRow(index):undefined}>{table.columns.map(([field,,kind]) => <td
          className={kind === "money" || kind === "number" ? "rpt-number" : undefined} key={field}>{format(row[field],kind)}</td>)}</tr>)}</tbody></table>
-   </div> : <p>{tr("No records for this report.")}</p>}
+   </div> : screen?<ReportEmpty message={tr("No records for this report.")}/>:<p>{tr("No records for this report.")}</p>}
  </section>);
  const printContent = data && <article className="rpt-print">
    <style>{`
@@ -438,9 +441,13 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  };
  const cards: [string, string][] = [];
  const summary = data?.summary;
+ const hourly=!!data&&data.range.from===data.range.to;
+ const hourRows=summary?.hourlyTrend;
+ const hourlyAvailable=Array.isArray(hourRows)&&(hourRows.length>0||!summary?.salesTrend.length);
+ const chartRows=hourly?(hourlyAvailable?Array.from({length:24},(_,hour)=>{const label=String(hour).padStart(2,"0")+":00";const matches=(hourRows??[]).filter(row=>row.hour.slice(11,16)===label);return {date:label,sales:String(matches.reduce((n,row)=>n+Number(row.sales),0)),transactions:matches.reduce((n,row)=>n+row.transactions,0)};}).filter(row=>(!effectiveFrom||row.date.slice(0,2)>=effectiveFrom.slice(0,2))&&(!effectiveTo||row.date.slice(0,2)<=effectiveTo.slice(0,2))):[]):summary?.salesTrend??[];
  const sum = (table: string, field: string) => data?.tables[table]?.reduce((total, row) => total + Number(row[field] ?? 0), 0) ?? 0;
  if (section === "sales" && summary) {
-   cards.push(["Total Sales",money(Number(summary.netSales))], ["Gross Profit",retailPreviewEnabled?"—":money(Number(summary.grossProfit))],
+   cards.push(["Net Sales Revenue",money(Number(summary.netSales))], ["Gross Profit",retailPreviewEnabled?"—":money(Number(summary.grossProfit))],
      ["Profit Margin", !retailPreviewEnabled&&Number(summary.salesRevenue) ? (Number(summary.grossProfit) / Number(summary.salesRevenue) * 100).toFixed(1) + "%" : "—"],
      ["Total Invoices",String(summary.transactionCount)], ["Average Bill",money(Number(summary.averageSaleValue))]);
  } else if (data && section === "inventory") {
@@ -495,13 +502,13 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
          <td><span className={"rpt-risk " + String(row.risk).toLowerCase()}>{format(row.risk,"label")}</span></td>
        </tr>)}</tbody>
      </table>
-     {!visibleTables[0]?.rows.length && <p>{tr("No matching audit events.")}</p>}
+     {!visibleTables[0]?.rows.length && <ReportEmpty message={tr("No matching audit events.")}/>}
    </div>
  </section>;
  const reportDocument = <article className={"rpt-document" + (section==="financial"?" rpt-document-financial":"")}>
    {section==="financial"&&masthead}{retailPreviewEnabled&&section==="financial"&&<p>{language==="SI"?"ගිණුම් ශේෂ තහවුරු කර නැත.":"Reconciled preview ledger is unavailable; statement amounts are not generated."}</p>}
    {section==="inventory"&&data&&<p className="rpt-note">{tr("Stock balances as of")} {data.today}</p>}
-   {renderTables(screenTables,true)}
+   {screenTables.length?renderTables(screenTables,true):<ReportEmpty message={tr("No records for this report.")}/>}
  </article>;
  const choices=section==="financial"?statements:reportChoices[tabs.indexOf(tab)];
  const rowCount=screenTables.reduce((n,t)=>n+t.rows.length,0);
@@ -518,29 +525,61 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  {data&&!(retailPreviewEnabled&&section==="financial")&&<PrintButton content={printContent} documentTitle={reportTitle+" "+data.range.to} paperSize="A4" showPaperMenu={false} label={tr("Print")} onError={error=>onNotice(error.message)}/>}
  <button className="rpt-primary" disabled={!data||retailPreviewEnabled&&section==="financial"} onClick={exportCsv}><DownloadOutlined/>{tr("⇩ Export").replace("⇩ ","")}</button>
  </header>
- {data?<><section className="rpt-summary-strip" hidden={!cards.length}>{cards.map(([name,value])=><div key={name}><span>{tr(name)}</span><strong><FinancialAmount value={value}/></strong></div>)}</section>
+ {data?<><section className="rpt-summary-strip" hidden={!cards.length}>{cards.map(([name,value],index)=>{const tone=section==="sales"?["green","blue","teal","purple","amber"][index]:["green","blue","purple","amber","teal"][index%5];const Icon=section==="sales"?[PaidOutlined,TrendingUpOutlined,PercentOutlined,ReceiptLongOutlined,ReceiptLongOutlined][index]:[AssessmentOutlined,ReceiptLongOutlined,InventoryOutlined,DescriptionOutlined,PeopleOutlined][index%5];return <div key={name} className={"rpt-metric-"+tone}><span className="rpt-metric-label"><Icon aria-hidden="true"/>{tr(name)}</span><strong><FinancialAmount value={value}/></strong></div>})}</section>
  <main className="rpt-refined-body">
- {section==="sales"&&reportChoice==="Overview"&&summary&&<SalesTrend rows={summary.salesTrend} title={tr("Daily Sales")} language={language} empty={tr("No records for this report.")} money={money}/>}
- {section==="audit"?auditTable:reportDocument}
+ {salesOverview?summary&&<div className="rpt-overview-charts"><SalesTrend rows={chartRows} hourly={hourly} title={tr(hourly?"Hourly Sales":"Daily Sales")} language={language} empty={tr(hourly&&!hourlyAvailable?"Hourly data unavailable":"No records for this report.")} money={money}/><CategoryDonut rows={summary.categorySales??[]} title={tr("Sales by Category")} empty={tr("No records for this report.")} money={money} tr={tr} language={language}/></div>:section==="audit"?auditTable:reportDocument}
  </main>
- <footer className="rpt-refined-footer"><span>{rowCount} {language==="SI"?"වාර්තා":"records"}</span>{section!=="financial"&&pageCount>1&&<div><button className="rpt-control" disabled={page===0} onClick={()=>{setPage(v=>v-1);setSelectedRow(-1)}}>‹</button><span>{page+1} / {pageCount}</span><button className="rpt-control" disabled={page+1>=pageCount} onClick={()=>{setPage(v=>v+1);setSelectedRow(-1)}}>›</button></div>}</footer></>:<main className="rpt-refined-body">{reportStatus}</main>}
+ {!salesOverview&&<footer className="rpt-refined-footer"><span>{rowCount} {language==="SI"?"වාර්තා":"records"}</span>{section!=="financial"&&pageCount>1&&<div><button className="rpt-control" disabled={page===0} onClick={()=>{setPage(v=>v-1);setSelectedRow(-1)}}>‹</button><span>{page+1} / {pageCount}</span><button className="rpt-control" disabled={page+1>=pageCount} onClick={()=>{setPage(v=>v+1);setSelectedRow(-1)}}>›</button></div>}</footer>}</>:<main className="rpt-refined-body">{reportStatus}</main>}
  </div></div>;
 }
 
-function SalesTrend({rows,title,empty,money,language}:{rows:Summary["salesTrend"];title:string;empty:string;money:(value:number)=>string;language:"EN"|"SI"}){
+function SalesTrend({rows,title,empty,money,language,hourly}:{rows:Summary["salesTrend"];title:string;empty:string;money:(value:number)=>string;language:"EN"|"SI";hourly:boolean}){
  const days=[...rows].filter(row=>Number.isFinite(Number(row.sales))).sort((a,b)=>a.date.localeCompare(b.date));
+ const plotHost=useRef<HTMLDivElement>(null);
+ const [plotSize,setPlotSize]=useState({width:680,height:340});
+ const hasDays=days.length>0;
+ useEffect(()=>{
+   const host=plotHost.current;if(!host)return;
+   const observer=new ResizeObserver(([entry])=>{
+     if(!entry)return;
+     const width=Math.floor(entry.contentRect.width),height=Math.floor(entry.contentRect.height);
+     if(width>0&&height>0)setPlotSize(old=>old.width===width&&old.height===height?old:{width,height});
+   });
+   observer.observe(host);return()=>observer.disconnect();
+ },[hasDays]);
  const amounts=days.map(row=>Number(row.sales));
  const min=Math.min(0,...amounts),max=Math.max(0,...amounts),span=Math.max(1,max-min);
  const rough=span/4,scale=10**Math.floor(Math.log10(rough)),step=[1,2,2.5,5,10].map(n=>n*scale).find(n=>n>=rough)??scale*10;
  const low=Math.floor(min/step)*step,high=Math.max(low+step,Math.ceil(max/step)*step);
- const width=Math.max(680,days.length*32+100),left=80,right=width-18,top=22,bottom=172;
+ const width=Math.max(plotSize.width,days.length*(hourly?24:32)+100,240),height=Math.max(240,plotSize.height),left=56,right=width-20,top=28,bottom=height-34;
  const y=(v:number)=>bottom-(v-low)/(high-low)*(bottom-top),space=(right-left)/Math.max(1,days.length);
  const ticks=Array.from({length:Math.round((high-low)/step)+1},(_,i)=>low+i*step);
  const tick=(v:number)=>new Intl.NumberFormat("en-LK",{notation:"compact",maximumFractionDigits:1}).format(v);
  const labelEvery=Math.max(1,Math.ceil(days.length/12));
- return <section className="rpt-card rpt-trend rpt-live-trend"><div className="rpt-chart-heading"><h2>{title}</h2><span>{language==="SI"?"රු.":"LKR"}</span></div>{!days.length?<p>{empty}</p>:<div className="rpt-chart-scroll"><svg viewBox={`0 0 ${width} 202`} style={{minWidth:width>680?width:undefined}} role="img" aria-label={title}>
+ return <section className="rpt-card rpt-trend rpt-live-trend"><div className="rpt-chart-heading"><h2><AssessmentOutlined aria-hidden="true"/>{title}</h2><span>{language==="SI"?"රු.":"LKR"}</span></div>{!days.length?<ReportEmpty message={empty} information={hourly}/>:<div className="rpt-chart-scroll" ref={plotHost}><svg viewBox={`0 0 ${width} ${height}`} style={{width,height,minWidth:width,flexShrink:0}} role="img" aria-label={title}>
  {ticks.map(v=><g key={v}><line x1={left} x2={right} y1={y(v)} y2={y(v)} stroke="#e0e7e3"/><text x={left-10} y={y(v)+4} textAnchor="end" fill="#52675b" fontSize="11">{tick(v)}</text></g>)}
  <line x1={left} x2={right} y1={y(0)} y2={y(0)} stroke="#aebcca"/>
- {days.map((day,i)=>{const v=Number(day.sales),w=Math.min(58,space*.55),x=left+(i+.5)*space;return <g key={day.date}><rect x={x-w/2} y={Math.min(y(0),y(v))} width={w} height={Math.max(1,Math.abs(y(v)-y(0)))} rx="2" fill="#25844b"><title>{day.date} · {money(v)}</title></rect>{days.length<=12&&<text x={x} y={v>=0?y(v)-6:y(v)+13} textAnchor="middle" fill="#004535" fontSize="11">{tick(v)}</text>}{(i%labelEvery===0||i===days.length-1)&&<text x={x} y="193" textAnchor="middle" fill="#52675b" fontSize="10">{day.date.slice(5)}</text>}</g>})}
+ {days.map((day,i)=>{const v=Number(day.sales),w=Math.min(days.length===1?140:64,space*(days.length===1?.22:.55)),x=left+(i+.5)*space;return <g key={day.date}><rect x={x-w/2} y={Math.min(y(0),y(v))} width={w} height={v===0?0:Math.max(1,Math.abs(y(v)-y(0)))} rx="2" fill="#80B99B"><title>{day.date} · {money(v)}</title></rect>{days.length<=12&&space>=money(v).length*7+8&&<text x={x} y={v>=0?y(v)-6:y(v)+13} textAnchor="middle" fill="#004535" fontSize="11">{money(v)}</text>}{(i%labelEvery===0||i===days.length-1)&&<text x={x} y={height-12} textAnchor="middle" fill="#52675b" fontSize="10">{hourly?day.date:day.date.slice(5)}</text>}</g>})}
  </svg></div>}</section>;
+}
+
+/** Category contribution is a pie only when all net category values are non-negative. */
+function CategoryDonut({rows,title,empty,money,tr,language}:{rows:Summary["categorySales"];title:string;empty:string;money:(value:number)=>string;tr:(v:string)=>string;language:"EN"|"SI"}){
+ const values=rows.filter(row=>row.sales!==""&&Number.isFinite(Number(row.sales))).map(row=>({name:tr(row.name??"Uncategorized"),value:Number(row.sales)})).filter(row=>row.value!==0).sort((a,b)=>b.value-a.value);
+ const total=values.reduce((sum,row)=>sum+row.value,0);
+ const signed=values.some(row=>row.value<0);
+ const shown=values.length>5&&!signed?[...values.slice(0,5),{name:tr("Others"),value:values.slice(5).reduce((sum,row)=>sum+row.value,0)}]:values;
+ const palette=["#80B99B","#79A9D1","#A99ACD","#D6B16F","#70B5AA","#B4BCC4"];
+ let offset=0;
+ const stops=shown.map((row,i)=>{const start=offset;offset+=total>0?row.value/total*100:0;return palette[i%palette.length]+" "+start+"% "+offset+"%"});
+ return <section className="rpt-card rpt-category-overview"><div className="rpt-chart-heading"><h2><LocalOfferOutlined aria-hidden="true"/>{title}</h2></div>
+ {!values.length?<ReportEmpty message={empty}/>:<div className="rpt-category-overview-body">
+ {!signed&&total>0?<div className="rpt-overview-donut" role="img" aria-label={title+": "+shown.map(row=>row.name+" "+(row.value/total*100).toFixed(1)+"%").join(", ")} style={{background:"conic-gradient("+stops.join(",")+")"}}><div><small>{tr("Net Sales")}</small><strong><FinancialAmount value={money(total)}/></strong></div></div>:<p className="rpt-category-note">{language==="SI"?"ඍණ ශුද්ධ විකුණුම් ඇති නිසා කාණ්ඩ අගයන් පහත දැක්වේ.":"Signed category totals are listed below because negative sales cannot be shown accurately in a pie chart."}</p>}
+ <div className="rpt-overview-legend">{shown.map((row,i)=><div key={i}><i style={{background:signed?(row.value<0?"#b42318":"#80B99B"):palette[i%palette.length]}}/><span>{row.name}</span><strong><FinancialAmount value={money(row.value)}/></strong><small>{!signed&&total>0?(row.value/total*100).toFixed(1)+"%":"—"}</small></div>)}</div></div>}</section>;
+}
+
+/** Neutral empty state shared by report tables, audit results and charts. */
+function ReportEmpty({message,information=false}:{message:string;information?:boolean}){
+ const Icon=information?InfoOutlined:InboxOutlined;
+ return <div className="rpt-empty-state" role="status"><Icon aria-hidden="true"/><span>{message}</span></div>;
 }

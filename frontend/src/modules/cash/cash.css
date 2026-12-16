@@ -132,3 +132,13 @@
 
 /* Keep the original prominent amount typography; only the measured text shrinks. */
 .cash-count-dialog .cash-count-total>strong{font-size:32px;line-height:1.2;font-weight:700;min-width:0;max-width:100%}.cash-approved-total>strong .pos-financial-amount,.cash-approved-total>strong .pos-financial-amount-text{font-size:inherit}.cash-fit-amount>strong{flex:1 1 0;min-width:0;max-width:100%}.cash-count-total>strong .pos-financial-amount{text-align:right}
+
+/* Match the approved Reports navigation without changing cash actions. */
+.cash-page.cash-workspace .cash-workspace-nav,.cash-workspace .cash-workspace-nav{border:0;border-bottom:1px solid #D5DFD9;border-radius:0;padding:0;background:#fff;box-shadow:none;gap:8px}
+.cash-workspace .cash-workspace-nav nav{gap:4px;align-items:stretch}
+.cash-workspace .cash-workspace-nav nav>.cash-button{border:0;border-bottom:2px solid transparent;border-radius:5px 5px 0 0;background:#fff;color:#004535;box-shadow:none;min-height:40px;padding:8px 12px;font-size:13px;font-weight:600;white-space:nowrap}
+.cash-workspace .cash-workspace-nav nav>.cash-button.selected{background:#EAF5ED;border-bottom-color:#25844B;color:#004535}
+.cash-workspace .cash-workspace-nav nav>.cash-button:hover:not(.selected){background:#F5F8F6}
+.cash-workspace .cash-workspace-nav nav>.cash-button:focus-visible{outline:2px solid #25844B;outline-offset:-2px}
+.cash-workspace .cash-workspace-nav .cash-header-actions{padding-bottom:4px}
+@media(forced-colors:active){.cash-workspace .cash-workspace-nav nav>.cash-button.selected{border-bottom-color:Highlight}}

@@ -2578,78 +2578,18 @@
   }
 }
 
-/* Visual Refined V1 — billing surfaces only, preserving interaction and responsive layout. */
-.pos-themed-root.pos-theme-original .pos-page{--pos-primary:#073B46;--pos-button:#F4B83F;--pos-soft:#DFF2EF;--pos-line:#E2E3DF;--pos-border-panel:#E2E3DF;--pos-border-section:#E2E3DF;--pos-border-card:#E2E3DF;--pos-border-divider:#EDF0EE;--pos-radius-panel:8px;background:#F7F8F6;color:#243B40}
-.pos-page .pos-products-panel,.pos-page .pos-bill-panel{border-radius:8px;box-shadow:none}
-.pos-page .pos-product-toolbar{justify-content:space-between}
-/* Option C: pastel action surfaces with an inset coloured bottom edge.
-   Inset depth keeps the existing button footprint and avoids layout shifts. */
-.pos-page .pos-top-actions .pos-action{--action-surface:#FDF9F0;--action-ink:#80551C;--action-edge:#DFCCA7}
-.pos-page .pos-top-actions .pos-action-blue{--action-surface:#F2F7FA;--action-ink:#315D80;--action-edge:#B8CDDE}
-.pos-page .pos-top-actions .pos-action-green{--action-surface:#F6F3FA;--action-ink:#66518E;--action-edge:#CFC3E2}
-.pos-page .pos-top-actions .pos-action-red{--action-surface:#FDF5F5;--action-ink:#AC4343;--action-edge:#E3BDBD}
-.pos-page .pos-top-actions .pos-action-customer{--action-surface:#F0F8F6;--action-ink:#26766D;--action-edge:#B2D4CD}
-.pos-page .pos-top-actions .pos-action{background:var(--action-surface);color:var(--action-ink);border:1px solid var(--action-edge);border-radius:7px;box-shadow:inset 0 -2px 0 var(--action-edge);filter:none;transform:none;transition:background .12s,border-color .12s,box-shadow .12s}
-@media (hover:hover){
-.pos-page .pos-top-actions .pos-action:hover:not(:disabled){background:color-mix(in srgb,var(--action-surface) 94%,var(--action-ink));border-color:color-mix(in srgb,var(--action-edge) 65%,var(--action-ink));box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--action-edge) 75%,var(--action-ink));filter:none;transform:none}
-}
-.pos-page .pos-top-actions .pos-action:active:not(:disabled){background:color-mix(in srgb,var(--action-surface) 88%,var(--action-ink));box-shadow:inset 0 2px 2px color-mix(in srgb,var(--action-ink) 16%,transparent);transform:none;filter:none}
-.pos-page .pos-top-actions .pos-action:focus-visible{outline:2px solid var(--action-ink);outline-offset:2px}
-.pos-page .pos-top-actions .pos-action:disabled{background:#F0F1EF;color:#77827E;border-color:#DCE2DF;box-shadow:inset 0 -2px 0 #DCE2DF;opacity:1;cursor:not-allowed;filter:none;transform:none}
-.pos-page .pos-top-actions .pos-action:disabled .pos-action-key{color:inherit;border-color:#C5CECA;background:#F7F8F6;box-shadow:none}
+/* Option C shared visual direction: pastel shortcuts with a restrained bottom edge.
+   Keep original billing geometry, keyboard badges and action handlers. */
+.pos-page .pos-top-actions .pos-action{--action-bg:#FFFAF1;--action-ink:#8B5C17;--action-edge:#ECD5AF}
+.pos-page .pos-top-actions .pos-action-blue{--action-bg:#F2F7FC;--action-ink:#285D8A;--action-edge:#C3D8EB}
+.pos-page .pos-top-actions .pos-action-green{--action-bg:#F6F3FA;--action-ink:#65508B;--action-edge:#D8CCE9}
+.pos-page .pos-top-actions .pos-action-red{--action-bg:#FDF5F5;--action-ink:#AC4343;--action-edge:#E3BDBD}
+.pos-page .pos-top-actions .pos-action-customer{--action-bg:#F2F9F7;--action-ink:#246C63;--action-edge:#BEDFD7}
+.pos-page .pos-top-actions .pos-action{background:var(--action-bg);color:var(--action-ink);border:1px solid var(--action-edge);border-radius:6px;box-shadow:inset 0 -2px 0 var(--action-edge);transition:background .12s,border-color .12s,box-shadow .12s;transform:none}
+@media(hover:hover){.pos-page .pos-top-actions .pos-action:hover:not(:disabled){background:color-mix(in srgb,var(--action-bg) 94%,var(--action-ink));border-color:color-mix(in srgb,var(--action-edge) 70%,var(--action-ink));box-shadow:inset 0 -2px 0 var(--action-edge);transform:none}}
+.pos-page .pos-top-actions .pos-action:active:not(:disabled){background:color-mix(in srgb,var(--action-bg) 90%,var(--action-ink));box-shadow:inset 0 2px 3px #17213220;transform:none}
+.pos-page .pos-top-actions .pos-action:disabled{background:#f0f2f0;color:#68776f;border-color:#d5dfd9;box-shadow:none;cursor:not-allowed}
+.pos-page .pos-top-actions .pos-action:disabled .pos-action-key{color:inherit;border-color:#c5ceca}
+.pos-page .pos-top-actions .pos-action:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.pos-page .pos-top-actions .pos-action{transition:none}}
-@media(forced-colors:active){.pos-page .pos-top-actions .pos-action{border:1px solid ButtonText;box-shadow:none}.pos-page .pos-top-actions .pos-action:focus-visible{outline:2px solid Highlight}.pos-page .pos-top-actions .pos-action:disabled{color:GrayText;border-color:GrayText}}
-.pos-themed-root.pos-theme-original .pos-page .pos-products-body>.pos-category-sidebar{background:#FFFFFF}
-.pos-themed-root.pos-theme-original .pos-page .pos-category-list button.active{background:#DFF2EF;color:#073B46;border-color:#83B9AE;box-shadow:none}
-.pos-themed-root.pos-theme-original .pos-page .pos-category-list button:disabled{color:#84918C}
-.pos-themed-root.pos-theme-original .pos-page .pos-product-grid .pos-product-card{background:#fff;border-color:#E2E3DF;border-radius:7px;box-shadow:none}
-.pos-themed-root.pos-theme-original .pos-page .pos-product-card:hover:not(:disabled){border-color:#83B9AE;background:#F9FCFB}
-.pos-themed-root.pos-theme-original .pos-page .pos-product-image{background:#F5F6F4!important}
-.pos-themed-root.pos-theme-original .pos-page .pos-product-name{color:#243B40}
-.pos-themed-root.pos-theme-original .pos-page .pos-product-price{color:#073B46}
-.pos-themed-root.pos-theme-original .pos-page .pos-stock:not(.low):not(.out){color:#26766D}
-.pos-themed-root.pos-theme-original .pos-page .pos-stock.low{color:#80551C;background:#FAEED8}
-.pos-themed-root.pos-theme-original .pos-page .pos-stock.out{color:#AC4343;background:#F8E8E8}
-.pos-themed-root.pos-theme-original .pos-page .pos-card-add{background:#DFF2EF;color:#125B46}
-.pos-themed-root.pos-theme-original .pos-page .pos-search-row .pos-compact-scan,.pos-themed-root.pos-theme-original .pos-page .pos-search-row .pos-compact-language[aria-pressed=true]{background:#EAF5F1;color:#073B46;border-color:#83B9AE;box-shadow:none}
-.pos-themed-root.pos-theme-original .pos-page .pos-view-switch{background:#F0F3F2}
-.pos-themed-root.pos-theme-original .pos-page .pos-view-switch button[aria-pressed=true]{background:#DFF2EF;color:#073B46;box-shadow:none}
-.pos-themed-root.pos-theme-original .pos-page .pos-bill-panel .pos-bill-customer{background:#F0F5F5;color:#073B46}
-.pos-themed-root.pos-theme-original .pos-page .pos-cart-table thead,.pos-themed-root.pos-theme-original .pos-page .pos-cart-table th{background:#E9EFF1;color:#243B40}
-.pos-themed-root.pos-theme-original .pos-page .pos-cart-table tbody tr.pos-last-added>td{background:#E5F4EE}
-.pos-themed-root.pos-theme-original .pos-page .pos-cart-table tbody tr.pos-last-added>td:first-child{box-shadow:inset 3px 0 0 #168B79}
-.pos-themed-root.pos-theme-original .pos-page .pos-qty button,.pos-themed-root.pos-theme-original .pos-page .pos-unit-price-edit svg{color:#168B79}
-.pos-themed-root.pos-theme-original .pos-page .pos-remove{color:#AC4343}
-.pos-themed-root.pos-theme-original .pos-page .pos-coupon>button{background:#073B46;color:#fff;border-color:#073B46;box-shadow:none}
-.pos-themed-root.pos-theme-original .pos-page .pos-grand-total{background:#DDF2E8;color:#073B46;border-color:#C2DFD1;box-shadow:none;border-radius:7px}
-.pos-themed-root.pos-theme-original .pos-page .pos-grand-total>strong,.pos-themed-root.pos-theme-original .pos-page .pos-grand-total-label strong{color:#073B46}
-.pos-themed-root.pos-theme-original .pos-page .pos-grand-total-label small{color:#52676C}
-.pos-page .pos-grand-total>strong:last-child{flex:1 1 0;min-width:0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.pos-page .pos-grand-total-label{flex:0 1 48%}
-.pos-themed-root.pos-theme-original .pos-page .pos-pay-button{background:#F4B83F;color:#513600;box-shadow:none;border-color:#E7A92F}
-.pos-themed-root.pos-theme-original .pos-page .pos-pay-button:disabled{background:#F5E7C7;color:#87795E;opacity:1;cursor:not-allowed}
-.pos-themed-root.pos-theme-original .pos-page .pos-pay-button:hover:not(:disabled){background:#EDAC31}
-.pos-billing-dialog.MuiPaper-root{border-radius:8px!important}
-.pos-billing-dialog .MuiDialogTitle-root .MuiIconButton-root{color:#AC4343;background:#F8E8E8;border-radius:6px}
-.pos-billing-dialog .MuiButton-root:not(.Mui-disabled):not(.stk-footer button){box-shadow:none}
-@media(max-width:520px){
-.pos-themed-root.pos-theme-original .pos-page.pos-mobile .pos-cart-table tbody tr.pos-last-added{background:#E5F4EE;box-shadow:inset 3px 0 0 #168B79}
-.pos-themed-root.pos-theme-original .pos-page.pos-mobile .pos-cart-table tbody tr.pos-last-added>td{background:transparent!important;box-shadow:none!important}
-.pos-page.pos-mobile .pos-grand-total>strong:last-child{white-space:nowrap}
-}
-
-/* Reserve the brand line even when no brand is assigned. */
-.pos-page .pos-product-grid .pos-product-brand{min-height:1.35em;line-height:1.35;}
-
-/* Restore visible billing section labels and item count while retaining V1 styling. */
-.pos-themed-root.pos-theme-original .pos-page .pos-category-sidebar h3,.pos-themed-root.pos-theme-original .pos-page .pos-product-toolbar h3,.pos-themed-root.pos-theme-original .pos-page .pos-bill-heading h2{color:#243B40}
-.pos-themed-root.pos-theme-original .pos-page .pos-bill-heading svg{color:#073B46}
-.pos-themed-root.pos-theme-original .pos-page .pos-bill-item-count{background:#E9EFF1;color:#52676C}
-
-/* Approved hybrid billing: keep stock quantity readable alongside the Add action. */
-.pos-page .pos-product-grid:not(.pos-product-grid-list) .pos-stock{gap:3px;flex-wrap:wrap;justify-content:space-between;align-items:center}
-.pos-page .pos-product-grid .pos-stock-text{min-width:0;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.015em;font-size:clamp(10px,.85cqw,13px)}
-.pos-page .pos-product-grid:not(.pos-product-grid-list) .pos-stock .pos-card-add{margin-left:auto;flex-shrink:0}
-.pos-page .pos-product-grid-list .pos-stock-text{white-space:normal;overflow-wrap:anywhere;letter-spacing:normal;font-size:inherit}
-/* Keep exceptional long stock quantities visible rather than clipping them. */
-.pos-page .pos-product-grid:not(.pos-product-grid-list) .pos-stock-text{max-width:100%;white-space:normal;overflow-wrap:anywhere;flex:0 1 auto}
+@media(forced-colors:active){.pos-page .pos-top-actions .pos-action{border:1px solid ButtonText;box-shadow:none}.pos-page .pos-top-actions .pos-action:disabled{color:GrayText;border-color:GrayText}}

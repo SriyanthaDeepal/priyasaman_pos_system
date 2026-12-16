@@ -421,7 +421,7 @@ export class RetailReadModels {
           AND (${lte ?? null}::date IS NULL OR d.business_date <= ${lte ?? null}::date)
         ${hasTime?timeClause(Prisma.sql`to_char(d.created_at AT TIME ZONE ${timezone}, 'HH24:MI')`):Prisma.empty}
         GROUP BY d.business_date ORDER BY d.business_date DESC LIMIT 366`;
-      const hourlyTrend = today ? await tx.$queryRaw<
+      const hourlyTrend = (today || (filter.gte && filter.lte && filter.gte.getTime() === filter.lte.getTime())) ? await tx.$queryRaw<
         { hour: string; transactions: number; sales: string; profit: string }[]
       >`
         WITH ${salesActivity}, documents AS (

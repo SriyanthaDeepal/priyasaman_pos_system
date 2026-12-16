@@ -7,7 +7,9 @@ import type { ReactNode } from "react";
 
 import {
   AddBoxOutlined,
+  BusinessOutlined,
   CheckCircleOutlined,
+  FlashOnOutlined,
   RefreshOutlined,
   StorefrontOutlined,
   TrendingUpOutlined,
@@ -52,7 +54,7 @@ const translations: Record<string,string> = {
   "Items Sold": "විකුණූ භාණ්ඩ ගණන",
   "New Customers": "නව පාරිභෝගිකයින්",
   "vs yesterday": "ඊයේට සාපේක්ෂව",
-  "Quick Actions": "කෙටි මාර්ග",
+  "Quick Actions": "ක්ෂණික ක්‍රියාකාරකම්",
   "New Sale": "නව බිල්පතක්",
   "Add Product": "භාණ්ඩයක් එක් කරන්න",
   "Purchase Order": "භාණ්ඩ ඇණවුම් කිරීම",
@@ -263,12 +265,11 @@ function SalesChart({
     <div className="pd-chart-container">
       <svg className="pd-chart-svg" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={chartName}
         onPointerLeave={() => setHoverIndex(null)}>
-        <defs><linearGradient id="pd-visual-sales-bar" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#55BBA7"/><stop offset="100%" stopColor="#168B79"/></linearGradient></defs>
         {ticks.map(value => {
           const y = yFor(value);
           return <g key={value}>
             <line x1={left} x2={width - right} y1={y} y2={y}
-              stroke={value === 0 ? "#AABDB9" : "#E3E9E7"} strokeDasharray={value===0?undefined:"4 4"} strokeWidth={value === 0 ? 2 : 1} />
+              stroke={value === 0 ? "#64748b" : "#dfe7ee"} strokeWidth={value === 0 ? 2 : 1} />
             <text x={left - 12} y={y + 5} textAnchor="end" fontSize="15" fill="#475467">
               {metric === "transactions" ? axisFormat.format(value) : `${currency} ${axisFormat.format(value)}`}
             </text>
@@ -278,10 +279,11 @@ function SalesChart({
           <g key={point.date}>
             <rect x={point.x - barWidth / 2} y={Math.min(point.y, zeroY)} width={barWidth}
               height={Math.max(1.5, Math.abs(point.y - zeroY))} rx={Math.min(4, barWidth / 2)}
-              fill={point.value < 0 ? "#AC4343" : hoverIndex === index ? "#08796B" : "url(#pd-visual-sales-bar)"} opacity={1}
+              fill={point.value < 0 ? "#b42318" : hoverIndex === index ? "#004535" : "#80BD99"} opacity={1}
               onPointerEnter={() => setHoverIndex(index)} onClick={() => setHoverIndex(index)}>
               <title>{`${point.label}: ${amount(point.value)}`}</title>
             </rect>
+            {points.length===1&&point.value!==0&&<text x={point.x} y={point.value>0?Math.max(15,point.y-8):Math.min(height-30,point.y+15)} textAnchor="middle" fontSize="13" fontWeight="600" fill="#004535">{amount(point.value)}</text>}
             {labelPositions.has(point.x) && <text x={point.x} y={height - 13} textAnchor="middle" fontSize="13" fill="#344054">{point.label}</text>}
           </g>
         ))}
@@ -303,7 +305,7 @@ function CategoryChart({ rows,currency }: { rows: DashboardSummary["categorySale
  const total=categories.reduce((sum,row)=>sum+Math.max(0,Number(row.sales)),0);
  const max=Math.max(1,...categories.map(row=>Math.abs(Number(row.sales))));
  if(!categories.length)return <p className="pd-analytics-empty" role="status">{t("No category sales for this period.")}</p>;
- return <div className="pd-refined-categories" role="region" aria-label={t("Sales by Category")} tabIndex={0}>{categories.map((row,index)=>{const value=Number(row.sales);return <div className="pd-category-bar-row" key={row.id??row.name??"uncategorized"}><div className="pd-category-bar-label"><span>{t(row.name??"Uncategorized")}</span><strong><FinancialAmount value={currency&&currency!=="LKR"?currency+" "+value.toLocaleString("en-LK",{minimumFractionDigits:2,maximumFractionDigits:2}):money(value)}/></strong></div><div className="pd-category-bar-bottom"><div className="pd-category-track"><div style={{width:Math.abs(value)/max*100+"%",background:value<0?"#AC4343":["#168B79","#648EBA","#C8A05D","#9985BC","#7DA5A9"][index%5]}}/></div><small>{value>=0&&total>0?(value/total*100).toFixed(1)+"%":"—"}</small></div></div>})}</div>;
+ return <div className="pd-refined-categories" role="region" aria-label={t("Sales by Category")} tabIndex={0}>{categories.map(row=>{const value=Number(row.sales);return <div className="pd-category-bar-row" key={row.id??row.name??"uncategorized"}><div className="pd-category-bar-label"><span>{t(row.name??"Uncategorized")}</span><strong><FinancialAmount value={currency&&currency!=="LKR"?currency+" "+value.toLocaleString("en-LK",{minimumFractionDigits:2,maximumFractionDigits:2}):money(value)}/></strong></div><div className="pd-category-bar-bottom"><div className="pd-category-track"><div style={{width:Math.abs(value)/max*100+"%",background:value<0?"#b42318":undefined}}/></div><small>{value>=0&&total>0?(value/total*100).toFixed(1)+"%":"—"}</small></div></div>})}</div>;
 }
 
 function QuickAction({
@@ -438,18 +440,19 @@ function DashboardContent({
     {label:t("Profit Margin"),value:hasProfit&&revenue>0?(profit/revenue*100).toFixed(1)+"%":"—",icon:<PercentOutlined/>,path:"/reports"},
     {label:t("New Customers"),value:data?.newCustomerCount?.toLocaleString()??"—",icon:<GroupsOutlined/>,path:"/customers"},
   ];
+  const unavailableReason=(index:number)=>summaryError?(si?"තොරතුරු ලබාගත නොහැක.":"Unable to load dashboard data."):!data?(si?"තොරතුරු තවම ලබාගෙන නැත.":"Dashboard data is not yet available."):index===4&&hasProfit&&revenue<=0?(si?"ධන විකුණුම් ආදායමක් නොමැති නිසා ලාභ ප්‍රතිශතය ගණනය කළ නොහැක.":"Profit margin requires positive sales revenue."):index===1||index===4?(si?"ලාභ තොරතුරු ලබා ගත නොහැක.":"Profit data is unavailable for this selection."):(si?"මෙම අගය ලබා ගත නොහැක.":"This value is unavailable for this selection.");
   return <div className="pd-dashboard pd-refined"><div className="pd-dashboard-content">
     <header className="pd-refined-toolbar">
       <div className="pd-business-label"><StorefrontOutlined/><span>{si?"ව්‍යාපාර සාරාංශය":"Business Overview"}</span></div>
-      <div className="pd-refined-toolbar-actions"><PosDropdown aria-label={si?"ව්‍යාපාරය":"Business"} disabled={!scopes} value={business} onChange={e=>{if(token)setScopeSelection({token,business:e.target.value,branch:"all"})}}>{!scopes&&<option value="">{si?"ව්‍යාපාරය":"Business"}</option>}{(scopes?.businesses.length??0)>1&&<option value="all">{si?"සියලු ව්‍යාපාර":"All Businesses"}</option>}{scopes?.businesses.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</PosDropdown><PosDropdown aria-label={si?"ශාඛාව":"Branch"} disabled={!selectedBusiness} value={branch} onChange={e=>{if(token)setScopeSelection({token,business,branch:e.target.value})}}><option value="all">{si?"සියලු ශාඛා":"All Branches"}</option>{selectedBusiness?.branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</PosDropdown><PosDateTimeFilter language={si?"SI":"EN"} value={{period,...dateBounds(period,appliedRange?.start,appliedRange?.end),...dashboardTime}} onChange={v=>{setPeriod(v.period as Period);setDashboardTime({from:v.from,to:v.to});setAppliedRange(v.period==="custom"?{start:v.start,end:v.end}:null)}}/><button type="button" className="pd-refined-control" aria-label={si?"යාවත්කාලීන කරන්න":"Refresh dashboard"} onClick={()=>setRefresh(v=>v+1)}><RefreshOutlined/></button></div>
+      <div className="pd-refined-toolbar-actions"><div className="pd-scope-filter pd-scope-business"><BusinessOutlined className="pd-scope-icon" aria-hidden="true"/><PosDropdown aria-label={si?"ව්‍යාපාරය":"Business"} disabled={!scopes} value={business} onChange={e=>{if(token)setScopeSelection({token,business:e.target.value,branch:"all"})}}>{!scopes&&<option value="">{si?"ව්‍යාපාරය":"Business"}</option>}{(scopes?.businesses.length??0)>1&&<option value="all">{si?"සියලු ව්‍යාපාර":"All Businesses"}</option>}{scopes?.businesses.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</PosDropdown></div><div className="pd-scope-filter pd-scope-branch"><StorefrontOutlined className="pd-scope-icon" aria-hidden="true"/><PosDropdown aria-label={si?"ශාඛාව":"Branch"} disabled={!selectedBusiness} value={branch} onChange={e=>{if(token)setScopeSelection({token,business,branch:e.target.value})}}><option value="all">{si?"සියලු ශාඛා":"All Branches"}</option>{selectedBusiness?.branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</PosDropdown></div><PosDateTimeFilter language={si?"SI":"EN"} value={{period,...dateBounds(period,appliedRange?.start,appliedRange?.end),...dashboardTime}} onChange={v=>{setPeriod(v.period as Period);setDashboardTime({from:v.from,to:v.to});setAppliedRange(v.period==="custom"?{start:v.start,end:v.end}:null)}}/><button type="button" className="pd-refined-control" aria-label={si?"යාවත්කාලීන කරන්න":"Refresh dashboard"} onClick={()=>setRefresh(v=>v+1)}><RefreshOutlined/></button></div>
     </header>
     {notice&&<div className="pd-notice" role="status"><span>{notice}</span><button type="button" aria-label={t("Dismiss message")} onClick={()=>setNotice(null)}>×</button></div>}
     {token&&!summaryError&&(!summaryResult||!alertResult)&&<p className="pd-refined-status" role="status">{si?"තොරතුරු පූරණය වෙමින් පවතී…":"Loading dashboard…"}</p>}
     {(summaryError||alertError)&&<div className="pd-notice" role="alert"><span>{[...new Set([summaryError,alertError].filter(Boolean))].join(" · ")}</span><button type="button" onClick={()=>setRefresh(v=>v+1)}>{si?"නැවත උත්සාහ කරන්න":"Retry"}</button></div>}
     <section className="pd-refined-kpis" aria-label={si?"ව්‍යාපාර සාරාංශය":"Business summary"}>
-      <div className="pd-refined-kpi-grid">{stats.map((stat,index)=><button key={stat.label} type="button" className={`pd-refined-kpi pd-kpi-${index}`} onClick={()=>navigate(stat.path)} aria-label={stat.label+": "+stat.value}><span className="pd-refined-kpi-label">{stat.icon}{stat.label}</span><strong className={stat.value.startsWith("Rs. -")||stat.value.startsWith("රු. -")||stat.value.startsWith("-")?"negative":""}><FinancialAmount value={stat.value}/></strong></button>)}</div>
+      <div className="pd-refined-kpi-grid">{stats.map((stat,index)=><button key={stat.label} type="button" className={`pd-refined-kpi pd-kpi-${index}`} onClick={()=>navigate(stat.path)} title={stat.value==="—"?unavailableReason(index):stat.value} aria-label={stat.label+": "+(stat.value==="—"?unavailableReason(index):stat.value)}><span className="pd-refined-kpi-label">{stat.icon}{stat.label}</span><strong className={stat.value.startsWith("Rs. -")||stat.value.startsWith("රු. -")||stat.value.startsWith("-")?"negative":""}>{stat.value==="—"?<span aria-hidden="true">—</span>:<FinancialAmount value={stat.value}/>}</strong></button>)}</div>
     </section>
-    <section className="pd-refined-quick" aria-label={t("Quick Actions")}><div className="pd-quick-grid">
+    <section className="pd-refined-quick" aria-labelledby="pd-quick-heading"><h2 id="pd-quick-heading" className="pd-refined-quick-heading"><FlashOnOutlined aria-hidden="true"/>{t("Quick Actions")}</h2><div className="pd-quick-grid">
       <QuickAction icon={<ShoppingCartOutlined/>} label={t("New Sale")} tone="green" onClick={()=>navigate("/pos")}/>
       <QuickAction icon={<AddBoxOutlined/>} label={t("Add Product")} tone="orange" onClick={()=>navigate("/products/new")}/>
       <QuickAction icon={<Inventory2Outlined/>} label={t("Purchase Order")} tone="purple" onClick={()=>navigate("/purchases/new")}/>
@@ -463,10 +466,10 @@ function DashboardContent({
       </Panel>
       <div className="pd-refined-right">
         <Panel title={t("Sales by Category")} icon={<LocalOfferOutlined/>} className="pd-category-panel">{data&&<CategoryChart rows={data.categorySales??[]} currency={data.currency}/>}</Panel>
-        <Panel title={si?"තොග දැනුම්දීම්":"Stock Alerts"} icon={alertResult?.data&&alertResult.data.length===0?<CheckCircleOutlined/>:<WarningAmberOutlined/>} className="pd-stock-panel" action={<ViewAll onClick={()=>navigate("/inventory/low-stock")}/>}>
+        <Panel title={si?"තොග දැනුම්දීම්":"Stock Alerts"} icon={<WarningAmberOutlined/>} className="pd-stock-panel" action={<ViewAll onClick={()=>navigate("/inventory/low-stock")}/>}>
           <div className="pd-stock-filters" role="group" aria-label={si?"තොග තත්ත්වය":"Stock status"}>{(["all","low","out"] as const).map(value=><button key={value} type="button" className={stockFilter===value?"active":""} aria-pressed={stockFilter===value} onClick={()=>setStockFilter(value)}>{value==="all"?(si?"සියල්ල":"All"):value==="low"?(si?"අඩු තොග":"Low stock"):(si?"තොග අවසන්":"Out of stock")}</button>)}</div>
           <div className="pd-stock-list" role="region" aria-label={t("Low Stock Alerts")} tabIndex={0}>
-            {alertResult?.data&&stockRows.length===0&&<div className={`pd-stock-empty ${stockFilter==="all"?"pd-stock-clear":""}`} role="status">{stockFilter==="all"&&<CheckCircleOutlined/>}<strong>{stockFilter==="all"?(si?"තොග දැනුම්දීම් නැත":"All clear"):(si?"ගැළපෙන තොග දැනුම්දීම් නැත.":"No matching stock alerts.")}</strong>{stockFilter==="all"&&<span>{si?"ගැටලු නොමැත":"No stock alerts"}</span>}</div>}{alertError&&<p className="pd-analytics-empty" role="status">{si?"තොග තොරතුරු ලබාගත නොහැක.":"Stock information unavailable."}</p>}
+            {alertResult?.data&&stockRows.length===0&&<div className="pd-analytics-empty pd-stock-empty" role="status">{stockFilter==="all"&&!alertError&&alertResult.data.length===0?<><CheckCircleOutlined aria-hidden="true"/><strong>{si?"තොග දැනුම්දීම් නැත":"No stock alerts"}</strong><span>{si?"තෝරාගත් ව්‍යාපාරය හා ශාඛාව සඳහා තොග දැනුම්දීම් හමු නොවීය.":"No stock alerts for the selected business and branch."}</span></>:<span>{si?"ගැළපෙන තොග දැනුම්දීම් නැත.":"No matching stock alerts."}</span>}</div>}
             {stockRows.map(item=><button type="button" key={item.id} className="pd-stock-row" onClick={()=>navigate("/inventory/low-stock")}>
               <span className="pd-stock-image" aria-hidden="true"><ProductThumbnail id={item.thumbnailId} token={token} fallback="📦"/></span>
               <span className="pd-stock-info"><strong>{item.productName}{item.variantName&&!["default",item.productName.toLowerCase()].includes(item.variantName.toLowerCase())?" "+item.variantName:""}</strong><small>{item.sku} · {item.warehouseName}</small></span>

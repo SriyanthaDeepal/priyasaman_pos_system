@@ -1,4 +1,3 @@
-import FinancialAmount from "../../components/common/FinancialAmount";
 import {getLoyaltyRules,getMember,findLoyaltyCard,loyaltyOffer,completeLoyalty,availableRewards} from "../loyalty/loyaltyPreview";
 import "../loyalty/loyalty.css";
 import SinglishSuggestions from "../../components/common/SinglishSuggestions";
@@ -62,14 +61,14 @@ import { retailPreviewEnabled, previewCardTerminal, previewMobilePayment, previe
 
 // Preserve real thumbnails and existing product-specific icons. Only replace generic fallbacks.
 const billingProductFallback = (product: Product): string => {
+  if (product.emoji && product.emoji !== "📦") return product.emoji;
   const name = `${product.name} ${product.sinhalaName ?? ""}`.toLowerCase();
   if (/\brice\b|හාල්|සහල්/u.test(name)) return "🍚";
   if (/\bsugar\b|සීනි/u.test(name)) return "🧂";
   if (/\btea\b|තේ කොළ/u.test(name)) return "🍵";
   if (/\bmilk\b|කිරි/u.test(name)) return "🥛";
-  if (/\boil\b|තෙල්/u.test(name)) return "🧴";
+  if (/\boil\b|තෙල්/u.test(name)) return "🫗";
   if (/\bsoap\b|සබන්/u.test(name)) return "🧼";
-  if (product.emoji && product.emoji !== "📦") return product.emoji;
   const icons: Partial<Record<Product["category"], string>> = {
     Groceries: "🛒", Vegetables: "🥬", Fruits: "🍎", Beverages: "🥤",
     Household: "🏠", "Personal Care": "🧴", Snacks: "🍪",
@@ -1782,7 +1781,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                       <div className="pos-product-name">
                         {(si ? product.sinhalaName || product.name : product.name).replace(/\s*·\s*/g, " ")}
                       </div>
-                      <div className="pos-product-brand" title={product.brand?.trim() || undefined} aria-hidden={!product.brand?.trim()}>{product.brand?.trim() || "\u00a0"}</div>
+                      {(!listView || product.brand?.trim()) && <div className="pos-product-brand" title={product.brand?.trim() || undefined}>{product.brand?.trim() || (si ? "වෙළඳ නාමය සඳහන් කර නැත" : "Brand not specified")}</div>}
 
                       <div className="pos-product-price">
                         {formatMoney(product.price)}
@@ -1796,9 +1795,9 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                           product.stock <= 0 ? "out" : product.stock <= (product.reorderLevel ?? 0) ? "low" : ""
                         }`}
                       >
-                        <span className="pos-stock-text">{si
+                        {si
                           ? `තොගය: ${product.unit === "pcs" ? "ඒකක" : t(product.unit)} ${formatQuantity(product.stock)}`
-                          : `Stock: ${formatQuantity(product.stock)} ${product.unit === "pcs" ? (product.stock === 1 ? "unit" : "units") : product.unit}`}</span>
+                          : `Stock: ${formatQuantity(product.stock)} ${product.unit === "pcs" ? (product.stock === 1 ? "unit" : "units") : product.unit}`}
                         {!listView && product.stock > 0 && <span className="pos-card-add" aria-hidden="true">+ {t("Add")}</span>}
                       </div>
                       {listView && <span className="pos-list-add-slot" aria-hidden="true">{product.stock > 0 && <span className="pos-card-add">+ {t("Add")}</span>}</span>}
@@ -1898,7 +1897,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             <div className="pos-grand-total-label"><strong>{liveCheckout && cart.length ? (si ? "ඇස්තමේන්තුගත මුළු මුදල" : "Estimated total") : t("Total Amount")}</strong>
               {liveCheckout && cart.length > 0 && <small>{t("Final amount confirmed at payment")}</small>}
             </div>
-            <strong><FinancialAmount value={formatMoney(grandTotal)}/></strong>
+            <strong>{formatMoney(grandTotal)}</strong>
           </div>
 
           <button

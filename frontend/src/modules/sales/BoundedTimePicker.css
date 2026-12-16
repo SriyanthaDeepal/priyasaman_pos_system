@@ -34,20 +34,3 @@
 .single-editor .sales-bounded-unit input[type=number]{height:30px;padding:2px;font-size:18px}
 .single-editor .sales-bounded-period{grid-column:auto;display:flex;flex-direction:column;gap:5px}
 .single-editor .sales-bounded-period>button{min-height:38px}
-
-/* Visual refined v1 — shared bounded time controls. */
-.sales-bounded-time .sales-bounded-label,.sales-bounded-unit>span{color:#52676C}
-.sales-bounded-time .sales-bounded-trigger{background:#fff;border-color:#E2E3DF;color:#243B40}
-.sales-bounded-time .sales-bounded-trigger:hover,.sales-bounded-time.expanded .sales-bounded-trigger{border-color:#83B9AE}
-.sales-bounded-time .sales-bounded-panel,.pos-date-portal .sales-bounded-panel{background:#F7F9F8;border-color:#E2E3DF;box-shadow:none}
-.sales-bounded-time .sales-bounded-wheel:hover,.pos-date-portal .sales-bounded-wheel:hover{background:#EDF5F2}
-.sales-bounded-time .sales-bounded-unit button,.pos-date-portal .sales-bounded-unit button{background:#fff;border-color:#E2E3DF;color:#168B79}
-.sales-bounded-time .sales-bounded-unit button:hover:not(:disabled),.pos-date-portal .sales-bounded-unit button:hover:not(:disabled){background:#EDF5F2;border-color:#83B9AE}
-.sales-bounded-time .sales-bounded-unit button:disabled,.pos-date-portal .sales-bounded-unit button:disabled{color:#879895;background:#F5F6F7;border-color:#E2E3DF;opacity:1}
-.sales-bounded-time .sales-bounded-period button,.pos-date-portal .sales-bounded-period button{color:#243B40;flex:1}
-.sales-bounded-time .sales-bounded-period button.chosen,.pos-date-portal .sales-bounded-period button.chosen{background:#DFF2EF;border-color:#83B9AE;color:#073B46;font-weight:700}
-.sales-bounded-time .sales-bounded-unit input[type=number],.pos-date-portal .sales-bounded-unit input[type=number]{color:#243B40;border-color:#E2E3DF;background:#fff;font-variant-numeric:tabular-nums}
-.sales-bounded-time .sales-bounded-clear{color:#52676C}
-.sales-bounded-time .sales-bounded-actions button{background:#F5F6F7;border-color:#E2E3DF;color:#243B40}
-.sales-bounded-time .sales-bounded-actions button:last-child{background:#073B46;border-color:#073B46;color:#fff}
-.sales-bounded-time button:focus-visible,.sales-bounded-time input:focus-visible,.pos-date-portal .sales-bounded-time button:focus-visible,.pos-date-portal .sales-bounded-time input:focus-visible{outline:2px solid #168B79;outline-offset:2px}
