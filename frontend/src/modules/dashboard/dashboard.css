@@ -3216,8 +3216,3 @@
 .pd-dashboard.pd-refined .pd-refined-quick-heading{position:absolute;top:0;left:10px;transform:translateY(-50%);display:inline-flex;align-items:center;gap:6px;width:max-content;max-width:calc(100% - 20px);min-height:0;height:auto;margin:0;padding:0 6px;background:#fff;color:#65508B;border-radius:0;line-height:1.35;font-size:14px;font-weight:650}
 .pd-dashboard.pd-refined .pd-refined-quick-heading svg{font-size:17px;flex:none}
 @media(forced-colors:active){.pd-dashboard.pd-refined .pd-refined-quick{border-color:ButtonText}.pd-dashboard.pd-refined .pd-refined-quick-heading{background:Canvas;color:CanvasText}}
-
-/* Visual refinement trial C: muted green component outlines, original surfaces retained. */
-.pd-dashboard.pd-refined{--pd-component-outline:#78958A}
-.pd-dashboard.pd-refined .pd-refined-kpi,.pd-dashboard.pd-refined .pd-refined-quick,.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel{border:1px solid var(--pd-component-outline)}
-@media(forced-colors:active){.pd-dashboard.pd-refined{--pd-component-outline:ButtonText}}
