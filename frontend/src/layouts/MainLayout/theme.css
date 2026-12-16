@@ -52,6 +52,6 @@
 .pos-themed-root .inventory-page .inv-search-row :is(.inv-search-scan,.inv-search-language):not([aria-pressed="true"]):hover,.pos-themed-root .inventory-page .inv-lines-head :is(.inv-search-scan,.inv-search-language):not([aria-pressed="true"]):hover,.pos-themed-root .pos-page .pos-search-row :is(.pos-compact-scan,.pos-compact-language):not([aria-pressed="true"]):hover{border-color:var(--pos-list-accent)}
 
 /* Visual-refined-v1 experiment: only workspace surfaces, not component colours. */
-.pos-themed-root{--pos-workspace-bg:#F0F2F4}
+.pos-themed-root{--pos-workspace-bg:#E0E4E8}
 .pos-themed-root main{background:var(--pos-workspace-bg)}
 .pos-themed-root main :is(.pd-dashboard.pd-refined,.pd-dashboard.pd-refined .pd-dashboard-content,.inventory-page.inventory-overview-page,.inventory-page.inventory-stock-editor,.products-page,.bulk-page.bulk-refined,.pos-page,.checkout-page,.cash-page,.cus-page,.pur-page,.rpt-page,.sales-page,.rex-page,.st-page,.sup-page){background:var(--pos-workspace-bg)}
