@@ -56,10 +56,10 @@
 .pos-themed-root main{background:var(--pos-workspace-bg)}
 .pos-themed-root main :is(.pd-dashboard.pd-refined,.pd-dashboard.pd-refined .pd-dashboard-content,.inventory-page.inventory-overview-page,.inventory-page.inventory-stock-editor,.products-page,.bulk-page.bulk-refined,.pos-page,.checkout-page,.cash-page,.cus-page,.pur-page,.rpt-page,.sales-page,.rex-page,.st-page,.sup-page){background:var(--pos-workspace-bg)}
 
-/* Version 03 — soft floating surfaces. Dashboard geometry and palette retained. */
-.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-kpi{box-shadow:0 2px 5px rgba(23,33,50,.07)}
-.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel{background:#fff;box-shadow:0 2px 6px rgba(23,33,50,.08)}
-.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header{background:#fff;border-bottom:1px solid #DFE7E1}
-.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-quick{background:#fff;box-shadow:0 2px 5px rgba(23,33,50,.05)}
-.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-quick-heading{background:var(--pos-workspace-bg)}
-@media(forced-colors:active){.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-kpi,.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel,.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-quick{box-shadow:none}}
+/* Version 03.1 — floating surfaces with restored semantic panel headers. */
+.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-kpi{box-shadow:0 2px 6px rgba(23,33,50,.10)}
+.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel{background:#fff;box-shadow:0 3px 9px rgba(23,33,50,.10)}
+.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header{background:var(--panel-heading-bg,#fff);border-bottom:1px solid var(--panel-edge,#DFE7E1)}
+.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-quick{background:#fff;border:1px solid #E1E7E3;box-shadow:0 2px 7px rgba(23,33,50,.09);margin-top:0;padding:8px}
+.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-quick-heading{position:static;transform:none;background:transparent;margin:0 0 7px;padding:0;min-height:0;font-weight:650}
+@media(forced-colors:active){.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-kpi,.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel,.pos-themed-root main .pd-dashboard.pd-refined .pd-refined-quick{box-shadow:none;border-color:ButtonText}}
