@@ -141,7 +141,7 @@
 }
 .pos-date-portal .sales-date-presets button {
   min-height: 38px;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.35;
   font-weight: 650;
   padding: 5px 3px;
@@ -156,7 +156,7 @@
 .pos-date-portal .sales-time-fields { gap: 8px; align-items: start; }
 .pos-date-portal .sales-time-fields label,
 .pos-date-portal .sales-bounded-label {
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.4;
   font-weight: 600;
   color: #43566a;
@@ -166,7 +166,7 @@
   min-height: 36px;
   border-color: #9aabb9;
   border-radius: 7px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 .pos-date-portal .sales-time-toggle {
@@ -204,14 +204,14 @@
 .pos-date-portal .single-editor .sales-bounded-columns { gap: 8px; }
 .pos-date-portal .single-editor .sales-bounded-unit { gap: 5px; }
 .pos-date-portal .single-editor .sales-bounded-unit > span {
-  font-size: 13px;
+  font-size: 12px;
   color: #43566a;
   line-height: 1.4;
 }
 .pos-date-portal .single-editor .sales-bounded-unit button {
   min-height: 28px;
   font-weight: 650;
-  font-size: 10px;
+  font-size: 11px;
 }
 .pos-date-portal .single-editor .sales-bounded-unit input[type="number"] {
   min-height: 38px;
@@ -240,7 +240,7 @@
 }
 .pos-date-portal .sales-date-menu-actions button {
   min-height: 38px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 .pos-date-portal .sales-date-menu-actions button:last-child {
