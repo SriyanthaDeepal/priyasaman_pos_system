@@ -261,7 +261,7 @@ const fixtures: Record<string, unknown> = {
 
 export function previewResponse(path: string): unknown {
   const route = path.split("?")[0];
-  if(route==="/dashboard/scopes")return {businesses:[{id:"preview-business",name:"Priyasaman Traders",currency:"LKR",branches:[{id:branch.id,name:branch.name}]}],currentBusiness:"preview-business",currentBranch:branch.id};
+  if(route==="/dashboard/scopes")return {businesses:[{id:"preview-business",name:"Priyasaman Traders",nameSi:"ප්‍රියසමන් ට්‍රේඩර්ස්",currency:"LKR",branches:[{id:branch.id,name:branch.name,nameSi:"ප්‍රධාන ශාඛාව"}]}],currentBusiness:"preview-business",currentBranch:branch.id};
   if(route==="/dashboard/scoped-summary")return previewReportResponse("/reports/summary",new URLSearchParams(path.split("?")[1]??""));
   if(route==="/dashboard/scoped-alerts")return fixtures["/dashboard/alerts"];
   if(route==="/reports/details"||route==="/reports/summary")return previewReportResponse(route,new URLSearchParams(path.split("?")[1]??""));
