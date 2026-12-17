@@ -3794,21 +3794,21 @@
    with existing action colours, dimensions, labels and icons unchanged. */
 @media (forced-colors: none) {
   .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:not(:disabled) {
-    --action-face-top: color-mix(in srgb, var(--action-bg) 92%, white);
-    --action-face-bottom: color-mix(in srgb, var(--action-bg) 91%, #A5B2BD);
-    --action-face-border: color-mix(in srgb, var(--action-edge) 36%, var(--pd-control-border));
-    background: linear-gradient(180deg, var(--action-face-top), var(--action-face-bottom));
+    --action-face-top: color-mix(in srgb, var(--action-bg) 75%, white);
+    --action-face-bottom: color-mix(in srgb, var(--action-bg) 83%, #788B9C);
+    --action-face-border: var(--pd-control-border);
+    background: linear-gradient(180deg, var(--action-face-top) 0%, var(--action-bg) 40%, var(--action-face-bottom) 100%);
     border-color: var(--action-face-border);
     border-radius: 7px;
   }
   .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action.pd-action-green:not(:disabled) {
     /* Preserve the original primary colour and white-label contrast. */
     --action-face-top: var(--action-bg);
-    --action-face-bottom: color-mix(in srgb, var(--action-bg) 94%, black);
+    --action-face-bottom: color-mix(in srgb, var(--action-bg) 84%, black);
     --action-face-border: var(--action-edge);
   }
   .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:not(:disabled):not(:focus-visible) {
-    box-shadow: 0 1px 2px #14203320;
+    box-shadow: inset 0 1px 0 #FFFFFFB3, inset 0 -1px 1px #14203328, 0 2px 3px #14203338;
   }
   @media (hover: hover) {
     .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:hover:not(:disabled) {
@@ -3820,11 +3820,11 @@
       border-color: var(--action-face-border);
     }
     .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:hover:not(:disabled):not(:focus-visible) {
-      box-shadow: 0 1px 2px #14203330;
+      box-shadow: inset 0 1px 0 #FFFFFFC0, inset 0 -1px 1px #14203338, 0 2px 4px #14203345;
     }
   }
   .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:active:not(:disabled):not(:focus-visible) {
-    box-shadow: inset 0 1px 3px #14203324;
+    box-shadow: inset 0 2px 4px #14203340, 0 1px 1px #14203318;
   }
   .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:focus-visible {
     outline: 2px solid var(--pd-focus);
