@@ -4207,7 +4207,7 @@
 }
 .pd-dashboard.pd-refined .pd-refined-quick-heading,
 .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-heading h2 { font-size: 16px; }
-.pd-dashboard.pd-refined .pd-refined-kpi > strong { font-size: clamp(16px, 1.5cqw, 24px); }
+.pd-dashboard.pd-refined .pd-refined-kpi > strong { font-size: clamp(17px, calc(1.5cqw + 1px), 25px); }
 .pd-dashboard.pd-refined .pd-chart-tabs button,
 .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header .pd-view-all,
 .pd-dashboard.pd-refined .pd-stock-empty span,
@@ -4320,7 +4320,7 @@
 }
 @container (min-width: 1101px) {
   .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action {
-    min-height: 68px;
+    min-height: 62px;
   }
 }
 .pd-dashboard.pd-refined .pd-refined-right {
@@ -4359,4 +4359,12 @@
   .pd-dashboard.pd-refined .pd-refined-kpi-grid > .pd-refined-kpi:last-child {
     grid-column: 1 / -1;
   }
+}
+
+/* Increase only KPI typography by one pixel from the approved compact trial. */
+.pd-dashboard.pd-refined .pd-refined-kpi-label {
+  font-size: clamp(11px, calc(.9cqw + 1px), 12px);
+}
+@container (max-width: 1100px) {
+  .pd-dashboard.pd-refined .pd-refined-kpi-label { font-size: 11px; }
 }
