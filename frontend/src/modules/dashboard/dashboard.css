@@ -3259,18 +3259,20 @@
 .pd-dashboard.pd-refined .pd-category-track,.pd-dashboard.pd-refined .pd-category-track>div{border-radius:2px}
 @media(forced-colors:active){.pd-dashboard.pd-refined .pd-refined-kpi,.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel,.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header{border-color:ButtonText}}
 
-/* Priyasaman Retail — signature dashboard colours only.
+/* Priyasaman Retail — reference-inspired dashboard appearance only.
    Preserve the Classic Desktop V2 layout, dimensions and responsive rules. */
 @media (forced-colors: none) {
   .pd-dashboard.pd-refined {
     --pd-brand: #004535;
     --pd-primary-action: #FF9500;
     --pd-positive: #087B20;
+    --pd-chart-green: #17952A;
+    --pd-active: #087219;
     --pd-text: #17212B;
     --pd-muted: #64748B;
     --pd-border: #E1E5E8;
     --pd-surface: #FFFFFF;
-    --pd-workspace: #F5F7F8;
+    --pd-workspace: #FAFBFA;
     --pd-selection: #EAF5EE;
     --pd-orange-ink: #945000;
     background: var(--pd-workspace);
@@ -3282,11 +3284,14 @@
     --pd-brand: color-mix(in srgb, var(--pos-primary, #004535) 64%, black);
     --pd-primary-action: color-mix(in srgb, var(--pos-button, #FF9500) 35%, white);
     --pd-selection: color-mix(in srgb, var(--pos-primary, #004535) 10%, white);
+    --pd-active: var(--pd-brand);
+    --pd-chart-green: var(--pd-brand);
   }
 
   .pd-dashboard.pd-refined .pd-refined-toolbar {
-    background: #F0F3F2;
+    background: var(--pd-surface);
     border-color: var(--pd-border);
+    box-shadow: 0 1px 3px #17212B08;
   }
   .pd-dashboard.pd-refined .pd-business-label,
   .pd-dashboard.pd-refined .pd-scope-icon {
@@ -3302,26 +3307,40 @@
     color: var(--pd-brand);
   }
 
-  /* White KPI surfaces; colour is reserved for values and icons. */
+  /* Reference-inspired pastel KPI surfaces, dark values and coloured icons. */
   .pd-dashboard.pd-refined .pd-refined-kpis {
     border-color: var(--pd-border);
     background: var(--pd-surface);
   }
   .pd-dashboard.pd-refined .pd-refined-kpi-grid {
-    background: var(--pd-border);
+    background: var(--pd-surface);
   }
   .pd-dashboard.pd-refined .pd-refined-kpi {
-    --metric-bg: var(--pd-surface);
-    --metric-ink: var(--pd-brand);
-    border-bottom-color: #CAD7D1;
-    background: var(--metric-bg);
+    background: linear-gradient(145deg, var(--metric-soft), var(--metric-bg));
+    border-bottom-color: var(--metric-edge);
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 1px var(--metric-edge);
   }
-  .pd-dashboard.pd-refined :is(.pd-kpi-0, .pd-kpi-1, .pd-kpi-4) {
-    --metric-ink: var(--pd-positive);
+  .pd-dashboard.pd-refined .pd-kpi-0 {
+    --metric-soft: #F5FDF5; --metric-bg: #E6F7E9; --metric-ink: #087B20; --metric-edge: #C7E9CB;
+  }
+  .pd-dashboard.pd-refined .pd-kpi-1 {
+    --metric-soft: #FFFCF3; --metric-bg: #FFF1D9; --metric-ink: #AC6200; --metric-edge: #F0DDB5;
+  }
+  .pd-dashboard.pd-refined .pd-kpi-2 {
+    --metric-soft: #F7FBFF; --metric-bg: #E6F1FE; --metric-ink: #1769C8; --metric-edge: #C9DFF5;
   }
   .pd-dashboard.pd-refined .pd-kpi-3 {
-    --metric-ink: var(--pd-orange-ink);
-    border-bottom-color: var(--pd-primary-action);
+    --metric-soft: #FCF8FF; --metric-bg: #F1E7FC; --metric-ink: #8126CF; --metric-edge: #E2D1F5;
+  }
+  .pd-dashboard.pd-refined .pd-kpi-4 {
+    --metric-soft: #FFF8F9; --metric-bg: #FDE8EC; --metric-ink: #C52D45; --metric-edge: #F3CDD4;
+  }
+  .pd-dashboard.pd-refined .pd-kpi-5 {
+    --metric-soft: #F4FCF9; --metric-bg: #E4F5EF; --metric-ink: #087F6B; --metric-edge: #C7E6D9;
+  }
+  .pd-dashboard.pd-refined .pd-refined-kpi > strong:not(.negative) {
+    color: var(--pd-text);
   }
   .pd-dashboard.pd-refined .pd-refined-kpi-label {
     color: var(--pd-text);
@@ -3330,30 +3349,36 @@
     color: var(--metric-ink);
   }
   .pd-dashboard.pd-refined .pd-refined-kpi:hover {
-    background: var(--pd-selection);
+    background: linear-gradient(145deg, var(--metric-soft), color-mix(in srgb, var(--metric-bg) 93%, var(--metric-ink)));
   }
 
   /* A single prominent action; secondary shortcuts share quiet surfaces. */
   .pd-dashboard.pd-refined .pd-refined-quick {
     background: var(--pd-surface);
     border-color: var(--pd-border);
+    box-shadow: 0 1px 4px #17212B0D;
   }
   .pd-dashboard.pd-refined .pd-refined-quick-heading {
-    background: #F0F3F2;
+    background: var(--pd-surface);
     border-bottom-color: var(--pd-border);
-    color: var(--pd-brand);
+    color: var(--pd-text);
   }
   .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action {
-    --action-bg: #F7F9F8;
+    --action-bg: #F9FAFA;
     --action-ink: var(--pd-brand);
-    --action-edge: #C9D4CF;
-    box-shadow: none;
+    --action-edge: #DCE3DF;
+    background: linear-gradient(180deg, #FFFFFF, var(--action-bg));
+    box-shadow: 0 1px 2px #17212B0D;
+  }
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:not(.pd-action-green):not(:disabled) .pd-quick-label {
+    color: var(--pd-text);
   }
   .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action.pd-action-green {
     --action-bg: var(--pd-primary-action);
     --action-ink: #302000;
     --action-edge: color-mix(in srgb, var(--pd-primary-action) 76%, #594000);
-    box-shadow: none;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--pd-primary-action) 82%, white), var(--pd-primary-action));
+    box-shadow: 0 1px 2px #17212B14;
   }
   .pd-dashboard.pd-refined .pd-quick-grid .pd-action-green .pd-quick-shortcut {
     background: #FFFFFF80;
@@ -3364,11 +3389,19 @@
   /* Consistent desktop panel chrome, with orange for stock warnings only. */
   .pd-dashboard.pd-refined .pd-refined-workspace :is(.pd-sales-panel, .pd-category-panel, .pd-stock-panel) {
     --panel-edge: var(--pd-border);
-    --panel-heading-bg: #F0F3F2;
+    --panel-heading-bg: var(--pd-surface);
     --panel-heading-ink: var(--pd-brand);
     border-color: var(--panel-edge);
+    box-shadow: 0 2px 5px #17212B0D;
   }
-  .pd-dashboard.pd-refined .pd-refined-workspace .pd-stock-panel .pd-panel-icon {
+  .pd-dashboard.pd-refined .pd-refined-quick-heading svg,
+  .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header .pd-panel-icon {
+    color: var(--pd-chart-green);
+  }
+  .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header .pd-panel-heading h2 {
+    color: var(--pd-text);
+  }
+  .pd-dashboard.pd-refined .pd-refined-workspace .pd-stock-panel .pd-panel-header .pd-panel-icon {
     color: var(--pd-orange-ink);
   }
   .pd-dashboard.pd-refined .pd-chart-tabs,
@@ -3378,15 +3411,21 @@
   }
   .pd-dashboard.pd-refined .pd-chart-tabs button.active,
   .pd-dashboard.pd-refined .pd-stock-filters button.active {
-    background: var(--pd-selection);
-    border-color: var(--pd-brand);
-    color: var(--pd-brand);
+    background: var(--pd-active);
+    border-color: var(--pd-active);
+    color: #FFFFFF;
   }
   .pd-dashboard.pd-refined .pd-category-track {
     background: #EDF1EF;
   }
   .pd-dashboard.pd-refined .pd-category-track > div {
-    background: var(--pd-positive);
+    background: var(--pd-chart-green);
+  }
+  .pd-dashboard.pd-refined .pd-chart-svg rect[fill="#80BD99"] {
+    fill: var(--pd-chart-green);
+  }
+  .pd-dashboard.pd-refined .pd-chart-svg rect[fill="#1e293b"] {
+    fill: var(--pd-active);
   }
   .pd-dashboard.pd-refined .pd-category-bar-label strong {
     color: var(--pd-brand);
