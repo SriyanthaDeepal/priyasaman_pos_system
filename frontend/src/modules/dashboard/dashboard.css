@@ -3260,7 +3260,10 @@
 @media(forced-colors:active){.pd-dashboard.pd-refined .pd-refined-kpi,.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel,.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header{border-color:ButtonText}}
 
 /* Priyasaman Retail — dashboard appearance sampled from the preferred first dashboard reference.
-   Preserve the Classic Desktop V2 layout, dimensions and responsive rules. */
+   Preserve the Classic Desktop V2 layout and responsive rules; only the requested KPI gutter changes. */
+.pd-dashboard.pd-refined .pd-refined-kpi-grid {
+  gap: 8px;
+}
 @media (forced-colors: none) {
   .pd-dashboard.pd-refined {
     --pd-brand: #004535;
@@ -3298,6 +3301,16 @@
     --pd-active-highlight: color-mix(in srgb, var(--pd-brand) 92%, white);
   }
 
+  /* Sampled workspace pixel: use the same blue-grey on all exposed dashboard surfaces. */
+  .pos-themed-root main:has(.pd-dashboard.pd-refined) {
+    background-color: #F9FBFC;
+  }
+  .pd-dashboard.pd-refined .pd-dashboard-content,
+  .pd-dashboard.pd-refined .pd-refined-workspace,
+  .pd-dashboard.pd-refined .pd-refined-right {
+    background: var(--pd-workspace);
+  }
+
   .pd-dashboard.pd-refined .pd-refined-toolbar {
     background: var(--pd-surface);
     border-color: var(--pd-border);
@@ -3324,7 +3337,7 @@
     border-radius: 10px;
   }
   .pd-dashboard.pd-refined .pd-refined-kpi-grid {
-    background: var(--pd-surface);
+    background: var(--pd-workspace);
   }
   .pd-dashboard.pd-refined .pd-refined-kpi {
     background: linear-gradient(125deg, var(--metric-soft), var(--metric-bg));
@@ -3374,7 +3387,7 @@
     background: var(--pd-surface);
     border-color: var(--pd-border);
     border-radius: 10px;
-    box-shadow: 0 2px 4px #0000000D;
+    box-shadow: 0 2px 5px #1420330A;
   }
   .pd-dashboard.pd-refined .pd-refined-quick-heading {
     background: var(--pd-surface);
@@ -3428,7 +3441,7 @@
     --panel-heading-ink: var(--pd-brand);
     border-color: var(--panel-edge);
     border-radius: 10px;
-    box-shadow: 0 2px 4px #00000010;
+    box-shadow: 0 2px 5px #1420330A;
   }
   .pd-dashboard.pd-refined .pd-refined-quick-heading svg {
     color: #E97B00;
