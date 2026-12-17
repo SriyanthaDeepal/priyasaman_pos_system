@@ -4401,3 +4401,31 @@
     box-shadow: inset 0 1px 2px #14203320;
   }
 }
+
+/* Match the positive chart bars to the approved pastel dashboard surfaces. */
+@media (forced-colors: none) {
+  .pd-dashboard.pd-refined {
+    --pd-bar-soft: #E8F8ED;
+    --pd-bar-base: #A9D2B9;
+    --pd-bar-hover: #93C6A7;
+  }
+  .pos-themed-root:not(.pos-theme-original) .pd-dashboard.pd-refined {
+    --pd-bar-soft: color-mix(in srgb, var(--pd-chart-green) 12%, white);
+    --pd-bar-base: color-mix(in srgb, var(--pd-chart-green) 40%, white);
+    --pd-bar-hover: color-mix(in srgb, var(--pd-chart-green) 50%, white);
+  }
+  .pd-dashboard.pd-refined .pd-chart-svg .pd-chart-gradient-start {
+    stop-color: var(--pd-bar-soft);
+  }
+  .pd-dashboard.pd-refined .pd-chart-svg .pd-chart-gradient-end {
+    stop-color: var(--pd-bar-base);
+  }
+  .pd-dashboard.pd-refined .pd-chart-svg .pd-chart-bar-positive {
+    stroke: var(--pd-control-border, #788B9C);
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
+  }
+  .pd-dashboard.pd-refined .pd-chart-svg .pd-chart-bar-positive:is(:hover, [data-highlighted="true"]) {
+    fill: var(--pd-bar-hover);
+  }
+}
