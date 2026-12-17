@@ -3273,8 +3273,8 @@
     --pd-positive: #00852F;
     --pd-chart-green: #008C38;
     --pd-chart-highlight: #43BD72;
-    --pd-active: #FF7E04;
-    --pd-active-highlight: #FF9805;
+    --pd-active: #F2AA43;
+    --pd-active-highlight: #F7B956;
     --pd-active-ink: #302000;
     --pd-text: #142033;
     --pd-muted: #64748B;
@@ -3286,7 +3286,7 @@
     --pd-header-ink: #243B4D;
     --pd-header-gold: #A76100;
     --pd-surface: #FEFEFE;
-    --pd-workspace: #E1E8EE;
+    --pd-workspace: #F1F2F4;
     --pd-selection: #E4F6EA;
     --pd-orange-ink: #945000;
     background: var(--pd-workspace);
@@ -3307,9 +3307,9 @@
     --pd-active-highlight: color-mix(in srgb, var(--pd-brand) 92%, white);
   }
 
-  /* Approved blue-grey desktop workspace is consistent in all exposed dashboard gutters. */
+  /* Light neutral grey workspace is consistent in all exposed dashboard gutters. */
   .pos-themed-root main:has(.pd-dashboard.pd-refined) {
-    background-color: #E1E8EE;
+    background-color: #F1F2F4;
   }
   .pd-dashboard.pd-refined .pd-dashboard-content,
   .pd-dashboard.pd-refined .pd-refined-workspace,
@@ -3667,4 +3667,126 @@
     transition: none;
     animation: none;
   }
+}
+
+/* Final dashboard polish — preserve the approved component geometry and workflows. */
+.pd-dashboard.pd-refined {
+  font-family: Inter, "Noto Sans Sinhala", "Nirmala UI", Arial, Helvetica, sans-serif;
+}
+.pd-dashboard.pd-refined button,
+.pd-dashboard.pd-refined .pd-scope-filter .MuiInputBase-root {
+  font-family: inherit;
+}
+.pd-dashboard.pd-refined .pd-refined-kpi-label,
+.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-label {
+  font-weight: 650;
+  line-height: 1.5;
+}
+.pd-dashboard.pd-refined .pd-refined-quick-heading,
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-heading h2 {
+  font-weight: 650;
+  line-height: 1.45;
+}
+.pd-dashboard.pd-refined .pd-refined-kpi-label svg,
+.pd-dashboard.pd-refined .pd-refined-quick-heading svg,
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-icon svg {
+  font-size: 19px;
+  flex-shrink: 0;
+}
+.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-icon svg { font-size: 24px; }
+.pd-dashboard.pd-refined .pd-stock-empty svg { font-size: 27px; }
+.pd-dashboard.pd-refined .pd-refined-toolbar-actions .sales-date-trigger,
+.pd-dashboard.pd-refined .pd-refined-control,
+.pd-dashboard.pd-refined .pd-scope-filter .MuiInputBase-root {
+  border-radius: 7px;
+}
+.pd-dashboard.pd-refined .pd-chart-tabs button,
+.pd-dashboard.pd-refined .pd-stock-filters button {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pd-dashboard.pd-refined .pd-category-bar-label strong,
+.pd-dashboard.pd-refined .pd-category-bar-bottom small,
+.pd-dashboard.pd-refined .pd-stock-quantity {
+  font-variant-numeric: tabular-nums;
+}
+@media (forced-colors: none) {
+  .pd-dashboard.pd-refined {
+    --pd-kpi-outline: #768895;
+    --pd-control-border: #788B9C;
+    --pd-elevation: 0 1px 2px #1420330D;
+  }
+  /* Toned-down pastels keep the existing colour-to-metric associations. */
+  .pd-dashboard.pd-refined .pd-kpi-0 { --metric-bg: #E8F7EC; --metric-soft: #FAFCFA; }
+  .pd-dashboard.pd-refined .pd-kpi-1 { --metric-bg: #E9F8F6; --metric-soft: #FAFDFD; }
+  .pd-dashboard.pd-refined .pd-kpi-2 { --metric-bg: #FBF2E4; --metric-soft: #FDFBF7; }
+  .pd-dashboard.pd-refined .pd-kpi-3 { --metric-bg: #E8F1FB; --metric-soft: #FAFCFE; }
+  .pd-dashboard.pd-refined .pd-kpi-4 { --metric-bg: #FCEDF3; --metric-soft: #FEFAFC; }
+  .pd-dashboard.pd-refined .pd-kpi-5 { --metric-bg: #F1EAF8; --metric-soft: #FCFAFE; }
+  .pd-dashboard.pd-refined .pd-refined-kpi {
+    box-shadow: inset 0 0 0 1px var(--pd-kpi-outline), var(--pd-elevation);
+  }
+  .pd-dashboard.pd-refined .pd-refined-quick,
+  .pd-dashboard.pd-refined .pd-refined-workspace :is(.pd-sales-panel, .pd-category-panel, .pd-stock-panel) {
+    box-shadow: var(--pd-elevation);
+  }
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-action-orange { --action-bg: #FCF1E5; --action-edge: #CBB49B; }
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-action-purple { --action-bg: #F1EAF9; --action-edge: #BDA9D1; }
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-action-blue { --action-bg: #EAF2FA; --action-edge: #A6BBCF; }
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-action-teal { --action-bg: #E9F8F5; --action-edge: #A4C6BD; }
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-action-pink { --action-bg: #FBEEF3; --action-edge: #CDB0BE; }
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:not(:disabled):not(:hover):not(:focus-visible):not(:active),
+  .pd-dashboard.pd-refined .pd-refined-toolbar-actions .sales-date-trigger:not(:focus-visible),
+  .pd-dashboard.pd-refined .pd-refined-control:not(:focus-visible),
+  .pd-dashboard.pd-refined .pd-scope-filter .MuiInputBase-root:not(:focus-within) {
+    box-shadow: var(--pd-elevation);
+  }
+  .pos-themed-root.pos-theme-original .pd-dashboard.pd-refined .pd-quick-grid .pd-action-green .pd-quick-shortcut {
+    background: #006B27;
+    color: #FFFFFF;
+    border-color: #FFFFFF55;
+  }
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action.pd-action-green:focus-visible {
+    outline: 2px solid var(--pd-focus);
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 5px #FFFFFF;
+  }
+  /* The selected state stays distinguishable by its strong inner bottom edge,
+     a heavier label and existing aria-pressed semantics. */
+  .pd-dashboard.pd-refined .pd-chart-tabs button[aria-pressed="true"],
+  .pd-dashboard.pd-refined .pd-stock-filters button[aria-pressed="true"] {
+    font-weight: 700;
+    text-decoration: none;
+    border-color: color-mix(in srgb, var(--pd-active) 65%, #142033);
+    box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--pd-active) 50%, #142033);
+  }
+  @media (hover: hover) {
+    .pd-dashboard.pd-refined .pd-chart-tabs button:not(.active):hover,
+    .pd-dashboard.pd-refined .pd-stock-filters button:not(.active):hover {
+      background: #E9EEF2;
+      border-color: var(--pd-control-border);
+    }
+    .pd-dashboard.pd-refined .pd-chart-tabs button.active:hover,
+    .pd-dashboard.pd-refined .pd-stock-filters button.active:hover {
+      background: var(--pd-active);
+    }
+  }
+  /* Keep keyboard focus distinct from selection. */
+  .pd-dashboard.pd-refined .pd-chart-tabs button:focus-visible,
+  .pd-dashboard.pd-refined .pd-stock-filters button:focus-visible {
+    outline: 2px solid var(--pd-focus);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px #FFFFFF;
+  }
+  /* Chart grid, scales and direct labels: no chart type or data changes. */
+  .pd-dashboard.pd-refined .pd-chart-svg line[stroke="#dfe7ee"] { stroke: #E1E5E9; }
+  .pd-dashboard.pd-refined .pd-chart-svg line[stroke="#64748b"] { stroke: #687987; }
+  .pd-dashboard.pd-refined .pd-chart-svg text[fill="#475467"] { fill: #445463; font-weight: 500; }
+  .pd-dashboard.pd-refined .pd-chart-svg text[fill="#344054"] { fill: #344657; font-size: 14px; font-weight: 500; }
+  .pd-dashboard.pd-refined .pd-chart-svg text[fill="#004535"] { font-size: 14px; font-weight: 700; }
+}
+/* Avoid increasing control text density at the existing compact breakpoints. */
+@container (max-width: 1100px) {
+  .pd-dashboard.pd-refined .pd-refined-kpi-label,
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-label { font-size: 13px; }
 }
