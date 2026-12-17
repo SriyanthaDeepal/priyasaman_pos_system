@@ -11,11 +11,13 @@ type Props = {
   className?: string;
   disabled?: boolean;
   compactMenu?: boolean;
+  dashboardMenu?: boolean;
 };
 
-export default function PosDropdown({value,onChange,children,id,className,disabled,compactMenu,...props}:Props) {
+export default function PosDropdown({value,onChange,children,id,className,disabled,compactMenu,dashboardMenu,...props}:Props) {
   const root = useRef<HTMLDivElement>(null);
   const [color,setColor] = useState("#065f46");
+  const [menuWidth,setMenuWidth] = useState<number>();
   const options = Children.toArray(children).filter(isValidElement).map(node => {
     const p = node.props as OptionProps;
     return {value:String(p.value ?? p.children ?? ""),label:p.children,disabled:p.disabled};
@@ -25,7 +27,7 @@ export default function PosDropdown({value,onChange,children,id,className,disabl
     sx={{display:"inline-flex",verticalAlign:"middle",minWidth:0,maxWidth:"100%",width:"auto",boxSizing:"border-box",padding:"0 !important",border:"0 !important",background:"transparent !important",boxShadow:"none !important",height:"auto !important",minHeight:40}}>
     <Select<string> value={current} disabled={disabled} displayEmpty id={id}
       inputProps={{"aria-label":props["aria-label"]}}
-      onOpen={()=>{const el=root.current; if(el) setColor(getComputedStyle(el).getPropertyValue("--pos-primary").trim() || "#065f46");}}
+      onOpen={()=>{const el=root.current; if(el) {setColor(getComputedStyle(el).getPropertyValue("--pos-primary").trim() || "#065f46"); if(dashboardMenu) setMenuWidth(el.clientWidth);}}}
       onChange={e=>onChange({target:{value:e.target.value}})}
       renderValue={v=>options.find(o=>o.value===v)?.label ?? v}
       sx={{width:"100%",minWidth:0,height:"auto",minHeight:40,font:"inherit",border:"0 !important",boxShadow:"none !important",borderRadius:"10px",backgroundColor:"#fff",
@@ -33,7 +35,33 @@ export default function PosDropdown({value,onChange,children,id,className,disabl
         "& .MuiOutlinedInput-notchedOutline":{borderColor:"#d1dce5",borderWidth:1},
         "&:hover .MuiOutlinedInput-notchedOutline, &.Mui-focused .MuiOutlinedInput-notchedOutline":{borderColor:"var(--pos-primary, #065f46)",borderWidth:1},
         "& .MuiSelect-icon":{color:"var(--pos-primary, #065f46)"}}}
-      MenuProps={{slotProps:{paper:{sx:{borderRadius:"12px",mt:0.5,maxHeight:compactMenu ? "min(210px, 40dvh)" : 320,border:"1px solid #dbe5df",boxShadow:"0 8px 24px #14223820",scrollbarWidth:compactMenu ? "thin" : "none","& .MuiMenu-list":{p:0.5},"& .MuiMenuItem-root":{minHeight:compactMenu ? 34 : 42,borderRadius:"8px",gap:2,fontSize:14,whiteSpace:"normal"},"& .MuiMenuItem-root.Mui-selected":{backgroundColor:`color-mix(in srgb, ${color} 13%, white)`,color,fontWeight:600},"& .MuiMenuItem-root:hover, & .MuiMenuItem-root.Mui-selected:hover, & .MuiMenuItem-root.Mui-focusVisible":{backgroundColor:`color-mix(in srgb, ${color} 9%, white)`}}}}}}
+      MenuProps={{slotProps:{paper:{sx:{
+        borderRadius:dashboardMenu ? "7px" : "12px",
+        mt:0.5,
+        maxHeight:compactMenu ? "min(210px, 40dvh)" : 320,
+        border:dashboardMenu ? "1px solid #788B9C" : "1px solid #dbe5df",
+        boxShadow:dashboardMenu ? "0 3px 10px #14203318" : "0 8px 24px #14223820",
+        scrollbarWidth:compactMenu ? "thin" : "none",
+        ...(dashboardMenu && menuWidth ? {width:menuWidth,boxSizing:"border-box"} : {}),
+        "& .MuiMenu-list":{p:0.5},
+        "& .MuiMenuItem-root":{
+          minHeight:dashboardMenu ? 38 : compactMenu ? 34 : 42,
+          borderRadius:dashboardMenu ? "5px" : "8px",
+          gap:2,fontSize:14,whiteSpace:"normal",
+          ...(dashboardMenu ? {padding:"4px 10px",overflowWrap:"anywhere"} : {})
+        },
+        "& .MuiMenuItem-root.Mui-selected":{
+          backgroundColor:dashboardMenu ? "#E3FAEB" : `color-mix(in srgb, ${color} 13%, white)`,
+          color,fontWeight:600
+        },
+        "& .MuiMenuItem-root:hover, & .MuiMenuItem-root.Mui-selected:hover, & .MuiMenuItem-root.Mui-focusVisible":{
+          backgroundColor:dashboardMenu ? "#F0FAF3" : `color-mix(in srgb, ${color} 9%, white)`
+        },
+        ...(dashboardMenu ? {
+          "& .MuiMenuItem-root.Mui-selected:hover, & .MuiMenuItem-root.Mui-selected.Mui-focusVisible":{backgroundColor:"#D8F1E1"},
+          "& .MuiMenuItem-root.Mui-focusVisible":{outline:`2px solid ${color}`,outlineOffset:"-2px"}
+        } : {})
+      }}}}}
     >
       {options.map((o,i)=><MenuItem key={i} value={o.value} disabled={o.disabled}>
         <Box component="span" sx={{flex:1,minWidth:0}}>{o.label}</Box>
