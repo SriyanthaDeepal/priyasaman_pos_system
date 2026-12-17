@@ -1,4 +1,4 @@
-import { Children, isValidElement, useRef, useState, type ReactNode } from "react";
+import { Children, isValidElement, useEffect, useRef, useState, type ReactNode } from "react";
 import { Select, MenuItem, Box } from "@mui/material";
 
 type OptionProps = { value?: string | number; disabled?: boolean; children?: ReactNode };
@@ -18,12 +18,27 @@ export default function PosDropdown({value,onChange,children,id,className,disabl
   const root = useRef<HTMLDivElement>(null);
   const [color,setColor] = useState("#065f46");
   const [menuWidth,setMenuWidth] = useState<number>();
+  const [keyboardInput,setKeyboardInput] = useState(true);
+  useEffect(()=>{
+    if(!dashboardMenu) return;
+    // Capture input modality even inside the portalled menu, before focus is restored.
+    const pointer=()=>setKeyboardInput(false);
+    const keyboard=(event:KeyboardEvent)=>{
+      if(!["Shift","Control","Alt","Meta"].includes(event.key)) setKeyboardInput(true);
+    };
+    document.addEventListener("pointerdown",pointer,true);
+    document.addEventListener("keydown",keyboard,true);
+    return ()=>{
+      document.removeEventListener("pointerdown",pointer,true);
+      document.removeEventListener("keydown",keyboard,true);
+    };
+  },[dashboardMenu]);
   const options = Children.toArray(children).filter(isValidElement).map(node => {
     const p = node.props as OptionProps;
     return {value:String(p.value ?? p.children ?? ""),label:p.children,disabled:p.disabled};
   });
   const current = String(value ?? "");
-  return <Box ref={root} className={["pos-dropdown",className].filter(Boolean).join(" ")}
+  return <Box ref={root} data-keyboard-input={dashboardMenu ? keyboardInput : undefined} className={["pos-dropdown",className].filter(Boolean).join(" ")}
     sx={{display:"inline-flex",verticalAlign:"middle",minWidth:0,maxWidth:"100%",width:"auto",boxSizing:"border-box",padding:"0 !important",border:"0 !important",background:"transparent !important",boxShadow:"none !important",height:"auto !important",minHeight:40}}>
     <Select<string> value={current} disabled={disabled} displayEmpty id={id}
       inputProps={{"aria-label":props["aria-label"]}}

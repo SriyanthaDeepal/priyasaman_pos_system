@@ -3649,17 +3649,20 @@
     outline: 2px solid var(--pd-header-ink);
     outline-offset: 2px;
   }
-  .pd-dashboard.pd-refined .pd-scope-filter .MuiInputBase-root:has(.MuiSelect-select:focus-visible) {
-    outline: 2px solid var(--pd-focus);
-    outline-offset: 2px;
-    box-shadow: 0 0 0 2px #FFFFFF;
+  /* Scope selectors use their existing border for keyboard focus, not an outer ring. */
+  .pd-dashboard.pd-refined .pd-scope-filter .pos-dropdown[data-keyboard-input="true"] .MuiInputBase-root:focus-within .MuiOutlinedInput-notchedOutline {
+    border-color: var(--pd-focus);
+    border-width: 2px;
   }
 }
 @media (forced-colors: active) {
-  .pd-dashboard.pd-refined :is(button, .pd-stock-list, .sales-date-trigger):focus-visible,
-  .pd-dashboard.pd-refined .pd-scope-filter .MuiInputBase-root:has(.MuiSelect-select:focus-visible) {
+  .pd-dashboard.pd-refined :is(button, .pd-stock-list, .sales-date-trigger):focus-visible {
     outline: 2px solid Highlight;
     outline-offset: -2px;
+  }
+  .pd-dashboard.pd-refined .pd-scope-filter .pos-dropdown[data-keyboard-input="true"] .MuiInputBase-root:focus-within .MuiOutlinedInput-notchedOutline {
+    border-color: Highlight;
+    border-width: 2px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -3737,7 +3740,7 @@
   .pd-dashboard.pd-refined .pd-quick-grid .pd-action-pink { --action-bg: #FBEEF3; --action-edge: #CDB0BE; }
   .pd-dashboard.pd-refined .pd-refined-toolbar-actions .sales-date-trigger:not(:focus-visible),
   .pd-dashboard.pd-refined .pd-refined-control:not(:focus-visible),
-  .pd-dashboard.pd-refined .pd-scope-filter .MuiInputBase-root:not(:has(.MuiSelect-select:focus-visible)) {
+  .pd-dashboard.pd-refined .pd-scope-filter .MuiInputBase-root {
     box-shadow: var(--pd-elevation);
   }
   .pos-themed-root.pos-theme-original .pd-dashboard.pd-refined .pd-quick-grid .pd-action-green .pd-quick-shortcut {
@@ -4428,4 +4431,10 @@
   .pd-dashboard.pd-refined .pd-chart-svg .pd-chart-bar-positive:is(:hover, [data-highlighted="true"]) {
     fill: var(--pd-bar-hover);
   }
+}
+
+/* MUI restores focus to the trigger after menu selection; never draw a second ring. */
+.pd-dashboard.pd-refined .pd-scope-filter .MuiInputBase-root,
+.pd-dashboard.pd-refined .pd-scope-filter .MuiSelect-select:focus {
+  outline: none;
 }
