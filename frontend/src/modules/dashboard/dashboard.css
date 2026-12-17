@@ -4094,3 +4094,100 @@
     }
   }
 }
+
+/* Restore the reference desktop surface treatment, retaining the latest
+   sampled palette, white panel headings, roomy layout and responsive spacing. */
+@media (forced-colors: none) {
+  .pd-dashboard.pd-refined {
+    --pd-kpi-outline: #768895;
+    --pd-control-border: #788B9C;
+    --pd-border: #9AABB9;
+    --pd-frame-divider: #9AABB9;
+  }
+  .pd-dashboard.pd-refined .pd-refined-kpi {
+    border-radius: 7px;
+    box-shadow: inset 0 0 0 1px var(--pd-kpi-outline), 0 1px 2px #14203312;
+  }
+  .pd-dashboard.pd-refined .pd-refined-kpi:focus-visible {
+    box-shadow: inset 0 0 0 5px #FFFFFF;
+  }
+  .pd-dashboard.pd-refined .pd-refined-quick,
+  .pd-dashboard.pd-refined .pd-refined-workspace :is(.pd-sales-panel, .pd-category-panel, .pd-stock-panel) {
+    border-color: var(--pd-border);
+    border-radius: 8px;
+    box-shadow: 0 1px 3px #14203312;
+  }
+  .pd-dashboard.pd-refined .pd-refined-quick-heading,
+  .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header {
+    border-bottom-color: var(--pd-frame-divider);
+  }
+  .pd-dashboard.pd-refined .pd-chart-tabs button:not(.active),
+  .pd-dashboard.pd-refined .pd-stock-filters button:not(.active) {
+    background: linear-gradient(180deg, #FFFFFF, #F0F3F5);
+    border-color: var(--pd-control-border);
+    box-shadow: 0 1px 2px #14203320;
+  }
+  .pd-dashboard.pd-refined .pd-chart-tabs button[aria-pressed="true"],
+  .pd-dashboard.pd-refined .pd-stock-filters button[aria-pressed="true"] {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--pd-active) 88%, white), var(--pd-active));
+    border-color: color-mix(in srgb, var(--pd-active) 75%, #142033);
+    box-shadow: 0 1px 2px #14203320, inset 0 -1px 0 #14203325;
+  }
+  .pd-dashboard.pd-refined .pd-chart-tabs button:focus-visible,
+  .pd-dashboard.pd-refined .pd-stock-filters button:focus-visible {
+    outline: 2px solid var(--pd-focus);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px #FFFFFF;
+  }
+}
+/* Quick actions: use the dashboard's compact filter-button desktop finish
+   with existing action colours, dimensions, labels and icons unchanged. */
+@media (forced-colors: none) {
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:not(:disabled) {
+    --action-face-top: color-mix(in srgb, var(--action-bg) 75%, white);
+    --action-face-bottom: color-mix(in srgb, var(--action-bg) 83%, #788B9C);
+    --action-face-border: var(--pd-control-border);
+    background: linear-gradient(180deg, var(--action-face-top) 0%, var(--action-bg) 40%, var(--action-face-bottom) 100%);
+    border-color: var(--action-face-border);
+    border-radius: 7px;
+  }
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action.pd-action-green:not(:disabled) {
+    /* Preserve the original primary colour and white-label contrast. */
+    --action-face-top: var(--action-bg);
+    --action-face-bottom: color-mix(in srgb, var(--action-bg) 84%, black);
+    --action-face-border: var(--action-edge);
+  }
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:not(:disabled):not(:focus-visible) {
+    box-shadow: inset 0 1px 0 #FFFFFFB3, inset 0 -1px 1px #14203328, 0 2px 3px #14203338;
+  }
+  @media (hover: hover) {
+    .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:hover:not(:disabled) {
+      background: linear-gradient(180deg, var(--action-face-top), color-mix(in srgb, var(--action-face-bottom) 96%, var(--action-ink)));
+      border-color: var(--action-face-border);
+    }
+    .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action.pd-action-green:hover:not(:disabled) {
+      background: linear-gradient(180deg, var(--action-face-top), color-mix(in srgb, var(--action-face-bottom) 94%, black));
+      border-color: var(--action-face-border);
+    }
+    .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:hover:not(:disabled):not(:focus-visible) {
+      box-shadow: inset 0 1px 0 #FFFFFFC0, inset 0 -1px 1px #14203338, 0 2px 4px #14203345;
+    }
+  }
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:active:not(:disabled):not(:focus-visible) {
+    box-shadow: inset 0 2px 4px #14203340, 0 1px 1px #14203318;
+  }
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:focus-visible {
+    outline: 2px solid var(--pd-focus);
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 5px #FFFFFF;
+  }
+}
+
+/* Match the reference at rest as well as on hover; override the later flat
+   reference-image rest state without changing any action colour tokens. */
+@media (forced-colors: none) {
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:not(:disabled):not(:hover):not(:focus-visible):not(:active),
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action.pd-action-green:not(:disabled):not(:hover):not(:focus-visible):not(:active) {
+    box-shadow: inset 0 1px 0 #FFFFFFB3, inset 0 -1px 1px #14203328, 0 2px 3px #14203338;
+  }
+}
