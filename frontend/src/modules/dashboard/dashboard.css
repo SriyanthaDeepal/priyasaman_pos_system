@@ -4303,3 +4303,32 @@
     font-size: 17px;
   }
 }
+
+/* Compact action tiles and a single full-height stock alert panel.
+   Preserve the approved card colours, labels, and responsive column counts. */
+.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action {
+  box-sizing: border-box;
+  min-height: 62px;
+  padding: 5px 8px;
+  gap: 3px;
+}
+.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-icon svg {
+  font-size: 22px;
+}
+.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-label {
+  line-height: 1.3;
+}
+@container (min-width: 1101px) {
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action {
+    min-height: 76px;
+  }
+}
+.pd-dashboard.pd-refined .pd-refined-right {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+@container (max-width: 800px) {
+  .pd-dashboard.pd-refined .pd-refined-right {
+    grid-template-rows: minmax(220px, auto);
+  }
+}
