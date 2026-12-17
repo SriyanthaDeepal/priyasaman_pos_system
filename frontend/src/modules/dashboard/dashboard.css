@@ -3808,9 +3808,9 @@
     --pd-primary-highlight: #009039;
     --pd-primary-ink: #FFFFFF;
     --pd-positive: #009039;
-    --pd-active: #FF9000;
-    --pd-active-highlight: #FF9000;
-    --pd-active-ink: #FFFFFF;
+    --pd-active: #F2AA43;
+    --pd-active-highlight: #F7B956;
+    --pd-active-ink: #302000;
     --pd-chart-green: #008E35;
     --pd-chart-highlight: #48C774;
     --pd-muted: #536477;
@@ -4129,7 +4129,7 @@
   }
   .pd-dashboard.pd-refined .pd-chart-tabs button[aria-pressed="true"],
   .pd-dashboard.pd-refined .pd-stock-filters button[aria-pressed="true"] {
-    background: linear-gradient(180deg, color-mix(in srgb, var(--pd-active) 88%, white), var(--pd-active));
+    background: linear-gradient(180deg, var(--pd-active-highlight), var(--pd-active));
     border-color: color-mix(in srgb, var(--pd-active) 75%, #142033);
     box-shadow: 0 1px 2px #14203320, inset 0 -1px 0 #14203325;
   }
