@@ -4368,3 +4368,8 @@
 @container (max-width: 1100px) {
   .pd-dashboard.pd-refined .pd-refined-kpi-label { font-size: 11px; }
 }
+
+/* Tighten only the gap between the Quick Actions heading and tiles. */
+.pd-dashboard.pd-refined .pd-refined-quick-heading {
+  margin-bottom: 5px;
+}
