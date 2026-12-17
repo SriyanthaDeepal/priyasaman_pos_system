@@ -67,7 +67,7 @@ const translations: Record<string,string> = {
   "Gross Profit": "දළ ලාභය",
   "Profit Margin": "ලාභ ප්‍රතිශතය",
   "Avg. Sale Value": "බිලක සාමාන්‍ය වටිනාකම",
-  "Low Stock Alerts": "තොග අඩු භාණ්ඩ",
+  "Low Stock Alerts": "අඩු තොග දැනුම්දීම්",
   "View Inventory": "තොග විස්තර බලන්න",
   "Sales Overview": "විකුණුම් සාරාංශය",
   "Sales": "විකුණුම්",
@@ -286,20 +286,23 @@ function SalesChart({
           <g key={point.date}>
             <rect x={point.x - barWidth / 2} y={Math.min(point.y, zeroY)} width={barWidth}
               height={Math.max(1.5, Math.abs(point.y - zeroY))} rx={Math.min(4, barWidth / 2)}
-              className={point.value >= 0 && hoverIndex !== index ? "pd-chart-bar-positive" : undefined}
-              fill={point.value < 0 ? "#b42318" : hoverIndex === index ? "#004535" : `url(#${positiveGradientId})`} opacity={1}
-              onPointerEnter={() => setHoverIndex(index)} onClick={() => setHoverIndex(index)}>
-              <title>{`${point.label}: ${amount(point.value)}`}</title>
-            </rect>
+              className={point.value < 0 ? "pd-chart-bar pd-chart-bar-negative" : "pd-chart-bar pd-chart-bar-positive"}
+              fill={point.value < 0 ? "#b42318" : `url(#${positiveGradientId})`} opacity={1}
+              data-highlighted={hoverIndex === index ? "true" : undefined}
+              aria-label={`${point.label}: ${amount(point.value)}`}
+              onPointerEnter={() => setHoverIndex(index)}
+              onPointerLeave={() => setHoverIndex(null)}
+              onPointerCancel={() => setHoverIndex(null)}
+              onClick={() => setHoverIndex(index)} />
             {points.length===1&&point.value!==0&&<text x={point.x} y={point.value>0?Math.max(15,point.y-8):Math.min(height-30,point.y+15)} textAnchor="middle" fontSize="13" fontWeight="600" fill="#004535">{amount(point.value)}</text>}
             {labelPositions.has(point.x) && <text x={point.x} y={height - 13} textAnchor="middle" fontSize="13" fill="#344054">{point.label}</text>}
           </g>
         ))}
         {active && (
           <g pointerEvents="none">
-            <rect x={tooltipX - 100} y={tooltipY} width="200" height="58" rx="8" fill="#1e293b" />
-            <text x={tooltipX} y={tooltipY + 22} textAnchor="middle" fontSize="14" fill="#fff">{active.label}</text>
-            <text x={tooltipX} y={tooltipY + 44} textAnchor="middle" fontSize="17" fontWeight="bold" fill="#fff">{amount(active.value)}</text>
+            <rect className="pd-chart-tooltip-bg" x={tooltipX - 100} y={tooltipY} width="200" height="58" rx="8" fill="#F0FAF3" stroke="#A7C9B3" />
+            <text x={tooltipX} y={tooltipY + 22} textAnchor="middle" fontSize="15" fill="#243B4D">{active.label}</text>
+            <text x={tooltipX} y={tooltipY + 44} textAnchor="middle" fontSize="18" fontWeight="bold" fill="#17603A">{amount(active.value)}</text>
           </g>
         )}
       </svg>
@@ -364,7 +367,6 @@ function DashboardContent({
   const t = useTranslation();
   const { money, si } = useFormatting();
   const [metric, setMetric] = useState<Metric>("sales");
-  const [stockFilter,setStockFilter]=useState<"all"|"low"|"out">("all");
   const [period, setPeriod] = useState<Period>("today");
   const [notice, setNotice] = useState<string | null>(null);
   const [dashboardTime,setDashboardTime]=useState({from:"",to:""});
@@ -422,7 +424,8 @@ function DashboardContent({
   const displayMoney=(value:number)=>data?.currency&&data.currency!=="LKR"?data.currency+" "+value.toLocaleString("en-LK",{minimumFractionDigits:2,maximumFractionDigits:2}):money(value);
   const showMoney = (value: number) => data && Number.isFinite(value) ? displayMoney(value) : "—";
   const hasProfit=!!data&&data.grossProfit!==""&&Number.isFinite(profit);
-  const stockRows=alertResult?.data?.filter(item=>stockFilter==="all"||(stockFilter==="out"?Number(item.available)<=0:Number(item.available)>0))??[];
+  // Both low-stock and out-of-stock records remain visible in the simplified alerts panel.
+  const stockRows=alertResult?.data??[];
   const series = (metric==="sales"
     ? (data?.salesByOriginalTime?.length?data.salesByOriginalTime.map(row=>({date:row.bucket,value:Number(row.sales)})):(data?.salesTrend??[]).map(row=>({date:row.date,value:Number(row.sales)})))
     : period==="today"&&data?.hourlyTrend?.length
@@ -470,14 +473,13 @@ function DashboardContent({
     </div></section>
     <div className="pd-refined-workspace">
       <Panel title={t("Sales Overview")} icon={<AssessmentOutlined/>} className="pd-sales-panel" action={<div className="pd-chart-tabs" role="group" aria-label={t("Sales chart metric")}>{(["sales","transactions","profit"] as Metric[]).map(item=><button type="button" key={item} className={metric===item?"active":""} aria-pressed={metric===item} onClick={()=>setMetric(item)}>{t(item==="sales"?"Net Sales":item==="transactions"?"Transactions":"Profit")}</button>)}</div>}>
-        {data&&<SalesChart metric={metric} series={series} currencyCode={data.currency}/>}
+        {data&&<SalesChart key={`${summaryKey}:${metric}`} metric={metric} series={series} currencyCode={data.currency}/>}
       </Panel>
       <div className="pd-refined-right">
         <Panel title={t("Sales by Category")} icon={<LocalOfferOutlined/>} className="pd-category-panel">{data&&<CategoryChart rows={data.categorySales??[]} currency={data.currency}/>}</Panel>
-        <Panel title={si?"තොග දැනුම්දීම්":"Stock Alerts"} icon={<WarningAmberOutlined/>} className="pd-stock-panel" action={<ViewAll onClick={()=>navigate("/inventory/low-stock")}/>}>
-          <div className="pd-stock-filters" role="group" aria-label={si?"තොග තත්ත්වය":"Stock status"}>{(["all","low","out"] as const).map(value=><button key={value} type="button" className={stockFilter===value?"active":""} aria-pressed={stockFilter===value} onClick={()=>setStockFilter(value)}>{value==="all"?(si?"සියල්ල":"All"):value==="low"?(si?"අඩු තොග":"Low stock"):(si?"තොග අවසන්":"Out of stock")}</button>)}</div>
+        <Panel title={t("Low Stock Alerts")} icon={<WarningAmberOutlined/>} className="pd-stock-panel" action={<ViewAll onClick={()=>navigate("/inventory/low-stock")}/>}>
           <div className="pd-stock-list" role="region" aria-label={t("Low Stock Alerts")} tabIndex={0}>
-            {alertResult?.data&&stockRows.length===0&&<div className="pd-analytics-empty pd-stock-empty" role="status">{stockFilter==="all"&&!alertError&&alertResult.data.length===0?<><CheckCircleOutlined aria-hidden="true"/><strong>{si?"තොග දැනුම්දීම් නැත":"No stock alerts"}</strong><span>{si?"තෝරාගත් ව්‍යාපාරය හා ශාඛාව සඳහා තොග දැනුම්දීම් හමු නොවීය.":"No stock alerts for the selected business and branch."}</span></>:<span>{si?"ගැළපෙන තොග දැනුම්දීම් නැත.":"No matching stock alerts."}</span>}</div>}
+            {alertResult?.data&&stockRows.length===0&&!alertError&&<div className="pd-analytics-empty pd-stock-empty" role="status"><CheckCircleOutlined aria-hidden="true"/><strong>{si?"අඩු තොග දැනුම්දීම් නැත":"No low stock alerts"}</strong><span>{si?"තෝරාගත් ව්‍යාපාරය හා ශාඛාව සඳහා අඩු තොග දැනුම්දීම් හමු නොවීය.":"No low stock alerts for the selected business and branch."}</span></div>}
             {stockRows.map(item=><button type="button" key={item.id} className="pd-stock-row" onClick={()=>navigate("/inventory/low-stock")}>
               <span className="pd-stock-image" aria-hidden="true"><ProductThumbnail id={item.thumbnailId} token={token} fallback="📦"/></span>
               <span className="pd-stock-info"><strong>{item.productName}{item.variantName&&!["default",item.productName.toLowerCase()].includes(item.variantName.toLowerCase())?" "+item.variantName:""}</strong><small>{item.sku} · {item.warehouseName}</small></span>
