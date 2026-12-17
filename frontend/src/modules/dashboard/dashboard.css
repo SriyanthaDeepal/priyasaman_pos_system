@@ -3545,3 +3545,126 @@
 @media (forced-colors: active) {
   .pd-dashboard.pd-refined .pd-chart-svg .pd-chart-bar-positive { fill: #80BD99; }
 }
+
+/* Executive Slate — QA/UX readability and comfort pass.
+   Preserve existing grid, spacing, section order, dimensions and workflows. */
+.pd-dashboard.pd-refined .pd-refined-kpi-label,
+.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-label {
+  font-size: clamp(13px, 1.15cqw, 14px);
+  line-height: 1.45;
+  font-weight: 650;
+}
+.pd-dashboard.pd-refined .pd-refined-quick-heading,
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-heading h2 {
+  font-size: 15px;
+  line-height: 1.4;
+}
+.pd-dashboard.pd-refined .pd-chart-tabs button,
+.pd-dashboard.pd-refined .pd-stock-filters button {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header .pd-view-all {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.pd-dashboard.pd-refined .pd-stock-empty strong { font-size: 14px; }
+.pd-dashboard.pd-refined .pd-stock-empty span { font-size: 13px; }
+.pd-dashboard.pd-refined .pd-stock-info strong,
+.pd-dashboard.pd-refined .pd-stock-quantity,
+.pd-dashboard.pd-refined .pd-category-bar-bottom small,
+.pd-dashboard.pd-refined .pd-refined-status { font-size: 13px; }
+.pd-dashboard.pd-refined .pd-stock-info small,
+.pd-dashboard.pd-refined .pd-stock-quantity small { font-size: 12px; }
+.pd-dashboard.pd-refined .pd-category-bar-label { font-size: 14px; }
+.pd-dashboard.pd-refined .pd-scope-filter .MuiInputBase-root { font-size: 14px; }
+
+/* Selection remains recognisable even without its orange fill. */
+.pd-dashboard.pd-refined .pd-chart-tabs button[aria-pressed="true"],
+.pd-dashboard.pd-refined .pd-stock-filters button[aria-pressed="true"] {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 2px;
+}
+@media (forced-colors: none) {
+  .pd-dashboard.pd-refined {
+    --pd-kpi-outline: #64788A;
+    --pd-control-border: #788B9C;
+    --pd-muted: #536477;
+    --pd-focus: #142033;
+  }
+  .pd-dashboard.pd-refined .pd-refined-kpi {
+    box-shadow: inset 0 0 0 1px var(--pd-kpi-outline), 0 1px 2px #14203312;
+  }
+  .pd-dashboard.pd-refined .pd-refined-quick,
+  .pd-dashboard.pd-refined .pd-refined-workspace :is(.pd-sales-panel, .pd-category-panel, .pd-stock-panel) {
+    box-shadow: 0 1px 3px #14203312;
+  }
+  .pd-dashboard.pd-refined .pd-chart-tabs button:not(.active),
+  .pd-dashboard.pd-refined .pd-stock-filters button:not(.active) {
+    border-color: var(--pd-control-border);
+  }
+  /* Same pastel fills, higher contrast icons and labels. */
+  .pd-dashboard.pd-refined .pd-kpi-0 { --metric-ink: #007C32; }
+  .pd-dashboard.pd-refined .pd-kpi-1 { --metric-ink: #086B63; }
+  .pd-dashboard.pd-refined .pd-kpi-2 { --metric-ink: #A65A00; }
+  .pd-dashboard.pd-refined .pd-kpi-3 { --metric-ink: #1263AC; }
+  .pd-dashboard.pd-refined .pd-kpi-4 { --metric-ink: #A82C60; }
+  .pd-dashboard.pd-refined .pd-kpi-5 { --metric-ink: #7022AC; }
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-action-orange { --action-ink: #8B4900; }
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-action-purple { --action-ink: #7022AC; }
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-action-blue { --action-ink: #145A98; }
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-action-teal { --action-ink: #08675F; }
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-action-pink { --action-ink: #992650; }
+  .pd-dashboard.pd-refined .pd-stock-empty span,
+  .pd-dashboard.pd-refined .pd-stock-info small { color: var(--pd-muted); }
+  /* Match original green primary action with a darkened hover, not white tint. */
+  @media (hover: hover) {
+    .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action.pd-action-green:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--pd-primary-action) 92%, black);
+      box-shadow: 0 1px 3px #14203316;
+    }
+  }
+  /* Focus remains visible on light cards, saturated actions and slate headers.
+     Inset rings avoid being clipped by the existing panel/card overflow rules. */
+  .pd-dashboard.pd-refined .pd-refined-kpi:focus-visible,
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:focus-visible,
+  .pd-dashboard.pd-refined .pd-stock-row:focus-visible {
+    outline: 2px solid var(--pd-focus);
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 5px #FFFFFF;
+  }
+  .pd-dashboard.pd-refined .pd-chart-tabs button:focus-visible,
+  .pd-dashboard.pd-refined .pd-stock-filters button:focus-visible,
+  .pd-dashboard.pd-refined .pd-refined-control:focus-visible,
+  .pd-dashboard.pd-refined .sales-date-trigger:focus-visible,
+  .pd-dashboard.pd-refined .pd-stock-list:focus-visible {
+    outline: 2px solid var(--pd-focus);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px #FFFFFF;
+  }
+  .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header .pd-view-all:focus-visible {
+    outline: 2px solid #FFFFFF;
+    outline-offset: 2px;
+  }
+  .pd-dashboard.pd-refined .pd-scope-filter .MuiInputBase-root:focus-within {
+    outline: 2px solid var(--pd-focus);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px #FFFFFF;
+  }
+}
+@media (forced-colors: active) {
+  .pd-dashboard.pd-refined :is(button, .pd-stock-list, .sales-date-trigger):focus-visible,
+  .pd-dashboard.pd-refined .pd-scope-filter .MuiInputBase-root:focus-within {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pd-dashboard.pd-refined :is(.pd-refined-kpi, .pd-quick-action, .pd-refined-control, .pd-stock-row, .pd-chart-tabs button, .pd-stock-filters button) {
+    transition: none;
+    animation: none;
+  }
+}
