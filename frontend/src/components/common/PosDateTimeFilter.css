@@ -108,3 +108,153 @@
 
 /* Original approved Sales selector: one canonical layout across modules. */
 .pos-date-filter .sales-date-trigger{height:40px;min-height:40px;border-radius:7px!important;background:#fff;color:#142b42;font-size:12px;font-weight:600;padding:4px 8px;box-shadow:none;justify-content:space-between}.pos-date-portal .sales-date-menu{width:min(380px,calc(100vw - 24px));padding:10px 12px;border-radius:10px;max-height:calc(100dvh - 24px);color:#1d2b3e}.pos-date-portal .sales-date-body{display:block;padding:0;overflow-y:auto;min-height:0;scrollbar-width:thin}.pos-date-portal .sales-date-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.pos-date-portal .sales-date-presets button{min-height:34px;border-radius:6px;padding:5px 3px;font-size:11px;font-weight:700;overflow-wrap:normal}.pos-date-portal .sales-custom-dates{margin-top:10px}.pos-date-portal .sales-time-toggle{margin-top:7px;padding:7px 0 6px}.pos-date-portal .sales-time-editors{margin-top:4px}.pos-date-portal .sales-date-menu-actions{margin-top:8px;padding-top:8px;flex-shrink:0}.pos-date-portal .sales-date-menu-actions button{flex:1;border-radius:6px}.pos-date-portal .sales-date-menu-actions button:last-child{flex:1.5;background:var(--pos-primary,#004535);color:#fff;border-color:var(--pos-primary,#004535)}.pos-date-portal .sales-date-menu-actions button:disabled{background:#edf2ee;color:#87978b;border-color:#dce3df;opacity:1}.pos-date-portal .sales-date-menu-title{margin-bottom:8px}.pos-date-portal .sales-date-error{margin:5px 0;font-size:11px}
+
+/* Dashboard-aligned shared date/time popover. Keep the existing control layout. */
+.pos-date-portal .sales-date-menu {
+  padding: 14px;
+  border-radius: 9px;
+  background: #fff;
+  color: #172b3d;
+}
+.pos-date-portal .sales-date-menu-title {
+  font-size: 16px;
+  font-weight: 750;
+  line-height: 1.45;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.pos-date-portal .sales-date-body { padding: 2px; }
+.pos-date-portal .sales-date-presets { gap: 6px; }
+.pos-date-portal .sales-date-presets button,
+.pos-date-portal .sales-date-menu-actions button,
+.pos-date-portal .sales-bounded-trigger,
+.pos-date-portal .sales-bounded-unit button {
+  border: 1px solid #9aabb9;
+  border-radius: 7px;
+  background: linear-gradient(180deg,#fff 0%,#f3f6f8 100%);
+  color: #172b3d;
+  box-shadow: inset 0 1px 0 #fff, 0 1px 2px #20354a14;
+  font-family: inherit;
+  transition: background-color .12s, border-color .12s;
+}
+.pos-date-portal .sales-date-presets button {
+  min-height: 36px;
+  font-size: 12px;
+  font-weight: 650;
+  padding: 5px 3px;
+}
+.pos-date-portal .sales-date-presets button.selected {
+  background: linear-gradient(180deg,#f7b956,#f2aa43);
+  border-color: #c88d39;
+  color: #302000;
+  box-shadow: inset 0 1px 0 #ffffff60, 0 1px 2px #20354a20;
+}
+.pos-date-portal .sales-custom-dates { margin-top: 12px; }
+.pos-date-portal .sales-time-fields { gap: 8px; align-items: start; }
+.pos-date-portal .sales-time-fields label,
+.pos-date-portal .sales-bounded-label {
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: #43566a;
+}
+.pos-date-portal .sales-time-fields input,
+.pos-date-portal .sales-bounded-trigger {
+  min-height: 36px;
+  border-color: #9aabb9;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.pos-date-portal .sales-time-toggle {
+  margin-top: 11px;
+  padding: 11px 0 8px;
+  gap: 8px;
+  border-color: #dce4e9;
+  font-size: 13px;
+}
+.pos-date-portal .sales-time-toggle input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 0 0 19px;
+  width: 19px;
+  height: 19px;
+  border: 1.5px solid #788b9c;
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+}
+.pos-date-portal .sales-time-toggle input[type="checkbox"]:checked {
+  background: #08774a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.3 6.4 11 12.5 5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 15px 15px no-repeat;
+  border-color: #08774a;
+}
+@media (forced-colors: active) {
+  .pos-date-portal .sales-time-toggle input[type="checkbox"] { appearance: auto; -webkit-appearance: auto; }
+}
+.pos-date-portal .sales-time-editors { margin-top: 5px; }
+.pos-date-portal .single-editor .sales-bounded-panel {
+  padding: 10px;
+  border: 1px solid #c5d1da;
+  border-radius: 8px;
+  background: #f9fbfc;
+}
+.pos-date-portal .single-editor .sales-bounded-columns { gap: 8px; }
+.pos-date-portal .single-editor .sales-bounded-unit { gap: 5px; }
+.pos-date-portal .single-editor .sales-bounded-unit > span {
+  font-size: 11px;
+  color: #43566a;
+  line-height: 1.4;
+}
+.pos-date-portal .single-editor .sales-bounded-unit button {
+  min-height: 28px;
+  font-weight: 650;
+  font-size: 12px;
+}
+.pos-date-portal .single-editor .sales-bounded-unit input[type="number"] {
+  min-height: 35px;
+  height: 35px;
+  padding: 2px 4px;
+  font-family: inherit;
+  font-size: 22px;
+  font-weight: 650;
+  color: #172b3d;
+  border: 1px solid #9aabb9;
+  border-radius: 7px;
+}
+.pos-date-portal .single-editor .sales-bounded-period > button { min-height: 43px; }
+.pos-date-portal .sales-bounded-unit button.chosen {
+  background: #e3faeb;
+  border-color: #87c5a0;
+  color: #17603a;
+  font-weight: 750;
+}
+.pos-date-portal .sales-bounded-wheel:hover { background: transparent; }
+.pos-date-portal .sales-date-menu-actions {
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-color: #dce4e9;
+}
+.pos-date-portal .sales-date-menu-actions button {
+  min-height: 38px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.pos-date-portal .sales-date-menu-actions button:last-child {
+  background: linear-gradient(180deg,#f2fcf5,#d7eedd);
+  border-color: #87b69a;
+  color: #17603a;
+}
+.pos-date-portal .sales-date-menu-actions button:disabled {
+  background: #edf2ee;
+  color: #87978b;
+  border-color: #dce3df;
+  opacity: 1;
+  box-shadow: none;
+}
+.pos-date-portal .sales-date-menu button:not(:disabled):hover { border-color: #647e90; }
+.pos-date-portal .sales-date-menu button:focus-visible,
+.pos-date-portal .sales-date-menu input:focus-visible {
+  outline: 2px solid #268a64;
+  outline-offset: 1px;
+}
