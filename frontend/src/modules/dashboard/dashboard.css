@@ -4279,3 +4279,27 @@
   .pd-dashboard.pd-refined .pd-refined-toolbar-actions .sales-date-trigger,
   .pd-dashboard.pd-refined .pd-chart-tabs button { font-size: 14px; }
 }
+
+/* Stronger dashboard heading hierarchy and consistent toolbar typography. */
+.pd-dashboard.pd-refined .pd-business-label,
+.pd-dashboard.pd-refined .pd-refined-quick-heading,
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-heading h2 {
+  font-size: 18px;
+}
+.pd-dashboard.pd-refined .pd-refined-toolbar-actions .sales-date-trigger,
+.pd-dashboard.pd-refined .pd-scope-filter .MuiInputBase-root,
+.pd-dashboard.pd-refined .pd-scope-filter .MuiSelect-select {
+  font-family: inherit;
+  font-weight: 600;
+  color: #142B42;
+}
+.pd-dashboard.pd-refined .pd-scope-filter .MuiSelect-select {
+  font-size: inherit;
+}
+@container (max-width: 1100px) {
+  .pd-dashboard.pd-refined .pd-business-label,
+  .pd-dashboard.pd-refined .pd-refined-quick-heading,
+  .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-heading h2 {
+    font-size: 17px;
+  }
+}
