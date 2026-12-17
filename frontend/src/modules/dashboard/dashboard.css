@@ -4191,3 +4191,91 @@
     box-shadow: inset 0 1px 0 #FFFFFFB3, inset 0 -1px 1px #14203328, 0 2px 3px #14203338;
   }
 }
+
+/* Simplified dashboard controls and a modest typography increase.
+   Keep the existing component arrangement and adaptive grid. */
+.pd-dashboard.pd-refined .pd-chart-tabs {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
+}
+.pd-dashboard.pd-refined .pd-business-label,
+.pd-dashboard.pd-refined .pd-refined-kpi-label,
+.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-label {
+  font-size: clamp(14px, 1.2cqw, 15px);
+}
+.pd-dashboard.pd-refined .pd-refined-quick-heading,
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-heading h2 { font-size: 16px; }
+.pd-dashboard.pd-refined .pd-refined-kpi > strong { font-size: clamp(19px, 1.75cqw, 28px); }
+.pd-dashboard.pd-refined .pd-chart-tabs button,
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header .pd-view-all,
+.pd-dashboard.pd-refined .pd-stock-empty span,
+.pd-dashboard.pd-refined .pd-stock-info strong,
+.pd-dashboard.pd-refined .pd-stock-quantity,
+.pd-dashboard.pd-refined .pd-category-bar-bottom small,
+.pd-dashboard.pd-refined .pd-refined-status {
+  font-size: 14px;
+}
+.pd-dashboard.pd-refined .pd-stock-empty strong,
+.pd-dashboard.pd-refined .pd-category-bar-label,
+.pd-dashboard.pd-refined .pd-scope-filter .MuiInputBase-root,
+.pd-dashboard.pd-refined .pd-refined-toolbar-actions .sales-date-trigger { font-size: 15px; }
+.pd-dashboard.pd-refined .pd-stock-info small,
+.pd-dashboard.pd-refined .pd-stock-quantity small { font-size: 13px; }
+.pd-dashboard.pd-refined .pd-chart-svg text[fill="#475467"] { font-size: 16px; }
+.pd-dashboard.pd-refined .pd-chart-svg text[fill="#344054"],
+.pd-dashboard.pd-refined .pd-chart-svg text[fill="#004535"] { font-size: 15px; }
+
+/* All six actions now share the same pastel/raised surface treatment. */
+@media (forced-colors: none) {
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action.pd-action-green:not(:disabled) {
+    --action-bg: #E3FAEB;
+    --action-ink: #17603A;
+    --action-edge: #C5E4D0;
+    --action-face-top: color-mix(in srgb, var(--action-bg) 75%, white);
+    --action-face-bottom: color-mix(in srgb, var(--action-bg) 83%, #788B9C);
+    --action-face-border: var(--pd-control-border);
+    background: linear-gradient(180deg, var(--action-face-top) 0%, var(--action-bg) 40%, var(--action-face-bottom) 100%);
+    border-color: var(--action-face-border);
+    color: var(--action-ink);
+  }
+  .pos-themed-root:not(.pos-theme-original) .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action.pd-action-green:not(:disabled) {
+    --action-bg: var(--pd-primary-action);
+    --action-ink: var(--pd-primary-ink);
+    --action-edge: color-mix(in srgb, var(--action-bg) 75%, #788B9C);
+  }
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-action-green .pd-quick-shortcut,
+  .pos-themed-root.pos-theme-original .pd-dashboard.pd-refined .pd-quick-grid .pd-action-green .pd-quick-shortcut {
+    background: color-mix(in srgb, var(--action-bg) 75%, var(--action-ink) 25%);
+    color: var(--action-ink);
+    border-color: color-mix(in srgb, var(--action-edge) 60%, var(--action-ink));
+  }
+  @media (hover: hover) {
+    .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action.pd-action-green:hover:not(:disabled) {
+      background: linear-gradient(180deg, var(--action-face-top), color-mix(in srgb, var(--action-face-bottom) 96%, var(--action-ink)));
+      border-color: var(--action-face-border);
+      color: var(--action-ink);
+    }
+  }
+
+  /* CSS pointer hover changes the bar immediately; the data attribute also
+     supports the chart's existing tap/click tooltip interaction. */
+  .pd-dashboard.pd-refined .pd-chart-svg .pd-chart-bar {
+    transition: none;
+  }
+  .pd-dashboard.pd-refined .pd-chart-svg .pd-chart-bar-positive:is(:hover, [data-highlighted="true"]) {
+    fill: #36AB62;
+  }
+  .pd-dashboard.pd-refined .pd-chart-svg .pd-chart-bar-negative:is(:hover, [data-highlighted="true"]) {
+    fill: #CE5049;
+  }
+}
+@container (max-width: 1100px) {
+  .pd-dashboard.pd-refined .pd-refined-kpi-label,
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-label,
+  .pd-dashboard.pd-refined .pd-business-label { font-size: 14px; }
+  .pd-dashboard.pd-refined .pd-scope-filter .MuiInputBase-root,
+  .pd-dashboard.pd-refined .pd-refined-toolbar-actions .sales-date-trigger,
+  .pd-dashboard.pd-refined .pd-chart-tabs button { font-size: 14px; }
+}
