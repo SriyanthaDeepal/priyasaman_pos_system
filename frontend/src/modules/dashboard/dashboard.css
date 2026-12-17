@@ -4373,3 +4373,31 @@
 .pd-dashboard.pd-refined .pd-refined-quick-heading {
   margin-bottom: 5px;
 }
+
+/* Secondary inventory navigation follows the inactive chart filter buttons. */
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-stock-panel .pd-panel-header .pd-view-all {
+  box-sizing: border-box;
+  min-height: 30px;
+  padding: var(--pd-inner-filter-y, 4px) var(--pd-inner-filter-x, 8px);
+  border: 1px solid;
+  border-radius: 7px;
+  justify-content: center;
+  margin-inline-start: auto;
+  text-decoration: none;
+}
+@media (forced-colors: none) {
+  .pd-dashboard.pd-refined .pd-refined-workspace .pd-stock-panel .pd-panel-header .pd-view-all {
+    background: linear-gradient(180deg, #FFFFFF, #F0F3F5);
+    border-color: var(--pd-control-border, #788B9C);
+    color: #16817C;
+    box-shadow: 0 1px 2px #14203320;
+  }
+  .pd-dashboard.pd-refined .pd-refined-workspace .pd-stock-panel .pd-panel-header .pd-view-all:hover {
+    background: #E9EEF2;
+    color: #16817C;
+    text-decoration: none;
+  }
+  .pd-dashboard.pd-refined .pd-refined-workspace .pd-stock-panel .pd-panel-header .pd-view-all:active {
+    box-shadow: inset 0 1px 2px #14203320;
+  }
+}
