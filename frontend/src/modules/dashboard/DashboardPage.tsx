@@ -2,7 +2,7 @@ import PosDropdown from "../../components/common/PosDropdown";
 import PosDateTimeFilter,{dateBounds} from "../../components/common/PosDateTimeFilter";
 import FinancialAmount from "../../components/common/FinancialAmount";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useId, useState } from "react";
 import type { ReactNode } from "react";
 
 import {
@@ -203,6 +203,7 @@ function SalesChart({
   const t = useTranslation();
   const { money, si } = useFormatting();
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+  const positiveGradientId = useId();
 
   if (!series.length) return <p className="pd-analytics-empty" role="status">{t("No activity for this period.")}</p>;
 
@@ -265,6 +266,12 @@ function SalesChart({
     <div className="pd-chart-container">
       <svg className="pd-chart-svg" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={chartName}
         onPointerLeave={() => setHoverIndex(null)}>
+        <defs>
+          <linearGradient id={positiveGradientId} x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop className="pd-chart-gradient-start" offset="0%" stopColor="#40B844" />
+            <stop className="pd-chart-gradient-end" offset="100%" stopColor="#17952A" />
+          </linearGradient>
+        </defs>
         {ticks.map(value => {
           const y = yFor(value);
           return <g key={value}>
@@ -279,7 +286,8 @@ function SalesChart({
           <g key={point.date}>
             <rect x={point.x - barWidth / 2} y={Math.min(point.y, zeroY)} width={barWidth}
               height={Math.max(1.5, Math.abs(point.y - zeroY))} rx={Math.min(4, barWidth / 2)}
-              fill={point.value < 0 ? "#b42318" : hoverIndex === index ? "#004535" : "#80BD99"} opacity={1}
+              className={point.value >= 0 && hoverIndex !== index ? "pd-chart-bar-positive" : undefined}
+              fill={point.value < 0 ? "#b42318" : hoverIndex === index ? "#004535" : `url(#${positiveGradientId})`} opacity={1}
               onPointerEnter={() => setHoverIndex(index)} onClick={() => setHoverIndex(index)}>
               <title>{`${point.label}: ${amount(point.value)}`}</title>
             </rect>
