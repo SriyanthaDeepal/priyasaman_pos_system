@@ -4320,7 +4320,7 @@
 }
 @container (min-width: 1101px) {
   .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action {
-    min-height: 76px;
+    min-height: 68px;
   }
 }
 .pd-dashboard.pd-refined .pd-refined-right {
