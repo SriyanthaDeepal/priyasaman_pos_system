@@ -3267,7 +3267,9 @@
     --pd-primary-action: #FF9500;
     --pd-positive: #087B20;
     --pd-chart-green: #17952A;
-    --pd-active: #087219;
+    --pd-chart-highlight: #40B844;
+    --pd-active: #086719;
+    --pd-active-highlight: #0C8123;
     --pd-text: #17212B;
     --pd-muted: #64748B;
     --pd-border: #E1E5E8;
@@ -3286,6 +3288,8 @@
     --pd-selection: color-mix(in srgb, var(--pos-primary, #004535) 10%, white);
     --pd-active: var(--pd-brand);
     --pd-chart-green: var(--pd-brand);
+    --pd-chart-highlight: color-mix(in srgb, var(--pd-brand) 72%, white);
+    --pd-active-highlight: color-mix(in srgb, var(--pd-brand) 92%, white);
   }
 
   .pd-dashboard.pd-refined .pd-refined-toolbar {
@@ -3311,6 +3315,7 @@
   .pd-dashboard.pd-refined .pd-refined-kpis {
     border-color: var(--pd-border);
     background: var(--pd-surface);
+    border-radius: 7px;
   }
   .pd-dashboard.pd-refined .pd-refined-kpi-grid {
     background: var(--pd-surface);
@@ -3318,8 +3323,8 @@
   .pd-dashboard.pd-refined .pd-refined-kpi {
     background: linear-gradient(145deg, var(--metric-soft), var(--metric-bg));
     border-bottom-color: var(--metric-edge);
-    border-radius: 4px;
-    box-shadow: inset 0 0 0 1px var(--metric-edge);
+    border-radius: 7px;
+    box-shadow: inset 0 0 0 1px var(--metric-edge), inset 0 2px 5px #FFFFFF75;
   }
   .pd-dashboard.pd-refined .pd-kpi-0 {
     --metric-soft: #F5FDF5; --metric-bg: #E6F7E9; --metric-ink: #087B20; --metric-edge: #C7E9CB;
@@ -3340,13 +3345,19 @@
     --metric-soft: #F4FCF9; --metric-bg: #E4F5EF; --metric-ink: #087F6B; --metric-edge: #C7E6D9;
   }
   .pd-dashboard.pd-refined .pd-refined-kpi > strong:not(.negative) {
-    color: var(--pd-text);
+    color: #131B20;
+    font-weight: 700;
   }
   .pd-dashboard.pd-refined .pd-refined-kpi-label {
-    color: var(--pd-text);
+    color: #17212B;
+    font-weight: 700;
   }
   .pd-dashboard.pd-refined .pd-refined-kpi-label svg {
     color: var(--metric-ink);
+    /* A painted circular halo: no padding, scaling or flex-size changes. */
+    background: color-mix(in srgb, var(--metric-bg) 82%, var(--metric-ink));
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--metric-bg) 82%, var(--metric-ink));
   }
   .pd-dashboard.pd-refined .pd-refined-kpi:hover {
     background: linear-gradient(145deg, var(--metric-soft), color-mix(in srgb, var(--metric-bg) 93%, var(--metric-ink)));
@@ -3356,19 +3367,22 @@
   .pd-dashboard.pd-refined .pd-refined-quick {
     background: var(--pd-surface);
     border-color: var(--pd-border);
-    box-shadow: 0 1px 4px #17212B0D;
+    border-radius: 7px;
+    box-shadow: 0 2px 5px #17212B10;
   }
   .pd-dashboard.pd-refined .pd-refined-quick-heading {
     background: var(--pd-surface);
-    border-bottom-color: var(--pd-border);
-    color: var(--pd-text);
+    border-bottom-color: #EEF0EF;
+    color: #131B20;
+    font-weight: 700;
   }
   .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action {
     --action-bg: #F9FAFA;
     --action-ink: var(--pd-brand);
     --action-edge: #DCE3DF;
     background: linear-gradient(180deg, #FFFFFF, var(--action-bg));
-    box-shadow: 0 1px 2px #17212B0D;
+    border-radius: 6px;
+    box-shadow: 0 1px 3px #17212B13, inset 0 1px 0 #FFFFFF;
   }
   .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:not(.pd-action-green):not(:disabled) .pd-quick-label {
     color: var(--pd-text);
@@ -3378,7 +3392,7 @@
     --action-ink: #302000;
     --action-edge: color-mix(in srgb, var(--pd-primary-action) 76%, #594000);
     background: linear-gradient(180deg, color-mix(in srgb, var(--pd-primary-action) 82%, white), var(--pd-primary-action));
-    box-shadow: 0 1px 2px #17212B14;
+    box-shadow: 0 2px 4px #8B590021, inset 0 1px 0 #FFFFFF45;
   }
   .pd-dashboard.pd-refined .pd-quick-grid .pd-action-green .pd-quick-shortcut {
     background: #FFFFFF80;
@@ -3392,14 +3406,19 @@
     --panel-heading-bg: var(--pd-surface);
     --panel-heading-ink: var(--pd-brand);
     border-color: var(--panel-edge);
-    box-shadow: 0 2px 5px #17212B0D;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px #17212B12;
   }
   .pd-dashboard.pd-refined .pd-refined-quick-heading svg,
   .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header .pd-panel-icon {
     color: var(--pd-chart-green);
   }
+  .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header {
+    border-bottom-color: #EEF0EF;
+  }
   .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header .pd-panel-heading h2 {
-    color: var(--pd-text);
+    color: #131B20;
+    font-weight: 700;
   }
   .pd-dashboard.pd-refined .pd-refined-workspace .pd-stock-panel .pd-panel-header .pd-panel-icon {
     color: var(--pd-orange-ink);
@@ -3411,18 +3430,22 @@
   }
   .pd-dashboard.pd-refined .pd-chart-tabs button.active,
   .pd-dashboard.pd-refined .pd-stock-filters button.active {
-    background: var(--pd-active);
+    background: linear-gradient(180deg, var(--pd-active-highlight), var(--pd-active));
     border-color: var(--pd-active);
     color: #FFFFFF;
+    box-shadow: 0 1px 2px #17212B14;
   }
   .pd-dashboard.pd-refined .pd-category-track {
     background: #EDF1EF;
   }
   .pd-dashboard.pd-refined .pd-category-track > div {
-    background: var(--pd-chart-green);
+    background: linear-gradient(180deg, var(--pd-chart-highlight), var(--pd-chart-green));
   }
-  .pd-dashboard.pd-refined .pd-chart-svg rect[fill="#80BD99"] {
-    fill: var(--pd-chart-green);
+  .pd-dashboard.pd-refined .pd-chart-svg .pd-chart-gradient-start {
+    stop-color: var(--pd-chart-highlight);
+  }
+  .pd-dashboard.pd-refined .pd-chart-svg .pd-chart-gradient-end {
+    stop-color: var(--pd-chart-green);
   }
   .pd-dashboard.pd-refined .pd-chart-svg rect[fill="#1e293b"] {
     fill: var(--pd-active);
@@ -3451,4 +3474,9 @@
   .pd-dashboard.pd-refined button:focus-visible {
     outline-color: var(--pd-brand);
   }
+}
+
+/* Preserve the original solid fill under operating-system high contrast. */
+@media (forced-colors: active) {
+  .pd-dashboard.pd-refined .pd-chart-svg .pd-chart-bar-positive { fill: #80BD99; }
 }
