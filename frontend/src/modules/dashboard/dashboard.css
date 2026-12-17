@@ -4203,11 +4203,11 @@
 .pd-dashboard.pd-refined .pd-business-label,
 .pd-dashboard.pd-refined .pd-refined-kpi-label,
 .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-label {
-  font-size: clamp(14px, 1.2cqw, 15px);
+  font-size: clamp(13px, 1.15cqw, 14px);
 }
 .pd-dashboard.pd-refined .pd-refined-quick-heading,
 .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-heading h2 { font-size: 16px; }
-.pd-dashboard.pd-refined .pd-refined-kpi > strong { font-size: clamp(19px, 1.75cqw, 28px); }
+.pd-dashboard.pd-refined .pd-refined-kpi > strong { font-size: clamp(19px, 1.7cqw, 27px); }
 .pd-dashboard.pd-refined .pd-chart-tabs button,
 .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header .pd-view-all,
 .pd-dashboard.pd-refined .pd-stock-empty span,
@@ -4215,12 +4215,12 @@
 .pd-dashboard.pd-refined .pd-stock-quantity,
 .pd-dashboard.pd-refined .pd-category-bar-bottom small,
 .pd-dashboard.pd-refined .pd-refined-status {
-  font-size: 14px;
+  font-size: 13px;
 }
 .pd-dashboard.pd-refined .pd-stock-empty strong,
 .pd-dashboard.pd-refined .pd-category-bar-label,
 .pd-dashboard.pd-refined .pd-scope-filter .MuiInputBase-root,
-.pd-dashboard.pd-refined .pd-refined-toolbar-actions .sales-date-trigger { font-size: 15px; }
+.pd-dashboard.pd-refined .pd-refined-toolbar-actions .sales-date-trigger { font-size: 14px; }
 .pd-dashboard.pd-refined .pd-stock-info small,
 .pd-dashboard.pd-refined .pd-stock-quantity small { font-size: 13px; }
 .pd-dashboard.pd-refined .pd-chart-svg text[fill="#475467"] { font-size: 16px; }
@@ -4274,17 +4274,17 @@
 @container (max-width: 1100px) {
   .pd-dashboard.pd-refined .pd-refined-kpi-label,
   .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-label,
-  .pd-dashboard.pd-refined .pd-business-label { font-size: 14px; }
+  .pd-dashboard.pd-refined .pd-business-label { font-size: 13px; }
   .pd-dashboard.pd-refined .pd-scope-filter .MuiInputBase-root,
   .pd-dashboard.pd-refined .pd-refined-toolbar-actions .sales-date-trigger,
-  .pd-dashboard.pd-refined .pd-chart-tabs button { font-size: 14px; }
+  .pd-dashboard.pd-refined .pd-chart-tabs button { font-size: 13px; }
 }
 
 /* Stronger dashboard heading hierarchy and consistent toolbar typography. */
 .pd-dashboard.pd-refined .pd-business-label,
 .pd-dashboard.pd-refined .pd-refined-quick-heading,
 .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-heading h2 {
-  font-size: 18px;
+  font-size: 17px;
 }
 .pd-dashboard.pd-refined .pd-refined-toolbar-actions .sales-date-trigger,
 .pd-dashboard.pd-refined .pd-scope-filter .MuiInputBase-root,
@@ -4300,7 +4300,7 @@
   .pd-dashboard.pd-refined .pd-business-label,
   .pd-dashboard.pd-refined .pd-refined-quick-heading,
   .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-heading h2 {
-    font-size: 17px;
+    font-size: 16px;
   }
 }
 
