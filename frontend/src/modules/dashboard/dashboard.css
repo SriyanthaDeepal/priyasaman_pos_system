@@ -3259,24 +3259,26 @@
 .pd-dashboard.pd-refined .pd-category-track,.pd-dashboard.pd-refined .pd-category-track>div{border-radius:2px}
 @media(forced-colors:active){.pd-dashboard.pd-refined .pd-refined-kpi,.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel,.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header{border-color:ButtonText}}
 
-/* Priyasaman Retail — dashboard appearance sampled from the supplied retail reference.
+/* Priyasaman Retail — dashboard appearance sampled from the preferred first dashboard reference.
    Preserve the Classic Desktop V2 layout, dimensions and responsive rules. */
 @media (forced-colors: none) {
   .pd-dashboard.pd-refined {
     --pd-brand: #004535;
-    --pd-primary-action: #FE7700;
-    --pd-primary-highlight: #FE9A03;
-    --pd-positive: #0D7B06;
-    --pd-chart-green: #0D7B06;
-    --pd-chart-highlight: #40B844;
-    --pd-active: #033A00;
-    --pd-active-highlight: #036F04;
-    --pd-text: #101010;
-    --pd-muted: #56616C;
-    --pd-border: #EFEFEF;
-    --pd-surface: #FEFEFE;
-    --pd-workspace: #FFFFFF;
-    --pd-selection: #E6FCEE;
+    --pd-primary-action: #00852F;
+    --pd-primary-highlight: #00852F;
+    --pd-primary-ink: #FFFFFF;
+    --pd-positive: #00852F;
+    --pd-chart-green: #008C38;
+    --pd-chart-highlight: #43BD72;
+    --pd-active: #FF7E04;
+    --pd-active-highlight: #FF9805;
+    --pd-active-ink: #302000;
+    --pd-text: #142033;
+    --pd-muted: #64748B;
+    --pd-border: #DCE4E6;
+    --pd-surface: #FFFFFF;
+    --pd-workspace: #F9FBFC;
+    --pd-selection: #E4F6EA;
     --pd-orange-ink: #945000;
     background: var(--pd-workspace);
     color: var(--pd-text);
@@ -3287,8 +3289,10 @@
     --pd-brand: color-mix(in srgb, var(--pos-primary, #004535) 64%, black);
     --pd-primary-action: color-mix(in srgb, var(--pos-button, #FF9500) 35%, white);
     --pd-primary-highlight: color-mix(in srgb, var(--pd-primary-action) 82%, white);
+    --pd-primary-ink: #302000;
     --pd-selection: color-mix(in srgb, var(--pos-primary, #004535) 10%, white);
     --pd-active: var(--pd-brand);
+    --pd-active-ink: #FFFFFF;
     --pd-chart-green: var(--pd-brand);
     --pd-chart-highlight: color-mix(in srgb, var(--pd-brand) 72%, white);
     --pd-active-highlight: color-mix(in srgb, var(--pd-brand) 92%, white);
@@ -3306,7 +3310,7 @@
   .pd-dashboard.pd-refined .pd-scope-filter .MuiOutlinedInput-notchedOutline,
   .pd-dashboard.pd-refined .pd-refined-toolbar-actions .sales-date-trigger,
   .pd-dashboard.pd-refined .pd-refined-control {
-    border-color: #DEDEDE;
+    border-color: #DCE4E6;
   }
   .pd-dashboard.pd-refined .pd-refined-control:hover {
     background: var(--pd-selection);
@@ -3323,49 +3327,49 @@
     background: var(--pd-surface);
   }
   .pd-dashboard.pd-refined .pd-refined-kpi {
-    background: linear-gradient(180deg, var(--metric-soft), var(--metric-bg));
+    background: linear-gradient(125deg, var(--metric-soft), var(--metric-bg));
     border-bottom-color: transparent;
-    border-radius: 10px;
+    border-radius: 7px;
     box-shadow: inset 0 0 0 1px var(--metric-edge);
   }
   .pd-dashboard.pd-refined .pd-kpi-0 {
-    --metric-soft: #FBFEFB; --metric-bg: #EBFDEE; --metric-ink: #026B04; --metric-edge: #D5EED9; --metric-halo: #DDFBDF;
+    --metric-soft: #FBFFFA; --metric-bg: #E0FAE6; --metric-ink: #00852F; --metric-edge: #BCE6C8;
   }
   .pd-dashboard.pd-refined .pd-kpi-1 {
-    --metric-soft: #FDFDF1; --metric-bg: #FFF2DD; --metric-ink: #FF8D0D; --metric-edge: #F2E7CB; --metric-halo: #FFF0D1;
+    --metric-soft: #F5FFFD; --metric-bg: #E5FFFB; --metric-ink: #087C73; --metric-edge: #BDE5DF;
   }
   .pd-dashboard.pd-refined .pd-kpi-2 {
-    --metric-soft: #F7FBFE; --metric-bg: #E2F0FE; --metric-ink: #096BE9; --metric-edge: #D1E5F7; --metric-halo: #D8ECFE;
+    --metric-soft: #FFFEFA; --metric-bg: #FFF1DF; --metric-ink: #C06B00; --metric-edge: #F0D3A9;
   }
   .pd-dashboard.pd-refined .pd-kpi-3 {
-    --metric-soft: #FEF8FE; --metric-bg: #F4E5FC; --metric-ink: #7C1BE6; --metric-edge: #E8D8F4; --metric-halo: #F2E2FE;
+    --metric-soft: #FBFDFF; --metric-bg: #E2F0FF; --metric-ink: #1373C7; --metric-edge: #BED8EE;
   }
   .pd-dashboard.pd-refined .pd-kpi-4 {
-    --metric-soft: #FEF9FA; --metric-bg: #FDE8EB; --metric-ink: #E80C15; --metric-edge: #F5DDE1; --metric-halo: #FFE1E7;
+    --metric-soft: #FFF9FC; --metric-bg: #FFF1F6; --metric-ink: #C43370; --metric-edge: #EDC5D7;
   }
   .pd-dashboard.pd-refined .pd-kpi-5 {
-    --metric-soft: #F7FCFA; --metric-bg: #E9F7F2; --metric-ink: #087F6B; --metric-edge: #D7EBE3; --metric-halo: #D9F4E9;
+    --metric-soft: #FCF9FE; --metric-bg: #F1E6FF; --metric-ink: #8424DA; --metric-edge: #DBC8EF;
   }
   .pd-dashboard.pd-refined .pd-refined-kpi > strong:not(.negative) {
-    color: #101010;
+    color: var(--pd-text);
     font-weight: 700;
   }
   .pd-dashboard.pd-refined .pd-refined-kpi-label {
-    color: #101010;
+    color: var(--pd-text);
     font-weight: 700;
   }
   .pd-dashboard.pd-refined .pd-refined-kpi-label svg {
     color: var(--metric-ink);
-    /* A painted circular halo: no padding, scaling or flex-size changes. */
-    background: var(--metric-halo);
-    border-radius: 50%;
-    box-shadow: 0 0 0 3px var(--metric-halo);
+    /* First reference uses standalone coloured icons. */
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
   }
   .pd-dashboard.pd-refined .pd-refined-kpi:hover {
-    background: linear-gradient(180deg, var(--metric-soft), color-mix(in srgb, var(--metric-bg) 95%, var(--metric-ink)));
+    background: linear-gradient(125deg, var(--metric-soft), color-mix(in srgb, var(--metric-bg) 95%, var(--metric-ink)));
   }
 
-  /* A single prominent action; secondary shortcuts share quiet surfaces. */
+  /* First-reference quick actions: green primary and distinct pastel secondary tones. */
   .pd-dashboard.pd-refined .pd-refined-quick {
     background: var(--pd-surface);
     border-color: var(--pd-border);
@@ -3375,31 +3379,46 @@
   .pd-dashboard.pd-refined .pd-refined-quick-heading {
     background: var(--pd-surface);
     border-bottom-color: #F5F5F5;
-    color: #101010;
+    color: var(--pd-text);
     font-weight: 700;
   }
   .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action {
     --action-bg: #F5F7F9;
-    --action-ink: #101010;
-    --action-edge: #E2E2E2;
-    background: linear-gradient(180deg, #FEFEFE, var(--action-bg));
-    border-radius: 8px;
-    box-shadow: 0 1px 3px #00000012;
+    --action-ink: var(--pd-text);
+    --action-edge: #DCE4E6;
+    background: var(--action-bg);
+    border-radius: 7px;
+    box-shadow: 0 1px 3px #1420330B;
   }
-  .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:not(.pd-action-green):not(:disabled) .pd-quick-label {
-    color: var(--pd-text);
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-action-orange {
+    --action-bg: #FFF0E1; --action-ink: #A75C00; --action-edge: #F0CDA9;
+  }
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-action-purple {
+    --action-bg: #F2E8FF; --action-ink: #7826C0; --action-edge: #D9C1F0;
+  }
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-action-blue {
+    --action-bg: #E7F3FF; --action-ink: #1769B0; --action-edge: #BAD9F0;
+  }
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-action-teal {
+    --action-bg: #E5FFFB; --action-ink: #087C73; --action-edge: #B4E4DD;
+  }
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-action-pink {
+    --action-bg: #FFF1F6; --action-ink: #B52D66; --action-edge: #EFC6D7;
+  }
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:not(:disabled) .pd-quick-label {
+    color: inherit;
   }
   .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action.pd-action-green {
     --action-bg: var(--pd-primary-action);
-    --action-ink: #302000;
-    --action-edge: color-mix(in srgb, var(--pd-primary-action) 76%, #594000);
-    background: linear-gradient(180deg, var(--pd-primary-highlight), var(--pd-primary-action));
-    box-shadow: 0 2px 4px #8B590021, inset 0 1px 0 #FFFFFF45;
+    --action-ink: var(--pd-primary-ink);
+    --action-edge: color-mix(in srgb, var(--pd-primary-action) 82%, black);
+    background: var(--pd-primary-action);
+    box-shadow: 0 2px 4px #00852F18;
   }
   .pd-dashboard.pd-refined .pd-quick-grid .pd-action-green .pd-quick-shortcut {
-    background: #FFFFFF80;
-    color: #302000;
-    border-color: #30200030;
+    background: #FFFFFF26;
+    color: var(--pd-primary-ink);
+    border-color: #FFFFFF40;
   }
 
   /* Consistent desktop panel chrome, with orange for stock warnings only. */
@@ -3411,15 +3430,17 @@
     border-radius: 10px;
     box-shadow: 0 2px 4px #00000010;
   }
-  .pd-dashboard.pd-refined .pd-refined-quick-heading svg,
+  .pd-dashboard.pd-refined .pd-refined-quick-heading svg {
+    color: #E97B00;
+  }
   .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header .pd-panel-icon {
-    color: var(--pd-chart-green);
+    color: var(--pd-text);
   }
   .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header {
     border-bottom-color: #F5F5F5;
   }
   .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header .pd-panel-heading h2 {
-    color: #101010;
+    color: var(--pd-text);
     font-weight: 700;
   }
   .pd-dashboard.pd-refined .pd-refined-workspace .pd-stock-panel .pd-panel-header .pd-panel-icon {
@@ -3428,7 +3449,7 @@
   .pd-dashboard.pd-refined .pd-chart-tabs,
   .pd-dashboard.pd-refined .pd-chart-tabs button,
   .pd-dashboard.pd-refined .pd-stock-filters button {
-    border-color: #E2E2E2;
+    border-color: #DCE4E6;
   }
   .pd-dashboard.pd-refined .pd-chart-tabs button,
   .pd-dashboard.pd-refined .pd-stock-filters button {
@@ -3441,7 +3462,7 @@
   .pd-dashboard.pd-refined .pd-stock-filters button.active {
     background: linear-gradient(180deg, var(--pd-active-highlight), var(--pd-active));
     border-color: var(--pd-active);
-    color: #FFFFFF;
+    color: var(--pd-active-ink);
     box-shadow: 0 1px 2px #17212B14;
   }
   .pd-dashboard.pd-refined .pd-category-track {
@@ -3457,7 +3478,7 @@
     stop-color: var(--pd-chart-green);
   }
   .pd-dashboard.pd-refined .pd-chart-svg rect[fill="#1e293b"] {
-    fill: var(--pd-active);
+    fill: var(--pd-brand);
   }
   .pd-dashboard.pd-refined .pd-category-bar-label strong {
     color: var(--pd-brand);
