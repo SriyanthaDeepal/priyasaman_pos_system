@@ -3312,9 +3312,9 @@
   }
 
   .pd-dashboard.pd-refined .pd-refined-toolbar {
-    background: var(--pd-surface);
-    border-color: var(--pd-border);
-    box-shadow: 0 1px 3px #17212B08;
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
   }
   .pd-dashboard.pd-refined .pd-business-label,
   .pd-dashboard.pd-refined .pd-scope-icon {
