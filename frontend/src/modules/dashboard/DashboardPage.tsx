@@ -19,7 +19,6 @@ import {
   AssessmentOutlined,
   GroupsOutlined,
   Inventory2Outlined,
-  LocalOfferOutlined,
   ReceiptLongOutlined,
   ShoppingCartOutlined,
   SwapHorizOutlined,
@@ -310,15 +309,6 @@ function SalesChart({
   );
 }
 
-function CategoryChart({ rows,currency }: { rows: DashboardSummary["categorySales"];currency?:string }) {
- const t=useTranslation(),{money}=useFormatting();
- const categories=[...rows].filter(row=>Number.isFinite(Number(row.sales))&&Number(row.sales)!==0).sort((a,b)=>Number(b.sales)-Number(a.sales));
- const total=categories.reduce((sum,row)=>sum+Math.max(0,Number(row.sales)),0);
- const max=Math.max(1,...categories.map(row=>Math.abs(Number(row.sales))));
- if(!categories.length)return <p className="pd-analytics-empty" role="status">{t("No category sales for this period.")}</p>;
- return <div className="pd-refined-categories" role="region" aria-label={t("Sales by Category")} tabIndex={0}>{categories.map(row=>{const value=Number(row.sales);return <div className="pd-category-bar-row" key={row.id??row.name??"uncategorized"}><div className="pd-category-bar-label"><span>{t(row.name??"Uncategorized")}</span><strong><FinancialAmount value={currency&&currency!=="LKR"?currency+" "+value.toLocaleString("en-LK",{minimumFractionDigits:2,maximumFractionDigits:2}):money(value)}/></strong></div><div className="pd-category-bar-bottom"><div className="pd-category-track"><div style={{width:Math.abs(value)/max*100+"%",background:value<0?"#b42318":undefined}}/></div><small>{value>=0&&total>0?(value/total*100).toFixed(1)+"%":"—"}</small></div></div>})}</div>;
-}
-
 function QuickAction({
   icon,
   label,
@@ -476,7 +466,6 @@ function DashboardContent({
         {data&&<SalesChart key={`${summaryKey}:${metric}`} metric={metric} series={series} currencyCode={data.currency}/>}
       </Panel>
       <div className="pd-refined-right">
-        <Panel title={t("Sales by Category")} icon={<LocalOfferOutlined/>} className="pd-category-panel">{data&&<CategoryChart rows={data.categorySales??[]} currency={data.currency}/>}</Panel>
         <Panel title={t("Low Stock Alerts")} icon={<WarningAmberOutlined/>} className="pd-stock-panel" action={<ViewAll onClick={()=>navigate("/inventory/low-stock")}/>}>
           <div className="pd-stock-list" role="region" aria-label={t("Low Stock Alerts")} tabIndex={0}>
             {alertResult?.data&&stockRows.length===0&&!alertError&&<div className="pd-analytics-empty pd-stock-empty" role="status"><CheckCircleOutlined aria-hidden="true"/><strong>{si?"අඩු තොග දැනුම්දීම් නැත":"No low stock alerts"}</strong><span>{si?"තෝරාගත් ව්‍යාපාරය හා ශාඛාව සඳහා අඩු තොග දැනුම්දීම් හමු නොවීය.":"No low stock alerts for the selected business and branch."}</span></div>}
