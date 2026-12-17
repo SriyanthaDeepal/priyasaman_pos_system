@@ -3278,13 +3278,13 @@
     --pd-active-ink: #302000;
     --pd-text: #142033;
     --pd-muted: #64748B;
-    --pd-border: #30485C;
+    --pd-border: #9AABB9;
     --pd-control-border: #A5B2BD;
-    --pd-frame-divider: #30485C;
-    --pd-panel-header: #41596E;
-    --pd-header-highlight: #425A6F;
-    --pd-header-ink: #FFFFFF;
-    --pd-header-gold: #FFC83D;
+    --pd-frame-divider: #9AABB9;
+    --pd-panel-header: #CDD9E2;
+    --pd-header-highlight: #CDD9E2;
+    --pd-header-ink: #243B4D;
+    --pd-header-gold: #A76100;
     --pd-surface: #FEFEFE;
     --pd-workspace: #E1E8EE;
     --pd-selection: #E4F6EA;
@@ -3646,7 +3646,7 @@
     box-shadow: 0 0 0 2px #FFFFFF;
   }
   .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header .pd-view-all:focus-visible {
-    outline: 2px solid #FFFFFF;
+    outline: 2px solid var(--pd-header-ink);
     outline-offset: 2px;
   }
   .pd-dashboard.pd-refined .pd-scope-filter .MuiInputBase-root:focus-within {
