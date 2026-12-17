@@ -3735,7 +3735,6 @@
   .pd-dashboard.pd-refined .pd-quick-grid .pd-action-blue { --action-bg: #EAF2FA; --action-edge: #A6BBCF; }
   .pd-dashboard.pd-refined .pd-quick-grid .pd-action-teal { --action-bg: #E9F8F5; --action-edge: #A4C6BD; }
   .pd-dashboard.pd-refined .pd-quick-grid .pd-action-pink { --action-bg: #FBEEF3; --action-edge: #CDB0BE; }
-  .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:not(:disabled):not(:hover):not(:focus-visible):not(:active),
   .pd-dashboard.pd-refined .pd-refined-toolbar-actions .sales-date-trigger:not(:focus-visible),
   .pd-dashboard.pd-refined .pd-refined-control:not(:focus-visible),
   .pd-dashboard.pd-refined .pd-scope-filter .MuiInputBase-root:not(:focus-within) {
@@ -3789,4 +3788,47 @@
 @container (max-width: 1100px) {
   .pd-dashboard.pd-refined .pd-refined-kpi-label,
   .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-label { font-size: 13px; }
+}
+
+/* Quick actions: use the dashboard's compact filter-button desktop finish
+   with existing action colours, dimensions, labels and icons unchanged. */
+@media (forced-colors: none) {
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:not(:disabled) {
+    --action-face-top: color-mix(in srgb, var(--action-bg) 92%, white);
+    --action-face-bottom: color-mix(in srgb, var(--action-bg) 91%, #A5B2BD);
+    --action-face-border: color-mix(in srgb, var(--action-edge) 36%, var(--pd-control-border));
+    background: linear-gradient(180deg, var(--action-face-top), var(--action-face-bottom));
+    border-color: var(--action-face-border);
+    border-radius: 7px;
+  }
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action.pd-action-green:not(:disabled) {
+    /* Preserve the original primary colour and white-label contrast. */
+    --action-face-top: var(--action-bg);
+    --action-face-bottom: color-mix(in srgb, var(--action-bg) 94%, black);
+    --action-face-border: var(--action-edge);
+  }
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:not(:disabled):not(:focus-visible) {
+    box-shadow: 0 1px 2px #14203320;
+  }
+  @media (hover: hover) {
+    .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:hover:not(:disabled) {
+      background: linear-gradient(180deg, var(--action-face-top), color-mix(in srgb, var(--action-face-bottom) 96%, var(--action-ink)));
+      border-color: var(--action-face-border);
+    }
+    .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action.pd-action-green:hover:not(:disabled) {
+      background: linear-gradient(180deg, var(--action-face-top), color-mix(in srgb, var(--action-face-bottom) 94%, black));
+      border-color: var(--action-face-border);
+    }
+    .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:hover:not(:disabled):not(:focus-visible) {
+      box-shadow: 0 1px 2px #14203330;
+    }
+  }
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:active:not(:disabled):not(:focus-visible) {
+    box-shadow: inset 0 1px 3px #14203324;
+  }
+  .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:focus-visible {
+    outline: 2px solid var(--pd-focus);
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 5px #FFFFFF;
+  }
 }
