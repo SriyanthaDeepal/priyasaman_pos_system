@@ -111,13 +111,15 @@
 
 /* Dashboard-aligned shared date/time popover. Keep the existing control layout. */
 .pos-date-portal .sales-date-menu {
+  width: min(420px, calc(100vw - 24px));
+  font-family: Inter, "Noto Sans Sinhala", "Nirmala UI", Arial, Helvetica, sans-serif;
   padding: 14px;
   border-radius: 9px;
   background: #fff;
   color: #172b3d;
 }
 .pos-date-portal .sales-date-menu-title {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 750;
   line-height: 1.45;
   gap: 8px;
@@ -138,8 +140,9 @@
   transition: background-color .12s, border-color .12s;
 }
 .pos-date-portal .sales-date-presets button {
-  min-height: 36px;
-  font-size: 12px;
+  min-height: 38px;
+  font-size: 14px;
+  line-height: 1.35;
   font-weight: 650;
   padding: 5px 3px;
 }
@@ -153,7 +156,7 @@
 .pos-date-portal .sales-time-fields { gap: 8px; align-items: start; }
 .pos-date-portal .sales-time-fields label,
 .pos-date-portal .sales-bounded-label {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.4;
   font-weight: 600;
   color: #43566a;
@@ -163,7 +166,7 @@
   min-height: 36px;
   border-color: #9aabb9;
   border-radius: 7px;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
 }
 .pos-date-portal .sales-time-toggle {
@@ -171,7 +174,7 @@
   padding: 11px 0 8px;
   gap: 8px;
   border-color: #dce4e9;
-  font-size: 13px;
+  font-size: 14px;
 }
 .pos-date-portal .sales-time-toggle input[type="checkbox"] {
   appearance: none;
@@ -201,21 +204,21 @@
 .pos-date-portal .single-editor .sales-bounded-columns { gap: 8px; }
 .pos-date-portal .single-editor .sales-bounded-unit { gap: 5px; }
 .pos-date-portal .single-editor .sales-bounded-unit > span {
-  font-size: 11px;
+  font-size: 13px;
   color: #43566a;
   line-height: 1.4;
 }
 .pos-date-portal .single-editor .sales-bounded-unit button {
   min-height: 28px;
   font-weight: 650;
-  font-size: 12px;
+  font-size: 14px;
 }
 .pos-date-portal .single-editor .sales-bounded-unit input[type="number"] {
-  min-height: 35px;
-  height: 35px;
+  min-height: 38px;
+  height: 38px;
   padding: 2px 4px;
   font-family: inherit;
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 650;
   color: #172b3d;
   border: 1px solid #9aabb9;
@@ -237,7 +240,7 @@
 }
 .pos-date-portal .sales-date-menu-actions button {
   min-height: 38px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
 }
 .pos-date-portal .sales-date-menu-actions button:last-child {
@@ -258,3 +261,9 @@
   outline: 2px solid #268a64;
   outline-offset: 1px;
 }
+
+/* Keep translated preset labels readable on very narrow screens. */
+@media (max-width: 375px) {
+  .pos-date-portal .sales-date-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.pos-date-portal .sales-date-error { font-size: 13px; }
