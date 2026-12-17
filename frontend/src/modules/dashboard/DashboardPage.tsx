@@ -439,7 +439,6 @@ function DashboardContent({
     {label:t("Transactions"),value:data?.transactionCount?.toLocaleString()??"—",icon:<ReceiptLongOutlined/>,path:"/sales"},
     {label:t("Avg. Sale Value"),value:data?.averageSaleValue!=null?showMoney(Number(data.averageSaleValue)):"—",icon:<ReceiptLongOutlined/>,path:"/sales"},
     {label:t("Profit Margin"),value:hasProfit&&revenue>0?(profit/revenue*100).toFixed(1)+"%":"—",icon:<PercentOutlined/>,path:"/reports"},
-    {label:t("New Customers"),value:data?.newCustomerCount?.toLocaleString()??"—",icon:<GroupsOutlined/>,path:"/customers"},
   ];
   const unavailableReason=(index:number)=>summaryError?(si?"තොරතුරු ලබාගත නොහැක.":"Unable to load dashboard data."):!data?(si?"තොරතුරු තවම ලබාගෙන නැත.":"Dashboard data is not yet available."):index===4&&hasProfit&&revenue<=0?(si?"ධන විකුණුම් ආදායමක් නොමැති නිසා ලාභ ප්‍රතිශතය ගණනය කළ නොහැක.":"Profit margin requires positive sales revenue."):index===1||index===4?(si?"ලාභ තොරතුරු ලබා ගත නොහැක.":"Profit data is unavailable for this selection."):(si?"මෙම අගය ලබා ගත නොහැක.":"This value is unavailable for this selection.");
   return <div className="pd-dashboard pd-refined"><div className="pd-dashboard-content">
