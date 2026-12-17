@@ -3238,3 +3238,23 @@
 .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header{border-radius:0;border-bottom:1px solid var(--panel-edge,#CDDCD2)}
 .pd-dashboard.pd-refined .pd-chart-tabs button,.pd-dashboard.pd-refined .pd-stock-filters button{border-radius:3px}
 @media(forced-colors:active){.pd-dashboard.pd-refined .pd-refined-kpis,.pd-dashboard.pd-refined .pd-refined-toolbar,.pd-dashboard.pd-refined .pd-refined-kpi,.pd-dashboard.pd-refined .pd-refined-quick-heading,.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header{border:1px solid ButtonText}}
+
+/* Classic Desktop V2 — preserve original palette and responsive grid. */
+.pd-dashboard.pd-refined .pd-refined-toolbar{padding:3px 8px}
+.pd-dashboard.pd-refined .pd-refined-toolbar-actions>.pos-dropdown .MuiInputBase-root{min-height:36px;border-radius:3px}
+.pd-dashboard.pd-refined .pd-refined-kpis{border-color:#BAC9C0}
+.pd-dashboard.pd-refined .pd-refined-kpi-grid{background:#BAC9C0}
+.pd-dashboard.pd-refined .pd-refined-kpi{border-bottom:2px solid var(--metric-ink);padding:9px 12px 8px}
+.pd-dashboard.pd-refined .pd-refined-kpi-label{font-size:13px;font-weight:650;line-height:1.45}
+.pd-dashboard.pd-refined .pd-refined-quick-heading{display:flex;width:auto;align-self:stretch;max-width:none;min-height:36px;box-sizing:border-box}
+.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action{font-size:13px;min-height:62px;gap:4px}
+.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-label{font-size:13px;font-weight:650;line-height:1.4}
+.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-icon svg{font-size:24px}
+.pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:focus-visible{outline-offset:-3px}
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-sales-panel{--panel-edge:#B8CBBE;border-color:#B8CBBE}
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-stock-panel{--panel-edge:#D8C8A7;border-color:#D8C8A7}
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-category-panel{--panel-edge:#B8D1CC;border-color:#B8D1CC}
+.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header{min-height:42px;border-bottom:1px solid var(--panel-edge,#CDDCD2)}
+.pd-dashboard.pd-refined .pd-category-bar-label{font-size:13px}
+.pd-dashboard.pd-refined .pd-category-track,.pd-dashboard.pd-refined .pd-category-track>div{border-radius:2px}
+@media(forced-colors:active){.pd-dashboard.pd-refined .pd-refined-kpi,.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel,.pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header{border-color:ButtonText}}
