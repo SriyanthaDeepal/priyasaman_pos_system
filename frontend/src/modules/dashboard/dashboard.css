@@ -3932,3 +3932,68 @@
   .pd-dashboard.pd-refined .pd-category-bar-row:nth-child(6n+6) .pd-category-track > div { background: #A2AAB3; }
   .pd-dashboard.pd-refined .pd-stock-row { border-bottom-color: #E8EAEC; }
 }
+
+/* Relaxed dashboard spacing — keep the same component hierarchy, responsive
+   columns and panel order. Compact screens retain the approved dense layout. */
+@media (min-height: 700px) {
+  @container (min-width: 1101px) {
+    .pd-dashboard.pd-refined .pd-dashboard-content {
+      --pd-space-outer: 12px;
+      --pd-space-section: 12px;
+      --pd-space-kpis: 10px;
+      --pd-space-actions: 9px;
+      --pd-space-action-pad: 10px;
+      --pd-space-action-height: 68px;
+      --pd-space-panel-pad: 12px;
+      --pd-space-panel-gap: 12px;
+      --pd-space-right-gap: 12px;
+      padding: var(--pd-space-outer);
+      gap: var(--pd-space-section);
+    }
+    .pd-dashboard.pd-refined .pd-refined-kpi-grid {
+      gap: var(--pd-space-kpis);
+    }
+    .pd-dashboard.pd-refined .pd-refined-quick {
+      padding: 0 var(--pd-space-action-pad) var(--pd-space-action-pad);
+    }
+    .pd-dashboard.pd-refined .pd-refined-quick-heading {
+      margin: 0 calc(-1 * var(--pd-space-action-pad)) 9px;
+      padding-inline: var(--pd-space-action-pad);
+    }
+    .pd-dashboard.pd-refined .pd-quick-grid {
+      gap: var(--pd-space-actions);
+    }
+    .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action {
+      min-height: var(--pd-space-action-height);
+    }
+    .pd-dashboard.pd-refined .pd-refined-workspace {
+      gap: var(--pd-space-panel-gap);
+    }
+    .pd-dashboard.pd-refined .pd-refined-right {
+      gap: var(--pd-space-right-gap);
+    }
+    .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel {
+      padding: var(--pd-space-panel-pad);
+    }
+    .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header {
+      margin: calc(-1 * var(--pd-space-panel-pad)) calc(-1 * var(--pd-space-panel-pad)) 8px;
+      padding-inline: var(--pd-space-panel-pad);
+    }
+  }
+}
+/* The requested full spacing on sufficiently large, tall dashboard surfaces. */
+@media (min-height: 820px) {
+  @container (min-width: 1250px) {
+    .pd-dashboard.pd-refined .pd-dashboard-content {
+      --pd-space-outer: 16px;
+      --pd-space-section: 16px;
+      --pd-space-kpis: 12px;
+      --pd-space-actions: 10px;
+      --pd-space-action-pad: 12px;
+      --pd-space-action-height: 74px;
+      --pd-space-panel-pad: 16px;
+      --pd-space-panel-gap: 14px;
+      --pd-space-right-gap: 14px;
+    }
+  }
+}
