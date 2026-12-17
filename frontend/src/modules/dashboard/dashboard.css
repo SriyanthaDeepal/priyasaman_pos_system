@@ -4119,7 +4119,7 @@
   }
   .pd-dashboard.pd-refined .pd-refined-quick-heading,
   .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header {
-    border-bottom-color: var(--pd-frame-divider);
+    border-bottom-color: transparent;
   }
   .pd-dashboard.pd-refined .pd-chart-tabs button:not(.active),
   .pd-dashboard.pd-refined .pd-stock-filters button:not(.active) {
