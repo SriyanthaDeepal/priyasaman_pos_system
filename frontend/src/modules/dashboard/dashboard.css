@@ -3997,3 +3997,100 @@
     }
   }
 }
+
+/* Internal component rhythm: add breathing room at large desktop sizes,
+   preserving the current card order, label/icon alignment and colour palette. */
+@media (min-height: 700px) {
+  @container (min-width: 1101px) {
+    .pd-dashboard.pd-refined .pd-dashboard-content {
+      --pd-inner-card-x: 14px;
+      --pd-inner-card-y: 10px;
+      --pd-inner-card-gap: 7px;
+      --pd-inner-icon-gap: 7px;
+      --pd-inner-action-x: 10px;
+      --pd-inner-action-y: 8px;
+      --pd-inner-heading-y: 8px;
+      --pd-inner-heading-gap: 10px;
+      --pd-inner-filter-gap: 6px;
+      --pd-inner-filter-x: 10px;
+      --pd-inner-filter-y: 5px;
+      --pd-inner-content-gap: 10px;
+      --pd-inner-row-gap: 8px;
+    }
+    .pd-dashboard.pd-refined .pd-refined-kpi {
+      padding: var(--pd-inner-card-y) var(--pd-inner-card-x);
+      gap: var(--pd-inner-card-gap);
+    }
+    .pd-dashboard.pd-refined .pd-refined-kpi-label,
+    .pd-dashboard.pd-refined .pd-refined-quick-heading,
+    .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-heading {
+      gap: var(--pd-inner-icon-gap);
+    }
+    .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action {
+      padding: var(--pd-inner-action-y) var(--pd-inner-action-x);
+      gap: var(--pd-inner-icon-gap);
+    }
+    .pd-dashboard.pd-refined .pd-quick-grid .pd-action-green .pd-quick-label {
+      gap: var(--pd-inner-icon-gap);
+    }
+    .pd-dashboard.pd-refined .pd-refined-quick-heading {
+      padding-block: var(--pd-inner-heading-y);
+      margin-bottom: var(--pd-inner-heading-gap);
+    }
+    .pd-dashboard.pd-refined .pd-refined-workspace .pd-panel-header {
+      padding-block: var(--pd-inner-heading-y);
+      gap: var(--pd-inner-heading-gap);
+      margin-bottom: var(--pd-inner-content-gap);
+    }
+    .pd-dashboard.pd-refined .pd-chart-tabs,
+    .pd-dashboard.pd-refined .pd-stock-filters,
+    .pd-dashboard.pd-refined .pd-refined-toolbar-actions {
+      gap: var(--pd-inner-filter-gap);
+    }
+    .pd-dashboard.pd-refined .pd-chart-tabs button,
+    .pd-dashboard.pd-refined .pd-stock-filters button {
+      padding: var(--pd-inner-filter-y) var(--pd-inner-filter-x);
+    }
+    .pd-dashboard.pd-refined .pd-stock-filters {
+      margin-bottom: var(--pd-inner-content-gap);
+    }
+    .pd-dashboard.pd-refined .pd-stock-empty {
+      gap: var(--pd-inner-content-gap);
+      padding: var(--pd-inner-content-gap);
+    }
+    .pd-dashboard.pd-refined .pd-stock-empty span {
+      line-height: 1.6;
+    }
+    .pd-dashboard.pd-refined .pd-stock-row {
+      gap: var(--pd-inner-content-gap);
+      padding: var(--pd-inner-row-gap) 4px;
+    }
+    .pd-dashboard.pd-refined .pd-refined-categories {
+      gap: calc(var(--pd-inner-content-gap) + 4px);
+    }
+    .pd-dashboard.pd-refined .pd-category-bar-row,
+    .pd-dashboard.pd-refined .pd-category-bar-label,
+    .pd-dashboard.pd-refined .pd-category-bar-bottom {
+      gap: var(--pd-inner-row-gap);
+    }
+  }
+}
+@media (min-height: 820px) {
+  @container (min-width: 1250px) {
+    .pd-dashboard.pd-refined .pd-dashboard-content {
+      --pd-inner-card-x: 16px;
+      --pd-inner-card-y: 14px;
+      --pd-inner-card-gap: 8px;
+      --pd-inner-icon-gap: 8px;
+      --pd-inner-action-x: 12px;
+      --pd-inner-action-y: 10px;
+      --pd-inner-heading-y: 10px;
+      --pd-inner-heading-gap: 12px;
+      --pd-inner-filter-gap: 8px;
+      --pd-inner-filter-x: 12px;
+      --pd-inner-filter-y: 6px;
+      --pd-inner-content-gap: 12px;
+      --pd-inner-row-gap: 10px;
+    }
+  }
+}
