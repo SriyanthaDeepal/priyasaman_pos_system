@@ -2810,8 +2810,11 @@
   .pos-page[data-billing-language] .pos-cart-product strong {
     font-size: calc(var(--pos-font-xs) + 1px);
   }
+  .pos-page[data-billing-language="si"] .pos-top-actions .pos-action-label strong {
+    font-size: clamp(10px,calc(1.05cqw - 3px),13px);
+  }
   .pos-page[data-billing-language="en"] .pos-top-actions .pos-action-label strong {
-    font-size: clamp(13px,calc(1.05cqw + 1px),17px);
+    font-size: clamp(11px,calc(1.05cqw - 2px),14px);
   }
   .pos-page[data-billing-language="en"] :is(.pos-search-row .pos-compact-scan,.pos-card-add) {
     font-size: calc(var(--pos-font-xs) + 1px);
