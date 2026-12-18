@@ -1139,3 +1139,29 @@
     }
   }
 }
+
+/* English-only secondary text polish; leave amounts and Sinhala untouched. */
+@media (min-width: 851px) {
+  .checkout-page.checkout-refined[data-checkout-language="en"] :is(.checkout-summary-payable,.checkout-summary-received) > span {
+    font-size: 13px;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-card-metadata > label[for="checkout-card-ref"] {
+    font-size: 12px;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-card-metadata input#checkout-card-ref::placeholder {
+    font-size: 13px;
+    font-weight: 400;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="en"]:has(.checkout-card-payment) .checkout-summary .checkout-card-status strong:first-child {
+    font-size: 14px;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="en"]:has(.checkout-card-payment) .checkout-summary .checkout-card-status strong:last-child {
+    font-size: 15px;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-notes > label {
+    font-size: 13px;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-card-reset-small.MuiButton-root {
+    font-size: 11px;
+  }
+}
