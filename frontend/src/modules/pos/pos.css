@@ -3382,3 +3382,168 @@
     transform: none;
   }
 }
+
+/* Final billing dialog refinement: five desktop shortcuts only.
+   Language-specific typography, dashboard-style action surfaces and compact
+   spacing. Customer search input and its focus treatment are intentionally
+   not targeted; scanner, unit price editor and touch keyboard stay unchanged. */
+@media (min-width: 851px) {
+  .pos-billing-dialog.pos-billing-dialog-refined {
+    --bill-dialog-heading: 17px;
+    --bill-dialog-text: 14px;
+    --bill-dialog-button: 13px;
+    --bill-dialog-edge: #788B9C;
+    --bill-dialog-ink: #142033;
+    --bill-dialog-accent: #17603A;
+    --bill-dialog-mint: #E3FAEB;
+    color: var(--bill-dialog-ink);
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined.pos-billing-dialog-si {
+    --bill-dialog-heading: 15px;
+    --bill-dialog-text: 13px;
+    --bill-dialog-button: 13px;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined > .MuiDialogTitle-root {
+    padding: 7px 14px;
+    min-height: 42px;
+    font-size: var(--bill-dialog-heading);
+    font-weight: 700;
+    line-height: 1.4;
+    background: #E1EEE6;
+    color: var(--bill-dialog-accent);
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined > .MuiDialogTitle-root .MuiIconButton-root {
+    padding: 6px;
+    flex-shrink: 0;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined > .MuiDialogContent-root {
+    padding: 12px 14px;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined > .MuiDialogContent-root > .MuiBox-root {
+    gap: 12px;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined > .MuiDialogContent-root > .MuiBox-root > .MuiTypography-root,
+  .pos-billing-dialog.pos-billing-dialog-refined > .MuiDialogContent-root .MuiAlert-message {
+    font-size: var(--bill-dialog-text);
+    line-height: 1.5;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined > .MuiDialogActions-root {
+    padding: 8px 14px;
+    gap: 8px;
+  }
+
+  /* Action styling is limited to these dialogs, not the Sinhala keyboard. */
+  .pos-billing-dialog.pos-billing-dialog-refined :is(.pos-dialog-neutral,.pos-dialog-hold,.pos-dialog-recall,.pos-dialog-selected,.pos-dialog-confirm,.pos-dialog-danger) {
+    font-size: var(--bill-dialog-button);
+    font-weight: 650;
+    line-height: 1.4;
+    min-height: 38px;
+    padding: 7px 12px;
+    border-radius: 7px;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root:is(.pos-dialog-neutral,.pos-dialog-hold,.pos-dialog-recall,.pos-dialog-selected,.pos-dialog-confirm,.pos-dialog-danger):not(.Mui-disabled) {
+    border-color: var(--bill-dialog-edge);
+    box-shadow: inset 0 1px 0 #FFFFFFB3,0 1px 3px #14203322;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root.pos-dialog-neutral:not(.Mui-disabled) {
+    background: linear-gradient(180deg,#FFFFFF,#F0F3F5);
+    color: var(--bill-dialog-ink);
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root.pos-dialog-selected:not(.Mui-disabled) {
+    background: linear-gradient(180deg,#F7FEF9,var(--bill-dialog-mint));
+    color: var(--bill-dialog-accent);
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root.pos-dialog-hold:not(.Mui-disabled) {
+    background: linear-gradient(180deg,#F4FAFF,#DCEAF8);
+    color: #1678CF;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root.pos-dialog-recall:not(.Mui-disabled) {
+    background: linear-gradient(180deg,#F9F4FF,#E5DCF3);
+    color: #7133A7;
+    justify-content: flex-start;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root.pos-dialog-confirm:not(.Mui-disabled) {
+    background: linear-gradient(180deg,#F7B956,#F2AA43);
+    color: #302000;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root.pos-dialog-danger:not(.Mui-disabled) {
+    background: linear-gradient(180deg,#E53636,#C52222);
+    color: #FFFFFF;
+    border-color: #A93C43;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root:is(.pos-dialog-neutral,.pos-dialog-hold,.pos-dialog-recall,.pos-dialog-selected,.pos-dialog-confirm,.pos-dialog-danger):focus-visible {
+    outline: 2px solid var(--bill-dialog-accent);
+    outline-offset: 2px;
+  }
+
+  .pos-billing-dialog.pos-billing-dialog-refined .pos-dialog-summary {
+    padding: 9px 10px;
+    gap: 5px;
+    border-radius: 7px;
+    background: #F7FAF8;
+    border-color: #B8C5CE;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined .pos-dialog-summary > div {
+    gap: 8px;
+    font-size: var(--bill-dialog-text);
+    line-height: 1.45;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined .pos-dialog-summary > div > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined .pos-dialog-summary strong {
+    min-width: 0;
+    max-width: 58%;
+    font-size: 14px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined .pos-dialog-summary > div:last-child {
+    color: var(--bill-dialog-accent);
+    font-weight: 650;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined .pos-dialog-summary > div:last-child > strong {
+    font-size: 17px;
+    font-weight: 750;
+  }
+
+  /* Numeric discount input only; never override the customer search field. */
+  .pos-billing-dialog.pos-billing-dialog-refined .MuiOutlinedInput-root:has(input[type="number"]) {
+    background: #FFFFFF;
+    box-shadow: none;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined .MuiOutlinedInput-root input[type="number"] {
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+    padding-block: 12px;
+  }
+
+  .pos-billing-dialog.pos-billing-dialog-refined .pos-customer-options .MuiAutocomplete-listbox .MuiAutocomplete-option {
+    padding: 8px 10px;
+    min-height: 44px;
+    line-height: 1.4;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined .pos-customer-options .MuiAutocomplete-option > div {
+    display: grid;
+    gap: 2px;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined .pos-customer-options .MuiAutocomplete-option strong {
+    font-size: 14px;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined .pos-customer-options .MuiAutocomplete-option small {
+    font-size: 12px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined .pos-customer-options .MuiAutocomplete-option.Mui-focusVisible {
+    outline: 2px solid var(--bill-dialog-accent);
+    outline-offset: -2px;
+  }
+}
