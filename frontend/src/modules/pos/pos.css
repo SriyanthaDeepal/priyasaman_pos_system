@@ -3406,6 +3406,14 @@
     --bill-dialog-action-width: 168px;
     --bill-dialog-action-weight: 500;
   }
+  /* Give the full confirmation sentence room, while allowing wrapping
+     naturally on narrow tablet screens instead of clipping the text. */
+  .pos-billing-dialog.pos-billing-dialog-refined.pos-hold-dialog.MuiPaper-root {
+    max-width: 512px;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined.pos-hold-dialog > .MuiDialogContent-root > .MuiBox-root {
+    gap: 20px;
+  }
   .pos-billing-dialog.pos-billing-dialog-refined > .MuiDialogTitle-root {
     padding: 5px 14px;
     min-height: 42px;
@@ -3506,33 +3514,43 @@
     padding: 5px 12px;
     border-radius: 7px;
   }
+  /* Use the same face gradient, edge and depth as dashboard quick actions.
+     Keep action-specific colours, disabled state and existing button geometry. */
   .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root:is(.pos-dialog-neutral,.pos-dialog-hold,.pos-dialog-recall,.pos-dialog-selected,.pos-dialog-confirm,.pos-dialog-danger):not(.Mui-disabled) {
+    --bill-action-bg: #F0F3F5;
+    --bill-action-ink: var(--bill-dialog-ink);
+    --bill-action-top: color-mix(in srgb, var(--bill-action-bg) 75%, white);
+    --bill-action-bottom: color-mix(in srgb, var(--bill-action-bg) 83%, #788B9C);
+    background: linear-gradient(180deg, var(--bill-action-top) 0%, var(--bill-action-bg) 40%, var(--bill-action-bottom) 100%);
+    color: var(--bill-action-ink);
     border-color: var(--bill-dialog-edge);
-    box-shadow: inset 0 1px 0 #FFFFFFB3,0 1px 3px #14203322;
-  }
-  .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root.pos-dialog-neutral:not(.Mui-disabled) {
-    background: linear-gradient(180deg,#FFFFFF,#F0F3F5);
-    color: var(--bill-dialog-ink);
+    box-shadow: inset 0 1px 0 #FFFFFFB3, inset 0 -1px 1px #14203328, 0 2px 3px #14203338;
   }
   .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root.pos-dialog-selected:not(.Mui-disabled) {
-    background: linear-gradient(180deg,#F7FEF9,var(--bill-dialog-mint));
-    color: var(--bill-dialog-accent);
+    --bill-action-bg: #E3FAEB;
+    --bill-action-ink: var(--bill-dialog-accent);
   }
   .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root.pos-dialog-hold:not(.Mui-disabled) {
-    background: linear-gradient(180deg,#F4FAFF,#DCEAF8);
-    color: #1678CF;
+    --bill-action-bg: #E7F3FF;
+    --bill-action-ink: #1678CF;
   }
   .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root.pos-dialog-recall:not(.Mui-disabled) {
-    background: linear-gradient(180deg,#F9F4FF,#E5DCF3);
-    color: #7133A7;
+    --bill-action-bg: #F2E8FF;
+    --bill-action-ink: #8435CC;
     justify-content: flex-start;
     text-align: start;
     white-space: normal;
     overflow-wrap: anywhere;
   }
   .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root.pos-dialog-confirm:not(.Mui-disabled) {
-    background: linear-gradient(180deg,#F7B956,#F2AA43);
-    color: #302000;
+    --bill-action-bg: #F7B956;
+    --bill-action-ink: #302000;
+    --bill-action-top: #F7B956;
+    --bill-action-bottom: #F2AA43;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root.pos-dialog-danger:not(.Mui-disabled) {
+    --bill-action-bg: #FFF1F6;
+    --bill-action-ink: #AC4343;
   }
   .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root.pos-dialog-hold.Mui-disabled {
     background: #F2F5F7;
@@ -3540,11 +3558,16 @@
     border-color: #D5DDE2;
     box-shadow: none;
   }
-  .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root.pos-dialog-danger:not(.Mui-disabled) {
-    background: linear-gradient(180deg,#FFF8FA,#FFF1F6 40%,#EBDDE4);
-    color: #AC4343;
-    border-color: var(--bill-dialog-edge);
-    box-shadow: inset 0 1px 0 #FFFFFFB3,inset 0 -1px 1px #14203328,0 2px 3px #14203338;
+  @media (hover: hover) {
+    .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root:is(.pos-dialog-neutral,.pos-dialog-hold,.pos-dialog-recall,.pos-dialog-selected,.pos-dialog-confirm,.pos-dialog-danger):hover:not(.Mui-disabled) {
+      background: linear-gradient(180deg, var(--bill-action-top), color-mix(in srgb, var(--bill-action-bottom) 96%, var(--bill-action-ink)));
+      border-color: var(--bill-dialog-edge);
+      box-shadow: inset 0 1px 0 #FFFFFFC0, inset 0 -1px 1px #14203338, 0 2px 4px #14203345;
+      filter: none;
+    }
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root:is(.pos-dialog-neutral,.pos-dialog-hold,.pos-dialog-recall,.pos-dialog-selected,.pos-dialog-confirm,.pos-dialog-danger):active:not(.Mui-disabled) {
+    box-shadow: inset 0 2px 4px #14203340, 0 1px 1px #14203318;
   }
   .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root:is(.pos-dialog-neutral,.pos-dialog-hold,.pos-dialog-recall,.pos-dialog-selected,.pos-dialog-confirm,.pos-dialog-danger):focus-visible {
     outline: 2px solid var(--bill-dialog-accent);
