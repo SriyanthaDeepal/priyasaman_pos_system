@@ -3794,3 +3794,75 @@
   opacity: .55;
   cursor: not-allowed;
 }
+
+
+/* Unfinished bill: reuse the approved billing dialog typography and action
+   colours, with a three-action desktop footer and a touch-friendly fallback. */
+.pos-billing-dialog.pos-unfinished-bill-dialog > .MuiDialogTitle-root > svg {
+  flex-shrink: 0;
+}
+.pos-billing-dialog.pos-unfinished-bill-dialog .pos-unfinished-question {
+  font-family: var(--pos-ui-font, Inter, "Noto Sans Sinhala", "Nirmala UI", Arial, Helvetica, sans-serif);
+  font-size: calc(var(--pos-ui-text, 13px) + 1px);
+  font-weight: 600;
+  font-synthesis: weight;
+  line-height: 1.5;
+  color: #142033;
+}
+.pos-billing-dialog.pos-unfinished-bill-dialog .pos-unfinished-note {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #D6E5DC;
+  border-radius: 6px;
+  background: #F0F8F2;
+  color: #315C40;
+  font-family: var(--pos-ui-font, Inter, "Noto Sans Sinhala", "Nirmala UI", Arial, Helvetica, sans-serif);
+  font-size: calc(var(--pos-ui-text, 13px) + 1px);
+  font-weight: 500;
+  line-height: 1.5;
+}
+.pos-billing-dialog.pos-unfinished-bill-dialog .pos-unfinished-note > svg {
+  font-size: 19px;
+}
+@media (min-width: 521px) {
+  .pos-billing-dialog.pos-unfinished-bill-dialog.MuiPaper-root {
+    max-width: 512px;
+  }
+  .pos-billing-dialog.pos-unfinished-bill-dialog > .MuiDialogContent-root {
+    gap: 20px;
+    padding: 12px 14px 14px !important;
+  }
+  .pos-billing-dialog.pos-unfinished-bill-dialog > .MuiDialogActions-root {
+    padding: 8px 14px;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    align-items: stretch;
+  }
+  .pos-billing-dialog.pos-unfinished-bill-dialog > .MuiDialogActions-root > .MuiButton-root {
+    min-height: 38px;
+    min-width: 0;
+    padding: 5px 8px;
+    font-family: var(--pos-ui-font, Arial, sans-serif);
+    font-size: var(--bill-dialog-button);
+    font-weight: var(--bill-dialog-action-weight);
+    line-height: 1.35;
+    white-space: nowrap;
+    justify-content: center;
+    text-align: center;
+  }
+  .pos-billing-dialog.pos-unfinished-bill-dialog > .MuiDialogActions-root > .MuiButton-root > .MuiButton-startIcon {
+    margin-left: 0;
+    margin-right: 6px;
+    flex-shrink: 0;
+  }
+  .pos-billing-dialog.pos-unfinished-bill-dialog .MuiButton-root.pos-unfinished-hold {
+    grid-column: auto;
+  }
+}
+@media (min-width: 521px) and (max-width: 575px) {
+  .pos-billing-dialog.pos-unfinished-bill-dialog > .MuiDialogActions-root {
+    grid-template-columns: repeat(2, minmax(0,1fr));
+  }
+  .pos-billing-dialog.pos-unfinished-bill-dialog .MuiButton-root.pos-unfinished-hold {
+    grid-column: 1/-1;
+  }
+}
