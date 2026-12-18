@@ -3448,6 +3448,14 @@
     font-size: var(--bill-dialog-text);
     line-height: 1.5;
   }
+  .pos-billing-dialog.pos-billing-dialog-refined > .MuiDialogContent-root > .MuiBox-root > .pos-dialog-question.MuiTypography-root {
+    font-family: var(--pos-ui-font, Inter, "Noto Sans Sinhala", "Nirmala UI", Arial, Helvetica, sans-serif);
+    font-size: calc(var(--bill-dialog-text) + 1px);
+    font-weight: 600;
+    font-synthesis: weight;
+    line-height: 1.5;
+    color: var(--bill-dialog-ink);
+  }
   .pos-billing-dialog.pos-billing-dialog-refined > .MuiDialogContent-root .MuiAlert-root {
     align-items: center;
     padding: 6px 10px;
