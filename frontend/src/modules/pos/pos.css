@@ -3044,3 +3044,49 @@
     font-synthesis: weight;
   }
 }
+
+
+/* Compact desktop bill rhythm and dashboard-aligned Sinhala section titles.
+   Keep the bill table flexible and retain existing control heights and order. */
+@media (min-width: 851px) {
+  .pos-page[data-billing-language] .pos-bill-panel {
+    gap: clamp(6px, .5cqw, 8px);
+  }
+  .pos-page[data-billing-language] .pos-bill-panel .pos-coupon {
+    gap: clamp(6px, .5cqw, 8px);
+    padding-top: clamp(5px, .4cqw, 7px);
+  }
+  .pos-page[data-billing-language] .pos-bill-panel .pos-totals {
+    gap: clamp(3px, .35cqw, 5px);
+    padding-top: 2px;
+  }
+
+  .pos-page[data-billing-language="si"] {
+    --pos-section-heading-size: 14px;
+  }
+  .pos-page[data-billing-language="si"] :is(.pos-category-sidebar h3,.pos-product-toolbar h3,.pos-bill-heading h2) {
+    font-family: Inter, "Noto Sans Sinhala", "Nirmala UI", Arial, Helvetica, sans-serif;
+    font-size: var(--pos-section-heading-size);
+    font-weight: 700;
+    line-height: 1.35;
+  }
+  .pos-page[data-billing-language] .pos-bill-heading > div {
+    gap: 6px;
+  }
+  .pos-page[data-billing-language] .pos-bill-heading svg {
+    font-size: 19px;
+  }
+
+  /* Reduce only the Sinhala Add label, including its letter spacing.
+     Preserve the existing minimum hit area and keep the English label intact. */
+  .pos-page[data-billing-language="si"] .pos-product-grid .pos-card-add,
+  .pos-page[data-billing-language="si"] .pos-product-grid:not(.pos-product-grid-list) .pos-card-add {
+    font-size: max(10px, calc(var(--pos-font-xs) - 2px));
+    letter-spacing: -0.15px;
+  }
+  @container pos-page (max-width: 1100px) {
+    .pos-page[data-billing-language="si"] {
+      --pos-section-heading-size: 13px;
+    }
+  }
+}
