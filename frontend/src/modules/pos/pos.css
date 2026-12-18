@@ -2925,7 +2925,7 @@
      Prefer a single line; keep full product names and brands in tooltips.
      Let the Add button wrap as a unit if stock and button cannot both fit. */
   .pos-page[data-billing-language="si"] .pos-product-grid:not(.pos-product-grid-list) .pos-product-name {
-    font-size: calc(var(--pos-font-xs) + 1px);
+    font-size: var(--pos-font-xs);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2952,5 +2952,12 @@
     flex-wrap: wrap;
     row-gap: 4px;
     text-align: start;
+  }
+}
+
+/* Slightly smaller Sinhala Add label; preserve the existing button hit area. */
+@media (min-width: 851px) {
+  .pos-page[data-billing-language="si"] .pos-product-grid:not(.pos-product-grid-list) .pos-card-add {
+    font-size: max(10px,calc(var(--pos-font-xs) - 3px));
   }
 }
