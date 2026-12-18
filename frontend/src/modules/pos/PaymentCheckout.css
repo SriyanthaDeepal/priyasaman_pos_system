@@ -1073,35 +1073,66 @@
 }
 
 /* English checkout typography balance.
-   Keep the shared financial sizes and spacing; tune Latin labels for the
-   same visual prominence as the approved Sinhala checkout. */
+   Independent Latin font sizes match the approved Sinhala visual hierarchy. */
 @media (min-width: 851px) {
   .checkout-page.checkout-refined[data-checkout-language="en"] {
     --checkout-label-size: 14px;
+    --checkout-heading-size: 16px;
   }
   .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-methods .checkout-method,
-  .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-mobile-types-refined button,
+  .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-mobile-types-refined button {
+    font-size: 13px;
+    font-weight: 650;
+  }
   .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-cash-modes button,
   .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-cash-actions .MuiButton-root {
     font-size: 15px;
     font-weight: 650;
   }
+  .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-details .pos-cart-table th {
+    font-size: 13px;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-details .pos-cart-product strong {
+    font-size: calc(var(--pos-font-xs) + 1px);
+  }
   .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-details .checkout-totals > div {
     font-size: 15px;
   }
+  .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-details .checkout-totals > div > span {
+    font-size: 14px;
+  }
   .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-card-confirm-row .MuiFormControlLabel-label > span > strong {
-    font-size: 15px;
+    font-size: 14px;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-card-confirm-row small {
+    font-size: 12px;
   }
   .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-summary .checkout-card-status strong:first-child {
     font-size: 15px;
   }
-  .checkout-page.checkout-refined[data-checkout-language="en"] :is(.checkout-complete,.checkout-cancel) {
+  .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-summary .checkout-card-status strong:last-child {
     font-size: 16px;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-receipt-heading,
+  .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-receipt-options details summary {
+    font-size: 12px;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-receipt-options .MuiFormControlLabel-label > span {
+    font-size: 13px;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="en"] :is(.checkout-complete,.checkout-cancel) {
+    font-size: 14px;
     font-weight: 650;
   }
   @container checkout-workspace (max-width: 1100px) {
+    .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-card h2,
+    .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-cash h3 {
+      font-size: 15px;
+    }
     .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-methods .checkout-method,
-    .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-mobile-types-refined button,
+    .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-mobile-types-refined button {
+      font-size: 12px;
+    }
     .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-cash-modes button,
     .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-cash-actions .MuiButton-root {
       font-size: 14px;
