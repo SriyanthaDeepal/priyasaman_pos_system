@@ -3452,6 +3452,19 @@
     gap: 8px;
   }
 
+  /* Keep the same footer placement and button width across bill dialogs. */
+  .pos-billing-dialog.pos-billing-dialog-refined > .pos-dialog-standard-footer.MuiDialogActions-root {
+    justify-content: flex-end;
+    align-items: stretch;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined > .pos-dialog-standard-footer.MuiDialogActions-root > .MuiButton-root {
+    flex: 0 1 136px;
+    min-width: 0;
+    margin: 0;
+    white-space: normal;
+    text-align: center;
+  }
+
   /* Action styling is limited to these dialogs, not the Sinhala keyboard. */
   .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root:is(.pos-dialog-neutral,.pos-dialog-hold,.pos-dialog-recall,.pos-dialog-selected,.pos-dialog-confirm,.pos-dialog-danger) {
     font-size: var(--bill-dialog-button);
@@ -3496,9 +3509,10 @@
     box-shadow: none;
   }
   .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root.pos-dialog-danger:not(.Mui-disabled) {
-    background: linear-gradient(180deg,#E53636,#C52222);
-    color: #FFFFFF;
-    border-color: #A93C43;
+    background: linear-gradient(180deg,#FFF8FA,#FFF1F6 40%,#EBDDE4);
+    color: #AC4343;
+    border-color: var(--bill-dialog-edge);
+    box-shadow: inset 0 1px 0 #FFFFFFB3,inset 0 -1px 1px #14203328,0 2px 3px #14203338;
   }
   .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root:is(.pos-dialog-neutral,.pos-dialog-hold,.pos-dialog-recall,.pos-dialog-selected,.pos-dialog-confirm,.pos-dialog-danger):focus-visible {
     outline: 2px solid var(--bill-dialog-accent);
@@ -3572,4 +3586,76 @@
     outline: 2px solid var(--bill-dialog-accent);
     outline-offset: -2px;
   }
+}
+
+/* Held bills are a selectable list, not a stack of shortcut buttons. */
+.pos-billing-dialog .pos-held-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: #FFFFFF;
+  border: 1px solid #D6DFDA;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.pos-billing-dialog .pos-held-list > li + li {
+  border-top: 1px solid #D6DFDA;
+}
+.pos-billing-dialog .pos-held-row {
+  appearance: none;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto 18px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 10px;
+  color: #142033;
+  border: 0;
+  background: #FFFFFF;
+  font: inherit;
+  font-size: var(--bill-dialog-text, 14px);
+  text-align: start;
+  cursor: pointer;
+}
+.pos-billing-dialog .pos-held-identity,
+.pos-billing-dialog .pos-held-meta {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pos-billing-dialog .pos-held-identity > strong,
+.pos-billing-dialog .pos-held-meta > strong {
+  font-weight: 650;
+  line-height: 1.35;
+}
+.pos-billing-dialog .pos-held-identity > span,
+.pos-billing-dialog .pos-held-meta > span {
+  color: #536477;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.pos-billing-dialog .pos-held-meta {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.pos-billing-dialog .pos-held-row > svg {
+  color: #627268;
+}
+@media (hover:hover) {
+  .pos-billing-dialog .pos-held-row:hover:not(:disabled) {
+    background: #E3FAEB;
+  }
+}
+.pos-billing-dialog .pos-held-row:active:not(:disabled) {
+  background: #D7F2E0;
+}
+.pos-billing-dialog .pos-held-row:focus-visible {
+  outline: 2px solid #17603A;
+  outline-offset: -2px;
+}
+.pos-billing-dialog .pos-held-row:disabled {
+  opacity: .55;
+  cursor: not-allowed;
 }
