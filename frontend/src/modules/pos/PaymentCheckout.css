@@ -853,3 +853,124 @@
     box-shadow: inset 0 2px 4px #14203328;
   }
 }
+
+/* Sinhala checkout readability — retain the approved controls and panel layout. */
+@media (min-width: 851px) {
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-methods .checkout-method,
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-mobile-types-refined button,
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-cash-modes button,
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-cash-actions .MuiButton-root {
+    font-size: 14px;
+    font-weight: 650;
+  }
+
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-counted-amount > div {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-counted-amount > div > span {
+    font-size: 13px;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-counted-amount > div > strong {
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.2;
+    min-width: 0;
+    color: var(--checkout-accent);
+  }
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-card-charge > span {
+    font-size: 14px;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-card-charge > strong {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.2;
+    width: 100%;
+    min-width: 0;
+    color: var(--checkout-accent);
+    text-align: center;
+  }
+  /* Label rules must not shrink the nested FinancialAmount text.
+     Its existing width-aware sizing still applies through inline font-size. */
+  .checkout-page.checkout-refined[data-checkout-language="si"] :is(.checkout-counted-amount,.checkout-card-charge) strong .pos-financial-amount {
+    font: inherit;
+    color: inherit;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="si"] :is(.checkout-counted-amount,.checkout-card-charge) strong .pos-financial-amount-text {
+    font: inherit;
+    color: inherit;
+  }
+
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-denom-heading > strong {
+    font-size: 13px;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-denom-heading > small {
+    font-size: 11px;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-denomination input {
+    font-size: 15px;
+  }
+
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-details .pos-cart-table th {
+    font-size: 14px;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-details .pos-cart-product strong {
+    font-size: calc(var(--pos-font-xs) + 2px);
+    font-weight: 650;
+    line-height: 1.4;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-details .checkout-readonly-price,
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-details .pos-accounting-amount {
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-details .pos-cart-table .pos-line-total {
+    font-size: calc(var(--pos-font-xs) + 2px);
+    font-weight: 700;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-details .checkout-readonly-qty {
+    font-size: calc(var(--pos-font-xs) + 1px);
+  }
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-details .checkout-readonly-qty small {
+    font-size: 11px;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-details .checkout-totals > div {
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-receipt-heading,
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-receipt-options details summary {
+    font-size: 13px;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-receipt-options .MuiFormControlLabel-label > span {
+    font-size: 14px;
+  }
+
+  /* Shared non-typographic refinements for both checkout languages. */
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-details .checkout-readonly-qty {
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-details .checkout-readonly-qty small {
+    display: inline;
+    margin-inline-start: 3px;
+    white-space: nowrap;
+  }
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-mobile-payment .checkout-card-charge {
+    padding-block: 5px;
+    gap: 3px;
+  }
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-mobile-qr-inline {
+    padding: 8px;
+    gap: 4px;
+  }
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-mobile-qr-inline img {
+    width: clamp(130px, 20vh, 170px);
+    height: auto;
+    max-width: 100%;
+    object-fit: contain;
+  }
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-mobile-payment .checkout-mobile-inline-details {
+    margin-bottom: 3px;
+  }
+}
