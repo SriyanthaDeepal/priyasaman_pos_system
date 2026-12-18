@@ -3404,7 +3404,7 @@
     --bill-dialog-text: var(--pos-ui-text, 12px);
     --bill-dialog-button: var(--pos-ui-action, 12px);
     --bill-dialog-action-width: 168px;
-    --bill-dialog-action-weight: 500;
+    --bill-dialog-action-weight: 650;
   }
   /* Give the full confirmation sentence room, while allowing wrapping
      naturally on narrow tablet screens instead of clipping the text. */
@@ -3514,17 +3514,17 @@
     padding: 5px 12px;
     border-radius: 7px;
   }
-  /* Use the same face gradient, edge and depth as dashboard quick actions.
-     Keep action-specific colours, disabled state and existing button geometry. */
+  /* Match the approved dashboard metric selectors and mint keyboard
+     control: light two-stop surface and subtle 1px shadow. */
   .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root:is(.pos-dialog-neutral,.pos-dialog-hold,.pos-dialog-recall,.pos-dialog-selected,.pos-dialog-confirm,.pos-dialog-danger):not(.Mui-disabled) {
     --bill-action-bg: #F0F3F5;
     --bill-action-ink: var(--bill-dialog-ink);
-    --bill-action-top: color-mix(in srgb, var(--bill-action-bg) 75%, white);
-    --bill-action-bottom: color-mix(in srgb, var(--bill-action-bg) 83%, #788B9C);
-    background: linear-gradient(180deg, var(--bill-action-top) 0%, var(--bill-action-bg) 40%, var(--bill-action-bottom) 100%);
+    --bill-action-top: color-mix(in srgb, var(--bill-action-bg) 25%, white);
+    --bill-action-bottom: var(--bill-action-bg);
+    background: linear-gradient(180deg, var(--bill-action-top), var(--bill-action-bottom));
     color: var(--bill-action-ink);
     border-color: var(--bill-dialog-edge);
-    box-shadow: inset 0 1px 0 #FFFFFFB3, inset 0 -1px 1px #14203328, 0 2px 3px #14203338;
+    box-shadow: var(--pos-ui-reference-shadow, 0 1px 2px #14203320);
   }
   .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root.pos-dialog-selected:not(.Mui-disabled) {
     --bill-action-bg: #E3FAEB;
@@ -3562,7 +3562,7 @@
     .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root:is(.pos-dialog-neutral,.pos-dialog-hold,.pos-dialog-recall,.pos-dialog-selected,.pos-dialog-confirm,.pos-dialog-danger):hover:not(.Mui-disabled) {
       background: linear-gradient(180deg, var(--bill-action-top), color-mix(in srgb, var(--bill-action-bottom) 96%, var(--bill-action-ink)));
       border-color: var(--bill-dialog-edge);
-      box-shadow: inset 0 1px 0 #FFFFFFC0, inset 0 -1px 1px #14203338, 0 2px 4px #14203345;
+      box-shadow: var(--pos-ui-reference-shadow, 0 1px 2px #14203320);
       filter: none;
     }
   }
