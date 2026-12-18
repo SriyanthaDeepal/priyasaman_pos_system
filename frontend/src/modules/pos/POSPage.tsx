@@ -1444,7 +1444,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                                       </span>
                                     )}
                                     sx={{
-                                      "&& .MuiSelect-select": { padding: "2px 4px", minWidth: 0 },
+                                      "&& .MuiSelect-select": { padding: "2px 4px", paddingRight: "4px !important", minWidth: 0 },
                                       "& .MuiSelect-icon": { display: "none" },
                                     }}
                                     MenuProps={{
