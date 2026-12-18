@@ -3901,3 +3901,26 @@
 .pos-page[data-billing-language="si"] .pos-top-actions .pos-action-label kbd {
   -webkit-text-stroke: 0;
 }
+
+/* A one-pixel lift for the approved desktop Sinhala action labels only. */
+@media (min-width: 851px) {
+  .pos-page[data-billing-language="si"]:not(.pos-mobile) .pos-top-actions .pos-action-label > strong {
+    font-size: calc(clamp(12px, 1.05cqw, 16px) + 1px);
+  }
+  .pos-page[data-billing-language="si"]:not(.pos-mobile) .pos-pay-button .pos-pay-label {
+    font-size: calc(1em + 1px);
+  }
+  .pos-page[data-billing-language="si"]:not(.pos-mobile) .pos-pay-button .pos-pay-key {
+    font-size: calc(1em - 1px);
+  }
+  .pos-page[data-billing-language="si"]:not(.pos-mobile) .pos-coupon > button {
+    font-size: calc(var(--pos-font-sm) + 1px);
+  }
+  .pos-page[data-billing-language="si"]:not(.pos-mobile) .pos-product-grid .pos-card-add,
+  .pos-page[data-billing-language="si"]:not(.pos-mobile) .pos-product-grid:not(.pos-product-grid-list) .pos-card-add {
+    font-size: calc(max(10px, calc(var(--pos-font-xs) - 2px)) + 1px);
+  }
+  .pos-page[data-billing-language="si"]:not(.pos-mobile) .pos-bill-customer .pos-customer-change {
+    font-size: calc(var(--pos-font-xs) + 1px);
+  }
+}
