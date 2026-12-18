@@ -1778,7 +1778,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                         <ProductThumbnail id={product.thumbnailId} token={thumbnailToken} fallback={billingProductFallback(product)} />
                       </div>
 
-                      <div className="pos-product-name">
+                      <div className="pos-product-name" title={si ? (product.sinhalaName || product.name).replace(/\s*·\s*/g, " ") : undefined}>
                         {(si ? product.sinhalaName || product.name : product.name).replace(/\s*·\s*/g, " ")}
                       </div>
                       {(!listView || product.brand?.trim()) && <div className="pos-product-brand" title={product.brand?.trim() || undefined}>{product.brand?.trim() || (si ? "වෙළඳ නාමය සඳහන් කර නැත" : "Brand not specified")}</div>}

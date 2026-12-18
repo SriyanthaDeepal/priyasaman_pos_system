@@ -2875,3 +2875,82 @@
 .pos-page[data-billing-language="si"] .pos-product-grid .pos-stock {
   font-size: calc(var(--pos-font-xs) - 1px);
 }
+
+/* Dashboard-style breathing room on desktop, including shorter POS screens.
+   Keep the original grid columns, panel ratios and control heights. */
+@media (min-width: 1100px) {
+  .pos-page[data-billing-language] {
+    --pos-space: clamp(9px,calc(.65cqw + 2px),15px);
+    --pos-padding: clamp(10px,calc(.95cqw + 1px),19px);
+  }
+  .pos-page[data-billing-language] .pos-top-actions {
+    gap: clamp(10px,.8cqw,14px);
+  }
+  .pos-page[data-billing-language] .pos-workspace {
+    gap: clamp(10px,.8cqw,14px);
+  }
+  .pos-page[data-billing-language] .pos-product-grid {
+    gap: clamp(10px,.7cqw,12px);
+  }
+  .pos-page[data-billing-language] .pos-search-row {
+    gap: clamp(8px,.65cqw,11px);
+    margin-bottom: clamp(9px,.7cqw,12px);
+  }
+  .pos-page[data-billing-language] .pos-product-toolbar {
+    margin-bottom: clamp(9px,.7cqw,12px);
+  }
+  .pos-page[data-billing-language] .pos-bill-panel {
+    gap: clamp(9px,.7cqw,12px);
+  }
+}
+
+/* Sinhala desktop refinement only; English typography and mobile are untouched. */
+@media (min-width: 851px) {
+  .pos-page[data-billing-language="si"] :is(.pos-category-sidebar h3,.pos-product-toolbar h3,.pos-bill-heading h2) {
+    font-size: calc(var(--pos-font-md) + 1px);
+    font-weight: 650;
+    line-height: 1.4;
+  }
+  .pos-page[data-billing-language="si"] .pos-search-field input {
+    font-size: calc(var(--pos-font-xs) - 1px);
+  }
+  .pos-page[data-billing-language="si"] .pos-grand-total .pos-grand-total-label strong {
+    font-size: calc(var(--pos-font-lg) - 2px);
+  }
+  .pos-page[data-billing-language="si"] .pos-grand-total > strong:last-child {
+    font-size: clamp(15px,calc(1.7cqw - 2px),26px);
+  }
+
+  /* Grid card details: reduce 2px, retaining a readable floor for small text.
+     Prefer a single line; keep full product names and brands in tooltips.
+     Let the Add button wrap as a unit if stock and button cannot both fit. */
+  .pos-page[data-billing-language="si"] .pos-product-grid:not(.pos-product-grid-list) .pos-product-name {
+    font-size: calc(var(--pos-font-xs) + 1px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .pos-page[data-billing-language="si"] .pos-product-grid:not(.pos-product-grid-list) .pos-product-brand {
+    font-size: max(10px,calc(var(--pos-font-xs) - 2px));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .pos-page[data-billing-language="si"] .pos-product-grid:not(.pos-product-grid-list) .pos-product-price {
+    font-size: max(11px,calc(var(--pos-font-sm) - 3px));
+    white-space: nowrap;
+  }
+  .pos-page[data-billing-language="si"] .pos-product-grid:not(.pos-product-grid-list) .pos-product-price small {
+    font-size: max(9px,calc(.8em - .6px));
+  }
+  .pos-page[data-billing-language="si"] .pos-product-grid:not(.pos-product-grid-list) .pos-stock {
+    font-size: max(10px,calc(var(--pos-font-xs) - 3px));
+    flex-wrap: wrap;
+    row-gap: 4px;
+    text-align: start;
+  }
+}
