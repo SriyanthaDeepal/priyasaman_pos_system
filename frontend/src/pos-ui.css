@@ -559,3 +559,79 @@ body .pos-billing-dialog:not(.pos-billing-dialog-refined):not(.pos-unit-price-di
     outline-offset: 1px;
   }
 }
+
+
+/* Compact action consistency: chart selectors, the billing scan/keyboard
+   controls and refined confirmation footers use a common label and resting
+   elevation. Form fields and search inputs are deliberately not included. */
+@media (min-width: 521px) {
+  :root {
+    --pos-ui-compact-action-size: 12px;
+    --pos-ui-compact-action-weight: 600;
+    --pos-ui-compact-action-edge: #788B9C;
+    --pos-ui-compact-action-depth: inset 0 1px 0 #FFFFFFB3, inset 0 -1px 1px #14203320, 0 1px 2px #14203328;
+  }
+  :root:lang(si) {
+    --pos-ui-compact-action-weight: 500;
+  }
+  body .pd-dashboard.pd-refined[data-dashboard-language] :is(.pd-chart-tabs,.pd-stock-filters) button,
+  body .pd-dashboard.pd-refined[data-dashboard-language] :is(.pd-chart-tabs,.pd-stock-filters) button[aria-pressed="true"] {
+    font-family: var(--pos-ui-font);
+    font-size: var(--pos-ui-compact-action-size);
+    font-weight: var(--pos-ui-compact-action-weight);
+    line-height: 1.35;
+    border-radius: var(--pos-ui-radius);
+  }
+  body .pd-dashboard.pd-refined[data-dashboard-language="si"] :is(.pd-chart-tabs,.pd-stock-filters) button {
+    font-weight: 500;
+  }
+  body .pos-billing-dialog.pos-billing-dialog-refined {
+    --bill-dialog-button: var(--pos-ui-compact-action-size);
+    --bill-dialog-action-weight: var(--pos-ui-compact-action-weight);
+  }
+  body .pos-billing-dialog.pos-billing-dialog-refined.pos-billing-dialog-si {
+    --bill-dialog-action-weight: 500;
+  }
+
+  @media (forced-colors: none) {
+    body .pd-dashboard.pd-refined[data-dashboard-language] :is(.pd-chart-tabs,.pd-stock-filters) button:not(.active):not(:disabled):not(:hover):not(:active):not(:focus-visible) {
+      background: linear-gradient(180deg, #FFFFFF 0%, #F0F3F5 40%, #E1E6EA 100%);
+      border-color: var(--pos-ui-compact-action-edge);
+      box-shadow: var(--pos-ui-compact-action-depth);
+    }
+    body .pd-dashboard.pd-refined[data-dashboard-language] :is(.pd-chart-tabs,.pd-stock-filters) button[aria-pressed="true"]:not(:disabled):not(:hover):not(:active):not(:focus-visible) {
+      box-shadow: var(--pos-ui-compact-action-depth);
+    }
+    body .pos-billing-dialog.pos-billing-dialog-refined .MuiDialogActions-root > .MuiButton-root:is(.pos-dialog-neutral,.pos-dialog-hold,.pos-dialog-recall,.pos-dialog-selected,.pos-dialog-confirm,.pos-dialog-danger):not(.Mui-disabled):not(:hover):not(:active):not(:focus-visible) {
+      box-shadow: var(--pos-ui-compact-action-depth);
+    }
+    body .pos-billing-dialog.pos-billing-dialog-refined .MuiDialogActions-root > .MuiButton-root:is(.pos-dialog-neutral,.pos-dialog-hold,.pos-dialog-recall,.pos-dialog-selected,.pos-dialog-confirm,.pos-dialog-danger).Mui-disabled {
+      background: #F2F5F7;
+      color: #667580;
+      border-color: #D5DDE2;
+      box-shadow: none;
+    }
+  }
+}
+
+@media (min-width: 851px) {
+  body .pos-page[data-billing-language]:not(.pos-mobile) .pos-search-row :is(.pos-compact-scan,.pos-compact-language) {
+    font-family: var(--pos-ui-font);
+    font-size: var(--pos-ui-compact-action-size);
+    font-weight: var(--pos-ui-compact-action-weight);
+    line-height: 1.35;
+    border-radius: var(--pos-ui-radius);
+  }
+  /* The keyboard button has a Sinhala label in both interface languages. */
+  body .pos-page[data-billing-language]:not(.pos-mobile) .pos-search-row .pos-compact-language,
+  body .pos-page[data-billing-language="si"]:not(.pos-mobile) .pos-search-row .pos-compact-scan {
+    font-weight: 500;
+  }
+  @media (forced-colors: none) {
+    body .pos-page[data-billing-language]:not(.pos-mobile) .pos-search-row :is(.pos-compact-scan,.pos-compact-language):not([aria-pressed="true"]):not(:disabled):not(:hover):not(:active):not(:focus-visible) {
+      background: linear-gradient(180deg, color-mix(in srgb, var(--bill-selection, #E3FAEB) 70%, white) 0%, var(--bill-selection, #E3FAEB) 40%, color-mix(in srgb, var(--bill-selection, #E3FAEB) 89%, #788B9C) 100%);
+      border-color: var(--pos-ui-compact-action-edge);
+      box-shadow: var(--pos-ui-compact-action-depth);
+    }
+  }
+}
