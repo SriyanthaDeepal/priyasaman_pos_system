@@ -30,6 +30,7 @@ import {
 
 import {
   ArrowDropDown,
+  ChevronRight,
   Close,
   CreditCard,
   DeleteOutlined,
@@ -2055,28 +2056,44 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                 heldListState.loading ? <Typography role="status">{si ? "බිල්පත් පූරණය වෙමින් පවතී…" : "Loading held bills…"}</Typography>
                   : heldListState.error ? <Alert severity={retailPreviewEnabled ? "info" : "error"}>{retailPreviewEnabled ? (si ? "නවතා ඇති සජීවී බිල්පත් ලබාගත නොහැක." : "Live held bills are unavailable in preview.") : heldListState.error}</Alert>
                   : savedBills.length === 0 ? <Box className="pos-dialog-empty"><ShoppingCartOutlined />{t("No held sales available.")}</Box>
-                  : savedBills.map(bill => (
-                    <Button key={bill.id} className="pos-dialog-recall" variant="outlined" disabled={paymentBusy}
-                      onClick={() => void recallSavedBill(bill.id)}>
-                      {heldBillLabel(bill.id)} · {bill.heldBillItem_heldBillId_list.length} {t("items")}
-                      {bill.customer ? ` · ${bill.customer.name}` : ""}
-                    </Button>
-                  ))
+                  : <ul className="pos-held-list" aria-label={si ? "රඳවා ඇති බිල්පත්" : "Held bills"}>
+                    {savedBills.map(bill => (
+                      <li key={bill.id}>
+                        <button type="button" className="pos-held-row" disabled={paymentBusy} onClick={() => void recallSavedBill(bill.id)}>
+                          <span className="pos-held-identity">
+                            <strong>{heldBillLabel(bill.id)}</strong>
+                            <span>{bill.customer?.name || t("Walk-in Customer")}</span>
+                          </span>
+                          <span className="pos-held-meta">
+                            <span>{bill.heldBillItem_heldBillId_list.length} {si ? t("items") : bill.heldBillItem_heldBillId_list.length === 1 ? "item" : "items"}</span>
+                          </span>
+                          <ChevronRight fontSize="small" aria-hidden="true" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
               ) : heldSales.length === 0 ? (
                 <Alert severity="info">
                   {t("No held sales available.")}
                 </Alert>
               ) : (
-                heldSales.map((sale) => (
-                  <Button
-                    key={sale.id}
-                    className="pos-dialog-recall"
-                    variant="outlined"
-                    onClick={() => recallSale(sale)}
-                  >
-                    {sale.id} — {sale.items.length} {t("items")} — {formatMoney(Math.max(0,sale.items.reduce((sum,item)=>sum+item.product.price*item.quantity-(item.discount??0),0)-sale.discount-sale.couponDiscount))}
-                  </Button>
-                ))
+                <ul className="pos-held-list" aria-label={si ? "රඳවා ඇති බිල්පත්" : "Held bills"}>
+                  {heldSales.map(sale => (
+                    <li key={sale.id}>
+                      <button type="button" className="pos-held-row" disabled={paymentBusy} onClick={() => recallSale(sale)}>
+                        <span className="pos-held-identity">
+                          <strong>{sale.id}</strong>
+                          <span>{sale.customer === "Walk-in Customer" ? t("Walk-in Customer") : sale.customer}</span>
+                        </span>
+                        <span className="pos-held-meta">
+                          <strong>{formatMoney(Math.max(0,sale.items.reduce((sum,item)=>sum+item.product.price*item.quantity-(item.discount??0),0)-sale.discount-sale.couponDiscount))}</strong>
+                          <span>{sale.items.length} {si ? t("items") : sale.items.length === 1 ? "item" : "items"}</span>
+                        </span>
+                        <ChevronRight fontSize="small" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               )}
             </Box>
           )}
@@ -2190,7 +2207,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
         </DialogContent>
 
-        {modal !== "scan" && <DialogActions>
+        {modal !== "scan" && <DialogActions className={modal === "hold" || modal === "recall" || modal === "discount" || modal === "clear" ? "pos-dialog-standard-footer" : undefined}>
           {modal === "customer" && <Button className={touchTarget === "customer" ? "pos-dialog-selected pos-customer-keyboard-toggle" : "pos-dialog-neutral pos-customer-keyboard-toggle"} variant="outlined" aria-pressed={touchTarget === "customer"} onClick={() => { if (mobileLayout) customerRef.current?.blur(); setTouchTarget(current => current === "customer" ? null : "customer"); }}>{t("⌨ Sinhala Touch Keyboard")}</Button>}
           <Button className="pos-dialog-neutral" variant="outlined" disabled={paymentBusy} onClick={() => { setTouchTarget(null); setModal(null); }}>
             {t("Cancel")}
@@ -2198,7 +2215,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
           {modal === "unitPrice" && priceItem && <Button className="pos-dialog-confirm pos-price-apply" variant="contained" disabled={paymentBusy || !canEditUnitPrice || !validUnitPrice} onClick={() => { if (!canEditUnitPrice || !validUnitPrice) return; const newPrice = Number(priceInput); setCart(previous => previous.map(item => { if (item.product.id !== priceProductId) return item; const original = item.originalPrice ?? item.product.price; return {...item, product:{...item.product,price:newPrice},originalPrice:newPrice === original ? undefined : original,priceReason:newPrice === original ? undefined : priceReason,discount:item.discount ? Math.min(item.discount,roundMoney(newPrice * item.quantity)) : undefined}; })); setModal(null); }}>{si ? "මිල යොදන්න" : "Apply Price"}</Button>} 
           {modal === "hold" && <Button className="pos-dialog-hold" variant="outlined" startIcon={<Pause />} disabled={paymentBusy || !cart.length} onClick={holdSale}>{t("Hold Sale")}</Button>}
           {modal === "discount" && <Button className="pos-dialog-confirm" variant="contained" disabled={!discountInput.trim() || !Number.isFinite(Number(discountInput)) || Number(discountInput)<0 || (discountMode==="percent" && Number(discountInput)>100)} onClick={applyDiscount}>{t("Apply Discount")}</Button>}
-          {modal === "clear" && <Button className="pos-dialog-danger" variant="contained" color="error" startIcon={<DeleteOutlined />} disabled={paymentBusy} onClick={clearSale}>{t("Clear Bill")}</Button>}
+          {modal === "clear" && <Button className="pos-dialog-danger" variant="outlined" color="error" startIcon={<DeleteOutlined />} disabled={paymentBusy} onClick={clearSale}>{t("Clear Bill")}</Button>}
         </DialogActions>}
         {modal === "customer" && touchTarget === "customer" && (
           <div className="pos-keyboard-overlay pos-customer-keyboard-overlay">
