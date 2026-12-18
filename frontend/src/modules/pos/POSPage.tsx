@@ -197,7 +197,6 @@ const translations: Record<string,string> = {
   "Change": "වෙනස් කරන්න",
   "Add": "එක් කරන්න",
   "Last added": "අවසන් වරට එක් කළ",
-  "Final amount confirmed at payment": "අවසාන මුදල ගෙවීමේදී තහවුරු වේ",
   "Hold (F4)": "බිල මදකට නවත්වන්න (F4)",
   "Recall (F5)": "බිල නැවත ගන්න (F5)",
   "Discount (F6)": "වට්ටම් (F6)",
@@ -1902,7 +1901,6 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
           <div className="pos-grand-total">
             <div className="pos-grand-total-label"><strong>{liveCheckout && cart.length ? (si ? "ඇස්තමේන්තුගත මුළු මුදල" : "Estimated total") : t("Total Amount")}</strong>
-              {liveCheckout && cart.length > 0 && <small>{t("Final amount confirmed at payment")}</small>}
             </div>
             <strong>{formatMoney(grandTotal)}</strong>
           </div>
