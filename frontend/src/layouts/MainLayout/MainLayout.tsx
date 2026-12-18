@@ -75,6 +75,8 @@ export default function MainLayout({
 
   const [language, setLanguage] = useState<"EN" | "SI">(() => { try { return localStorage.getItem("pos-language") === "SI" ? "SI" : "EN"; } catch { return "EN"; } });
   const changeLanguage = (value: "EN" | "SI") => { setLanguage(value); try { localStorage.setItem("pos-language", value); } catch { /* storage unavailable */ } };
+  // MUI dialogs are portalled outside the layout; expose the selected language there too.
+  useEffect(() => { document.documentElement.lang = language === "SI" ? "si" : "en"; }, [language]);
   const [theme, setTheme] = useState<POSTheme>(() => {
     try {
       // Restore the original POS palette once after the theme migration.
