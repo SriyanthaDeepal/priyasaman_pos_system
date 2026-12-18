@@ -437,7 +437,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
     }} /> : null;
 
   return (
-    <div className="checkout-page pos-page checkout-refined">
+    <div className="checkout-page pos-page checkout-refined" data-checkout-language={si ? "si" : "en"}>
       <div className="checkout-columns">
         <section className={`checkout-card checkout-details pos-bill-panel${billExpanded ? " checkout-bill-expanded" : ""}`}>
           {billDetails}
