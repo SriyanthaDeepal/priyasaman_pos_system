@@ -3888,7 +3888,7 @@
   font-family: "Noto Sans Sinhala", "Nirmala UI", "Iskoola Pota", Arial, sans-serif;
   font-weight: 700;
   font-synthesis: weight;
-  -webkit-text-stroke: .3px currentColor;
+  -webkit-text-stroke: 0.20px currentColor;
 }
 .pos-page[data-billing-language="si"] .pos-pay-button .pos-pay-label,
 .pos-page[data-billing-language="si"] .pos-top-actions .pos-action-label > strong {
