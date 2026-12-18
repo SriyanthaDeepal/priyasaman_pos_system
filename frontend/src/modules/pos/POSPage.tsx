@@ -1795,7 +1795,14 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                           product.stock <= 0 ? "out" : product.stock <= (product.reorderLevel ?? 0) ? "low" : ""
                         }`}
                       >
-                        {si
+                        {si && !listView && !mobileLayout ? (
+                          <span
+                            className="pos-stock-label"
+                            title={`තොගය: ${product.unit === "pcs" ? "ඒකක" : t(product.unit)} ${formatQuantity(product.stock)}`}
+                          >
+                            { `තොගය: ${product.unit === "pcs" ? "ඒකක" : t(product.unit)} ${formatQuantity(product.stock)}` }
+                          </span>
+                        ) : si
                           ? `තොගය: ${product.unit === "pcs" ? "ඒකක" : t(product.unit)} ${formatQuantity(product.stock)}`
                           : `Stock: ${formatQuantity(product.stock)} ${product.unit === "pcs" ? (product.stock === 1 ? "unit" : "units") : product.unit}`}
                         {!listView && product.stock > 0 && <span className="pos-card-add" aria-hidden="true">+ {t("Add")}</span>}
