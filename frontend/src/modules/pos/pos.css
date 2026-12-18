@@ -3010,3 +3010,37 @@
     font-size: clamp(17px,1.7cqw,28px);
   }
 }
+
+
+/* Sinhala desktop billing: strengthen the approved type hierarchy without
+   changing font sizes, families, spacing, colours, or control dimensions. */
+@media (min-width: 851px) {
+  .pos-page[data-billing-language="si"] :is(.pos-category-sidebar h3,.pos-product-toolbar h3,.pos-bill-heading h2),
+  .pos-page[data-billing-language="si"] .pos-top-actions .pos-action-label strong,
+  .pos-page[data-billing-language="si"] .pos-category-list button.active:not(:disabled),
+  .pos-page[data-billing-language="si"] .pos-grand-total .pos-grand-total-label strong,
+  .pos-page[data-billing-language="si"] .pos-pay-button {
+    font-weight: 800;
+    font-synthesis: weight;
+  }
+
+  .pos-page[data-billing-language="si"] .pos-category-list button:not(.active):not(:disabled),
+  .pos-page[data-billing-language="si"] .pos-product-grid .pos-product-name,
+  .pos-page[data-billing-language="si"] .pos-cart-product strong,
+  .pos-page[data-billing-language="si"] .pos-cart-table th,
+  .pos-page[data-billing-language="si"] .pos-bill-panel .pos-bill-customer,
+  .pos-page[data-billing-language="si"] .pos-bill-summary-reference,
+  .pos-page[data-billing-language="si"] .pos-bill-customer .pos-customer-change,
+  .pos-page[data-billing-language="si"] .pos-search-row :is(.pos-compact-scan,.pos-compact-language),
+  .pos-page[data-billing-language="si"] .pos-card-add,
+  .pos-page[data-billing-language="si"] .pos-coupon > button,
+  .pos-page[data-billing-language="si"] .pos-empty-bill-state strong {
+    font-weight: 700;
+    font-synthesis: weight;
+  }
+
+  .pos-page[data-billing-language="si"] .pos-totals > div > span {
+    font-weight: 600;
+    font-synthesis: weight;
+  }
+}
