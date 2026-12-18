@@ -36,6 +36,7 @@ import {
   GridViewOutlined,
   ViewListOutlined,
   LocalOfferOutlined,
+  Inventory2Outlined,
   Pause,
   PersonAddAlt1,
   QrCodeScanner,
@@ -1268,7 +1269,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
                         <td>
                           <div className="pos-cart-product">
-                            <span><ProductThumbnail id={product.thumbnailId} token={thumbnailToken} fallback={billingProductFallback(product)}
+                            <span><ProductThumbnail id={product.thumbnailId} token={thumbnailToken} fallback={readOnly && ["🫗", "📦", "�", "□"].includes(billingProductFallback(product)) ? <Inventory2Outlined className="checkout-product-fallback-icon" aria-hidden="true" /> : billingProductFallback(product)}
                               style={{ width: 32, height: 32, objectFit: 'contain' }} /></span>
 
                             <div>
