@@ -1504,23 +1504,37 @@
   margin-block-start: 6px;
   flex-shrink: 0;
 }
-.checkout-page.checkout-refined[data-checkout-language] .checkout-summary-received {
+/* Align the two amounts as financial rows with a shared right edge.
+   The total remains visually primary and both amounts can shrink for
+   long values using the existing FinancialAmount component. */
+.checkout-page.checkout-refined[data-checkout-language] :is(.checkout-summary-payable,.checkout-summary-received) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr);
   align-items: center;
-  font-size: 15px;
+  gap: 8px;
+  padding: 10px 2px;
+  flex-shrink: 0;
   line-height: 1.4;
 }
-.checkout-page.checkout-refined[data-checkout-language] .checkout-summary-received > span {
+.checkout-page.checkout-refined[data-checkout-language] :is(.checkout-summary-payable,.checkout-summary-received) > span {
   font-size: 15px;
   font-weight: 600;
-  flex: 0 1 auto;
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+.checkout-page.checkout-refined[data-checkout-language] :is(.checkout-summary-payable,.checkout-summary-received) > strong {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.checkout-page.checkout-refined[data-checkout-language] .checkout-summary-payable > strong {
+  font-size: clamp(22px, 1.8vw, 30px);
+  color: var(--pos-primary, #004535);
 }
 .checkout-page.checkout-refined[data-checkout-language] .checkout-summary-received > strong {
   font-size: 21px;
-  font-weight: 700;
-  line-height: 1.3;
-  min-width: 0;
-  flex: 1 1 auto;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
 }
