@@ -1974,7 +1974,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
         slotProps={{
           paper: {
             sx: { borderRadius: "12px" },
-            className: `pos-dialog pos-billing-dialog${modal === "unitPrice" ? " pos-unit-price-dialog" : modal && modal !== "scan" ? ` pos-billing-dialog-refined pos-billing-dialog-${si ? "si" : "en"}` : ""}`,
+            className: `pos-dialog pos-billing-dialog${modal === "unitPrice" ? " pos-unit-price-dialog" : modal && modal !== "scan" ? ` pos-billing-dialog-refined pos-billing-dialog-${si ? "si" : "en"}${modal === "hold" ? " pos-hold-dialog" : ""}` : ""}`,
           },
         }}
       >
