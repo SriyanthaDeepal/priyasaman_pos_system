@@ -1384,3 +1384,110 @@
   line-height: 1.4;
   max-width: 40%;
 }
+
+/* Inline credit customer search: the keyboard is an identifiable action
+   next to the input, not a small text link beneath the results. */
+.checkout-page.checkout-refined .checkout-customer-search > svg {
+  flex-shrink: 0;
+}
+.checkout-page.checkout-refined .checkout-customer-search .checkout-customer-keyboard-toggle.MuiButton-root {
+  flex: 0 0 auto;
+  min-height: 36px;
+  min-width: 0;
+  padding: 5px 8px;
+  border-radius: 7px;
+  font-family: var(--pos-ui-font, Arial, sans-serif);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-transform: none;
+}
+.checkout-page.checkout-refined .checkout-customer-keyboard-toggle .MuiButton-startIcon {
+  margin-left: 0;
+  margin-right: 4px;
+}
+.checkout-page.checkout-refined .checkout-customer-keyboard-toggle .MuiButton-startIcon > svg {
+  font-size: 17px;
+}
+.checkout-page.checkout-refined .checkout-customer-search .checkout-customer-close {
+  flex: 0 0 28px;
+  min-width: 28px;
+  padding: 0;
+}
+@media (forced-colors: none) {
+  .checkout-page.checkout-refined .checkout-customer-keyboard-toggle.MuiButton-root:not(.Mui-disabled) {
+    background: linear-gradient(180deg, #F7FEF9, #E3FAEB);
+    color: #17603A;
+    border: 1px solid #B7CFC0;
+    box-shadow: var(--pos-ui-reference-shadow, 0 1px 2px #14203320);
+  }
+  .checkout-page.checkout-refined .checkout-customer-keyboard-toggle.MuiButton-root[aria-pressed="true"]:not(.Mui-disabled) {
+    background: linear-gradient(180deg, #D6F6DF, #B9EBC7);
+    border-color: #25844B;
+    box-shadow: inset 0 1px 0 #FFFFFFA6;
+  }
+  .checkout-page.checkout-refined .checkout-customer-keyboard-toggle.MuiButton-root.Mui-disabled {
+    background: #F2F5F7;
+    color: #667580;
+    border-color: #D5DDE2;
+    box-shadow: none;
+  }
+}
+.checkout-page.checkout-refined .checkout-customer-keyboard-toggle.MuiButton-root:focus-visible {
+  outline: 2px solid #17603A;
+  outline-offset: 2px;
+}
+
+/* Compact results preserve the 14px eligibility label while leaving
+   room for the credit status card below. Only the results scroll when
+   there are more customers than fit; short windows retain a scrollable
+   payment panel so long messages and the open keyboard are reachable. */
+.checkout-page.checkout-refined .checkout-customer-picker {
+  gap: 6px;
+  min-height: 0;
+}
+.checkout-page.checkout-refined .checkout-customer-results {
+  gap: 6px;
+  max-height: 168px;
+  min-height: 0;
+  align-content: start;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.checkout-page.checkout-refined .checkout-customer-result {
+  min-height: 50px;
+  padding-block: 6px;
+}
+@media (min-height: 621px) {
+  @container checkout-workspace (min-width: 1051px) {
+    .checkout-page.checkout-refined .checkout-method-fields:has(.checkout-customer-picker) {
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+    .checkout-page.checkout-refined .checkout-credit-payment:has(.checkout-customer-picker:not(.checkout-customer-keyboard-open)) {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+    .checkout-page.checkout-refined .checkout-credit-payment:has(.checkout-customer-picker:not(.checkout-customer-keyboard-open)) > :not(.checkout-customer-picker) {
+      flex-shrink: 0;
+    }
+    .checkout-page.checkout-refined .checkout-credit-payment .checkout-customer-picker:not(.checkout-customer-keyboard-open) {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 92px;
+    }
+    .checkout-page.checkout-refined .checkout-customer-picker:not(.checkout-customer-keyboard-open) .checkout-customer-search {
+      flex-shrink: 0;
+    }
+    .checkout-page.checkout-refined .checkout-customer-picker:not(.checkout-customer-keyboard-open) .checkout-customer-results {
+      flex: 1 1 auto;
+      min-height: 50px;
+    }
+  }
+}
