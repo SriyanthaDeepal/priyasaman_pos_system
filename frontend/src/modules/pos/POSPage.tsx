@@ -2099,14 +2099,16 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
           )}
 
           {modal === "discount" && (
-            <Box sx={{ display: "grid", gap: 2 }}>
-              <Typography variant="body2">{t("Discount Type")}</Typography>
-              <Box role="group" aria-label={t("Discount Type")} sx={{display:"flex",gap:1,flexWrap:"wrap"}}>
+            <Box className="pos-dialog-discount-content" sx={{ display: "grid", gap: 2 }}>
+              <Typography className="pos-dialog-discount-label" variant="body2">{t("Discount Type")}</Typography>
+              <Box className="pos-dialog-discount-modes" role="group" aria-label={t("Discount Type")} sx={{display:"flex",gap:1,flexWrap:"wrap"}}>
                 {(["amount","percent"] as const).map(mode => <Button key={mode} className={discountMode === mode ? "pos-dialog-selected" : "pos-dialog-neutral"} variant="outlined" aria-pressed={discountMode === mode} onClick={() => setDiscountMode(mode)}>{mode === "amount" ? t("Fixed Amount (Rs.)") : t("Percentage (%)")}</Button>)}
               </Box>
 
               <TextField
+                className="pos-discount-value"
                 fullWidth
+                size={mobileLayout ? "medium" : "small"}
                 type="number"
                 label={t("Discount Value")}
                 value={discountInput}
@@ -2124,7 +2126,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
           )}
 
           {modal === "clear" && (
-            <Box sx={{ display: "grid", gap: 2 }}>
+            <Box className="pos-dialog-clear-content" sx={{ display: "grid", gap: 2 }}>
               <Alert severity="warning">
                 {t("This will remove all products from the current bill.")}
               </Alert>
