@@ -2593,3 +2593,265 @@
 .pos-page .pos-top-actions .pos-action:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.pos-page .pos-top-actions .pos-action{transition:none}}
 @media(forced-colors:active){.pos-page .pos-top-actions .pos-action{border:1px solid ButtonText;box-shadow:none}.pos-page .pos-top-actions .pos-action:disabled{color:GrayText;border-color:GrayText}}
+
+/* Dashboard V1.0 visual language, scoped to billing.
+   Only surfaces, typography and breathing space: keep the existing grid,
+   product/cart columns, component order, control heights and mobile flow. */
+.pos-page[data-billing-language] {
+  font-family: Inter, "Noto Sans Sinhala", "Nirmala UI", Arial, Helvetica, sans-serif;
+}
+.pos-page[data-billing-language] input {
+  font-family: inherit;
+}
+@media (forced-colors: none) {
+  .pos-page[data-billing-language] {
+    --bill-workspace: #F9FBFC;
+    --bill-surface: #FFFFFF;
+    --bill-ink: #142033;
+    --bill-muted: #536477;
+    --bill-control-border: #788B9C;
+    --bill-selection: #E3FAEB;
+    --bill-accent: #17603A;
+    --bill-active-top: #F7B956;
+    --bill-active-base: #F2AA43;
+    --bill-active-ink: #302000;
+    --pos-ink: var(--bill-ink);
+    --pos-line: #9AABB9;
+    --pos-border-panel: #9AABB9;
+    --pos-border-section: #B8C5CE;
+    --pos-border-card: #C5CFD7;
+    --pos-border-divider: #E8EAEC;
+    background: var(--bill-workspace);
+    color: var(--bill-ink);
+  }
+  .pos-themed-root:not(.pos-theme-original) .pos-page[data-billing-language] {
+    --bill-selection: color-mix(in srgb, var(--pos-primary, #004535) 10%, white);
+    --bill-accent: color-mix(in srgb, var(--pos-primary, #004535) 75%, black);
+    --bill-active-top: color-mix(in srgb, var(--pos-button, #FF9500) 25%, white);
+    --bill-active-base: color-mix(in srgb, var(--pos-button, #FF9500) 35%, white);
+  }
+  .pos-page[data-billing-language] :is(.pos-products-panel,.pos-bill-panel) {
+    background: var(--bill-surface);
+    border-color: var(--pos-border-panel);
+    box-shadow: 0 1px 3px #14203312;
+  }
+  .pos-page[data-billing-language] .pos-products-body > .pos-category-sidebar {
+    background: var(--bill-surface);
+    border-inline-end-color: var(--pos-border-section);
+  }
+  .pos-page[data-billing-language] .pos-product-grid .pos-product-card {
+    background: var(--bill-surface);
+    border-color: var(--pos-border-card);
+    color: var(--bill-ink);
+    box-shadow: 0 1px 2px #1420330D;
+  }
+  .pos-page[data-billing-language] .pos-product-grid .pos-product-card:hover:not(:disabled) {
+    background: var(--bill-selection);
+    border-color: var(--bill-accent);
+    box-shadow: 0 1px 3px #14203318;
+  }
+  .pos-page[data-billing-language] .pos-product-card:disabled {
+    background: #F8F9FA;
+    color: var(--bill-muted);
+  }
+  .pos-page[data-billing-language] .pos-category-list button:not(:disabled):hover,
+  .pos-page[data-billing-language] .pos-category-list button.active:not(:disabled) {
+    background: var(--bill-selection);
+    color: var(--bill-accent);
+  }
+  .pos-page[data-billing-language] :is(.pos-product-brand,.pos-cart-brand,.pos-empty-bill-state span,.pos-empty-products) {
+    color: var(--bill-muted);
+  }
+  .pos-page[data-billing-language] .pos-bill-panel .pos-bill-summary-bar {
+    background: linear-gradient(125deg,#F7FEF9,var(--bill-selection));
+    color: var(--bill-accent);
+    border-color: #C5D5CB;
+  }
+  .pos-page[data-billing-language] .pos-cart-table-wrap {
+    border-color: var(--pos-border-section);
+  }
+  .pos-page[data-billing-language] :is(.pos-cart-table thead,.pos-cart-table th) {
+    background: #F0F3F5;
+    color: var(--bill-ink);
+  }
+  .pos-page[data-billing-language] .pos-cart-table tbody tr.pos-last-added > td {
+    background: var(--bill-selection);
+  }
+  .pos-page[data-billing-language] .pos-cart-table tbody tr.pos-last-added > td:first-child {
+    box-shadow: inset 3px 0 0 var(--bill-accent);
+  }
+  .pos-page[data-billing-language] .pos-empty-bill-state svg { color: var(--bill-accent); }
+  .pos-page[data-billing-language] .pos-empty-bill-state strong { color: var(--bill-ink); }
+
+  /* Neutral controls use the dashboard's thin grey edge and subtle elevation. */
+  .pos-page[data-billing-language] :is(.pos-search-field,.pos-coupon label) {
+    background: #FFFFFF;
+    border-color: var(--bill-control-border);
+    box-shadow: 0 1px 2px #1420330D;
+  }
+  .pos-page[data-billing-language] :is(.pos-search-field,.pos-coupon label):focus-within {
+    border-color: var(--bill-accent);
+    box-shadow: none;
+  }
+  .pos-page[data-billing-language] .pos-search-row :is(.pos-compact-scan,.pos-compact-language):not([aria-pressed="true"]) {
+    background: linear-gradient(180deg,#FFFFFF,#F0F3F5);
+    border-color: var(--bill-control-border);
+    color: var(--bill-accent);
+    box-shadow: 0 1px 2px #14203320;
+  }
+  .pos-page[data-billing-language] .pos-view-switch {
+    background: #F0F3F5;
+  }
+  .pos-page[data-billing-language] .pos-view-switch button[aria-pressed="true"] {
+    background: #FFFFFF;
+    color: var(--bill-accent);
+    box-shadow: 0 1px 2px #14203320;
+  }
+
+  /* Keep the approved five shortcut associations; use the same dashboard
+     pastel fills and raised finish, with a distinct red ink for Clear Bill. */
+  .pos-page[data-billing-language] .pos-top-actions .pos-action {
+    --action-bg: #FFF0E1;
+    --action-ink: #D77E2C;
+  }
+  .pos-page[data-billing-language] .pos-top-actions .pos-action-blue {
+    --action-bg: #E7F3FF;
+    --action-ink: #1678CF;
+  }
+  .pos-page[data-billing-language] .pos-top-actions .pos-action-green {
+    --action-bg: #F2E8FF;
+    --action-ink: #8435CC;
+  }
+  .pos-page[data-billing-language] .pos-top-actions .pos-action-red {
+    --action-bg: #FFF1F6;
+    --action-ink: #AC4343;
+  }
+  .pos-page[data-billing-language] .pos-top-actions .pos-action-customer {
+    --action-bg: #E5FFFB;
+    --action-ink: #16817C;
+  }
+  .pos-page[data-billing-language] .pos-top-actions .pos-action:not(:disabled) {
+    --action-face-top: color-mix(in srgb,var(--action-bg) 75%,white);
+    --action-face-bottom: color-mix(in srgb,var(--action-bg) 83%,#788B9C);
+    background: linear-gradient(180deg,var(--action-face-top) 0%,var(--action-bg) 40%,var(--action-face-bottom) 100%);
+    border-color: var(--bill-control-border);
+    color: var(--action-ink);
+    box-shadow: inset 0 1px 0 #FFFFFFB3,inset 0 -1px 1px #14203328,0 2px 3px #14203338;
+  }
+  .pos-page[data-billing-language] .pos-top-actions .pos-action:not(:disabled) .pos-action-key {
+    background: color-mix(in srgb,var(--action-bg) 75%,var(--action-ink) 25%);
+    border-color: color-mix(in srgb,var(--action-bg) 60%,var(--action-ink));
+    color: inherit;
+    box-shadow: none;
+  }
+  @media (hover: hover) {
+    .pos-page[data-billing-language] .pos-top-actions .pos-action:hover:not(:disabled) {
+      background: linear-gradient(180deg,var(--action-face-top),color-mix(in srgb,var(--action-face-bottom) 96%,var(--action-ink)));
+      border-color: var(--bill-control-border);
+      box-shadow: inset 0 1px 0 #FFFFFFC0,inset 0 -1px 1px #14203338,0 2px 4px #14203345;
+    }
+  }
+  .pos-page[data-billing-language] .pos-top-actions .pos-action:active:not(:disabled) {
+    box-shadow: inset 0 2px 4px #14203340,0 1px 1px #14203318;
+  }
+  .pos-page[data-billing-language] .pos-top-actions .pos-action:focus-visible {
+    outline: 2px solid var(--bill-ink);
+    outline-offset: -3px;
+  }
+
+  /* Financial emphasis remains where it was; no changes to amounts or controls. */
+  .pos-page[data-billing-language] .pos-grand-total {
+    background: linear-gradient(125deg,#F7FEF9,var(--bill-selection));
+    color: var(--bill-ink);
+    box-shadow: inset 0 0 0 1px #768895;
+  }
+  .pos-page[data-billing-language] .pos-grand-total > strong:last-child {
+    color: var(--bill-accent);
+  }
+  .pos-page[data-billing-language] .pos-coupon > button:not(:disabled) {
+    background: linear-gradient(180deg,#F7FEF9,var(--bill-selection));
+    color: var(--bill-accent);
+    box-shadow: inset 0 0 0 1px var(--bill-control-border),0 1px 2px #14203320;
+  }
+  .pos-page[data-billing-language] .pos-pay-button {
+    background: linear-gradient(180deg,var(--bill-active-top),var(--bill-active-base));
+    color: var(--bill-active-ink);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--bill-active-base) 75%,#142033),inset 0 -1px 0 #14203325,0 1px 2px #14203320;
+  }
+
+  /* Keep the existing mobile table-wide highlight instead of painting cells. */
+  @media (max-width: 520px) {
+    .pos-page.pos-mobile[data-billing-language] .pos-products-panel { box-shadow: none; }
+    .pos-page.pos-mobile[data-billing-language] .pos-cart-table tbody tr.pos-last-added {
+      background: var(--bill-selection);
+      box-shadow: inset 3px 0 0 var(--bill-accent);
+    }
+  }
+}
+
+/* Small typography adjustments on the desktop billing surface. Financial
+   numeric sizes, quantity controls, keyboard keys and mobile remain intact. */
+@media (min-width: 851px) {
+  .pos-page[data-billing-language] :is(.pos-category-sidebar h3,.pos-product-toolbar h3) {
+    font-size: calc(var(--pos-font-md) + 1px);
+  }
+  .pos-page[data-billing-language="en"] :is(.pos-category-sidebar h3,.pos-product-toolbar h3) {
+    font-size: calc(var(--pos-font-md) + 2px);
+  }
+  .pos-page[data-billing-language] :is(.pos-category-sidebar button,.pos-cart-table th,.pos-search-field input,.pos-coupon input) {
+    font-size: calc(var(--pos-font-xs) + 1px);
+  }
+  .pos-page[data-billing-language] .pos-product-name {
+    font-size: calc(var(--pos-font-xs) + 3px);
+  }
+  .pos-page[data-billing-language="en"] .pos-product-name {
+    font-size: calc(var(--pos-font-xs) + 4px);
+  }
+  .pos-page[data-billing-language] .pos-cart-product strong {
+    font-size: calc(var(--pos-font-xs) + 1px);
+  }
+  .pos-page[data-billing-language="en"] .pos-top-actions .pos-action-label strong {
+    font-size: clamp(13px,calc(1.05cqw + 1px),17px);
+  }
+  .pos-page[data-billing-language="en"] :is(.pos-search-row .pos-compact-scan,.pos-card-add) {
+    font-size: calc(var(--pos-font-xs) + 1px);
+  }
+  .pos-page[data-billing-language="en"] .pos-bill-panel .pos-bill-customer,
+  .pos-page[data-billing-language="en"] .pos-coupon > button {
+    font-size: calc(var(--pos-font-sm) + 1px);
+  }
+  .pos-page[data-billing-language="en"] .pos-totals > div > span {
+    font-size: calc(var(--pos-font-md) + 1px);
+  }
+  .pos-page[data-billing-language="en"] .pos-empty-bill-state strong,
+  .pos-page[data-billing-language="en"] .pos-empty-bill-state span {
+    font-size: calc(var(--pos-font-sm) + 1px);
+  }
+  .pos-page[data-billing-language="en"] .pos-pay-button {
+    font-size: clamp(14px,calc(1.2cqw + 1px),21px);
+  }
+}
+
+/* Add breathing room only when the desktop has space; do not change panel
+   ratios, table columns, row minimum heights or any breakpoint. */
+@media (min-width: 1280px) and (min-height: 820px) {
+  .pos-page[data-billing-language] {
+    --pos-space: clamp(7px,calc(.65cqw + 2px),15px);
+    --pos-padding: clamp(9px,calc(.95cqw + 1px),19px);
+  }
+  .pos-page[data-billing-language] .pos-top-actions {
+    gap: clamp(7px,calc(.65cqw + 1px),11px);
+  }
+  .pos-page[data-billing-language] .pos-product-grid {
+    gap: clamp(5px,calc(.55cqw + 1px),11px);
+  }
+  .pos-page[data-billing-language] .pos-product-grid-list .pos-product-card {
+    padding: 7px;
+  }
+  .pos-page[data-billing-language] .pos-cart-product {
+    gap: 7px;
+  }
+  .pos-page[data-billing-language] .pos-bill-panel .pos-bill-summary-bar {
+    gap: 7px;
+  }
+}

@@ -1633,7 +1633,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
   );
 
   return (
-    <div className={`pos-page${mobileLayout ? " pos-mobile" : ""}`} inert={paymentBusy}>
+    <div className={`pos-page${mobileLayout ? " pos-mobile" : ""}`} data-billing-language={si?"si":"en"} inert={paymentBusy}>
       <h1 className="pos-visually-hidden">{t("Billing")}</h1>
 
       <AppSnackbar
