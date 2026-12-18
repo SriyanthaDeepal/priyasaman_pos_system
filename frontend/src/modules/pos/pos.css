@@ -2961,3 +2961,52 @@
     font-size: max(10px,calc(var(--pos-font-xs) - 3px));
   }
 }
+
+/* Restore the original Sinhala desktop billing typography shown in the
+   reference. Keep all dashboard surface styling, spacing and grid behavior. */
+@media (min-width: 851px) {
+  .pos-page[data-billing-language="si"] {
+    font-family: Arial, Roboto, sans-serif;
+  }
+  .pos-page[data-billing-language="si"] :is(.pos-category-sidebar h3,.pos-product-toolbar h3) {
+    font-size: var(--pos-font-md);
+  }
+  .pos-page[data-billing-language="si"] .pos-bill-heading h2 {
+    font-size: var(--pos-font-lg);
+  }
+  .pos-page[data-billing-language="si"] :is(.pos-category-sidebar button,.pos-cart-table th,.pos-search-field input,.pos-coupon input,.pos-cart-product strong) {
+    font-size: var(--pos-font-xs);
+  }
+  .pos-page[data-billing-language="si"] .pos-top-actions .pos-action-label strong {
+    font-size: clamp(12px,1.05cqw,16px);
+  }
+  .pos-page[data-billing-language="si"] .pos-product-grid .pos-product-name,
+  .pos-page[data-billing-language="si"] .pos-product-grid:not(.pos-product-grid-list) .pos-product-name {
+    font-size: calc(var(--pos-font-xs) + 2px);
+  }
+  .pos-page[data-billing-language="si"] .pos-product-grid:not(.pos-product-grid-list) .pos-product-brand {
+    font-size: calc(var(--pos-font-xs) + 1px);
+  }
+  .pos-page[data-billing-language="si"] .pos-product-grid-list .pos-product-brand {
+    font-size: var(--pos-font-xs);
+  }
+  .pos-page[data-billing-language="si"] .pos-product-grid .pos-product-price,
+  .pos-page[data-billing-language="si"] .pos-product-grid:not(.pos-product-grid-list) .pos-product-price {
+    font-size: var(--pos-font-sm);
+  }
+  .pos-page[data-billing-language="si"] .pos-product-grid .pos-product-price small,
+  .pos-page[data-billing-language="si"] .pos-product-grid:not(.pos-product-grid-list) .pos-product-price small {
+    font-size: .8em;
+  }
+  .pos-page[data-billing-language="si"] .pos-product-grid .pos-stock,
+  .pos-page[data-billing-language="si"] .pos-product-grid:not(.pos-product-grid-list) .pos-stock,
+  .pos-page[data-billing-language="si"] .pos-product-grid:not(.pos-product-grid-list) .pos-card-add {
+    font-size: var(--pos-font-xs);
+  }
+  .pos-page[data-billing-language="si"] .pos-grand-total .pos-grand-total-label strong {
+    font-size: var(--pos-font-lg);
+  }
+  .pos-page[data-billing-language="si"] .pos-grand-total > strong:last-child {
+    font-size: clamp(17px,1.7cqw,28px);
+  }
+}
