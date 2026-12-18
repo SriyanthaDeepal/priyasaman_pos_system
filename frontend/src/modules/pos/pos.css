@@ -3649,13 +3649,20 @@
   .pos-billing-dialog.pos-billing-dialog-refined > .MuiDialogContent-root > .pos-dialog-clear-content.MuiBox-root {
     gap: 14px;
   }
-  .pos-billing-dialog.pos-billing-dialog-refined .pos-dialog-clear-content .MuiAlert-standardWarning {
+  .pos-billing-dialog.pos-billing-dialog-refined .pos-dialog-clear-content .pos-clear-warning.MuiAlert-root {
     padding: 8px 10px;
+    min-height: 40px;
+    background: #FFF7E9;
+    border: 1px solid #F1DFC0;
+    color: #735016;
   }
-  .pos-billing-dialog.pos-billing-dialog-refined .pos-dialog-clear-content .MuiAlert-standardWarning .MuiAlert-message {
-    font-family: var(--pos-ui-font, Arial, sans-serif);
+  .pos-billing-dialog.pos-billing-dialog-refined .pos-dialog-clear-content .pos-clear-warning .pos-clear-warning-text {
+    display: block;
+    font-family: var(--pos-ui-font, Inter, "Noto Sans Sinhala", "Nirmala UI", Arial, Helvetica, sans-serif);
     font-size: calc(var(--bill-dialog-text) + 1px);
-    font-weight: 500;
+    font-weight: 600;
+    font-synthesis: weight;
+    color: #735016;
     line-height: 1.5;
   }
 
