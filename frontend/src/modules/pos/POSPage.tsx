@@ -2038,7 +2038,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
           {modal === "hold" && (
             <Box sx={{ display: "grid", gap: 2 }}>
-              <Typography>
+              <Typography className="pos-dialog-question">
                 {t("Save the current bill and start a new sale?")}
               </Typography>
 
