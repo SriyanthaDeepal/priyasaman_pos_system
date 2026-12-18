@@ -3878,14 +3878,13 @@
   }
 }
 
-/* Explicit Sinhala glyph face for button labels: Arial/Roboto can fall
-   through to a regular-only system font. Preserve the Latin shortcut text. */
+/* Reinforce Sinhala glyphs using the original interface font family.
+   Preserve its established letter metrics, sizes and shortcut typography. */
 .pos-page[data-billing-language="si"] .pos-top-actions .pos-action-label > strong,
 .pos-page[data-billing-language="si"] .pos-pay-button .pos-pay-label,
 .pos-page[data-billing-language="si"] .pos-coupon > button,
 .pos-page[data-billing-language="si"] .pos-product-grid .pos-card-add,
 .pos-page[data-billing-language="si"] .pos-bill-customer .pos-customer-change {
-  font-family: "Noto Sans Sinhala", "Nirmala UI", "Iskoola Pota", Arial, sans-serif;
   font-weight: 700;
   font-synthesis: weight;
   -webkit-text-stroke: 0.20px currentColor;
