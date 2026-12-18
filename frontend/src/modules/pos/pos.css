@@ -3313,3 +3313,40 @@
     }
   }
 }
+
+/* Match the Sinhala keyboard toggle in both desktop language modes. */
+@media (min-width: 851px) {
+  .pos-page[data-billing-language]:not(.pos-mobile) .pos-search-row .pos-compact-language {
+    font-family: Inter, "Noto Sans Sinhala", "Nirmala UI", Arial, Helvetica, sans-serif;
+    font-size: var(--pos-font-xs);
+    font-weight: 650;
+    line-height: 1.35;
+    width: max(64px, var(--pos-control-height));
+    min-width: max(64px, var(--pos-control-height));
+    padding-inline: 8px;
+  }
+
+  /* Second compact pass: avoid shrinking the payment or quantity controls.
+     Reclaim space from consistent inter-section gaps and the oversized total
+     line box rather than changing the approved type sizes. */
+  .pos-page[data-billing-language]:not(.pos-mobile) .pos-bill-panel {
+    gap: 5px;
+    --pos-bill-total-line: calc(clamp(17px, 1.7cqw, 28px) + 3px);
+  }
+  .pos-page[data-billing-language]:not(.pos-mobile) .pos-bill-panel .pos-bill-heading {
+    margin-block-end: -1px;
+  }
+  .pos-page[data-billing-language]:not(.pos-mobile) .pos-bill-panel .pos-totals {
+    padding-block-start: 0;
+    gap: 1px;
+  }
+  .pos-page[data-billing-language]:not(.pos-mobile) .pos-bill-panel .pos-totals > div {
+    line-height: calc(var(--pos-font-md) + 3px);
+  }
+  .pos-page[data-billing-language]:not(.pos-mobile) .pos-bill-panel .pos-grand-total {
+    padding-block: 5px;
+  }
+  .pos-page[data-billing-language]:not(.pos-mobile) .pos-bill-panel .pos-coupon {
+    padding-block-start: 2px;
+  }
+}
