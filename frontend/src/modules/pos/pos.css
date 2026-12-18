@@ -3237,3 +3237,43 @@
     line-height: var(--pos-bill-total-line);
   }
 }
+
+/* Compact stock quantities and mint search controls, desktop billing only. */
+@media (min-width: 851px) {
+  .pos-page[data-billing-language]:not(.pos-mobile) .pos-product-grid .pos-stock {
+    font-size: calc(var(--pos-font-xs) + 1px);
+    font-weight: 650;
+  }
+  .pos-page[data-billing-language="si"]:not(.pos-mobile) .pos-product-grid:not(.pos-product-grid-list) .pos-stock {
+    font-size: var(--pos-font-xs);
+  }
+  .pos-page[data-billing-language]:not(.pos-mobile) .pos-product-grid:not(.pos-product-grid-list) .pos-stock {
+    flex-wrap: nowrap;
+    gap: 3px;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .pos-page[data-billing-language]:not(.pos-mobile) .pos-product-grid:not(.pos-product-grid-list) .pos-stock-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pos-page[data-billing-language]:not(.pos-mobile) .pos-product-grid:not(.pos-product-grid-list) .pos-card-add {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    margin-inline-start: auto;
+  }
+}
+
+@media (min-width: 851px) and (forced-colors: none) {
+  .pos-page[data-billing-language]:not(.pos-mobile) .pos-search-row :is(.pos-compact-scan,.pos-compact-language):not([aria-pressed="true"]) {
+    background: var(--bill-selection);
+    border-color: color-mix(in srgb, var(--bill-accent) 30%, #C5D5CB);
+    color: var(--bill-accent);
+  }
+  .pos-page[data-billing-language]:not(.pos-mobile) .pos-search-row .pos-compact-scan svg {
+    color: inherit;
+  }
+}
