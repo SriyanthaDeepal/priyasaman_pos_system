@@ -1379,7 +1379,7 @@
   line-height: 1.45;
 }
 .checkout-page.checkout-refined .checkout-customer-result > small:is(.credit-yes,.credit-no,.credit-unknown) {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.4;
   max-width: 40%;
