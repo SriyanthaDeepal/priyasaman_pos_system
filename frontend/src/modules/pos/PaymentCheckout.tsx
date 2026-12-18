@@ -1,7 +1,7 @@
 import FinancialAmount from "../../components/common/FinancialAmount";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowBack, CheckCircle, CreditCard, LocalAtm, Payments, PhoneAndroid, Print, PictureAsPdf, Email, Sms, Redeem, AccountBalanceWallet, SwapHoriz, RestartAlt, QrCode2, AccountBalance, ReceiptLong, Calculate, Close, EditNote, RadioButtonUnchecked, Send, LinkOff, PersonOutlined, InfoOutlined, Search, ChevronRight } from "@mui/icons-material";
-import { Alert, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, TextField } from "@mui/material";
+import { Alert, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, TextField } from "@mui/material";
 import "./PaymentCheckout.css";
 import { retailPages, requestMessage } from "../../retailApi";
 import { matchesSinglish } from "./singlishSearch";
@@ -557,7 +557,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
             <div className="checkout-terminal-identity">
               <span className="checkout-terminal-icon"><PersonOutlined /></span>
               <div><strong>{activeCreditCustomer ? (stagedCredit?.choice.name ?? customer) : (si ? "පාරිභෝගිකයා" : "Customer")}</strong><small>{activeCreditCustomer ? ((stagedCredit ? stagedCredit.choice.phone : creditCustomerPhone) || (si ? "ලියාපදිංචි පාරිභෝගිකයා" : "Registered customer")) : (si ? "පාරිභෝගිකයෙකු තෝරා නැත" : "No customer selected")}</small></div>
-              {onChooseCreditCustomer && <Button color="success" variant="outlined" size="small" disabled={frozen} aria-expanded={customerPickerOpen} onClick={() => setCustomerPickerOpen(value => !value)} sx={{textTransform:"none", flexShrink:0}}>{activeCreditCustomer ? (si ? "වෙනස් කරන්න" : "Change") : (si ? "තෝරන්න" : "Select")}</Button>}
+              {onChooseCreditCustomer && <Button className="checkout-credit-customer-choose" color="success" variant="outlined" size="small" disabled={frozen} aria-expanded={customerPickerOpen} onClick={() => setCustomerPickerOpen(value => !value)} sx={{textTransform:"none", flexShrink:0}}>{activeCreditCustomer ? (si ? "වෙනස් කරන්න" : "Change") : (si ? "තෝරන්න" : "Select")}</Button>}
             </div>
             {customerPicker}
             <div className={activeCreditCustomer?.creditEnabled && (unlimitedCredit || total <= creditAvailable) ? "checkout-terminal-identity" : "checkout-terminal-message"} role="status">
@@ -623,10 +623,11 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
       <Dialog open={confirmCountMode && !frozen} onClose={() => setConfirmCountMode(false)}
         container={() => document.querySelector<HTMLElement>(".pos-themed-root") ?? document.body}
         fullWidth maxWidth="xs" aria-labelledby="checkout-count-switch-title" aria-describedby="checkout-count-switch-description"
-        slotProps={{ paper: { className: "pos-dialog checkout-count-switch-dialog" } }}>
+        slotProps={{ paper: { className: `pos-dialog checkout-count-switch-dialog${si ? " checkout-count-switch-si" : ""}` } }}>
         <DialogTitle id="checkout-count-switch-title">
           <span className="checkout-count-switch-icon"><Calculate aria-hidden="true" /></span>
-          <span>{si ? "මුදල් ගණන් කරන්න" : "Switch to cash counting"}</span>
+          <span className="checkout-count-switch-heading">{si ? "මුදල් ගණන් කරන්න" : "Switch to cash counting"}</span>
+          <IconButton className="checkout-count-switch-close" aria-label={si ? "වසන්න" : "Close"} onClick={() => setConfirmCountMode(false)}><Close fontSize="small" /></IconButton>
         </DialogTitle>
         <DialogContent>
           <p id="checkout-count-switch-description">{si ? "දැනට ඇතුළත් කර ඇති මුදල ඉවත් කර මුදල් ගණන් කිරීම ආරම්භ කරන්නද?" : "Clear the entered amount and start counting cash?"}</p>
@@ -637,7 +638,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
         </DialogContent>
         <DialogActions>
           <Button autoFocus variant="outlined" className="checkout-count-switch-cancel" startIcon={<Close />} onClick={() => setConfirmCountMode(false)}>{t("Cancel")}</Button>
-          <Button variant="contained" disableElevation className="checkout-count-switch-confirm" startIcon={<CheckCircle />} onClick={() => changeCashMode("count", true)}>{si ? "ගණන් කරන්න" : "Start counting"}</Button>
+          <Button variant="outlined" className="checkout-count-switch-confirm" startIcon={<CheckCircle />} onClick={() => changeCashMode("count", true)}>{si ? "ගණන් කරන්න" : "Start counting"}</Button>
         </DialogActions>
       </Dialog>
     </div>
