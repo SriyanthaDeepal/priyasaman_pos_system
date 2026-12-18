@@ -3409,11 +3409,27 @@
   .pos-billing-dialog.pos-billing-dialog-refined > .MuiDialogTitle-root {
     padding: 5px 14px;
     min-height: 42px;
+    font-family: var(--pos-ui-font, Inter, "Noto Sans Sinhala", "Nirmala UI", Arial, Helvetica, sans-serif);
     font-size: var(--bill-dialog-heading);
     font-weight: 700;
-    line-height: 1.4;
+    font-synthesis: weight;
+    line-height: 1.35;
     background: #E1EEE6;
     color: var(--bill-dialog-accent);
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined > .MuiDialogTitle-root > .MuiBox-root {
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: 700;
+    font-synthesis: weight;
+    line-height: inherit;
+    min-width: 0;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined.pos-billing-dialog-si > .MuiDialogTitle-root > .MuiBox-root {
+    font-weight: 750;
+    /* Some Windows Sinhala fallback fonts have only a regular glyph face.
+       Reinforce the title slightly, without thickening body text or buttons. */
+    -webkit-text-stroke: 0.12px currentColor;
   }
   .pos-billing-dialog.pos-billing-dialog-refined > .MuiDialogTitle-root .MuiIconButton-root {
     width: 32px;
