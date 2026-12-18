@@ -5,8 +5,15 @@
   --pos-ui-font: Inter, "Noto Sans Sinhala", "Nirmala UI", Arial, Helvetica, sans-serif;
   --pos-ui-text: 13px;
   --pos-ui-label: 12px;
+  --pos-ui-page-title: 19px;
+  --pos-ui-section-title: 17px;
+  --pos-ui-subsection-title: 14px;
   --pos-ui-title: 17px;
-  --pos-ui-action: 13px;
+  --pos-ui-control: 13px;
+  --pos-ui-action: 12px;
+  --pos-ui-primary-action: 13px;
+  --pos-ui-compact: 11px;
+  --pos-ui-secondary: 11px;
   --pos-ui-ink: #142033;
   --pos-ui-edge: #ACB8BD;
   --pos-ui-accent: #17603A;
@@ -15,13 +22,19 @@
   --pos-ui-action-shadow: inset 0 1px 0 #FFFFFFB3, 0 1px 3px #14203322;
 }
 :root:lang(si) {
+  --pos-ui-page-title: 16px;
+  --pos-ui-section-title: 14px;
+  --pos-ui-subsection-title: 13px;
   --pos-ui-title: 15px;
+  --pos-ui-text: 12px;
+  --pos-ui-control: 12px;
+  --pos-ui-primary-action: 12px;
 }
-.pos-themed-root :is(.products-page,.pur-page,.sup-page,.cus-page,.inventory-page,.cash-page,.rpt-page,.sales-page,.rex-page,.st-page),
+.pos-themed-root :is(.products-page,.bulk-page,.pur-page,.sup-page,.cus-page,.inventory-page,.cash-page,.rpt-page,.sales-page,.rex-page,.st-page),
 body :is(.MuiDialog-paper,.sup-dialog,[role="dialog"].pur-modal) {
   font-family: var(--pos-ui-font);
 }
-.pos-themed-root :is(.products-page,.pur-page,.sup-page,.cus-page,.inventory-page,.cash-page,.rpt-page,.sales-page,.rex-page,.st-page)
+.pos-themed-root :is(.products-page,.bulk-page,.pur-page,.sup-page,.cus-page,.inventory-page,.cash-page,.rpt-page,.sales-page,.rex-page,.st-page)
   :is(input,textarea,select,button),
 body :is(.MuiDialog-paper,.sup-dialog,[role="dialog"].pur-modal) :is(input,textarea,select,button) {
   font-family: inherit;
@@ -29,22 +42,22 @@ body :is(.MuiDialog-paper,.sup-dialog,[role="dialog"].pur-modal) :is(input,texta
 
 /* Search controls are editable fields, never raised buttons. Target the
    actual wrappers, excluding their separate Scan / keyboard action buttons. */
-.pos-themed-root :is(.pos-search-field,.products-search,.pur-search,.sup-search,.cus-search,.inv-search,.cash-search,.sales-search,.st-management-search),
+.pos-themed-root :is(.pos-search-field,.products-search,.bulk-search,.pur-search,.sup-search,.cus-search,.inv-search,.cash-search,.sales-search,.st-management-search),
 .pos-themed-root :is(.pur-page .pur-new-modal .pur-catalog-search,.pur-page .pur-return-search > input,.rex-page .rex-search > input),
-body :is(.MuiDialog-paper,.pur-modal) :is(.products-search,.pur-search,.sup-search,.cus-search,.inv-search,.cash-search,.sales-search,.st-management-search,.pur-catalog-search,.pur-return-search > input,.rex-search > input) {
+body :is(.MuiDialog-paper,.pur-modal) :is(.products-search,.bulk-search,.pur-search,.sup-search,.cus-search,.inv-search,.cash-search,.sales-search,.st-management-search,.pur-catalog-search,.pur-return-search > input,.rex-search > input) {
   background: #FFFFFF;
   border-color: var(--pos-ui-edge);
   box-shadow: none;
   cursor: text;
 }
-.pos-themed-root :is(.pos-search-field,.products-search,.pur-search,.sup-search,.cus-search,.inv-search,.cash-search,.sales-search,.st-management-search) > input {
+.pos-themed-root :is(.pos-search-field,.products-search,.bulk-search,.pur-search,.sup-search,.cus-search,.inv-search,.cash-search,.sales-search,.st-management-search) > input {
   background: transparent;
   box-shadow: none;
   cursor: text;
 }
-.pos-themed-root :is(.pos-search-field,.products-search,.pur-search,.sup-search,.cus-search,.inv-search,.cash-search,.sales-search,.st-management-search):focus-within,
+.pos-themed-root :is(.pos-search-field,.products-search,.bulk-search,.pur-search,.sup-search,.cus-search,.inv-search,.cash-search,.sales-search,.st-management-search):focus-within,
 .pos-themed-root :is(.pur-page .pur-new-modal .pur-catalog-search,.pur-page .pur-return-search > input,.rex-page .rex-search > input):focus,
-body :is(.MuiDialog-paper,.pur-modal) :is(.products-search,.pur-search,.sup-search,.cus-search,.inv-search,.cash-search,.sales-search,.st-management-search):focus-within,
+body :is(.MuiDialog-paper,.pur-modal) :is(.products-search,.bulk-search,.pur-search,.sup-search,.cus-search,.inv-search,.cash-search,.sales-search,.st-management-search):focus-within,
 body :is(.MuiDialog-paper,.pur-modal) :is(.pur-catalog-search,.pur-return-search > input,.rex-search > input):focus {
   background: #FFFFFF;
   border-color: var(--pos-primary,var(--pos-ui-accent));
@@ -69,13 +82,13 @@ body :is(.MuiDialog-paper,.pur-modal) :is(.pur-catalog-search,.pur-return-search
 /* Neutral form inputs in non-checkout modules and ordinary modal forms.
    Keep validation, disabled states and purpose-built monetary controls intact. */
 @media (min-width: 851px) {
-  .pos-themed-root :is(.products-page,.pur-page,.sup-page,.cus-page,.inventory-page,.cash-page,.rpt-page,.sales-page,.rex-page,.st-page) .MuiTextField-root .MuiInputBase-input:not([type="number"]),
+  .pos-themed-root :is(.products-page,.bulk-page,.pur-page,.sup-page,.cus-page,.inventory-page,.cash-page,.rpt-page,.sales-page,.rex-page,.st-page) .MuiTextField-root .MuiInputBase-input:not([type="number"]),
   body .MuiDialog-paper:not(:where(.pos-billing-dialog-refined,.pos-unit-price-dialog,.checkout-count-switch-dialog)) .MuiTextField-root .MuiInputBase-input:not([type="number"]) {
     font-family: var(--pos-ui-font);
     font-size: var(--pos-ui-text);
     font-weight: 400;
   }
-  .pos-themed-root :is(.products-page,.pur-page,.sup-page,.cus-page,.inventory-page,.cash-page,.rpt-page,.sales-page,.rex-page,.st-page) .MuiTextField-root .MuiInputLabel-root,
+  .pos-themed-root :is(.products-page,.bulk-page,.pur-page,.sup-page,.cus-page,.inventory-page,.cash-page,.rpt-page,.sales-page,.rex-page,.st-page) .MuiTextField-root .MuiInputLabel-root,
   body .MuiDialog-paper:not(:where(.pos-billing-dialog-refined,.pos-unit-price-dialog,.checkout-count-switch-dialog)) .MuiTextField-root .MuiInputLabel-root {
     font-family: var(--pos-ui-font);
     font-size: var(--pos-ui-text);
@@ -161,50 +174,387 @@ body :is(.cus-editor-form > footer,.sup-editor > footer) > button:not(:disabled)
   box-shadow: var(--pos-ui-action-shadow);
 }
 
-/* Apply compact shared type to module data lists and action controls only
-   at desktop widths. Financial highlights, receipt output, navigation tabs,
-   icon-only controls, row selection and phone layout keep their own rules. */
+/* Typography hierarchy. Use separately scoped rules per module rather
+   than a single high-specificity :is() list; a complex selector in such
+   a list must not inflate every other control's specificity. Neither
+   financial values, chart labels, number pads nor icon-only row controls
+   are standardized as ordinary button text. */
 @media (min-width: 851px) {
-  .pos-themed-root :is(.products-page,.pur-page,.sup-page,.cus-page,.inventory-page,.cash-page,.rpt-page,.sales-page,.rex-page,.st-page) {
-    font-size: var(--pos-ui-text);
-  }
-  .pos-themed-root :is(.catalogue-table,.sales-table,.inv-table,.cash-table,.st-management-table,.pur-detail-table,.cus-table-scroll table,.sup-table-scroll table) thead th {
-    font-size: var(--pos-ui-label);
-    font-weight: 650;
-    line-height: 1.4;
-  }
-  .pos-themed-root :is(.catalogue-table,.sales-table,.inv-table,.cash-table,.st-management-table,.pur-detail-table,.cus-table-scroll table,.sup-table-scroll table) tbody td {
-    font-size: var(--pos-ui-text);
-    line-height: 1.4;
-  }
-  .pos-themed-root :is(.products-search,.pur-search,.sup-search,.cus-search,.inv-search,.cash-search,.sales-search,.st-management-search) > input,
-  .pos-themed-root :is(.pur-catalog-search,.pur-return-search > input,.rex-search > input) {
-    font-size: var(--pos-ui-text);
-    font-weight: 400;
-  }
-  .pos-themed-root :is(.products-editor,.st-management-editor,.pur-modal,.cash-bank-editor-body)
+.pos-themed-root .products-page,
+.pos-themed-root .bulk-page,
+.pos-themed-root .pur-page,
+.pos-themed-root .sup-page,
+.pos-themed-root .cus-page,
+.pos-themed-root .inventory-page,
+.pos-themed-root .cash-page,
+.pos-themed-root .rpt-page,
+.pos-themed-root .sales-page,
+.pos-themed-root .rex-page,
+.pos-themed-root .st-page {
+  font-size: var(--pos-ui-text);
+  font-family: var(--pos-ui-font);
+}
+.pos-themed-root .products-page h1,
+.pos-themed-root .bulk-page h1,
+.pos-themed-root .pur-page h1,
+.pos-themed-root .sup-page h1,
+.pos-themed-root .cus-page h1,
+.pos-themed-root .inventory-page h1,
+.pos-themed-root .cash-page h1,
+.pos-themed-root .rpt-page h1,
+.pos-themed-root .sales-page h1,
+.pos-themed-root .rex-page h1,
+.pos-themed-root .st-page h1 {
+  font-size: var(--pos-ui-page-title);
+  font-weight: 700;
+  line-height: 1.35;
+}
+.pos-themed-root .products-page .products-editor h2,
+.pos-themed-root .products-page .catalogue-details h2,
+.pos-themed-root .bulk-page .bulk-card > header h2,
+.pos-themed-root .pur-page .pur-detail-heading h2,
+.pos-themed-root .pur-page .pur-receipt-side h3,
+.pos-themed-root .pur-page .pur-receipt-bottom h3,
+.pos-themed-root .sup-page .sup-detail-head h2,
+.pos-themed-root .sup-page .sup-summary-head h2,
+.pos-themed-root .cus-page .cus-detail-head h2,
+.pos-themed-root .cus-page .cus-history-head h2,
+.pos-themed-root .inventory-page .inv-detail-head h2,
+.pos-themed-root .inventory-page .inv-form h2,
+.pos-themed-root .inventory-page .inv-summary h2,
+.pos-themed-root .inventory-page .inv-lines h2,
+.pos-themed-root .inventory-page .inv-editor-group > h2,
+.pos-themed-root .cash-page .cash-panel-title,
+.pos-themed-root .rpt-page .rpt-card h2,
+.pos-themed-root .rpt-page .rpt-overview-charts .rpt-chart-heading h2,
+.pos-themed-root .sales-page .sales-transactions h2,
+.pos-themed-root .sales-page .sales-details-title h2,
+.pos-themed-root .sales-page .sales-panel > h2,
+.pos-themed-root .rex-page .rex-panel h2,
+.pos-themed-root .st-page .st-profile-heading h2,
+.pos-themed-root .st-page .st-management-directory h3 {
+  font-size: var(--pos-ui-section-title);
+  font-weight: 650;
+  line-height: 1.35;
+}
+.pos-themed-root .products-page .catalogue-detail-section h3,
+.pos-themed-root .products-page .catalogue-details h3,
+.pos-themed-root .pur-page .pur-detail-panel h3,
+.pos-themed-root .sup-page .sup-identity h3,
+.pos-themed-root .cus-page .cus-identity h3,
+.pos-themed-root .inventory-page .inv-detail h3,
+.pos-themed-root .cash-page .cash-flow-breakdown h3,
+.pos-themed-root .rpt-page .rpt-document-section h3,
+.pos-themed-root .st-page .st-profile-card > h3,
+.pos-themed-root .st-page .st-warehouse-allocation h4,
+.pos-themed-root .st-page .st-security-fields h4 {
+  font-size: var(--pos-ui-subsection-title);
+  font-weight: 650;
+  line-height: 1.4;
+}
+.pos-themed-root .products-page .catalogue-table thead th,
+.pos-themed-root .bulk-page .bulk-table-scroll table thead th,
+.pos-themed-root .pur-page .pur-detail-table thead th,
+.pos-themed-root .pur-page .pur-receipt-table thead th,
+.pos-themed-root .pur-page .pur-return-table thead th,
+.pos-themed-root .sup-page .sup-table-scroll table thead th,
+.pos-themed-root .cus-page .cus-table-scroll table thead th,
+.pos-themed-root .inventory-page .inv-table thead th,
+.pos-themed-root .cash-page .cash-table thead th,
+.pos-themed-root .sales-page .sales-table thead th,
+.pos-themed-root .sales-page .sales-detail-table thead th,
+.pos-themed-root .rex-page .rex-return table thead th,
+.pos-themed-root .rex-page .rex-replacement table thead th,
+.pos-themed-root .st-page .st-management-table thead th,
+.pos-themed-root .st-page .st-security-table thead th {
+  font-size: var(--pos-ui-label);
+  font-weight: 650;
+  line-height: 1.4;
+}
+.pos-themed-root .products-page .catalogue-table tbody td,
+.pos-themed-root .bulk-page .bulk-table-scroll table tbody td,
+.pos-themed-root .pur-page .pur-detail-table tbody td,
+.pos-themed-root .pur-page .pur-receipt-table tbody td,
+.pos-themed-root .pur-page .pur-return-table tbody td,
+.pos-themed-root .sup-page .sup-table-scroll table tbody td,
+.pos-themed-root .cus-page .cus-table-scroll table tbody td,
+.pos-themed-root .inventory-page .inv-table tbody td,
+.pos-themed-root .cash-page .cash-table tbody td,
+.pos-themed-root .sales-page .sales-table tbody td,
+.pos-themed-root .sales-page .sales-detail-table tbody td,
+.pos-themed-root .rex-page .rex-return table tbody td,
+.pos-themed-root .rex-page .rex-replacement table tbody td,
+.pos-themed-root .st-page .st-management-table tbody td,
+.pos-themed-root .st-page .st-security-table tbody td {
+  font-size: var(--pos-ui-text);
+  line-height: 1.4;
+}
+.pos-themed-root .products-page .catalogue-toolbar .catalogue-control,
+.pos-themed-root .products-page .products-editor-footer button,
+.pos-themed-root .products-page .products-search-action,
+.pos-themed-root .bulk-page .bulk-toolbar > button,
+.pos-themed-root .bulk-page .bulk-footer button,
+.pos-themed-root .pur-page .pur-heading-actions button,
+.pos-themed-root .pur-page .pur-detail-actions button,
+.pos-themed-root .pur-page .pur-new-actions button,
+.pos-themed-root .pur-page .pur-receipt-actions button,
+.pos-themed-root .pur-page .pur-product-search > button,
+.pos-themed-root .pur-page .pur-cheque-actions button,
+.pos-themed-root .sup-page .sup-searchbar .sup-button,
+.pos-themed-root .sup-page .sup-header-actions .sup-button,
+.pos-themed-root .sup-page .sup-history-actions button,
+.pos-themed-root .sup-page .sup-bottom-actions button,
+.pos-themed-root .cus-page .cus-searchbar .cus-button,
+.pos-themed-root .cus-page .cus-actions .cus-button,
+.pos-themed-root .cus-page .cus-detail-actions button,
+.pos-themed-root .cus-page .cus-history-head-actions button,
+.pos-themed-root .inventory-page .inv-overview-actions button,
+.pos-themed-root .inventory-page .inv-search-row > button,
+.pos-themed-root .inventory-page .inv-editor-bottom-actions > button,
+.pos-themed-root .inventory-page .inv-heading-actions button,
+.pos-themed-root .inventory-page .inv-bottom-actions button,
+.pos-themed-root .inventory-page .inv-lines-head .inv-soft-green,
+.pos-themed-root .cash-page .cash-history-tools > button,
+.pos-themed-root .cash-page .cash-bank-editor-footer button,
+.pos-themed-root .cash-page .cash-quick,
+.pos-themed-root .rpt-page .rpt-refined-toolbar .print-button,
+.pos-themed-root .rpt-page .rpt-refined-toolbar .rpt-primary,
+.pos-themed-root .rpt-page .rpt-financial-detail button,
+.pos-themed-root .sales-page .sales-actions.sales-actions-refined button,
+.pos-themed-root .sales-page .sales-scan-invoice,
+.pos-themed-root .sales-page .sales-new,
+.pos-themed-root .rex-page .rex-heading-actions button,
+.pos-themed-root .rex-page .rex-search > button,
+.pos-themed-root .rex-page .rex-footer button,
+.pos-themed-root .rex-page .rex-receipt-actions button,
+.pos-themed-root .st-page .st-global-actions button,
+.pos-themed-root .st-page .st-logo-actions button,
+.pos-themed-root .st-page .st-brand-actions button {
+  font-family: var(--pos-ui-font);
+  font-size: var(--pos-ui-action);
+  font-weight: 650;
+  line-height: 1.4;
+  border-radius: var(--pos-ui-radius);
+}
+.pos-themed-root .products-page .catalogue-toolbar .catalogue-control:not(:disabled),
+.pos-themed-root .products-page .products-editor-footer button:not(:disabled),
+.pos-themed-root .bulk-page .bulk-toolbar > button:not(:disabled),
+.pos-themed-root .bulk-page .bulk-footer button:not(:disabled),
+.pos-themed-root .pur-page .pur-heading-actions button:not(:disabled),
+.pos-themed-root .pur-page .pur-detail-actions button:not(:disabled),
+.pos-themed-root .pur-page .pur-new-actions button:not(:disabled),
+.pos-themed-root .pur-page .pur-receipt-actions button:not(:disabled),
+.pos-themed-root .pur-page .pur-product-search > button:not(:disabled),
+.pos-themed-root .pur-page .pur-cheque-actions button:not(:disabled),
+.pos-themed-root .sup-page .sup-header-actions .sup-button:not(:disabled),
+.pos-themed-root .sup-page .sup-history-actions button:not(:disabled),
+.pos-themed-root .sup-page .sup-bottom-actions button:not(:disabled),
+.pos-themed-root .cus-page .cus-actions .cus-button:not(:disabled),
+.pos-themed-root .cus-page .cus-detail-actions button:not(:disabled),
+.pos-themed-root .cus-page .cus-history-head-actions button:not(:disabled),
+.pos-themed-root .inventory-page .inv-overview-actions button:not(:disabled),
+.pos-themed-root .inventory-page .inv-editor-bottom-actions > button:not(:disabled),
+.pos-themed-root .inventory-page .inv-heading-actions button:not(:disabled),
+.pos-themed-root .inventory-page .inv-bottom-actions button:not(:disabled),
+.pos-themed-root .inventory-page .inv-lines-head .inv-soft-green:not(:disabled),
+.pos-themed-root .cash-page .cash-history-tools > button:not(:disabled),
+.pos-themed-root .cash-page .cash-bank-editor-footer button:not(:disabled),
+.pos-themed-root .cash-page .cash-quick:not(:disabled),
+.pos-themed-root .rpt-page .rpt-refined-toolbar .print-button:not(:disabled),
+.pos-themed-root .rpt-page .rpt-refined-toolbar .rpt-primary:not(:disabled),
+.pos-themed-root .rpt-page .rpt-financial-detail button:not(:disabled),
+.pos-themed-root .sales-page .sales-actions.sales-actions-refined button:not(:disabled),
+.pos-themed-root .sales-page .sales-new:not(:disabled),
+.pos-themed-root .rex-page .rex-heading-actions button:not(:disabled),
+.pos-themed-root .rex-page .rex-footer button:not(:disabled),
+.pos-themed-root .rex-page .rex-receipt-actions button:not(:disabled),
+.pos-themed-root .st-page .st-global-actions button:not(:disabled),
+.pos-themed-root .st-page .st-logo-actions button:not(:disabled),
+.pos-themed-root .st-page .st-brand-actions button:not(:disabled) {
+  box-shadow: var(--pos-ui-action-shadow);
+}
+.pos-themed-root .products-page .products-barcode-entry button,
+.pos-themed-root .products-page .catalogue-filters .pos-dropdown,
+.pos-themed-root .bulk-page .bulk-filter-row button,
+.pos-themed-root .pur-page .pur-return-tabs button,
+.pos-themed-root .pur-page .pur-receipt-methods button,
+.pos-themed-root .pur-page .pur-filters button,
+.pos-themed-root .sup-page .sup-tabs button,
+.pos-themed-root .sup-page .sup-detail-tabs button,
+.pos-themed-root .sup-page .sup-history-tabs button,
+.pos-themed-root .cus-page .cus-tabs button,
+.pos-themed-root .cus-page .cus-detail-tabs button,
+.pos-themed-root .cus-page .cus-history-filters button,
+.pos-themed-root .inventory-page .inv-detail-tabs button,
+.pos-themed-root .inventory-page .inv-stock-filters button,
+.pos-themed-root .inventory-page .inv-choice-row button,
+.pos-themed-root .cash-page .cash-workspace-nav nav > .cash-button,
+.pos-themed-root .rpt-page .rpt-tabs button,
+.pos-themed-root .rpt-page .rpt-financial-choices button,
+.pos-themed-root .sales-page .sales-filter-actions .sales-tabs button,
+.pos-themed-root .rex-page .rex-methods button,
+.pos-themed-root .rex-page .rex-view-invoice,
+.pos-themed-root .st-page .st-branch-tabs button,
+.pos-themed-root .st-page .st-allocation-add > button {
+  font-size: var(--pos-ui-action);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.pos-themed-root .products-page .catalogue-toolbar .catalogue-control.primary,
+.pos-themed-root .products-page .products-editor-footer .products-primary,
+.pos-themed-root .pur-page .pur-new,
+.pos-themed-root .pur-page .pur-primary,
+.pos-themed-root .sup-page .sup-button.sup-primary,
+.pos-themed-root .cus-page .cus-button.cus-primary,
+.pos-themed-root .inventory-page .inv-editor-bottom-actions .inv-primary,
+.pos-themed-root .st-page .st-global-actions button[type=submit] {
+  font-size: var(--pos-ui-primary-action);
+  font-weight: 650;
+}
+.pos-themed-root .products-page :where(.pos-dropdown) .MuiSelect-select,
+.pos-themed-root .bulk-page :where(.pos-dropdown) .MuiSelect-select,
+.pos-themed-root .pur-page :where(.pos-dropdown) .MuiSelect-select,
+.pos-themed-root .sup-page :where(.pos-dropdown) .MuiSelect-select,
+.pos-themed-root .cus-page :where(.pos-dropdown) .MuiSelect-select,
+.pos-themed-root .inventory-page :where(.pos-dropdown) .MuiSelect-select,
+.pos-themed-root .cash-page :where(.pos-dropdown) .MuiSelect-select,
+.pos-themed-root .rpt-page :where(.pos-dropdown) .MuiSelect-select,
+.pos-themed-root .sales-page :where(.pos-dropdown) .MuiSelect-select,
+.pos-themed-root .rex-page :where(.pos-dropdown) .MuiSelect-select,
+.pos-themed-root .st-page :where(.pos-dropdown) .MuiSelect-select {
+  font-size: var(--pos-ui-control);
+  font-family: var(--pos-ui-font);
+  font-weight: 400;
+  line-height: 1.45;
+}
+.pos-themed-root .products-page .products-search > input,
+.pos-themed-root .bulk-page .bulk-search > input,
+.pos-themed-root .pur-page .pur-search > input,
+.pos-themed-root .pur-page .pur-catalog-search,
+.pos-themed-root .pur-page .pur-return-search > input,
+.pos-themed-root .sup-page .sup-search > input,
+.pos-themed-root .cus-page .cus-search > input,
+.pos-themed-root .inventory-page .inv-search > input,
+.pos-themed-root .cash-page .cash-search > input,
+.pos-themed-root .sales-page .sales-search > input,
+.pos-themed-root .rex-page .rex-search > input,
+.pos-themed-root .st-page .st-management-search > input {
+  font-size: var(--pos-ui-control);
+  font-weight: 400;
+}
+.pos-themed-root .products-page--editing .products-editor label,
+.pos-themed-root .pur-page .pur-form-grid label,
+.pos-themed-root .pur-page .pur-receipt-modal label,
+.pos-themed-root .inventory-stock-editor .inv-form label,
+.pos-themed-root .st-page .st-branch-form > label,
+body .cus-editor-modal .cus-editor-fields label,
+body .sup-editor .sup-editor-fields label {
+  font-size: var(--pos-ui-label);
+  font-weight: 600;
+  line-height: 1.4;
+}
+  .pos-themed-root :where(.products-editor,.st-management-editor,.pur-modal,.cash-bank-editor-body,.inv-form)
     :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="number"]),textarea),
-  body :is(.cus-editor-modal,.sup-editor) :is(.cus-editor-fields,.sup-editor-input) input:not([type="checkbox"]):not([type="radio"]) {
-    font-size: var(--pos-ui-text);
+  body .cus-editor-modal .cus-editor-fields input:not([type="checkbox"]):not([type="radio"]),
+  body .sup-editor .sup-editor-input input:not([type="checkbox"]):not([type="radio"]) {
+    font-size: var(--pos-ui-control);
   }
-  .pos-themed-root :is(.catalogue-toolbar .catalogue-control,.sup-searchbar .sup-button,.cus-searchbar .cus-button,
-    .pur-heading-actions button,.pur-detail-actions button,.inventory-overview-page .inv-overview-actions button,
-    .sales-actions.sales-actions-refined button,.products-editor-footer button,.st-global-actions button,
-    .rpt-refined-toolbar .print-button,.cash-bank-editor-footer button,.rex-heading-actions button) {
+  /* Keep the approved Billing/Dashboard/Checkout scales in their own CSS. */
+  body .MuiDialog-paper:not(:where(.pos-billing-dialog,.checkout-count-switch-dialog,.MuiDialog-paperFullScreen)) > .MuiDialogContent-root > .MuiTypography-body1,
+  body .MuiDialog-paper:not(:where(.pos-billing-dialog,.checkout-count-switch-dialog,.MuiDialog-paperFullScreen)) > .MuiDialogContent-root > .MuiTypography-body2 {
+    font-size: var(--pos-ui-text);
+    line-height: 1.5;
+  }
+  body .MuiDialog-paper:not(:where(.pos-billing-dialog,.checkout-count-switch-dialog,.MuiDialog-paperFullScreen)) > .MuiDialogActions-root > .MuiButton-root {
     font-size: var(--pos-ui-action);
     font-weight: 650;
-    border-radius: var(--pos-ui-radius);
-    line-height: 1.4;
   }
-  .pos-themed-root :is(.catalogue-toolbar .catalogue-control,.sup-searchbar .sup-button,.cus-searchbar .cus-button,
-    .pur-heading-actions button,.pur-detail-actions button,.inventory-overview-page .inv-overview-actions button,
-    .sales-actions.sales-actions-refined button,.products-editor-footer button,.st-global-actions button,
-    .cash-bank-editor-footer button,.rex-heading-actions button):not(:disabled) {
-    box-shadow: var(--pos-ui-action-shadow);
+  body :is(.cus-editor-modal,.sup-editor,.sup-dialog) > header h2 {
+    font-size: var(--pos-ui-title);
+  }
+  body .cash-dialog .cash-dialog-title {
+    font-size: var(--pos-ui-title);
+  }
+  body .cash-dialog .cash-dialog-footer .cash-button,
+  body .bulk-entry-dialog .bulk-dialog-button {
+    font-size: var(--pos-ui-action);
+    font-weight: 650;
+  }
+  .pos-themed-root .ps-sidebar .ps-sidebar-item-label.MuiTypography-root {
+    font-family: var(--pos-ui-font);
+    font-size: var(--pos-ui-control);
+  }
+  .pos-themed-root .ps-sidebar .ps-sidebar-subitem-label.MuiTypography-root {
+    font-family: var(--pos-ui-font);
+    font-size: var(--pos-ui-label);
+  }
+}
+/* Common input and selection popovers. These are outside module roots
+   when rendered in portals, so style their own semantic selectors. */
+@media (min-width: 521px) {
+.pos-date-portal .sales-date-menu-title {
+  font-size: var(--pos-ui-title);
+  font-weight: 650;
+  line-height: 1.35;
+}
+.pos-date-portal .sales-date-presets button,
+.pos-date-portal .sales-date-menu-actions button {
+  font-size: var(--pos-ui-action);
+  font-weight: 650;
+}
+.pos-date-portal .sales-time-toggle,
+.pos-date-portal .sales-time-fields label,
+.pos-date-portal .sales-bounded-label {
+  font-size: var(--pos-ui-label);
+  font-weight: 600;
+}
+}
+.pos-date-portal .sales-time-fields input,
+.pos-date-portal .sales-bounded-unit input[type="number"] {
+  background: #FFFFFF;
+  box-shadow: none;
+}
+body .pos-billing-dialog:not(.pos-billing-dialog-refined):not(.pos-unit-price-dialog) > .MuiDialogTitle-root {
+  font-size: var(--pos-ui-title);
+  font-weight: 650;
+  line-height: 1.35;
+}
+body .pos-billing-dialog:not(.pos-billing-dialog-refined):not(.pos-unit-price-dialog) > .MuiDialogContent-root {
+  font-size: var(--pos-ui-text);
+}
+body .pos-billing-dialog:not(.pos-billing-dialog-refined):not(.pos-unit-price-dialog) > .MuiDialogActions-root > .MuiButton-root {
+  font-size: var(--pos-ui-action);
+  font-weight: 650;
+}
+@media (min-width: 851px) {
+  .pos-themed-root .products-page .products-barcode-entry button,
+  .pos-themed-root .products-page--editing .products-editor .products-variant-validation button,
+  .pos-themed-root .st-page .st-branch-schedule > button,
+  .pos-themed-root .bulk-page .bulk-pagination button {
+    font-size: var(--pos-ui-compact);
+  }
+  .pos-themed-root .products-page .catalogue-table tbody td small,
+  .pos-themed-root .inventory-page .inv-table tbody td small,
+  .pos-themed-root .sup-page .sup-table-scroll tbody td small,
+  .pos-themed-root .cus-page .cus-table-scroll tbody td small {
+    font-size: var(--pos-ui-secondary);
+    font-weight: 400;
+  }
+  /* Footer utility buttons and native confirmation dialogs that aren't
+     covered by a particular module action group. */
+  body .sup-editor footer button:not(.stk-footer button),
+  body .cus-editor-form > footer button,
+  body .bulk-entry-dialog .bulk-entry-column button:not(.stk-footer button),
+  body .products-rule-dialog .MuiButton-root,
+  body .pos-stock-unsaved-dialog .MuiDialogActions-root .MuiButton-root,
+  body .pos-unfinished-bill-dialog .MuiDialogActions-root .MuiButton-root {
+    font-size: var(--pos-ui-action);
+    font-weight: 650;
+    line-height: 1.35;
   }
 }
 @media (forced-colors: active) {
-  .pos-themed-root :is(.pos-search-field,.products-search,.pur-search,.sup-search,.cus-search,.inv-search,.cash-search,.sales-search,.st-management-search):focus-within {
+  .pos-themed-root :is(.pos-search-field,.products-search,.bulk-search,.pur-search,.sup-search,.cus-search,.inv-search,.cash-search,.sales-search,.st-management-search):focus-within {
     outline: 2px solid Highlight;
     outline-offset: 1px;
   }
