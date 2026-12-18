@@ -1352,3 +1352,35 @@
   outline: 2px solid var(--pos-primary, #17603A);
   outline-offset: 2px;
 }
+
+/* Final payment readability: separate the method selector from its form,
+   vertically centre the circular confirmation control, and make credit
+   eligibility messages easier to scan without changing their meaning. */
+.checkout-page.checkout-refined .checkout-method-fields > .checkout-methods {
+  margin-block-end: 6px;
+}
+.checkout-page.checkout-refined .checkout-card-confirm-row.MuiFormControlLabel-root {
+  align-items: center !important;
+}
+.checkout-page.checkout-refined .checkout-card-confirm-row .MuiCheckbox-root {
+  align-self: center;
+  flex-shrink: 0;
+}
+.checkout-page.checkout-refined .checkout-credit-payment [role="status"]:is(.checkout-terminal-identity,.checkout-terminal-message) {
+  align-items: center;
+}
+.checkout-page.checkout-refined .checkout-credit-payment [role="status"] > div > strong {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.checkout-page.checkout-refined .checkout-credit-payment [role="status"] > div > small {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.checkout-page.checkout-refined .checkout-customer-result > small:is(.credit-yes,.credit-no,.credit-unknown) {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  max-width: 40%;
+}
