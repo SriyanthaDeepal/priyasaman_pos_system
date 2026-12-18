@@ -1,6 +1,6 @@
 import FinancialAmount from "../../components/common/FinancialAmount";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowBack, CheckCircle, CreditCard, LocalAtm, Payments, PhoneAndroid, Print, PictureAsPdf, Email, Sms, Redeem, AccountBalanceWallet, SwapHoriz, RestartAlt, QrCode2, AccountBalance, ReceiptLong, Calculate, Close, EditNote, RadioButtonUnchecked, Send, LinkOff, PersonOutlined, InfoOutlined, Search, ChevronRight } from "@mui/icons-material";
+import { ArrowBack, CheckCircle, CreditCard, LocalAtm, Payments, PhoneAndroid, Print, PictureAsPdf, Email, Sms, Redeem, AccountBalanceWallet, SwapHoriz, RestartAlt, QrCode2, AccountBalance, ReceiptLong, Calculate, Close, EditNote, RadioButtonUnchecked, Send, LinkOff, PersonOutlined, InfoOutlined, Search, ChevronRight, KeyboardOutlined } from "@mui/icons-material";
 import { Alert, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, TextField } from "@mui/material";
 import "./PaymentCheckout.css";
 import { retailPages, requestMessage } from "../../retailApi";
@@ -202,13 +202,14 @@ function CheckoutCustomerList({ token, si, disabled, selectedId, onSelect, onClo
     catch (error) { setSelectionError(requestMessage(error)); }
     finally { selecting.current = false; }
   };
-  return <div className="checkout-customer-picker">
+  return <div className={`checkout-customer-picker${keyboard ? " checkout-customer-keyboard-open" : ""}`}>
     <div className="checkout-customer-search">
       <Search fontSize="small" aria-hidden="true" />
       <TextField fullWidth size="small" autoFocus inputRef={inputRef} value={search} disabled={disabled}
         placeholder={si ? "නම, දුරකථන අංකය හෝ කේතය" : "Name, phone or customer code"}
         slotProps={{ htmlInput: { "aria-label": si ? "පාරිභෝගිකයන් සොයන්න" : "Search customers", inputMode: keyboard ? "none" : undefined } }}
         onChange={event => setSearch(event.target.value)} />
+      <Button className="checkout-customer-keyboard-toggle" size="small" variant="outlined" color="success" startIcon={<KeyboardOutlined />} disabled={disabled} aria-pressed={keyboard} aria-label={si ? "සිංහල යතුරුපුවරුව" : "Sinhala keyboard"} title={si ? "සිංහල යතුරුපුවරුව" : "Sinhala keyboard"} onClick={() => setKeyboard(value => !value)}>සිංහල</Button>
       <button type="button" className="checkout-customer-close" aria-label={si ? "ලැයිස්තුව වසන්න" : "Close customer list"} disabled={disabled} onClick={onClose}><Close fontSize="small" /></button>
     </div>
     {loading ? <small role="status">{si ? "පාරිභෝගිකයන් පූරණය වෙමින් පවතී…" : "Loading customers…"}</small> :
@@ -226,7 +227,6 @@ function CheckoutCustomerList({ token, si, disabled, selectedId, onSelect, onClo
         {!results.length && <small role="status">{si ? "ගැළපෙන පාරිභෝගිකයන් හමු නොවීය." : "No matching customers."}</small>}
       </div>}
     {selectionError && <Alert severity="error" role="alert">{selectionError}</Alert>}
-    <Button size="small" variant="text" color="success" disabled={disabled} onClick={() => setKeyboard(value => !value)}>{si ? "සිංහල යතුරුපුවරුව" : "Sinhala keyboard"}</Button>
     {keyboard && !disabled && <SinhalaTouchKeyboard value={search} onChange={setSearch} inputRef={inputRef} onClose={() => setKeyboard(false)} />}
   </div>;
 }
