@@ -1919,7 +1919,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             onClick={() => void startCheckout()}
           >
             <CreditCard />
-            {mobileLayout ? t("Proceed to Payment (F9)").replace(/\s*\(F9\)$/, "") : t("Proceed to Payment (F9)")}
+            <span className="pos-pay-label">{t("Proceed to Payment (F9)").replace(/\s*\(F9\)$/, "")}{!mobileLayout && <span className="pos-pay-key"> (F9)</span>}</span>
           </button>
         </section>
         {!mobileLayout && searchKeyboard}
