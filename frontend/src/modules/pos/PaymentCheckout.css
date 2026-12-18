@@ -1180,13 +1180,13 @@
   font-weight: 700;
   font-family: "Noto Sans Sinhala", "Nirmala UI", "Iskoola Pota", Arial, sans-serif;
   font-synthesis: weight;
-  -webkit-text-stroke: .3px currentColor;
+  -webkit-text-stroke: 0.20px currentColor;
 }
 .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-complete {
   font-weight: 750;
   font-family: "Noto Sans Sinhala", "Nirmala UI", "Iskoola Pota", Arial, sans-serif;
   font-synthesis: weight;
-  -webkit-text-stroke: .3px currentColor;
+  -webkit-text-stroke: 0.20px currentColor;
 }
 .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-methods .checkout-method small,
 .checkout-page.checkout-refined[data-checkout-language="si"] :is(.checkout-complete,.checkout-cancel) kbd {
