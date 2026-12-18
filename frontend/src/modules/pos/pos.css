@@ -3280,3 +3280,36 @@
     color: inherit;
   }
 }
+
+/* Compact desktop Current Bill: return unused vertical space to the
+   flexible item table. Keep both languages aligned and retain all font
+   sizes, item-row controls, payment button dimensions and panel geometry. */
+@media (min-width: 851px) {
+  .pos-page[data-billing-language]:not(.pos-mobile) .pos-bill-panel .pos-bill-heading {
+    /* Recover 4px below the heading without shifting its shared centerline. */
+    margin-block-end: -4px;
+  }
+  .pos-page[data-billing-language]:not(.pos-mobile) .pos-bill-panel .pos-bill-customer {
+    padding-block: 5px;
+  }
+  .pos-page[data-billing-language]:not(.pos-mobile) .pos-bill-panel .pos-cart-table th {
+    padding-block: max(3px, calc(clamp(5px, .55cqw, 9px) - 3px));
+  }
+  .pos-page[data-billing-language]:not(.pos-mobile) .pos-bill-panel .pos-coupon {
+    padding-block-start: max(2px, calc(clamp(5px, .4cqw, 7px) - 4px));
+  }
+  .pos-page[data-billing-language]:not(.pos-mobile) .pos-bill-panel .pos-coupon > button {
+    padding-block: max(4px, calc(clamp(7px, .65cqw, 11px) - 4px));
+  }
+  .pos-page[data-billing-language]:not(.pos-mobile) .pos-bill-panel .pos-totals {
+    gap: max(1px, calc(clamp(3px, .35cqw, 5px) - 2px));
+  }
+  .pos-page[data-billing-language]:not(.pos-mobile) .pos-bill-panel .pos-grand-total {
+    padding-block: max(5px, calc(clamp(8px, .9cqw, 15px) - 3px));
+  }
+  @media (pointer: coarse) {
+    .pos-page[data-billing-language]:not(.pos-mobile) .pos-bill-panel .pos-coupon > button {
+      min-height: 44px;
+    }
+  }
+}
