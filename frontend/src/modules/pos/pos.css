@@ -3086,7 +3086,7 @@
   }
   /* Match the Sinhala Add label's tighter spacing on stock and unit text. */
   .pos-page[data-billing-language="si"] .pos-product-grid .pos-stock {
-    letter-spacing: -0.15px;
+    letter-spacing: -0.3px;
   }
   @container pos-page (max-width: 1100px) {
     .pos-page[data-billing-language="si"] {
