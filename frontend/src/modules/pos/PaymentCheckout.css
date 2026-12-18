@@ -854,34 +854,34 @@
   }
 }
 
-/* Sinhala checkout readability — retain the approved controls and panel layout. */
+/* Shared checkout readability — retain the approved controls and panel layout. */
 @media (min-width: 851px) {
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-methods .checkout-method,
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-mobile-types-refined button,
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-cash-modes button,
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-cash-actions .MuiButton-root {
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-methods .checkout-method,
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-mobile-types-refined button,
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-cash-modes button,
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-cash-actions .MuiButton-root {
     font-size: 14px;
     font-weight: 650;
   }
 
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-counted-amount > div {
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-counted-amount > div {
     flex: 1 1 0;
     min-width: 0;
   }
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-counted-amount > div > span {
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-counted-amount > div > span {
     font-size: 13px;
   }
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-counted-amount > div > strong {
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-counted-amount > div > strong {
     font-size: 26px;
     font-weight: 700;
     line-height: 1.2;
     min-width: 0;
     color: var(--checkout-accent);
   }
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-card-charge > span {
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-card-charge > span {
     font-size: 14px;
   }
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-card-charge > strong {
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-card-charge > strong {
     font-size: 28px;
     font-weight: 700;
     line-height: 1.2;
@@ -892,57 +892,57 @@
   }
   /* Label rules must not shrink the nested FinancialAmount text.
      Its existing width-aware sizing still applies through inline font-size. */
-  .checkout-page.checkout-refined[data-checkout-language="si"] :is(.checkout-counted-amount,.checkout-card-charge) strong .pos-financial-amount {
+  .checkout-page.checkout-refined[data-checkout-language] :is(.checkout-counted-amount,.checkout-card-charge) strong .pos-financial-amount {
     font: inherit;
     color: inherit;
   }
-  .checkout-page.checkout-refined[data-checkout-language="si"] :is(.checkout-counted-amount,.checkout-card-charge) strong .pos-financial-amount-text {
+  .checkout-page.checkout-refined[data-checkout-language] :is(.checkout-counted-amount,.checkout-card-charge) strong .pos-financial-amount-text {
     font: inherit;
     color: inherit;
   }
 
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-denom-heading > strong {
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-denom-heading > strong {
     font-size: 13px;
   }
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-denom-heading > small {
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-denom-heading > small {
     font-size: 11px;
   }
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-denomination input {
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-denomination input {
     font-size: 15px;
   }
 
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-details .pos-cart-table th {
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-details .pos-cart-table th {
     font-size: 14px;
   }
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-details .pos-cart-product strong {
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-details .pos-cart-product strong {
     font-size: calc(var(--pos-font-xs) + 2px);
     font-weight: 650;
     line-height: 1.4;
   }
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-details .checkout-readonly-price,
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-details .pos-accounting-amount {
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-details .checkout-readonly-price,
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-details .pos-accounting-amount {
     font-size: 13px;
     font-variant-numeric: tabular-nums;
   }
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-details .pos-cart-table .pos-line-total {
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-details .pos-cart-table .pos-line-total {
     font-size: calc(var(--pos-font-xs) + 2px);
     font-weight: 700;
   }
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-details .checkout-readonly-qty {
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-details .checkout-readonly-qty {
     font-size: calc(var(--pos-font-xs) + 1px);
   }
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-details .checkout-readonly-qty small {
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-details .checkout-readonly-qty small {
     font-size: 11px;
   }
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-details .checkout-totals > div {
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-details .checkout-totals > div {
     font-size: 14px;
     line-height: 1.4;
   }
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-receipt-heading,
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-receipt-options details summary {
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-receipt-heading,
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-receipt-options details summary {
     font-size: 13px;
   }
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-receipt-options .MuiFormControlLabel-label > span {
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-receipt-options .MuiFormControlLabel-label > span {
     font-size: 14px;
   }
 
@@ -1021,45 +1021,45 @@
   .checkout-page.checkout-refined[data-checkout-language] .checkout-details .pos-cart-table th:nth-child(4) {
     padding-inline: 2px;
   }
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-card-confirm-row .MuiFormControlLabel-label > span > strong {
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-card-confirm-row .MuiFormControlLabel-label > span > strong {
     font-size: 14px;
     font-weight: 700;
     line-height: 1.4;
   }
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-card-confirm-row small {
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-card-confirm-row small {
     font-size: 13px;
     line-height: 1.45;
   }
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-summary .checkout-card-status strong:first-child {
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-summary .checkout-card-status strong:first-child {
     font-size: 14px;
     font-weight: 650;
   }
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-summary .checkout-card-status strong:last-child {
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-summary .checkout-card-status strong:last-child {
     font-size: 18px;
     font-weight: 650;
   }
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-details .checkout-readonly-price .pos-accounting-amount {
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-details .checkout-readonly-price .pos-accounting-amount {
     font-weight: 650;
     font-variant-numeric: tabular-nums;
   }
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-details .checkout-readonly-price .pos-price-unit {
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-details .checkout-readonly-price .pos-price-unit {
     font-weight: 500;
   }
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-details .pos-line-total .pos-accounting-amount,
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-details .checkout-totals > div > strong {
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-details .pos-line-total .pos-accounting-amount,
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-details .checkout-totals > div > strong {
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-receipt-heading,
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-receipt-options details summary {
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-receipt-heading,
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-receipt-options details summary {
     font-size: 14px;
     font-weight: 650;
   }
-  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-receipt-options .MuiFormControlLabel-label > span {
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-receipt-options .MuiFormControlLabel-label > span {
     font-size: 15px;
     font-weight: 650;
   }
-  .checkout-page.checkout-refined[data-checkout-language="si"] :is(.checkout-complete,.checkout-cancel) {
+  .checkout-page.checkout-refined[data-checkout-language] :is(.checkout-complete,.checkout-cancel) {
     font-size: 15px;
     font-weight: 650;
   }
@@ -1070,4 +1070,41 @@
   flex-shrink: 0;
   vertical-align: middle;
   color: #708079;
+}
+
+/* English checkout typography balance.
+   Keep the shared financial sizes and spacing; tune Latin labels for the
+   same visual prominence as the approved Sinhala checkout. */
+@media (min-width: 851px) {
+  .checkout-page.checkout-refined[data-checkout-language="en"] {
+    --checkout-label-size: 14px;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-methods .checkout-method,
+  .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-mobile-types-refined button,
+  .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-cash-modes button,
+  .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-cash-actions .MuiButton-root {
+    font-size: 15px;
+    font-weight: 650;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-details .checkout-totals > div {
+    font-size: 15px;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-card-confirm-row .MuiFormControlLabel-label > span > strong {
+    font-size: 15px;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-summary .checkout-card-status strong:first-child {
+    font-size: 15px;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="en"] :is(.checkout-complete,.checkout-cancel) {
+    font-size: 16px;
+    font-weight: 650;
+  }
+  @container checkout-workspace (max-width: 1100px) {
+    .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-methods .checkout-method,
+    .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-mobile-types-refined button,
+    .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-cash-modes button,
+    .checkout-page.checkout-refined[data-checkout-language="en"] .checkout-cash-actions .MuiButton-root {
+      font-size: 14px;
+    }
+  }
 }
