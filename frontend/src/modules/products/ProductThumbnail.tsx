@@ -1,9 +1,9 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 
 export default function ProductThumbnail({ id, token, fallback, style }: {
   id?: string;
   token?: string;
-  fallback: string;
+  fallback: ReactNode;
   style?: CSSProperties;
 }) {
   const [image, setImage] = useState<{ id: string; url: string }>();
