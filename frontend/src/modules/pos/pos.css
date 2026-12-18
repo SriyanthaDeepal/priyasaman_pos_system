@@ -3206,3 +3206,34 @@
     }
   }
 }
+
+/* Equal vertical rhythm for the English and Sinhala desktop Current Bill.
+   The font families/sizes stay language-specific; explicit shared line boxes
+   prevent their different native metrics from shifting the surrounding blocks.
+   Long item names and multi-line values can still expand naturally. */
+@media (min-width: 851px) {
+  .pos-page[data-billing-language] .pos-bill-panel {
+    --pos-bill-small-line: calc(var(--pos-font-xs) + 6px);
+    --pos-bill-body-line: calc(var(--pos-font-md) + 5px);
+    --pos-bill-total-line: calc(clamp(17px, 1.7cqw, 28px) + 7px);
+  }
+  .pos-page[data-billing-language] .pos-bill-panel .pos-bill-summary-bar,
+  .pos-page[data-billing-language] .pos-bill-panel .pos-bill-summary-reference,
+  .pos-page[data-billing-language] .pos-bill-panel .pos-bill-item-count {
+    line-height: var(--pos-bill-small-line);
+  }
+  .pos-page[data-billing-language] .pos-bill-panel .pos-cart-table,
+  .pos-page[data-billing-language] .pos-bill-panel .pos-cart-product strong,
+  .pos-page[data-billing-language] .pos-bill-panel .pos-cart-table th {
+    line-height: var(--pos-bill-small-line);
+  }
+  .pos-page[data-billing-language] .pos-bill-panel .pos-coupon input,
+  .pos-page[data-billing-language] .pos-bill-panel .pos-coupon > button,
+  .pos-page[data-billing-language] .pos-bill-panel .pos-totals > div {
+    line-height: var(--pos-bill-body-line);
+  }
+  .pos-page[data-billing-language] .pos-bill-panel .pos-grand-total > strong,
+  .pos-page[data-billing-language] .pos-bill-panel .pos-grand-total-label strong {
+    line-height: var(--pos-bill-total-line);
+  }
+}
