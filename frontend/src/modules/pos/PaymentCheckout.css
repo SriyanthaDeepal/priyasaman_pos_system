@@ -1165,3 +1165,28 @@
     font-size: 11px;
   }
 }
+
+/* Match the stronger Sinhala labels in billing. Scope to actual payment
+   actions, never the amount fields, status text or customer-result rows. */
+.checkout-page.checkout-refined[data-checkout-language="si"] .checkout-methods .checkout-method,
+.checkout-page.checkout-refined[data-checkout-language="si"] .checkout-cash-modes button,
+.checkout-page.checkout-refined[data-checkout-language="si"] .checkout-cash-actions .MuiButton-root,
+.checkout-page.checkout-refined[data-checkout-language="si"] .checkout-mobile-types-refined button,
+.checkout-page.checkout-refined[data-checkout-language="si"] .checkout-terminal-identity > .MuiButton-root,
+.checkout-page.checkout-refined[data-checkout-language="si"] .checkout-terminal-send,
+.checkout-page.checkout-refined[data-checkout-language="si"] .checkout-mobile-display-button,
+.checkout-page.checkout-refined[data-checkout-language="si"] .checkout-card-reset-small.MuiButton-root,
+.checkout-page.checkout-refined[data-checkout-language="si"] .checkout-cancel {
+  font-weight: 700;
+  font-synthesis: weight;
+  -webkit-text-stroke: .15px currentColor;
+}
+.checkout-page.checkout-refined[data-checkout-language="si"] .checkout-complete {
+  font-weight: 800;
+  font-synthesis: weight;
+  -webkit-text-stroke: .15px currentColor;
+}
+.checkout-page.checkout-refined[data-checkout-language="si"] .checkout-methods .checkout-method small,
+.checkout-page.checkout-refined[data-checkout-language="si"] :is(.checkout-complete,.checkout-cancel) kbd {
+  -webkit-text-stroke: 0;
+}
