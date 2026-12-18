@@ -2923,7 +2923,7 @@
 
   /* Grid card details: reduce 2px, retaining a readable floor for small text.
      Prefer a single line; keep full product names and brands in tooltips.
-     Let the Add button wrap as a unit if stock and button cannot both fit. */
+     Keep the stock label and Add button in a single row. */
   .pos-page[data-billing-language="si"] .pos-product-grid:not(.pos-product-grid-list) .pos-product-name {
     font-size: var(--pos-font-xs);
     white-space: nowrap;
@@ -2949,8 +2949,7 @@
   }
   .pos-page[data-billing-language="si"] .pos-product-grid:not(.pos-product-grid-list) .pos-stock {
     font-size: max(10px,calc(var(--pos-font-xs) - 3px));
-    flex-wrap: wrap;
-    row-gap: 4px;
+    flex-wrap: nowrap;
     text-align: start;
   }
 }
@@ -3092,5 +3091,40 @@
     .pos-page[data-billing-language="si"] {
       --pos-section-heading-size: 13px;
     }
+  }
+}
+
+/* Sinhala desktop grid: stock + unit + quantity and Add stay on one line.
+   Preserve the full text in the tooltip if an unusually long label cannot fit. */
+@media (min-width: 851px) {
+  .pos-page[data-billing-language="si"] .pos-product-grid:not(.pos-product-grid-list) .pos-stock {
+    flex-wrap: nowrap;
+    gap: 3px;
+    min-width: 0;
+    font-size: max(10px, calc(var(--pos-font-xs) - 1px));
+    letter-spacing: -0.35px;
+    white-space: nowrap;
+  }
+  .pos-page[data-billing-language="si"] .pos-product-grid:not(.pos-product-grid-list) .pos-stock-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pos-page[data-billing-language="si"] .pos-product-grid:not(.pos-product-grid-list) .pos-card-add {
+    flex: 0 0 auto;
+    padding-inline: 4px;
+    white-space: nowrap;
+    margin-inline-start: auto;
+  }
+  .pos-page[data-billing-language="si"] .pos-product-grid:not(.pos-product-grid-list) .pos-product-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    letter-spacing: -0.2px;
+  }
+  .pos-page[data-billing-language="si"] :is(.pos-category-sidebar h3,.pos-product-toolbar h3,.pos-bill-heading h2) {
+    white-space: nowrap;
   }
 }
