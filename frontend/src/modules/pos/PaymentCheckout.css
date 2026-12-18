@@ -1195,3 +1195,25 @@
 .checkout-page.checkout-refined .checkout-cash-actions + .checkout-denominations {
   margin-block-start: 6px;
 }
+
+/* Increase only desktop Sinhala payment action text. Keep the 0.20px
+   reinforcement, English labels, numeric controls and mobile sizes intact. */
+@media (min-width: 851px) {
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-methods .checkout-method,
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-cash-modes button,
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-cash-actions .MuiButton-root,
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-mobile-types-refined button {
+    font-size: 15px;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-terminal-identity > .MuiButton-root,
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-mobile-display-button,
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-card-reset-small.MuiButton-root {
+    font-size: 14px;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-terminal-send {
+    font-size: 15px;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="si"] :is(.checkout-complete,.checkout-cancel) {
+    font-size: 16px;
+  }
+}
