@@ -2687,7 +2687,7 @@
   .pos-page[data-billing-language] :is(.pos-search-field,.pos-coupon label) {
     background: #FFFFFF;
     border-color: var(--bill-control-border);
-    box-shadow: 0 1px 2px #1420330D;
+    box-shadow: none;
   }
   .pos-page[data-billing-language] :is(.pos-search-field,.pos-coupon label):focus-within {
     border-color: var(--bill-accent);
@@ -3355,13 +3355,13 @@
    action style. Preserve all geometry, typography, theme colors and controls. */
 @media (min-width: 851px) and (forced-colors: none) {
   .pos-page[data-billing-language]:not(.pos-mobile) .pos-search-field {
-    background: linear-gradient(180deg, #FFFFFF, #F4F6F7);
-    border-color: #9AABB2;
-    box-shadow: inset 0 1px 1px #FFFFFF, 0 1px 3px #14203320;
+    background: #FFFFFF;
+    border-color: #ACB8BD;
+    box-shadow: none;
   }
   .pos-page[data-billing-language]:not(.pos-mobile) .pos-search-field:focus-within {
     border-color: var(--bill-accent);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--bill-accent) 10%, transparent);
+    box-shadow: 0 0 0 1px var(--bill-accent);
   }
   .pos-page[data-billing-language]:not(.pos-mobile) .pos-product-grid:not(.pos-product-grid-list) .pos-product-card:not(:disabled) {
     background: linear-gradient(180deg, #FFFFFF 65%, #F6F8F8);
