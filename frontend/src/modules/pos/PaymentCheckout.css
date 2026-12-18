@@ -1007,3 +1007,67 @@
     overflow-wrap: normal;
   }
 }
+
+/* Final desktop checkout polish: readable confirmations and aligned bill values. */
+@media (min-width: 851px) {
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-details .pos-cart-table th:nth-child(3) {
+    text-align: right;
+    padding-inline-end: 12px;
+  }
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-details .pos-cart-table th:nth-child(4),
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-details .pos-cart-table td:nth-child(4) {
+    text-align: center;
+  }
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-details .pos-cart-table th:nth-child(4) {
+    padding-inline: 2px;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-card-confirm-row .MuiFormControlLabel-label > span > strong {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-card-confirm-row small {
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-summary .checkout-card-status strong:first-child {
+    font-size: 14px;
+    font-weight: 650;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-summary .checkout-card-status strong:last-child {
+    font-size: 18px;
+    font-weight: 650;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-details .checkout-readonly-price .pos-accounting-amount {
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-details .checkout-readonly-price .pos-price-unit {
+    font-weight: 500;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-details .pos-line-total .pos-accounting-amount,
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-details .checkout-totals > div > strong {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-receipt-heading,
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-receipt-options details summary {
+    font-size: 14px;
+    font-weight: 650;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="si"] .checkout-receipt-options .MuiFormControlLabel-label > span {
+    font-size: 15px;
+    font-weight: 650;
+  }
+  .checkout-page.checkout-refined[data-checkout-language="si"] :is(.checkout-complete,.checkout-cancel) {
+    font-size: 15px;
+    font-weight: 650;
+  }
+}
+.checkout-page.checkout-refined .checkout-product-fallback-icon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  vertical-align: middle;
+  color: #708079;
+}
