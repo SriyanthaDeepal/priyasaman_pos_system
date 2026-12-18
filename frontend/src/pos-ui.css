@@ -1,0 +1,211 @@
+/* Shared POS interface foundation — based on the approved Billing and
+   Dashboard surfaces. Search/input surfaces are flat; elevation belongs to
+   actual action buttons. Keep page geometry and specialized controls intact. */
+:root {
+  --pos-ui-font: Inter, "Noto Sans Sinhala", "Nirmala UI", Arial, Helvetica, sans-serif;
+  --pos-ui-text: 13px;
+  --pos-ui-label: 12px;
+  --pos-ui-title: 17px;
+  --pos-ui-action: 13px;
+  --pos-ui-ink: #142033;
+  --pos-ui-edge: #ACB8BD;
+  --pos-ui-accent: #17603A;
+  --pos-ui-header: #E1EEE6;
+  --pos-ui-radius: 7px;
+  --pos-ui-action-shadow: inset 0 1px 0 #FFFFFFB3, 0 1px 3px #14203322;
+}
+:root:lang(si) {
+  --pos-ui-title: 15px;
+}
+.pos-themed-root :is(.products-page,.pur-page,.sup-page,.cus-page,.inventory-page,.cash-page,.rpt-page,.sales-page,.rex-page,.st-page),
+body :is(.MuiDialog-paper,.sup-dialog,[role="dialog"].pur-modal) {
+  font-family: var(--pos-ui-font);
+}
+.pos-themed-root :is(.products-page,.pur-page,.sup-page,.cus-page,.inventory-page,.cash-page,.rpt-page,.sales-page,.rex-page,.st-page)
+  :is(input,textarea,select,button),
+body :is(.MuiDialog-paper,.sup-dialog,[role="dialog"].pur-modal) :is(input,textarea,select,button) {
+  font-family: inherit;
+}
+
+/* Search controls are editable fields, never raised buttons. Target the
+   actual wrappers, excluding their separate Scan / keyboard action buttons. */
+.pos-themed-root :is(.pos-search-field,.products-search,.pur-search,.sup-search,.cus-search,.inv-search,.cash-search,.sales-search,.st-management-search),
+.pos-themed-root :is(.pur-page .pur-new-modal .pur-catalog-search,.pur-page .pur-return-search > input,.rex-page .rex-search > input),
+body :is(.MuiDialog-paper,.pur-modal) :is(.products-search,.pur-search,.sup-search,.cus-search,.inv-search,.cash-search,.sales-search,.st-management-search,.pur-catalog-search,.pur-return-search > input,.rex-search > input) {
+  background: #FFFFFF;
+  border-color: var(--pos-ui-edge);
+  box-shadow: none;
+  cursor: text;
+}
+.pos-themed-root :is(.pos-search-field,.products-search,.pur-search,.sup-search,.cus-search,.inv-search,.cash-search,.sales-search,.st-management-search) > input {
+  background: transparent;
+  box-shadow: none;
+  cursor: text;
+}
+.pos-themed-root :is(.pos-search-field,.products-search,.pur-search,.sup-search,.cus-search,.inv-search,.cash-search,.sales-search,.st-management-search):focus-within,
+.pos-themed-root :is(.pur-page .pur-new-modal .pur-catalog-search,.pur-page .pur-return-search > input,.rex-page .rex-search > input):focus,
+body :is(.MuiDialog-paper,.pur-modal) :is(.products-search,.pur-search,.sup-search,.cus-search,.inv-search,.cash-search,.sales-search,.st-management-search):focus-within,
+body :is(.MuiDialog-paper,.pur-modal) :is(.pur-catalog-search,.pur-return-search > input,.rex-search > input):focus {
+  background: #FFFFFF;
+  border-color: var(--pos-primary,var(--pos-ui-accent));
+  box-shadow: 0 0 0 1px var(--pos-primary,var(--pos-ui-accent));
+}
+
+/* MUI text fields and autocomplete search are flat as well.
+   Do not alter dropdown selection/keyboard logic or payment amount geometry. */
+:is(.pos-themed-root,.MuiDialog-paper) .MuiAutocomplete-root .MuiOutlinedInput-root,
+:is(.pos-themed-root,.MuiDialog-paper) .MuiTextField-root .MuiOutlinedInput-root {
+  background-image: none;
+  box-shadow: none;
+}
+:is(.pos-themed-root,.MuiDialog-paper) .MuiAutocomplete-root .MuiOutlinedInput-root:not(.Mui-disabled) {
+  background-color: #FFFFFF;
+}
+:is(.pos-themed-root,.MuiDialog-paper) .MuiAutocomplete-root .MuiOutlinedInput-root.Mui-focused:not(.Mui-error) .MuiOutlinedInput-notchedOutline {
+  border-color: var(--pos-primary,var(--pos-ui-accent));
+  border-width: 2px;
+}
+
+/* Neutral form inputs in non-checkout modules and ordinary modal forms.
+   Keep validation, disabled states and purpose-built monetary controls intact. */
+@media (min-width: 851px) {
+  .pos-themed-root :is(.products-page,.pur-page,.sup-page,.cus-page,.inventory-page,.cash-page,.rpt-page,.sales-page,.rex-page,.st-page) .MuiTextField-root .MuiInputBase-input:not([type="number"]),
+  body .MuiDialog-paper:not(:where(.pos-billing-dialog-refined,.pos-unit-price-dialog,.checkout-count-switch-dialog)) .MuiTextField-root .MuiInputBase-input:not([type="number"]) {
+    font-family: var(--pos-ui-font);
+    font-size: var(--pos-ui-text);
+    font-weight: 400;
+  }
+  .pos-themed-root :is(.products-page,.pur-page,.sup-page,.cus-page,.inventory-page,.cash-page,.rpt-page,.sales-page,.rex-page,.st-page) .MuiTextField-root .MuiInputLabel-root,
+  body .MuiDialog-paper:not(:where(.pos-billing-dialog-refined,.pos-unit-price-dialog,.checkout-count-switch-dialog)) .MuiTextField-root .MuiInputLabel-root {
+    font-family: var(--pos-ui-font);
+    font-size: var(--pos-ui-text);
+  }
+}
+/* Standard dialog chrome, including portal-rendered dialogs. Preserve
+   specialized Billing, stock, checkout and full-screen paper geometry. */
+body .MuiDialog-paper:not(:where(.MuiDialog-paperFullScreen,.pos-billing-dialog,.pos-unfinished-bill-dialog,.pos-stock-unsaved-dialog,.checkout-count-switch-dialog)) > .MuiDialogTitle-root {
+  background: var(--pos-ui-header);
+  color: var(--pos-primary,var(--pos-ui-accent));
+  font-family: var(--pos-ui-font);
+  font-size: var(--pos-ui-title);
+  font-weight: 650;
+  line-height: 1.4;
+  padding: 8px 14px;
+  min-height: 42px;
+}
+body .MuiDialog-paper:not(:where(.MuiDialog-paperFullScreen,.pos-billing-dialog,.pos-unfinished-bill-dialog,.pos-stock-unsaved-dialog,.checkout-count-switch-dialog)) > .MuiDialogTitle-root > .MuiIconButton-root {
+  flex-shrink: 0;
+  padding: 4px;
+}
+body .MuiDialog-paper:not(:where(.MuiDialog-paperFullScreen,.pos-billing-dialog,.pos-unfinished-bill-dialog,.pos-stock-unsaved-dialog,.checkout-count-switch-dialog)) > .MuiDialogContent-root {
+  font-size: var(--pos-ui-text);
+  line-height: 1.5;
+}
+body .MuiDialog-paper:not(:where(.MuiDialog-paperFullScreen,.pos-billing-dialog,.pos-unfinished-bill-dialog,.pos-stock-unsaved-dialog,.checkout-count-switch-dialog)) > .MuiDialogActions-root {
+  gap: 8px;
+  padding: 8px 14px;
+  border-top: 1px solid #DCE5DF;
+}
+body .MuiDialog-paper:not(:where(.MuiDialog-paperFullScreen,.pos-billing-dialog,.pos-unfinished-bill-dialog,.pos-stock-unsaved-dialog,.checkout-count-switch-dialog)) > .MuiDialogActions-root > .MuiButton-root {
+  margin: 0;
+  font-family: var(--pos-ui-font);
+  font-size: var(--pos-ui-action);
+  font-weight: 650;
+  line-height: 1.4;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: var(--pos-ui-radius);
+  text-transform: none;
+  white-space: normal;
+}
+body .MuiDialog-paper:not(:where(.MuiDialog-paperFullScreen,.pos-billing-dialog,.pos-unfinished-bill-dialog,.pos-stock-unsaved-dialog,.checkout-count-switch-dialog)) > .MuiDialogActions-root > .MuiButton-root:not(.Mui-disabled):not(.MuiButton-text) {
+  box-shadow: var(--pos-ui-action-shadow);
+}
+body .MuiDialog-paper:not(:where(.MuiDialog-paperFullScreen,.pos-billing-dialog,.pos-unfinished-bill-dialog,.pos-stock-unsaved-dialog,.checkout-count-switch-dialog)) > .MuiDialogActions-root > .MuiButton-containedError:not(.Mui-disabled),
+body .MuiDialog-paper:not(:where(.MuiDialog-paperFullScreen,.pos-billing-dialog,.pos-unfinished-bill-dialog,.pos-stock-unsaved-dialog,.checkout-count-switch-dialog)) > .MuiDialogActions-root > .MuiButton-outlinedError:not(.Mui-disabled) {
+  background: #FFF1F6;
+  color: #AC4343;
+  border: 1px solid #E3BDBD;
+}
+
+/* Native input/edit popups: shared title and typography while retaining
+   each form's grid, viewport, actions and on-screen keyboard placement. */
+body :is(.cus-editor-modal,.sup-editor,.sup-dialog) > header,
+.pos-themed-root .pur-page .pur-modal > header {
+  background: var(--pos-ui-header);
+  color: var(--pos-primary,var(--pos-ui-accent));
+}
+body :is(.cus-editor-modal,.sup-editor,.sup-dialog) > header :is(h2,strong),
+.pos-themed-root .pur-page .pur-modal > header :is(h2,.pur-receipt-context > strong) {
+  font-size: var(--pos-ui-title);
+  font-weight: 650;
+  line-height: 1.4;
+}
+body :is(.cus-editor-modal,.sup-editor) :is(.cus-editor-fields,.sup-editor-input) input:not([type="checkbox"]):not([type="radio"]),
+body .sup-dialog .sup-dialog-fields input:not([type="checkbox"]):not([type="radio"]),
+.pos-themed-root :is(.products-editor,.st-management-editor,.pur-modal,.cash-bank-editor-body) 
+  :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="number"]),textarea) {
+  font-family: var(--pos-ui-font);
+  font-weight: 400;
+  box-shadow: none;
+}
+body :is(.cus-editor-form > footer,.sup-editor > footer) > button,
+.pos-themed-root .pur-page :is(.pur-new-actions,.pur-receipt-actions) > button {
+  font-size: var(--pos-ui-action);
+  font-weight: 650;
+  border-radius: var(--pos-ui-radius);
+  line-height: 1.4;
+}
+body :is(.cus-editor-form > footer,.sup-editor > footer) > button:not(:disabled),
+.pos-themed-root .pur-page :is(.pur-new-actions,.pur-receipt-actions) > button:not(:disabled) {
+  box-shadow: var(--pos-ui-action-shadow);
+}
+
+/* Apply compact shared type to module data lists and action controls only
+   at desktop widths. Financial highlights, receipt output, navigation tabs,
+   icon-only controls, row selection and phone layout keep their own rules. */
+@media (min-width: 851px) {
+  .pos-themed-root :is(.products-page,.pur-page,.sup-page,.cus-page,.inventory-page,.cash-page,.rpt-page,.sales-page,.rex-page,.st-page) {
+    font-size: var(--pos-ui-text);
+  }
+  .pos-themed-root :is(.catalogue-table,.sales-table,.inv-table,.cash-table,.st-management-table,.pur-detail-table,.cus-table-scroll table,.sup-table-scroll table) thead th {
+    font-size: var(--pos-ui-label);
+    font-weight: 650;
+    line-height: 1.4;
+  }
+  .pos-themed-root :is(.catalogue-table,.sales-table,.inv-table,.cash-table,.st-management-table,.pur-detail-table,.cus-table-scroll table,.sup-table-scroll table) tbody td {
+    font-size: var(--pos-ui-text);
+    line-height: 1.4;
+  }
+  .pos-themed-root :is(.products-search,.pur-search,.sup-search,.cus-search,.inv-search,.cash-search,.sales-search,.st-management-search) > input,
+  .pos-themed-root :is(.pur-catalog-search,.pur-return-search > input,.rex-search > input) {
+    font-size: var(--pos-ui-text);
+    font-weight: 400;
+  }
+  .pos-themed-root :is(.products-editor,.st-management-editor,.pur-modal,.cash-bank-editor-body)
+    :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="number"]),textarea),
+  body :is(.cus-editor-modal,.sup-editor) :is(.cus-editor-fields,.sup-editor-input) input:not([type="checkbox"]):not([type="radio"]) {
+    font-size: var(--pos-ui-text);
+  }
+  .pos-themed-root :is(.catalogue-toolbar .catalogue-control,.sup-searchbar .sup-button,.cus-searchbar .cus-button,
+    .pur-heading-actions button,.pur-detail-actions button,.inventory-overview-page .inv-overview-actions button,
+    .sales-actions.sales-actions-refined button,.products-editor-footer button,.st-global-actions button,
+    .rpt-refined-toolbar .print-button,.cash-bank-editor-footer button,.rex-heading-actions button) {
+    font-size: var(--pos-ui-action);
+    font-weight: 650;
+    border-radius: var(--pos-ui-radius);
+    line-height: 1.4;
+  }
+  .pos-themed-root :is(.catalogue-toolbar .catalogue-control,.sup-searchbar .sup-button,.cus-searchbar .cus-button,
+    .pur-heading-actions button,.pur-detail-actions button,.inventory-overview-page .inv-overview-actions button,
+    .sales-actions.sales-actions-refined button,.products-editor-footer button,.st-global-actions button,
+    .cash-bank-editor-footer button,.rex-heading-actions button):not(:disabled) {
+    box-shadow: var(--pos-ui-action-shadow);
+  }
+}
+@media (forced-colors: active) {
+  .pos-themed-root :is(.pos-search-field,.products-search,.pur-search,.sup-search,.cus-search,.inv-search,.cash-search,.sales-search,.st-management-search):focus-within {
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
+  }
+}
