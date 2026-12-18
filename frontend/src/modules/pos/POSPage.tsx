@@ -1794,12 +1794,16 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                           product.stock <= 0 ? "out" : product.stock <= (product.reorderLevel ?? 0) ? "low" : ""
                         }`}
                       >
-                        {si && !listView && !mobileLayout ? (
+                        {!mobileLayout ? (
                           <span
                             className="pos-stock-label"
-                            title={`තොගය: ${product.unit === "pcs" ? "ඒකක" : t(product.unit)} ${formatQuantity(product.stock)}`}
+                            title={si
+                              ? `තොගය: ${product.unit === "pcs" ? "ඒකක" : t(product.unit)} ${formatQuantity(product.stock)}`
+                              : `Stock: ${formatQuantity(product.stock)} ${product.unit === "pcs" ? (product.stock === 1 ? "unit" : "units") : product.unit}`}
                           >
-                            { `තොගය: ${product.unit === "pcs" ? "ඒකක" : t(product.unit)} ${formatQuantity(product.stock)}` }
+                            {si
+                              ? `${product.unit === "pcs" ? "ඒකක" : t(product.unit)} ${formatQuantity(product.stock)}`
+                              : `${formatQuantity(product.stock)} ${product.unit === "pcs" ? (product.stock === 1 ? "unit" : "units") : product.unit}`}
                           </span>
                         ) : si
                           ? `තොගය: ${product.unit === "pcs" ? "ඒකක" : t(product.unit)} ${formatQuantity(product.stock)}`
