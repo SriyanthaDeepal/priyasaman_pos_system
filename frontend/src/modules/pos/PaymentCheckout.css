@@ -974,3 +974,36 @@
     margin-bottom: 3px;
   }
 }
+
+/* Keep the read-only unit price on one line in the desktop bill table. */
+@media (min-width: 851px) {
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-details .pos-cart-table th:nth-child(2) {
+    width: 29%;
+  }
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-details .pos-cart-table th:nth-child(3) {
+    width: 28%;
+  }
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-details .checkout-readonly-price {
+    padding-inline: 1px;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-details .checkout-readonly-price .pos-accounting-amount {
+    display: flex;
+    flex-wrap: nowrap;
+    width: max-content;
+    min-width: 100%;
+    justify-content: flex-end;
+    align-items: baseline;
+    gap: 3px;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-details .checkout-readonly-price .pos-accounting-amount > span,
+  .checkout-page.checkout-refined[data-checkout-language] .checkout-details .checkout-readonly-price .pos-price-unit {
+    flex-shrink: 0;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+}
