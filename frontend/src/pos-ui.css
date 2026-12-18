@@ -560,78 +560,141 @@ body .pos-billing-dialog:not(.pos-billing-dialog-refined):not(.pos-unit-price-di
   }
 }
 
-
-/* Compact action consistency: chart selectors, the billing scan/keyboard
-   controls and refined confirmation footers use a common label and resting
-   elevation. Form fields and search inputs are deliberately not included. */
-@media (min-width: 521px) {
-  :root {
-    --pos-ui-compact-action-size: 12px;
-    --pos-ui-compact-action-weight: 600;
-    --pos-ui-compact-action-edge: #788B9C;
-    --pos-ui-compact-action-depth: inset 0 1px 0 #FFFFFFB3, inset 0 -1px 1px #14203320, 0 1px 2px #14203328;
-  }
-  :root:lang(si) {
-    --pos-ui-compact-action-weight: 500;
-  }
-  body .pd-dashboard.pd-refined[data-dashboard-language] :is(.pd-chart-tabs,.pd-stock-filters) button,
-  body .pd-dashboard.pd-refined[data-dashboard-language] :is(.pd-chart-tabs,.pd-stock-filters) button[aria-pressed="true"] {
-    font-family: var(--pos-ui-font);
-    font-size: var(--pos-ui-compact-action-size);
-    font-weight: var(--pos-ui-compact-action-weight);
-    line-height: 1.35;
+/* The approved dashboard selector and the billing scan/Sinhala controls
+   are the reference: light surface, thin edge, modest elevation and clear
+   label. Preserve their own CSS, and apply the finish only to other
+   semantic actions (not search fields, select inputs, keypads or list rows). */
+:root {
+  --pos-ui-reference-edge: #788B9C;
+  --pos-ui-reference-shadow: 0 1px 2px #14203320;
+  --pos-ui-reference-neutral: linear-gradient(180deg, #FFFFFF, #F0F3F5);
+  --pos-ui-reference-highlight: inset 0 12px 14px -13px #FFFFFF9C, inset 0 -1px 0 #14203312, 0 1px 2px #14203320;
+}
+@media (forced-colors: none) {
+  /* Retain native module action colours, including custom themes. The
+     inset highlight gives flat surfaces the reference's light finish
+     without overwriting gradients or semantic background colours. */
+  .pos-themed-root .products-page .catalogue-toolbar .catalogue-control:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .products-page .products-editor-footer button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .products-page .products-search-action:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .bulk-page .bulk-toolbar > button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .bulk-page .bulk-footer button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .pur-page .pur-heading-actions button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .pur-page .pur-detail-actions button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .pur-page .pur-new-actions button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .pur-page .pur-receipt-actions button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .pur-page .pur-product-search > button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .pur-page .pur-cheque-actions button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .sup-page .sup-searchbar .sup-button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .sup-page .sup-header-actions .sup-button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .sup-page .sup-history-actions button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .sup-page .sup-bottom-actions button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .cus-page .cus-searchbar .cus-button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .cus-page .cus-actions .cus-button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .cus-page .cus-detail-actions button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .cus-page .cus-history-head-actions button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .inventory-page .inv-overview-actions button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .inventory-page .inv-search-row > button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .inventory-page .inv-editor-bottom-actions > button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .inventory-page .inv-heading-actions button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .inventory-page .inv-bottom-actions button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .inventory-page .inv-lines-head .inv-soft-green:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .cash-page .cash-history-tools > button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .cash-page .cash-bank-editor-footer button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .cash-page .cash-quick:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .rpt-page .rpt-refined-toolbar .print-button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .rpt-page .rpt-refined-toolbar .rpt-primary:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .rpt-page .rpt-financial-detail button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .sales-page .sales-actions.sales-actions-refined button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .sales-page .sales-scan-invoice:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .sales-page .sales-new:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .rex-page .rex-heading-actions button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .rex-page .rex-search > button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .rex-page .rex-footer button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .rex-page .rex-receipt-actions button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .st-page .st-global-actions button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .st-page .st-logo-actions button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .st-page .st-brand-actions button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .products-page .products-barcode-entry button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .bulk-page .bulk-filter-row button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .pur-page .pur-return-tabs button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .pur-page .pur-receipt-methods button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .pur-page .pur-filters button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .sup-page .sup-tabs button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .sup-page .sup-detail-tabs button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .sup-page .sup-history-tabs button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .cus-page .cus-tabs button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .cus-page .cus-detail-tabs button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .cus-page .cus-history-filters button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .inventory-page .inv-detail-tabs button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .inventory-page .inv-stock-filters button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .inventory-page .inv-choice-row button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .cash-page .cash-workspace-nav nav > .cash-button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .rpt-page .rpt-tabs button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .rpt-page .rpt-financial-choices button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .sales-page .sales-filter-actions .sales-tabs button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .rex-page .rex-methods button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .rex-page .rex-view-invoice:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .st-page .st-branch-tabs button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .st-page .st-allocation-add > button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  body .cus-editor-form > footer > button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  body .sup-editor > footer > button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  body .sup-dialog footer > button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  body .cash-dialog .cash-dialog-footer .cash-button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  body .bulk-entry-dialog .bulk-dialog-button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .inventory-stock-editor .inv-editor-neutral button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .inventory-stock-editor .inv-editor-confirm button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .inventory-stock-editor .inv-editor-delete button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .st-page .st-branch-heading > .st-save:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .pos-page .pos-coupon > button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  .pos-themed-root .pos-page .pos-pay-button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  body .MuiDialog-paper:not(.pos-billing-dialog) > .MuiDialogActions-root > .MuiButton-root:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  body .pos-billing-dialog:not(.pos-billing-dialog-refined) > .MuiDialogActions-root > .MuiButton-root:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible) {
     border-radius: var(--pos-ui-radius);
-  }
-  body .pd-dashboard.pd-refined[data-dashboard-language="si"] :is(.pd-chart-tabs,.pd-stock-filters) button {
-    font-weight: 500;
-  }
-  body .pos-billing-dialog.pos-billing-dialog-refined {
-    --bill-dialog-button: var(--pos-ui-compact-action-size);
-    --bill-dialog-action-weight: var(--pos-ui-compact-action-weight);
-  }
-  body .pos-billing-dialog.pos-billing-dialog-refined.pos-billing-dialog-si {
-    --bill-dialog-action-weight: 500;
+    box-shadow: var(--pos-ui-reference-highlight);
   }
 
-  @media (forced-colors: none) {
-    body .pd-dashboard.pd-refined[data-dashboard-language] :is(.pd-chart-tabs,.pd-stock-filters) button:not(.active):not(:disabled):not(:hover):not(:active):not(:focus-visible) {
-      background: linear-gradient(180deg, #FFFFFF 0%, #F0F3F5 40%, #E1E6EA 100%);
-      border-color: var(--pos-ui-compact-action-edge);
-      box-shadow: var(--pos-ui-compact-action-depth);
-    }
-    body .pd-dashboard.pd-refined[data-dashboard-language] :is(.pd-chart-tabs,.pd-stock-filters) button[aria-pressed="true"]:not(:disabled):not(:hover):not(:active):not(:focus-visible) {
-      box-shadow: var(--pos-ui-compact-action-depth);
-    }
-    body .pos-billing-dialog.pos-billing-dialog-refined .MuiDialogActions-root > .MuiButton-root:is(.pos-dialog-neutral,.pos-dialog-hold,.pos-dialog-recall,.pos-dialog-selected,.pos-dialog-confirm,.pos-dialog-danger):not(.Mui-disabled):not(:hover):not(:active):not(:focus-visible) {
-      box-shadow: var(--pos-ui-compact-action-depth);
-    }
-    body .pos-billing-dialog.pos-billing-dialog-refined .MuiDialogActions-root > .MuiButton-root:is(.pos-dialog-neutral,.pos-dialog-hold,.pos-dialog-recall,.pos-dialog-selected,.pos-dialog-confirm,.pos-dialog-danger).Mui-disabled {
-      background: #F2F5F7;
-      color: #667580;
-      border-color: #D5DDE2;
-      box-shadow: none;
-    }
+  /* The existing neutral and mint variants use the exact reference
+     face; keep selection, danger/primary colours and layout unchanged. */
+  .pos-themed-root :is(.products-secondary,.products-edit,.inv-editor-neutral button,.rex-view-invoice):not(:disabled):not(:hover):not(:active):not(:focus-visible),
+  body .MuiDialog-paper:not(.pos-billing-dialog) > .MuiDialogActions-root > .MuiButton-root:is(.MuiButton-outlined,.MuiButton-text):not(.MuiButton-colorError,.MuiButton-colorSuccess,.MuiButton-colorWarning,.MuiButton-colorInfo,.Mui-disabled):not(:hover):not(:active):not(:focus-visible) {
+    background: var(--pos-ui-reference-neutral);
+    color: var(--pos-ui-ink);
+    border: 1px solid var(--pos-ui-reference-edge);
+    box-shadow: var(--pos-ui-reference-shadow);
+  }
+  .pos-themed-root :is(.products-soft-green,.inv-soft-green):not(:disabled):not(:hover):not(:active):not(:focus-visible) {
+    background: #E3FAEB;
+    color: #17603A;
+    border-color: #B7CFC0;
+    box-shadow: var(--pos-ui-reference-shadow);
+  }
+  body .MuiDialog-paper > .MuiDialogActions-root > .MuiButton-root.Mui-disabled {
+    box-shadow: none;
   }
 }
 
-@media (min-width: 851px) {
-  body .pos-page[data-billing-language]:not(.pos-mobile) .pos-search-row :is(.pos-compact-scan,.pos-compact-language) {
-    font-family: var(--pos-ui-font);
-    font-size: var(--pos-ui-compact-action-size);
-    font-weight: var(--pos-ui-compact-action-weight);
-    line-height: 1.35;
+/* The large shortcut buttons already have semantic pastel backgrounds.
+   Use the same light surface and shadow without changing their colours,
+   shortcut keys, icon positions or sizes. */
+@media (forced-colors: none) {
+  body .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action:not(:disabled):not(:hover):not(:active):not(:focus-visible),
+  body .pd-dashboard.pd-refined .pd-quick-grid .pd-quick-action.pd-action-green:not(:disabled):not(:hover):not(:active):not(:focus-visible),
+  body .pos-page[data-billing-language] .pos-top-actions .pos-action:not(:disabled):not(:hover):not(:active):not(:focus-visible) {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--action-bg) 55%, white), var(--action-bg));
+    border-color: var(--pos-ui-reference-edge);
+    box-shadow: var(--pos-ui-reference-shadow);
+  }
+  body .checkout-page.checkout-refined :is(.checkout-methods > button,.checkout-cash-modes > button,.checkout-mobile-types > button,.checkout-cash-actions .MuiButton-root,.checkout-cancel,.checkout-complete,.checkout-terminal-send):not(:disabled):not(.Mui-disabled):not(:hover):not(:active):not(:focus-visible),
+  body .checkout-count-switch-dialog .MuiDialogActions-root > .MuiButton-root:not(.Mui-disabled):not(:hover):not(:active):not(:focus-visible) {
     border-radius: var(--pos-ui-radius);
+    box-shadow: var(--pos-ui-reference-highlight);
   }
-  /* The keyboard button has a Sinhala label in both interface languages. */
-  body .pos-page[data-billing-language]:not(.pos-mobile) .pos-search-row .pos-compact-language,
-  body .pos-page[data-billing-language="si"]:not(.pos-mobile) .pos-search-row .pos-compact-scan {
-    font-weight: 500;
-  }
-  @media (forced-colors: none) {
-    body .pos-page[data-billing-language]:not(.pos-mobile) .pos-search-row :is(.pos-compact-scan,.pos-compact-language):not([aria-pressed="true"]):not(:disabled):not(:hover):not(:active):not(:focus-visible) {
-      background: linear-gradient(180deg, color-mix(in srgb, var(--bill-selection, #E3FAEB) 70%, white) 0%, var(--bill-selection, #E3FAEB) 40%, color-mix(in srgb, var(--bill-selection, #E3FAEB) 89%, #788B9C) 100%);
-      border-color: var(--pos-ui-compact-action-edge);
-      box-shadow: var(--pos-ui-compact-action-depth);
-    }
+  body .checkout-page.checkout-refined .checkout-cancel:not(:disabled):not(:hover):not(:active):not(:focus-visible),
+  body .checkout-count-switch-dialog .MuiDialogActions-root > .checkout-count-switch-cancel:not(.Mui-disabled):not(:hover):not(:active):not(:focus-visible) {
+    background: var(--pos-ui-reference-neutral);
+    border-color: var(--pos-ui-reference-edge);
+    color: var(--pos-ui-ink);
+    box-shadow: var(--pos-ui-reference-shadow);
   }
 }
