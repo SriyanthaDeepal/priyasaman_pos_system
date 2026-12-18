@@ -1,6 +1,7 @@
 import {getLoyaltyRules,getMember,findLoyaltyCard,loyaltyOffer,completeLoyalty,availableRewards} from "../loyalty/loyaltyPreview";
 import "../loyalty/loyalty.css";
 import SinglishSuggestions from "../../components/common/SinglishSuggestions";
+import FinancialAmount from "../../components/common/FinancialAmount";
 
 import {
   useEffectEvent,
@@ -1972,7 +1973,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
         slotProps={{
           paper: {
             sx: { borderRadius: "12px" },
-            className: `pos-dialog pos-billing-dialog${modal === "unitPrice" ? " pos-unit-price-dialog" : ""}`,
+            className: `pos-dialog pos-billing-dialog${modal === "unitPrice" ? " pos-unit-price-dialog" : modal && modal !== "scan" ? ` pos-billing-dialog-refined pos-billing-dialog-${si ? "si" : "en"}` : ""}`,
           },
         }}
       >
@@ -2043,7 +2044,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
               <Box className="pos-dialog-summary">
                 <div><span>{si ? "බිල් අංකය" : "Bill number"}</span><strong>{billReference}</strong></div>
                 <div><span>{t("items")}</span><strong>{cart.length}</strong></div>
-                <div><span>{liveCheckout ? (si ? "ඇස්තමේන්තුගත මුදල" : "Estimated total") : (si ? "මුළු මුදල" : "Total amount")}</span><strong>{formatMoney(grandTotal)}</strong></div>
+                <div><span>{liveCheckout ? (si ? "ඇස්තමේන්තුගත මුදල" : "Estimated total") : (si ? "මුළු මුදල" : "Total amount")}</span><strong><FinancialAmount value={formatMoney(grandTotal)} /></strong></div>
               </Box>
             </Box>
           )}
@@ -2098,9 +2099,9 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
               />
 
               <Box className="pos-dialog-summary">
-                <div><span>{si ? "උප එකතුව" : "Subtotal"}</span><strong>{formatMoney(subtotal)}</strong></div>
-                <div><span>{si ? "බිලේ වට්ටම" : "Bill discount"}</span><strong>{formatMoney(roundMoney(Math.min(subtotal,Math.max(0,(Number(discountInput)||0)*(discountMode === "percent" ? subtotal/100 : 1)))))}</strong></div>
-                <div><span>{si ? "ඇස්තමේන්තුගත නව එකතුව" : "Estimated new total"}</span><strong>{formatMoney(roundMoney(Math.max(0,subtotal - Math.min(subtotal,roundMoney(Math.min(subtotal,Math.max(0,(Number(discountInput)||0)*(discountMode === "percent" ? subtotal/100 : 1)))) + couponDiscount + cart.reduce((sum,item)=>sum+(item.discount??0),0)))*(liveCheckout ? 1 : 1+TAX_RATE)))}</strong></div>
+                <div><span>{si ? "උප එකතුව" : "Subtotal"}</span><strong><FinancialAmount value={formatMoney(subtotal)} /></strong></div>
+                <div><span>{si ? "බිලේ වට්ටම" : "Bill discount"}</span><strong><FinancialAmount value={formatMoney(roundMoney(Math.min(subtotal,Math.max(0,(Number(discountInput)||0)*(discountMode === "percent" ? subtotal/100 : 1)))))} /></strong></div>
+                <div><span>{si ? "ඇස්තමේන්තුගත නව එකතුව" : "Estimated new total"}</span><strong><FinancialAmount value={formatMoney(roundMoney(Math.max(0,subtotal - Math.min(subtotal,roundMoney(Math.min(subtotal,Math.max(0,(Number(discountInput)||0)*(discountMode === "percent" ? subtotal/100 : 1)))) + couponDiscount + cart.reduce((sum,item)=>sum+(item.discount??0),0)))*(liveCheckout ? 1 : 1+TAX_RATE)))} /></strong></div>
               </Box>
             </Box>
           )}
@@ -2111,7 +2112,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                 {t("This will remove all products from the current bill.")}
               </Alert>
 
-              <Box className="pos-dialog-summary"><div><span>{liveCheckout ? (si ? "ඇස්තමේන්තුගත මුදල" : "Estimated total") : (si ? "මුළු මුදල" : "Total amount")}</span><strong>{formatMoney(grandTotal)}</strong></div></Box>
+              <Box className="pos-dialog-summary"><div><span>{liveCheckout ? (si ? "ඇස්තමේන්තුගත මුදල" : "Estimated total") : (si ? "මුළු මුදල" : "Total amount")}</span><strong><FinancialAmount value={formatMoney(grandTotal)} /></strong></div></Box>
             </Box>
           )}
 
