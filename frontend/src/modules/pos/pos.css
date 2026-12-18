@@ -3826,14 +3826,18 @@
 }
 @media (min-width: 521px) {
   .pos-billing-dialog.pos-unfinished-bill-dialog.MuiPaper-root {
-    max-width: 512px;
+    max-width: 656px;
+  }
+  .pos-billing-dialog.pos-unfinished-bill-dialog > .MuiDialogTitle-root {
+    padding-inline: 18px;
   }
   .pos-billing-dialog.pos-unfinished-bill-dialog > .MuiDialogContent-root {
-    gap: 20px;
-    padding: 12px 14px 14px !important;
+    gap: 24px;
+    padding: 20px 18px !important;
+    align-content: center;
   }
   .pos-billing-dialog.pos-unfinished-bill-dialog > .MuiDialogActions-root {
-    padding: 8px 14px;
+    padding: 12px 18px;
     grid-template-columns: repeat(3, minmax(0,1fr));
     align-items: stretch;
   }
@@ -3856,6 +3860,13 @@
   }
   .pos-billing-dialog.pos-unfinished-bill-dialog .MuiButton-root.pos-unfinished-hold {
     grid-column: auto;
+  }
+}
+/* Add breathing room on desktop without forcing excess height on phones
+   or clipping content in a short window. */
+@media (min-width: 720px) {
+  .pos-billing-dialog.pos-unfinished-bill-dialog.MuiPaper-root {
+    min-height: min(248px, calc(100dvh - 64px));
   }
 }
 @media (min-width: 521px) and (max-width: 575px) {
