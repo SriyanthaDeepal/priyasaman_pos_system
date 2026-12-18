@@ -2127,8 +2127,8 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
           {modal === "clear" && (
             <Box className="pos-dialog-clear-content" sx={{ display: "grid", gap: 2 }}>
-              <Alert severity="warning">
-                {t("This will remove all products from the current bill.")}
+              <Alert severity="warning" className="pos-clear-warning">
+                <span className="pos-clear-warning-text">{t("This will remove all products from the current bill.")}</span>
               </Alert>
 
               <Box className="pos-dialog-summary"><div><span>{liveCheckout ? (si ? "ඇස්තමේන්තුගත මුදල" : "Estimated total") : (si ? "මුළු මුදල" : "Total amount")}</span><strong><FinancialAmount value={formatMoney(grandTotal)} /></strong></div></Box>
