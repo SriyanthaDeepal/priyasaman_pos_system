@@ -440,13 +440,11 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
             }}>
               <Typography component="span" title={pageLabel} sx={{
                 display:"-webkit-box", WebkitLineClamp:2, WebkitBoxOrient:"vertical",
-                fontSize:18, fontWeight:750, lineHeight:1.15, maxWidth:"100%",
+                fontSize:"var(--pos-ui-page-title, 19px)", fontWeight:700, fontFamily:"var(--pos-ui-font, Arial, sans-serif)", lineHeight:1.3, maxWidth:"100%",
                 color:"#004535",
                 ".pos-themed-root:not(.pos-theme-original) &": {
                   color:"color-mix(in srgb, var(--pos-primary, #006c14) 58%, black)",
                 },
-                "@container pos-global-header (min-width: 1040px)": {fontSize:22},
-                "@container pos-global-header (min-width: 1280px)": {fontSize:26},
                 "@media (max-width:520px)": {fontSize:16, lineHeight:1.35, overflowWrap:"normal", wordBreak:"normal"},
                 overflow:"hidden", overflowWrap:"anywhere", textAlign:"center",
               }}>
