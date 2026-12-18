@@ -3158,3 +3158,51 @@
     }
   }
 }
+
+/* Match the finalized dashboard's English typography hierarchy without
+   altering the approved Sinhala cards, component geometry or numeric sizes. */
+@media (min-width: 851px) {
+  .pos-page[data-billing-language="en"] {
+    --pos-section-heading-size: 17px;
+  }
+  .pos-page[data-billing-language="en"] :is(.pos-category-sidebar h3,.pos-product-toolbar h3,.pos-bill-heading h2) {
+    font-size: var(--pos-section-heading-size);
+    font-weight: 650;
+    line-height: 1.45;
+    white-space: nowrap;
+  }
+  .pos-page[data-billing-language="en"] .pos-top-actions .pos-action-label strong {
+    font-size: clamp(11px, calc(1.05cqw - 1px), 15px);
+  }
+  .pos-page[data-billing-language="en"] .pos-product-grid .pos-product-name {
+    font-size: calc(var(--pos-font-xs) + 2px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .pos-page[data-billing-language="en"] .pos-product-grid:not(.pos-product-grid-list) .pos-product-brand {
+    font-size: var(--pos-font-xs);
+  }
+  .pos-page[data-billing-language="en"] .pos-product-grid-list .pos-product-brand {
+    font-size: max(10px, calc(var(--pos-font-xs) - 1px));
+  }
+  .pos-page[data-billing-language="en"] .pos-card-add {
+    font-size: var(--pos-font-xs);
+  }
+  .pos-page[data-billing-language="en"] .pos-bill-panel .pos-bill-customer {
+    font-size: var(--pos-font-sm);
+  }
+  .pos-page[data-billing-language="en"] .pos-pay-button {
+    font-size: clamp(12px, calc(1.2cqw - 1px), 19px);
+  }
+  .pos-page[data-billing-language="si"] .pos-cart-table th {
+    font-size: calc(var(--pos-font-xs) + 1px);
+  }
+  @container pos-page (max-width: 1100px) {
+    .pos-page[data-billing-language="en"] {
+      --pos-section-heading-size: 16px;
+    }
+  }
+}
