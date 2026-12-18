@@ -2858,3 +2858,20 @@
     gap: 7px;
   }
 }
+
+/* Sinhala catalogue details only: headings and Add buttons keep their sizes. */
+.pos-page[data-billing-language="si"] .pos-product-grid .pos-product-brand {
+  font-size: var(--pos-font-xs);
+}
+.pos-page[data-billing-language="si"] .pos-product-grid-list .pos-product-brand {
+  font-size: calc(var(--pos-font-xs) - 1px);
+}
+.pos-page[data-billing-language="si"] .pos-product-grid .pos-product-price {
+  font-size: calc(var(--pos-font-sm) - 1px);
+}
+.pos-page[data-billing-language="si"] .pos-product-grid .pos-product-price small {
+  font-size: calc(.8em - .2px);
+}
+.pos-page[data-billing-language="si"] .pos-product-grid .pos-stock {
+  font-size: calc(var(--pos-font-xs) - 1px);
+}
