@@ -3383,11 +3383,10 @@
   }
 }
 
-/* Final billing dialog refinement: five desktop shortcuts only.
-   Language-specific typography, dashboard-style action surfaces and compact
-   spacing. Customer search input and its focus treatment are intentionally
-   not targeted; scanner, unit price editor and touch keyboard stay unchanged. */
-@media (min-width: 851px) {
+/* Billing dialog refinement: five desktop/tablet shortcuts only.
+   Match POSPage's 520px mobile layout breakpoint. Customer search input,
+   scanner, unit price editor and touch keyboard stay unchanged. */
+@media (min-width: 521px) {
   .pos-billing-dialog.pos-billing-dialog-refined {
     --bill-dialog-heading: 17px;
     --bill-dialog-text: 14px;
@@ -3404,7 +3403,7 @@
     --bill-dialog-button: 13px;
   }
   .pos-billing-dialog.pos-billing-dialog-refined > .MuiDialogTitle-root {
-    padding: 7px 14px;
+    padding: 5px 14px;
     min-height: 42px;
     font-size: var(--bill-dialog-heading);
     font-weight: 700;
@@ -3413,19 +3412,40 @@
     color: var(--bill-dialog-accent);
   }
   .pos-billing-dialog.pos-billing-dialog-refined > .MuiDialogTitle-root .MuiIconButton-root {
-    padding: 6px;
+    width: 32px;
+    height: 32px;
+    padding: 4px;
     flex-shrink: 0;
   }
   .pos-billing-dialog.pos-billing-dialog-refined > .MuiDialogContent-root {
-    padding: 12px 14px;
+    padding: 11px 14px;
   }
   .pos-billing-dialog.pos-billing-dialog-refined > .MuiDialogContent-root > .MuiBox-root {
-    gap: 12px;
+    gap: 9px;
   }
   .pos-billing-dialog.pos-billing-dialog-refined > .MuiDialogContent-root > .MuiBox-root > .MuiTypography-root,
   .pos-billing-dialog.pos-billing-dialog-refined > .MuiDialogContent-root .MuiAlert-message {
     font-size: var(--bill-dialog-text);
     line-height: 1.5;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined > .MuiDialogContent-root .MuiAlert-root {
+    align-items: center;
+    padding: 6px 10px;
+    border-radius: 6px;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined > .MuiDialogContent-root .MuiAlert-standardWarning {
+    background: #FFF7E9;
+    border: 1px solid #F1DFC0;
+    color: #735016;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined > .MuiDialogContent-root .MuiAlert-icon {
+    padding: 0;
+    margin-right: 8px;
+    font-size: 20px;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined > .MuiDialogContent-root .MuiAlert-message {
+    padding: 2px 0;
+    min-width: 0;
   }
   .pos-billing-dialog.pos-billing-dialog-refined > .MuiDialogActions-root {
     padding: 8px 14px;
@@ -3433,12 +3453,12 @@
   }
 
   /* Action styling is limited to these dialogs, not the Sinhala keyboard. */
-  .pos-billing-dialog.pos-billing-dialog-refined :is(.pos-dialog-neutral,.pos-dialog-hold,.pos-dialog-recall,.pos-dialog-selected,.pos-dialog-confirm,.pos-dialog-danger) {
+  .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root:is(.pos-dialog-neutral,.pos-dialog-hold,.pos-dialog-recall,.pos-dialog-selected,.pos-dialog-confirm,.pos-dialog-danger) {
     font-size: var(--bill-dialog-button);
     font-weight: 650;
     line-height: 1.4;
     min-height: 38px;
-    padding: 7px 12px;
+    padding: 5px 12px;
     border-radius: 7px;
   }
   .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root:is(.pos-dialog-neutral,.pos-dialog-hold,.pos-dialog-recall,.pos-dialog-selected,.pos-dialog-confirm,.pos-dialog-danger):not(.Mui-disabled) {
@@ -3469,6 +3489,12 @@
     background: linear-gradient(180deg,#F7B956,#F2AA43);
     color: #302000;
   }
+  .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root.pos-dialog-hold.Mui-disabled {
+    background: #F2F5F7;
+    color: #667580;
+    border-color: #D5DDE2;
+    box-shadow: none;
+  }
   .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root.pos-dialog-danger:not(.Mui-disabled) {
     background: linear-gradient(180deg,#E53636,#C52222);
     color: #FFFFFF;
@@ -3480,8 +3506,8 @@
   }
 
   .pos-billing-dialog.pos-billing-dialog-refined .pos-dialog-summary {
-    padding: 9px 10px;
-    gap: 5px;
+    padding: 8px 10px;
+    gap: 4px;
     border-radius: 7px;
     background: #F7FAF8;
     border-color: #B8C5CE;
