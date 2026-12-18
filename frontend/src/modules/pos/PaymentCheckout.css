@@ -1190,3 +1190,8 @@
 .checkout-page.checkout-refined[data-checkout-language="si"] :is(.checkout-complete,.checkout-cancel) kbd {
   -webkit-text-stroke: 0;
 }
+
+/* Leave a little breathing room between the cash actions and count cards. */
+.checkout-page.checkout-refined .checkout-cash-actions + .checkout-denominations {
+  margin-block-start: 6px;
+}
