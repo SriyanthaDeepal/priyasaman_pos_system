@@ -3388,9 +3388,11 @@
    scanner, unit price editor and touch keyboard stay unchanged. */
 @media (min-width: 521px) {
   .pos-billing-dialog.pos-billing-dialog-refined {
-    --bill-dialog-heading: 17px;
-    --bill-dialog-text: 14px;
-    --bill-dialog-button: 13px;
+    --bill-dialog-heading: var(--pos-ui-title, 17px);
+    --bill-dialog-text: var(--pos-ui-text, 13px);
+    --bill-dialog-button: var(--pos-ui-action, 12px);
+    --bill-dialog-action-width: 136px;
+    --bill-dialog-action-weight: 600;
     --bill-dialog-edge: #788B9C;
     --bill-dialog-ink: #142033;
     --bill-dialog-accent: #17603A;
@@ -3398,9 +3400,11 @@
     color: var(--bill-dialog-ink);
   }
   .pos-billing-dialog.pos-billing-dialog-refined.pos-billing-dialog-si {
-    --bill-dialog-heading: 15px;
-    --bill-dialog-text: 13px;
-    --bill-dialog-button: 13px;
+    --bill-dialog-heading: var(--pos-ui-title, 15px);
+    --bill-dialog-text: var(--pos-ui-text, 12px);
+    --bill-dialog-button: var(--pos-ui-action, 12px);
+    --bill-dialog-action-width: 168px;
+    --bill-dialog-action-weight: 500;
   }
   .pos-billing-dialog.pos-billing-dialog-refined > .MuiDialogTitle-root {
     padding: 5px 14px;
@@ -3458,18 +3462,22 @@
     align-items: stretch;
   }
   .pos-billing-dialog.pos-billing-dialog-refined > .pos-dialog-standard-footer.MuiDialogActions-root > .MuiButton-root {
-    flex: 0 1 136px;
-    min-width: 0;
+    flex: 0 1 var(--bill-dialog-action-width);
+    min-width: max-content;
+    max-width: 100%;
     margin: 0;
-    white-space: normal;
+    white-space: nowrap;
     text-align: center;
+    line-height: 1.35;
+    align-items: center;
+    justify-content: center;
   }
 
   /* Action styling is limited to these dialogs, not the Sinhala keyboard. */
   .pos-billing-dialog.pos-billing-dialog-refined .MuiButton-root:is(.pos-dialog-neutral,.pos-dialog-hold,.pos-dialog-recall,.pos-dialog-selected,.pos-dialog-confirm,.pos-dialog-danger) {
     font-size: var(--bill-dialog-button);
-    font-weight: 650;
-    line-height: 1.4;
+    font-weight: var(--bill-dialog-action-weight);
+    line-height: 1.35;
     min-height: 38px;
     padding: 5px 12px;
     border-radius: 7px;
@@ -3545,7 +3553,12 @@
   }
   .pos-billing-dialog.pos-billing-dialog-refined .pos-dialog-summary > div:last-child {
     color: var(--bill-dialog-accent);
-    font-weight: 650;
+    font-weight: 500;
+  }
+  .pos-billing-dialog.pos-billing-dialog-refined .pos-dialog-summary > div:last-child > span {
+    font-size: var(--bill-dialog-text);
+    font-weight: 500;
+    line-height: 1.45;
   }
   .pos-billing-dialog.pos-billing-dialog-refined .pos-dialog-summary > div:last-child > strong {
     font-size: 17px;
