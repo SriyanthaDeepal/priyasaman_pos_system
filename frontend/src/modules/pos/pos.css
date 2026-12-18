@@ -3128,3 +3128,28 @@
     white-space: nowrap;
   }
 }
+
+/* Align the three desktop section headings on the same horizontal centerline.
+   The view switch determines the shared heading row height; match its larger
+   touch target on coarse-pointer desktops without changing the controls. */
+@media (min-width: 851px) {
+  .pos-page[data-billing-language] {
+    --pos-heading-row-height: 36px;
+  }
+  .pos-page[data-billing-language] .pos-products-body > .pos-category-sidebar {
+    padding-block-start: var(--pos-padding);
+  }
+  .pos-page[data-billing-language] :is(.pos-product-toolbar,.pos-bill-heading,.pos-category-sidebar h3) {
+    min-height: var(--pos-heading-row-height);
+    flex-shrink: 0;
+  }
+  .pos-page[data-billing-language] .pos-category-sidebar h3 {
+    display: flex;
+    align-items: center;
+  }
+  @media (pointer: coarse) {
+    .pos-page[data-billing-language] {
+      --pos-heading-row-height: 50px;
+    }
+  }
+}
