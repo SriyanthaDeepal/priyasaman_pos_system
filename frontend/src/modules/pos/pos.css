@@ -3878,22 +3878,27 @@
   }
 }
 
-/* Sinhala action labels: some platform fallback fonts have no bold face.
-   A very small glyph stroke reinforces the existing weight without
-   changing the button geometry, icon sizes, shortcut badges or inputs. */
+/* Explicit Sinhala glyph face for button labels: Arial/Roboto can fall
+   through to a regular-only system font. Preserve the Latin shortcut text. */
 .pos-page[data-billing-language="si"] .pos-top-actions .pos-action-label > strong,
-.pos-page[data-billing-language="si"] .pos-pay-button {
-  font-weight: 800;
-  font-synthesis: weight;
-  -webkit-text-stroke: .15px currentColor;
-}
+.pos-page[data-billing-language="si"] .pos-pay-button .pos-pay-label,
 .pos-page[data-billing-language="si"] .pos-coupon > button,
 .pos-page[data-billing-language="si"] .pos-product-grid .pos-card-add,
 .pos-page[data-billing-language="si"] .pos-bill-customer .pos-customer-change {
+  font-family: "Noto Sans Sinhala", "Nirmala UI", "Iskoola Pota", Arial, sans-serif;
   font-weight: 700;
   font-synthesis: weight;
-  -webkit-text-stroke: .15px currentColor;
+  -webkit-text-stroke: .3px currentColor;
 }
-.pos-page[data-billing-language="si"] :is(.pos-pay-button,.pos-top-actions .pos-action-label) kbd {
+.pos-page[data-billing-language="si"] .pos-pay-button .pos-pay-label,
+.pos-page[data-billing-language="si"] .pos-top-actions .pos-action-label > strong {
+  font-weight: 750;
+}
+.pos-page[data-billing-language="si"] .pos-pay-button .pos-pay-key {
+  font-family: Inter, Arial, Helvetica, sans-serif;
+  font-weight: 800;
+  -webkit-text-stroke: 0;
+}
+.pos-page[data-billing-language="si"] .pos-top-actions .pos-action-label kbd {
   -webkit-text-stroke: 0;
 }
