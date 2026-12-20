@@ -411,7 +411,6 @@ export default function SalesPage({onNewSale,onReturnRefund,onShowReceipt,onReca
       <div className="sales-stats">
         <div className="sales-stat green"><PointOfSale/><div><span>{t(date==="today"?"Today's Sales":"Period Sales")}</span><strong><FinancialAmount value={String(summaryMoney(currentSummary?.summary?.netSales, salesTotal))}/></strong></div></div>
         <div className="sales-stat blue"><ReceiptLong/><div><span>{t("Total Transactions")}</span><strong>{summaryCount(currentSummary?.summary?.transactionCount, periodSales.length)}</strong></div></div>
-        <div className="sales-stat purple"><Description/><div><span>{t("Average Bill Value")}</span><strong><FinancialAmount value={String(summaryMoney(currentSummary?.summary?.averageSaleValue, completed.length ? salesTotal / completed.length : 0))}/></strong></div></div>
         <div className="sales-stat orange"><Replay/><div><span>{t("Returns / Refunds")}</span><strong>{summaryCount(currentSummary?.summary?.returnCount, periodSales.filter(row => row.status === "Returned").length)}</strong></div></div>
       </div>
       {currentSummary?.error && <p className="sales-empty" role="alert">{currentSummary.error}</p>}
