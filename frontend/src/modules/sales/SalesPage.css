@@ -966,7 +966,10 @@ body .pos-themed-root .sales-page[data-sales-language] .sales-actions.sales-acti
   height: 16px;
 }
 .sales-page[data-sales-language] .sales-pagination > div > button {
-  border-radius: var(--pos-ui-radius, 7px);
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 50%;
   font: inherit;
   font-size: 18px;
   line-height: 1;
@@ -1072,4 +1075,42 @@ body .pos-themed-root .sales-page[data-sales-language] .sales-actions.sales-acti
 #sales-payment-menu .sales-payment-option.Mui-focusVisible {
   outline: 2px solid var(--pos-primary, #17603A);
   outline-offset: -2px;
+}
+
+
+/* Compact page indicator, showing a moving window for long sales histories. */
+.sales-page[data-sales-language] .sales-page-dots {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 24px;
+}
+.sales-page[data-sales-language] .sales-page-dot {
+  display: block;
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #BFC9C5;
+}
+.sales-page[data-sales-language] .sales-page-dot.active {
+  flex-basis: 10px;
+  width: 10px;
+  height: 10px;
+  background: var(--pos-primary, #17603A);
+}
+.sales-page[data-sales-language] .sales-page-dot-more {
+  color: #718078;
+  font-size: 12px;
+  line-height: 1;
+}
+@media (forced-colors: active) {
+  .sales-page[data-sales-language] .sales-page-dot {
+    forced-color-adjust: none;
+    background: GrayText;
+  }
+  .sales-page[data-sales-language] .sales-page-dot.active {
+    background: Highlight;
+  }
 }
