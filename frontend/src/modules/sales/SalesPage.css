@@ -994,3 +994,80 @@ body .pos-themed-root .sales-page[data-sales-language] .sales-actions.sales-acti
     }
   }
 }
+
+
+/* Sales filter menus are Material UI portals. Use their own IDs for
+   typography, option spacing and semantic colors rather than page ancestry. */
+#sales-status-menu .sales-status-option.MuiMenuItem-root,
+#sales-payment-menu .sales-payment-option.MuiMenuItem-root {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 8px 14px;
+  gap: 10px;
+  font-family: var(--pos-ui-font, Arial, sans-serif);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  -webkit-text-stroke: 0.20px currentColor;
+}
+#sales-status-menu .sales-status-option > svg,
+#sales-payment-menu .sales-payment-option > svg {
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  color: inherit;
+}
+#sales-status-menu .sales-status-option-label,
+#sales-payment-menu .sales-payment-option-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+#sales-status-menu .sales-status-option-count {
+  flex: 0 0 auto;
+  min-width: 2ch;
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#sales-status-menu .sales-status-option-check,
+#sales-payment-menu .sales-payment-option-check {
+  width: 20px;
+  flex: 0 0 20px;
+}
+#sales-payment-menu .sales-payment-option { --sales-method-ink: #17603A; }
+#sales-payment-menu .sales-payment-option.method-cash { --sales-method-ink: #16733D; }
+#sales-payment-menu .sales-payment-option.method-card { --sales-method-ink: #245FA8; }
+#sales-payment-menu .sales-payment-option.method-qr-payment { --sales-method-ink: #08737D; }
+#sales-payment-menu .sales-payment-option.method-online-transfer { --sales-method-ink: #7650B0; }
+#sales-payment-menu .sales-payment-option.method-credit { --sales-method-ink: #875B13; }
+#sales-payment-menu .sales-payment-option.method-mixed-payment { --sales-method-ink: #4E596C; }
+#sales-payment-menu .sales-payment-option.method-exchange { --sales-method-ink: #4B6595; }
+#sales-payment-menu .sales-payment-option.method-gift-voucher { --sales-method-ink: #934577; }
+@media (forced-colors: none) {
+  #sales-payment-menu .sales-payment-option.MuiMenuItem-root {
+    color: var(--sales-method-ink);
+  }
+  #sales-status-menu .sales-status-option.Mui-selected,
+  #sales-payment-menu .sales-payment-option.Mui-selected {
+    background-color: #E3FAEB;
+  }
+  #sales-status-menu .sales-status-option.Mui-selected:hover,
+  #sales-payment-menu .sales-payment-option.Mui-selected:hover {
+    background-color: #D8F1E1;
+  }
+  #sales-payment-menu .sales-payment-option:not(.Mui-selected):hover {
+    background-color: #F5F8F6;
+  }
+  #sales-status-menu svg.sales-status-option-check,
+  #sales-payment-menu svg.sales-payment-option-check {
+    color: #17603A;
+  }
+}
+#sales-status-menu .sales-status-option.Mui-focusVisible,
+#sales-payment-menu .sales-payment-option.Mui-focusVisible {
+  outline: 2px solid var(--pos-primary, #17603A);
+  outline-offset: -2px;
+}
