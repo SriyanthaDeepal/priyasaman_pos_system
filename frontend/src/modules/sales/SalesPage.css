@@ -908,3 +908,89 @@ body .pos-themed-root .sales-page[data-sales-language] .sales-actions.sales-acti
     --sales-control: 42px;
   }
 }
+
+
+/* Approved Sales list finishing pass: keep the layout and selection colors,
+   improve text scanning and align every status badge to the same footprint. */
+.sales-page[data-sales-language] .sales-table thead th {
+  padding-block: 10px;
+  vertical-align: middle;
+}
+.sales-page[data-sales-language] .sales-table tbody td {
+  vertical-align: middle;
+}
+.sales-page[data-sales-language] .sales-table tbody :is(td:nth-child(2),td:nth-child(3)) {
+  font-size: calc(var(--pos-ui-text, 13px) + 1px);
+}
+.sales-page[data-sales-language] .sales-table tbody td:nth-child(2) {
+  white-space: nowrap;
+}
+.sales-page[data-sales-language] .sales-table :is(th,td):nth-child(5) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.sales-page[data-sales-language] .sales-table :is(th,td):nth-child(6) {
+  text-align: left;
+}
+.sales-page[data-sales-language] .sales-table .sales-pill {
+  font-size: 13px;
+  font-weight: 550;
+  gap: 7px;
+  -webkit-text-stroke: 0.20px currentColor;
+}
+.sales-page[data-sales-language] .sales-table .sales-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 140px;
+  min-width: 140px;
+  max-width: 140px;
+  height: 26px;
+  min-height: 26px;
+  padding: 2px 5px;
+  gap: 6px;
+  border-radius: 5px;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.3;
+  white-space: nowrap;
+  -webkit-text-stroke: 0.20px currentColor;
+  box-shadow: none;
+}
+.sales-page[data-sales-language] .sales-table :is(.sales-pill,.sales-status) svg {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+}
+.sales-page[data-sales-language] .sales-pagination > div > button {
+  border-radius: var(--pos-ui-radius, 7px);
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+.sales-page[data-sales-language] .sales-pagination > div > button:focus-visible {
+  outline: 2px solid var(--pos-primary, #17603A);
+  outline-offset: 2px;
+}
+@media (forced-colors: none) {
+  .sales-page[data-sales-language] .sales-pagination > div > button:not(:disabled) {
+    border-color: var(--pos-ui-reference-edge, #788B9C);
+    background: var(--pos-ui-reference-neutral, linear-gradient(180deg, #FFFFFF, #F0F3F5));
+    box-shadow: var(--pos-ui-reference-shadow, 0 1px 2px #14203320);
+  }
+  .sales-page[data-sales-language] .sales-pagination > div > button:disabled {
+    box-shadow: none;
+  }
+  @media (hover: hover) {
+    .sales-page[data-sales-language] .sales-table tbody tr:not(.selected):hover > td {
+      background: #F5F8F6;
+    }
+    .sales-page[data-sales-language] .sales-pagination > div > button:not(:disabled):hover {
+      background: linear-gradient(180deg, #FFFFFF, #DDE4E9);
+      box-shadow: inset 0 1px 0 #FFFFFFC0, 0 2px 4px #14203330;
+    }
+  }
+}
