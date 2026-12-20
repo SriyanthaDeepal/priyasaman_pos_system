@@ -919,8 +919,10 @@ body .pos-themed-root .sales-page[data-sales-language] .sales-actions.sales-acti
 .sales-page[data-sales-language] .sales-table tbody td {
   vertical-align: middle;
 }
-.sales-page[data-sales-language] .sales-table tbody :is(td:nth-child(2),td:nth-child(3)) {
+.sales-page[data-sales-language] .sales-table tbody :is(td:nth-child(2),td:nth-child(3),td:nth-child(4)) {
   font-size: calc(var(--pos-ui-text, 13px) + 1px);
+  font-weight: 500;
+  -webkit-text-stroke: 0.20px currentColor;
 }
 .sales-page[data-sales-language] .sales-table tbody td:nth-child(2) {
   white-space: nowrap;
