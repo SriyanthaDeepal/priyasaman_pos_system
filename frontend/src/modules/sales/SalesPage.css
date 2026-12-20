@@ -443,3 +443,440 @@
 /* Equal-height sales status and payment filter controls. */
 .sales-page .sales-filter-actions>.sales-payment-trigger{box-sizing:border-box;height:42px;min-height:42px;padding:0 14px;display:inline-flex;align-items:center;justify-content:space-between;gap:8px;border-radius:7px;font-size:12px;line-height:1.35}
 .sales-page .sales-filter-actions>.sales-payment-trigger svg{font-size:17px;flex-shrink:0}
+
+/* Sales visual alignment with the approved Dashboard/Billing system.
+   The existing four KPI columns, two toolbars, transaction/detail panels
+   and all action handlers remain unchanged. */
+.sales-page[data-sales-language] {
+  --sales-ink: #142033;
+  --sales-panel-edge: #9AABB9;
+  --sales-control-edge: #788B9C;
+  --sales-label-size: 13px;
+  --sales-control: 36px;
+  --sales-action-size: 12px;
+  --sales-surface-shadow: var(--pos-ui-reference-shadow, 0 1px 2px #14203320);
+  color: var(--sales-ink);
+  font-family: var(--pos-ui-font, Inter, Arial, sans-serif);
+}
+.sales-page[data-sales-language="en"] {
+  --sales-label-size: 14px;
+}
+
+/* Match Dashboard KPI hierarchy: icon/label above a full-width value.
+   Avoid the old generic span rule shrinking FinancialAmount descendants. */
+.sales-page[data-sales-language] .sales-stat {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  align-items: start;
+  gap: 5px 7px;
+  min-height: 72px;
+  padding: 9px 12px;
+  border-radius: 7px;
+  min-width: 0;
+}
+.sales-page[data-sales-language] .sales-stat > div {
+  display: contents;
+}
+.sales-page[data-sales-language] .sales-stat > svg {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: start;
+  justify-self: center;
+  box-sizing: border-box;
+  width: 19px;
+  height: 19px;
+  padding: 0;
+  background: transparent;
+  font-size: 19px;
+}
+.sales-page[data-sales-language] .sales-stat > div > span {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  min-width: 0;
+  font-size: var(--sales-label-size);
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--sales-ink);
+  overflow-wrap: anywhere;
+}
+.sales-page[data-sales-language] .sales-stat > div > strong {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  font-size: clamp(19px, calc(1.5cqw + 1px), 25px);
+  font-weight: 750;
+  line-height: 1.2;
+  color: var(--sales-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+}
+.sales-page[data-sales-language] .sales-stat strong :is(.pos-financial-amount,.pos-financial-amount-text) {
+  font-size: inherit;
+  font-weight: inherit;
+  font-family: inherit;
+  line-height: inherit;
+}
+.sales-page[data-sales-language] .sales-stat.green { --sales-kpi: #176A37; --sales-kpi-fill: #E8F7EC; }
+.sales-page[data-sales-language] .sales-stat.blue { --sales-kpi: #245D98; --sales-kpi-fill: #E8F1FB; }
+.sales-page[data-sales-language] .sales-stat.purple { --sales-kpi: #7952A0; --sales-kpi-fill: #F1EAF8; }
+.sales-page[data-sales-language] .sales-stat.orange { --sales-kpi: #986012; --sales-kpi-fill: #FBF2E4; }
+
+@media (forced-colors: none) {
+  .sales-page[data-sales-language] .sales-stat:is(.green,.blue,.purple,.orange) {
+    background: linear-gradient(120deg, color-mix(in srgb, var(--sales-kpi-fill) 45%, white), var(--sales-kpi-fill));
+    border-color: var(--sales-control-edge);
+    box-shadow: 0 1px 2px #1420330D;
+  }
+  .sales-page[data-sales-language] .sales-stat > svg { color: var(--sales-kpi); }
+  .sales-page[data-sales-language] .sales-panel {
+    background: #FFFFFF;
+    border-color: var(--sales-panel-edge);
+    border-radius: 12px;
+    box-shadow: 0 1px 3px #1420330D;
+  }
+}
+
+/* Compact and equal-height top controls; search and dropdown inputs
+   are flat, while the actual Scan/New Sale actions have the reference finish. */
+.sales-page[data-sales-language] .sales-filters {
+  gap: 7px;
+}
+.sales-page[data-sales-language] .sales-filters :is(.sales-search,.pos-dropdown,.sales-date-trigger,.sales-scan-invoice,.sales-new),
+.sales-page[data-sales-language] .sales-filter-actions > .sales-payment-trigger {
+  box-sizing: border-box;
+  min-height: var(--sales-control);
+  height: var(--sales-control);
+  border-radius: 7px;
+  font-family: var(--pos-ui-font, Arial, sans-serif);
+  font-size: var(--pos-ui-control, 13px);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.sales-page[data-sales-language] .sales-filters .sales-search input {
+  font-family: inherit;
+  font-size: var(--pos-ui-control, 13px);
+  font-weight: 400;
+}
+.sales-page[data-sales-language] .sales-filter-actions {
+  gap: 8px;
+  margin-block: 10px;
+  flex-shrink: 0;
+}
+.sales-page[data-sales-language] .sales-filter-actions > .sales-payment-trigger {
+  padding: 0 11px;
+  justify-content: space-between;
+}
+.sales-page[data-sales-language] .sales-filters :is(.sales-scan-invoice,.sales-new) {
+  font-weight: 650;
+}
+.sales-page[data-sales-language] .sales-filters :is(.sales-scan-invoice,.sales-new) svg,
+.sales-page[data-sales-language] .sales-filter-actions > .sales-payment-trigger svg {
+  font-size: 18px;
+  flex-shrink: 0;
+}
+@media (forced-colors: none) {
+  .sales-page[data-sales-language] .sales-filters :is(.sales-search,.pos-dropdown,.sales-date-trigger) {
+    border-color: var(--sales-control-edge);
+    background: #FFFFFF;
+    box-shadow: none;
+  }
+  .sales-page[data-sales-language] .sales-search:focus-within {
+    border-color: var(--pos-primary, #17603A);
+    box-shadow: 0 0 0 1px var(--pos-primary, #17603A);
+  }
+  .sales-page[data-sales-language] .sales-filter-actions > .sales-payment-trigger:not(.selected) {
+    background: linear-gradient(180deg, #FFFFFF, #F0F3F5);
+    border-color: var(--sales-control-edge);
+    box-shadow: var(--sales-surface-shadow);
+  }
+  .sales-page[data-sales-language] .sales-filter-actions > .sales-payment-trigger.selected {
+    box-shadow: var(--sales-surface-shadow);
+  }
+  .sales-page[data-sales-language] .sales-filters .sales-scan-invoice {
+    background: linear-gradient(180deg, #F7FEF9, #E3FAEB);
+    border-color: #B7CFC0;
+    color: #17603A;
+  }
+  .sales-page[data-sales-language] .sales-filters .sales-new {
+    background: linear-gradient(180deg, #F7B956, #F2AA43);
+    border-color: #D9A044;
+    color: #302000;
+  }
+  .pos-themed-root:not(.pos-theme-original) .sales-page[data-sales-language] .sales-filters .sales-new {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--pos-button, #FF9500) 25%, white), color-mix(in srgb, var(--pos-button, #FF9500) 55%, white));
+    border-color: color-mix(in srgb, var(--pos-button, #FF9500) 75%, #788B9C);
+  }
+}
+
+/* Keep semantic method/status colors, but avoid oversized heavy labels,
+   unnecessary fixed badge widths and unequal table row heights. */
+.sales-page[data-sales-language] :is(.sales-table,.sales-detail-table) thead th {
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.4;
+  padding-block: 8px;
+  color: #283847;
+  background: #EFF1F3;
+}
+.sales-page[data-sales-language] :is(.sales-table,.sales-detail-table) tbody td {
+  font-size: var(--pos-ui-text, 13px);
+  line-height: 1.45;
+  padding-block: 8px;
+  border-bottom-color: #E1E6E8;
+}
+.sales-page[data-sales-language] .sales-table .sales-pill {
+  display: inline-flex;
+  justify-content: flex-start;
+  align-items: center;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  padding: 3px 4px;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: normal;
+}
+.sales-page[data-sales-language] .sales-status,
+.sales-page[data-sales-language] .sales-table .sales-status {
+  display: inline-flex;
+  justify-content: flex-start;
+  align-items: center;
+  min-width: 0;
+  width: auto;
+  max-width: 100%;
+  padding: 4px 7px;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  border-radius: 5px;
+}
+.sales-page[data-sales-language] :is(.sales-pill,.sales-status) svg {
+  flex-shrink: 0;
+  font-size: 16px;
+}
+.sales-page[data-sales-language] .sales-table td:nth-child(6) {
+  text-align: start;
+}
+.sales-page[data-sales-language] .sales-table td:nth-child(5) > strong {
+  display: block;
+  min-width: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+@container (min-width: 1200px) {
+  .sales-page[data-sales-language] .sales-table .sales-pill {
+    white-space: nowrap;
+  }
+}
+
+/* Detail typography and amounts share the Billing/Payment hierarchy. */
+.sales-page[data-sales-language] .sales-details-title h2 {
+  font-size: var(--pos-ui-section-title, 17px);
+  font-weight: 700;
+  line-height: 1.35;
+}
+.sales-page[data-sales-language] .sales-details-title h2 svg {
+  font-size: 23px;
+  flex-shrink: 0;
+}
+.sales-page[data-sales-language] .sales-customer-bar {
+  min-width: 0;
+  padding: 7px 9px;
+  background: #EAF8ED;
+  border: 1px solid #D6E5DC;
+  border-radius: 6px;
+  font-size: var(--pos-ui-text, 13px);
+}
+.sales-page[data-sales-language] .sales-meta {
+  font-size: var(--pos-ui-text, 13px);
+  line-height: 1.4;
+  gap: 5px 8px;
+}
+.sales-page[data-sales-language] .sales-meta strong {
+  font-weight: 600;
+}
+.sales-page[data-sales-language] .sales-detail-table {
+  border-color: #B8C5CE;
+  border-radius: 7px;
+}
+.sales-page[data-sales-language] .sales-totals {
+  gap: 5px;
+}
+.sales-page[data-sales-language] .sales-totals > div {
+  font-size: var(--pos-ui-text, 13px);
+  line-height: 1.4;
+  min-width: 0;
+}
+.sales-page[data-sales-language] .sales-totals > div > :first-child {
+  min-width: 0;
+  max-width: 55%;
+}
+.sales-page[data-sales-language] .sales-totals > div > strong:last-child {
+  display: block;
+  min-width: 0;
+  flex: 1 1 auto;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.sales-page[data-sales-language] .sales-totals .sales-grand {
+  background: linear-gradient(180deg, #F7FEF9, #E3FAEB);
+  border: 1px solid #B7CFC0;
+  border-radius: 7px;
+  padding: 8px 9px;
+  font-size: 16px;
+}
+.sales-page[data-sales-language] .sales-grand > strong:last-child {
+  font-size: clamp(20px, 1.6cqw, 27px);
+  font-weight: 750;
+  color: #17603A;
+}
+.sales-page[data-sales-language] .sales-totals .sales-received {
+  padding: 4px 0;
+  font-size: 14px;
+}
+.sales-page[data-sales-language] .sales-received > strong:last-child {
+  font-size: 18px;
+}
+.sales-page[data-sales-language] .sales-totals .sales-settlement {
+  padding: 7px 9px;
+  font-size: 14px;
+}
+.sales-page[data-sales-language] .sales-settlement > strong:last-child {
+  font-size: clamp(17px, 1.4cqw, 22px);
+}
+.pos-themed-root:not(.pos-theme-original) .sales-page[data-sales-language] .sales-totals .sales-grand {
+  background: color-mix(in srgb, var(--pos-primary) 10%, white);
+  border-color: color-mix(in srgb, var(--pos-primary) 30%, white);
+}
+.pos-themed-root:not(.pos-theme-original) .sales-page[data-sales-language] .sales-grand > strong:last-child {
+  color: var(--pos-primary);
+}
+
+/* Light reference action faces, retaining existing action associations.
+   Footer buttons share a height; narrow viewports can wrap without clipping. */
+.sales-page[data-sales-language] .sales-actions.sales-actions-refined button {
+  min-height: 38px;
+  min-width: 0;
+  padding: 5px 8px;
+  gap: 5px;
+  border-radius: 7px;
+  font-family: var(--pos-ui-font, Arial, sans-serif);
+  font-size: var(--sales-action-size);
+  font-weight: 650;
+  line-height: 1.35;
+  transform: none;
+}
+.sales-page[data-sales-language] .sales-actions.sales-actions-refined button svg {
+  font-size: 19px;
+  flex-shrink: 0;
+  color: inherit;
+}
+.sales-page[data-sales-language] .sales-actions.sales-actions-refined .sales-receipt-main {
+  border-radius: 7px 0 0 7px;
+}
+.sales-page[data-sales-language] .sales-actions.sales-actions-refined .sales-receipt-menu-trigger {
+  border-radius: 0 7px 7px 0;
+}
+@media (forced-colors: none) {
+  .sales-page[data-sales-language] .sales-actions.sales-actions-refined :is(.sales-receipt-main,.sales-receipt-menu-trigger,.sales-resume-action) {
+    background: linear-gradient(180deg, #F7FEF9, #E3FAEB);
+    border-color: #B7CFC0;
+    color: #17603A;
+  }
+  .sales-page[data-sales-language] .sales-actions.sales-actions-refined .sales-return-action {
+    background: linear-gradient(180deg, #F7FBFF, #E7F3FF);
+    border-color: #B9CBDD;
+    color: #245B98;
+  }
+  .sales-page[data-sales-language] .sales-actions.sales-actions-refined button.danger {
+    background: linear-gradient(180deg, #FFF8FA, #FFF1F6);
+    border-color: #E3BDBD;
+    color: #AC4343;
+  }
+  body .pos-themed-root .sales-page[data-sales-language] .sales-actions.sales-actions-refined button:not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible),
+  body .pos-themed-root .sales-page[data-sales-language] .sales-filters :is(.sales-scan-invoice,.sales-new):not(:disabled):not(.Mui-disabled):not([aria-disabled="true"]):not(:hover):not(:active):not(:focus-visible) {
+    box-shadow: var(--sales-surface-shadow);
+  }
+}
+@container (min-width: 1200px) {
+  .sales-page[data-sales-language] .sales-actions.sales-actions-refined button {
+    white-space: nowrap;
+  }
+}
+@container (max-width: 1000px) {
+  .sales-page[data-sales-language] .sales-stat {
+    padding: 8px;
+    gap: 4px 5px;
+    grid-template-columns: 17px minmax(0, 1fr);
+  }
+  .sales-page[data-sales-language] .sales-stat > svg {
+    width: 17px;
+    height: 17px;
+    font-size: 17px;
+  }
+  .sales-page[data-sales-language] .sales-stat > div > span {
+    font-size: 12px;
+  }
+}
+@container (max-width: 760px) {
+  .sales-page[data-sales-language] .sales-filters :is(.sales-search,.pos-dropdown,.sales-date-trigger,.sales-scan-invoice,.sales-new),
+  .sales-page[data-sales-language] .sales-filter-actions > .sales-payment-trigger {
+    min-height: 42px;
+    height: auto;
+  }
+  .sales-page[data-sales-language] .sales-actions.sales-actions-refined button {
+    min-height: 44px;
+    white-space: normal;
+  }
+}
+@media (max-height: 680px) and (min-width: 761px) {
+  .sales-page[data-sales-language] .sales-stat {
+    min-height: 60px;
+    padding-block: 6px;
+  }
+  .sales-page[data-sales-language] .sales-stat > div > strong {
+    font-size: clamp(18px, 1.5cqw, 22px);
+  }
+  .sales-page[data-sales-language] .sales-actions.sales-actions-refined button {
+    min-height: 34px;
+  }
+}
+
+
+/* PosDropdown owns its nested outlined input, so normalize the actual
+   select hit area rather than only its transparent wrapper. */
+.sales-page[data-sales-language] .sales-filters .pos-dropdown > .MuiInputBase-root {
+  min-height: var(--sales-control) !important;
+  height: var(--sales-control) !important;
+  border-radius: 7px;
+  font-size: var(--pos-ui-control, 13px);
+  font-weight: 600;
+}
+.sales-page[data-sales-language] .sales-filters .pos-dropdown .MuiSelect-select {
+  min-height: var(--sales-control) !important;
+  height: var(--sales-control) !important;
+  padding: 5px 28px 5px 10px !important;
+  box-sizing: border-box;
+}
+@media (forced-colors: none) {
+  .sales-page[data-sales-language] .sales-filters .pos-dropdown .MuiOutlinedInput-notchedOutline {
+    border-color: var(--sales-control-edge);
+  }
+  .sales-page[data-sales-language] .sales-filters .pos-dropdown .Mui-focused .MuiOutlinedInput-notchedOutline {
+    border-color: var(--pos-primary, #17603A);
+  }
+}
+@container (max-width: 760px) {
+  .sales-page[data-sales-language] :is(.sales-filters,.sales-filter-actions) {
+    --sales-control: 42px;
+  }
+}
