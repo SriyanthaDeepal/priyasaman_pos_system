@@ -35,9 +35,10 @@ type Props = {
   categories: readonly string[];
   language: "EN" | "SI";
   id?: string;
+  dashboardMenu?: boolean;
 };
 
-export default function ProductCategorySelector({ value, onChange, categories, language, id = "product-category" }: Props) {
+export default function ProductCategorySelector({ value, onChange, categories, language, dashboardMenu, id = "product-category" }: Props) {
   // The chosen parent is only a UI aid; persist the existing leaf category.
   // When editing an existing record, derive its parent from its saved leaf.
   const [pendingGroup, setPendingGroup] = useState<GroupId | "">("");
@@ -51,7 +52,7 @@ export default function ProductCategorySelector({ value, onChange, categories, l
   ])];
   return <div className="product-category-selector">
     <label htmlFor={id}>{si ? "ප්‍රධාන කාණ්ඩය *" : "Main category *"}
-      <PosDropdown id={id} aria-label={si ? "ප්‍රධාන කාණ්ඩය" : "Main category"} value={group}
+      <PosDropdown dashboardMenu={dashboardMenu} menuFontSize={dashboardMenu?(si?14:13):undefined} menuFontWeight={dashboardMenu&&!si?600:undefined} id={id} aria-label={si ? "ප්‍රධාන කාණ්ඩය" : "Main category"} value={group}
         onChange={event => {
           const next = groups.find(item => item.id === event.target.value)?.id ?? "";
           if (next === group) return;
@@ -63,7 +64,7 @@ export default function ProductCategorySelector({ value, onChange, categories, l
       </PosDropdown>
     </label>
     <label htmlFor={id + "-subcategory"}>{si ? "උප කාණ්ඩය *" : "Subcategory *"}
-      <PosDropdown id={id + "-subcategory"} aria-label={si ? "උප කාණ්ඩය" : "Subcategory"} value={value} disabled={!group}
+      <PosDropdown dashboardMenu={dashboardMenu} menuFontSize={dashboardMenu?(si?14:13):undefined} menuFontWeight={dashboardMenu&&!si?600:undefined} id={id + "-subcategory"} aria-label={si ? "උප කාණ්ඩය" : "Subcategory"} value={value} disabled={!group}
         onChange={event => { if (group) onChange(event.target.value); }}>
         <option value="" disabled>{si ? "උප කාණ්ඩයක් තෝරන්න" : "Select a subcategory"}</option>
         {choices.map(category => <option key={category} value={category}>{t(category)}</option>)}
