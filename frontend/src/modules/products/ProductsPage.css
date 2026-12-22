@@ -1380,6 +1380,6 @@
 .products-page.products-page--editing .products-editor .products-panel input[type=number],
 .products-page.products-page--editing .products-editor .products-panel .products-barcode-entry>input,
 .products-page.products-page--editing .products-editor .products-panel .products-field-pair input[readonly]{
-  font-size:12px!important;
+  font-size:14px!important;
   font-variant-numeric:tabular-nums;
 }
