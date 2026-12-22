@@ -17,11 +17,12 @@ import SinglishSuggestions from "../../components/common/SinglishSuggestions";
 import BulkProductsPage from "./BulkProductsPage";
 import type { InventoryProduct } from "../inventory/InventoryPage";
 import type { ProductOptions } from "./productApi";
+import type { CatalogItem } from "../../retailApi";
 import "./ProductsPage.css";
 import PricingRules from "./PricingRules";
 import MobileImageUpload from "./MobileImageUpload";
 
-type Props = { initialScanProduct?:InventoryProduct; initialBarcode?:string; onExit?:()=>void; language?: "EN" | "SI"; openNewOnMount?: boolean; products: InventoryProduct[]; setProducts: Dispatch<SetStateAction<InventoryProduct[]>>; onNotice: (message: string) => void; persist?: (rows: InventoryProduct[], original?: string, grouped?: boolean) => Promise<void>; reference?: ProductOptions; thumbnailToken?: string; loadImages?: (familyId: string) => Promise<string[]> };
+type Props = { catalogItems?:CatalogItem[]; initialScanProduct?:InventoryProduct; initialBarcode?:string; onExit?:()=>void; language?: "EN" | "SI"; openNewOnMount?: boolean; products: InventoryProduct[]; setProducts: Dispatch<SetStateAction<InventoryProduct[]>>; onNotice: (message: string) => void; persist?: (rows: InventoryProduct[], original?: string, grouped?: boolean) => Promise<void>; reference?: ProductOptions; thumbnailToken?: string; loadImages?: (familyId: string) => Promise<string[]> };
 const blank:InventoryProduct = {id:"",name:"",category:"",barcode:"",unit:"Pack",stock:0,buy:0,sell:0,reorder:10,emoji:"📦",brand:"",description:"",maxStock:0,active:true,images:[]};
 const isValidEan13=(value:string):boolean=>{if(!/^\d{13}$/.test(value))return false;let sum=0;for(let i=0;i<12;i++)sum+=Number(value[i])*(i%2===0?1:3);return (10-sum%10)%10===Number(value[12]);};
 const legacyCategories=["Groceries","Beverages","Household","Personal Care","Snacks","Others"];
@@ -30,7 +31,7 @@ const nextSku=(products:InventoryProduct[],reserved:string[]=[])=>"PRD-"+String(
 const offerId=()=>Math.random().toString(36).slice(2,10);
 
 
-export default function ProductsPage({products,setProducts,onNotice,openNewOnMount=false,language="EN",persist,reference,loadImages,thumbnailToken,initialScanProduct,initialBarcode,onExit}:Props) {
+export default function ProductsPage({products,setProducts,onNotice,openNewOnMount=false,language="EN",persist,reference,loadImages,thumbnailToken,initialScanProduct,initialBarcode,onExit,catalogItems}:Props) {
  const t=(value:string)=>productText(language,value);
  const money=(n:number)=>(language==="SI"?"රු. ":"Rs. ")+n.toLocaleString("en-LK",{minimumFractionDigits:2,maximumFractionDigits:2});
 
@@ -227,7 +228,7 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
   };
   useEffect(()=>{if(!editing)return;const listener=(e:KeyboardEvent)=>{if(e.key==="F10"&&!e.defaultPrevented&&!e.repeat&&!scannerOpen&&!discardOpen&&!removeVariantOpen&&!sellingUnitsOpen&&!transferHelp&&!imageMenu){e.preventDefault();save();}else if(e.key==="Escape"&&onExit&&!scannerOpen&&!discardOpen&&!removeVariantOpen&&!sellingUnitsOpen&&!transferHelp&&!imageMenu&&!saving.current){e.preventDefault();setDiscardOpen(true);}};window.addEventListener("keydown",listener);return()=>window.removeEventListener("keydown",listener);});
   return <>{bulkOpen&&<div style={{display:editing?"none":"contents"}}><BulkProductsPage language={language} products={products} setProducts={setProducts} persist={persist} drafts={bulkDrafts} setDrafts={setBulkDrafts} editorOpen={!!editing} onOpenEditor={openBulkEditor} onNotice={onNotice} onBack={()=>{setBulkOpen(false);setBulkDrafts([]);setBulkEditIndices([])}}/></div>}{(!bulkOpen||editing)&&<div data-pos-shortcut-protected={editing?"true":undefined} className={`products-page ${editing ? "products-page--editing" : "products-page--listing"}`}>
-    {!editing?<ProductCatalogue products={products} language={language} thumbnailToken={thumbnailToken} search={search} setSearch={setSearch} searchRef={searchRef} keyboardOpen={searchKeyboardOpen} setKeyboardOpen={setSearchKeyboardOpen} selectedId={selectedProductId} setSelectedId={setSelectedProductId} status={catalogueStatus} setStatus={setCatalogueStatus} group={catalogueGroup} setGroup={setCatalogueGroup} category={catalogueCategory} setCategory={setCatalogueCategory} page={cataloguePage} setPage={setCataloguePage} size={catalogueSize} setSize={setCatalogueSize} onScan={()=>{setScanForSearch(true);setScannerOpen(true)}} onAdd={()=>{void openEditor()}} onBulk={()=>{setSearchKeyboardOpen(false);setBulkOpen(true)}} onEdit={p=>{void openEditor(p)}}/>:<><div className="products-editor">
+    {!editing?<ProductCatalogue catalogItems={catalogItems} products={products} language={language} thumbnailToken={thumbnailToken} search={search} setSearch={setSearch} searchRef={searchRef} keyboardOpen={searchKeyboardOpen} setKeyboardOpen={setSearchKeyboardOpen} selectedId={selectedProductId} setSelectedId={setSelectedProductId} status={catalogueStatus} setStatus={setCatalogueStatus} group={catalogueGroup} setGroup={setCatalogueGroup} category={catalogueCategory} setCategory={setCatalogueCategory} page={cataloguePage} setPage={setCataloguePage} size={catalogueSize} setSize={setCatalogueSize} onScan={()=>{setScanForSearch(true);setScannerOpen(true)}} onAdd={()=>{void openEditor()}} onBulk={()=>{setSearchKeyboardOpen(false);setBulkOpen(true)}} onEdit={p=>{void openEditor(p)}}/>:<><div className="products-editor">
       <div className="products-editor-left">
       <section className="products-panel products-info"><div className="products-info-heading"><h2><InfoOutlined/> {t("Product Information")}</h2><label className="products-active-inline"><Switch className="products-compact-switch" slotProps={{input:{"aria-label":t("Active")}}} checked={editing.active===true} onChange={e=>update("active",e.target.checked)} color="success" size="small"/><span>{t(editing.active===true?"Active":"Inactive")}</span></label></div>
         <label>{t("Product Name *")}<input value={editing.name} onChange={e=>update("name",e.target.value)} placeholder={t("Product name")}/><SinglishSuggestions enabled={language==="SI"} known={known} value={editing.name||""} onChange={v=>update("name",v)}/></label>
