@@ -887,3 +887,8 @@
     min-height:90px;
   }
 }
+
+/* Improve Sinhala reason readability without changing English controls. */
+.inventory-page.inventory-stock-editor[data-inventory-language="si"] .inv-adjustment-side .inv-adjustment-reason .MuiSelect-select{
+  font-weight:600;
+}
