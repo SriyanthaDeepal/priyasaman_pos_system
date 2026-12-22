@@ -1,4 +1,5 @@
 import {previewExpenseCategories} from "./modules/cash/expenseCategories";
+import {nextPlu} from "./modules/products/pluTemplate";
 import type {InventoryProduct} from "./modules/inventory/InventoryPage";
 import type {CatalogItem} from "./retailApi";
 import type {PurchaseOrder, PurchaseInvoice, PurchaseReceiptItem} from "./modules/purchases/purchaseApi";
@@ -47,6 +48,22 @@ function withPreviewOil(rows:InventoryProduct[]):InventoryProduct[]{
  ]};
  return [...rows,oil];
 }
+// Seed only built-in demo products. Leave real products, user-entered
+// barcodes and all other preview records untouched.
+const previewBarcodeSeedKey="preview:sample-barcodes-seeded-v1";
+function withPreviewBarcodes(rows:InventoryProduct[]):InventoryProduct[]{
+ const categories:Record<string,string>={rice:"Rice",sugar:"Sugar","preview-coconut-oil":"Cooking oils & fats"};
+ const occupied=rows.flatMap(p=>[p.barcode,...(p.sellingUnits??[]).map(u=>u.barcode)]).filter(Boolean);
+ return rows.map(p=>{
+  const category=p.variantId?categories[p.variantId]:undefined;
+  if(!category||!p.familyId?.startsWith("preview-family-")||p.barcode?.trim())return p;
+  try{
+   const barcode=nextPlu(category,occupied);
+   occupied.push(barcode);
+   return {...p,barcode};
+  }catch{return p;}
+ });
+}
 export function previewProductRows():InventoryProduct[]{
  if(!retailPreviewEnabled)return [];
  try{
@@ -57,8 +74,13 @@ export function previewProductRows():InventoryProduct[]{
    localStorage.setItem(previewProductsKey,JSON.stringify(rows));
    localStorage.setItem(oilSeedKey,"1");
   }
+  if(!raw||!localStorage.getItem(previewBarcodeSeedKey)){
+   rows=withPreviewBarcodes(rows);
+   localStorage.setItem(previewProductsKey,JSON.stringify(rows));
+   localStorage.setItem(previewBarcodeSeedKey,"1");
+  }
   return rows;
- }catch{return withPreviewOil(structuredClone(initialPreviewProducts))}
+ }catch{return withPreviewBarcodes(withPreviewOil(structuredClone(initialPreviewProducts)))}
 }
 export function savePreviewProductRows(rows:InventoryProduct[],original?:string){
  if(!retailPreviewEnabled)throw new Error("Preview storage is unavailable.");
