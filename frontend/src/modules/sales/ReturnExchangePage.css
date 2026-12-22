@@ -1245,14 +1245,11 @@
     grid-auto-rows: 1fr;
     gap: 6px;
   }
-  .rex-page.rex-refined .rex-methods.rex-methods-credit {
-    grid-template-columns: repeat(2,minmax(0,1fr));
-  }
   .rex-page.rex-refined .rex-settlement .rex-methods button {
     position: relative;
     justify-content: center;
     text-align: center;
-    min-height: 48px;
+    min-height: 54px;
     padding: 7px 5px;
     font-size: 12px;
     line-height: 1.3;
