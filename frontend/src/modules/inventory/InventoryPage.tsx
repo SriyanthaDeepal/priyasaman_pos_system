@@ -118,7 +118,7 @@ function TransferQuantity({label,value,measured,invalid,limit,locked,language,on
       <button type="button" aria-label={`+ ${label}`} disabled={locked||unavailable||(limit!==undefined&&value>=limit)} onClick={()=>stepBy(increment)}>+</button>
     </div>
     {unavailable?<small className="inv-transfer-quantity-notice" role="status">{language==="SI"?"මාරු කිරීමට තොග නැත":"No available stock"}</small>
-      :notice?<small className="inv-transfer-quantity-notice" role="status">{language==="SI"?"උපරිම පවතින තොගයට සකස් කරන ලදී.":"Adjusted to available stock."}</small>:null}
+      :notice?<small className="inv-transfer-quantity-notice" role="status">{language==="SI"?"පවතින තොගය ඉක්මවයි.":"Exceeds available stock."}</small>:null}
   </>;
 }
 type StockMovement = { id: string; variantId?: string; warehouseId?: string; createdAt: string; quantityDelta: string; movementType: string; document: { id?: string; number: string; businessDate: string; documentType: string } };
