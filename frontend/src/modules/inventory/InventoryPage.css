@@ -734,19 +734,19 @@
 
 /* Stock adjustment right column only: separate cards, internal headings,
    and a one-pixel reduction from the approved typography. */
-.inventory-page.inventory-stock-editor .inv-stock-workspace > .inv-adjustment-side{
+.inventory-page.inventory-stock-editor .inv-stock-workspace > :is(.inv-adjustment-side,.inv-transfer-side){
   padding:0;
   gap:10px;
   background:transparent;
 }
-.inventory-page.inventory-stock-editor .inv-adjustment-side > .inv-editor-group{
+.inventory-page.inventory-stock-editor :is(.inv-adjustment-side,.inv-transfer-side) > .inv-editor-group{
   padding:10px 11px;
   border:1px solid var(--pos-ui-reference-edge,#788B9C);
   border-radius:8px;
   background:#fff;
   box-shadow:0 1px 2px #1420330A;
 }
-.inventory-page.inventory-stock-editor .inv-adjustment-side > .inv-editor-group > h2{
+.inventory-page.inventory-stock-editor :is(.inv-adjustment-side,.inv-transfer-side) > .inv-editor-group > h2{
   position:static;
   transform:none;
   max-width:100%;
@@ -759,12 +759,12 @@
   font-size:11px;
   margin:0 0 6px;
 }
-.inventory-page.inventory-stock-editor .inv-adjustment-side .inv-form label{
+.inventory-page.inventory-stock-editor :is(.inv-adjustment-side,.inv-transfer-side) .inv-form label{
   font-size:11px;
   line-height:1.35;
   margin:0 0 4px;
 }
-.inventory-page.inventory-stock-editor .inv-adjustment-side .inv-form-grid{
+.inventory-page.inventory-stock-editor :is(.inv-adjustment-side,.inv-transfer-side) .inv-form-grid{
   gap:7px 8px;
   margin-bottom:7px;
 }
@@ -775,11 +775,11 @@
 .inventory-page.inventory-stock-editor .inv-adjustment-side .inv-form-grid > :is(div:nth-child(2),div:nth-child(4)) > input{
   margin-top:auto;
 }
-.inventory-page.inventory-stock-editor .inv-adjustment-side .inv-form :is(input,textarea,.MuiInputBase-root,.MuiSelect-select){
+.inventory-page.inventory-stock-editor :is(.inv-adjustment-side,.inv-transfer-side) .inv-form :is(input,textarea,.MuiInputBase-root,.MuiSelect-select){
   font-size:12px;
 }
-.inventory-page.inventory-stock-editor .inv-adjustment-side .inv-form input,
-.inventory-page.inventory-stock-editor .inv-adjustment-side .inv-form .MuiOutlinedInput-root{
+.inventory-page.inventory-stock-editor :is(.inv-adjustment-side,.inv-transfer-side) .inv-form input,
+.inventory-page.inventory-stock-editor :is(.inv-adjustment-side,.inv-transfer-side) .inv-form .MuiOutlinedInput-root{
   height:35px;
   min-height:35px;
 }
@@ -835,10 +835,10 @@
   border-bottom:0;
 }
 /* Keep confirmation controls independent of the left inventory list. */
-.inventory-page.inventory-stock-editor > .inv-adjustment-actions{
+.inventory-page.inventory-stock-editor > :is(.inv-adjustment-actions,.inv-transfer-actions){
   gap:7px;
 }
-.inventory-page.inventory-stock-editor > .inv-adjustment-actions > button{
+.inventory-page.inventory-stock-editor > :is(.inv-adjustment-actions,.inv-transfer-actions) > button{
   min-height:42px;
   height:auto;
   padding:6px 5px;
@@ -848,25 +848,25 @@
   line-height:1.35;
   overflow-wrap:normal;
 }
-.inventory-page.inventory-stock-editor > .inv-adjustment-actions > button:first-child{
+.inventory-page.inventory-stock-editor > :is(.inv-adjustment-actions,.inv-transfer-actions) > button:first-child{
   color:#172333;
   border-color:var(--pos-ui-reference-edge,#788B9C);
   background:linear-gradient(180deg,#fff,#F0F3F5);
 }
-.inventory-page.inventory-stock-editor > .inv-adjustment-actions > button:nth-child(2){
+.inventory-page.inventory-stock-editor > :is(.inv-adjustment-actions,.inv-transfer-actions) > button:nth-child(2){
   color:#A83A3A;
   border-color:#D9AAAA;
   background:linear-gradient(180deg,#FFF9F9,#FDEEEE);
 }
-.inventory-page.inventory-stock-editor > .inv-adjustment-actions > button.inv-primary{
+.inventory-page.inventory-stock-editor > :is(.inv-adjustment-actions,.inv-transfer-actions) > button.inv-primary{
   color:#483000;
   border-color:#D39B3F;
   background:linear-gradient(180deg,#FFD282,#F5B54F);
 }
-.inventory-page.inventory-stock-editor > .inv-adjustment-actions > button.inv-primary:hover:not(:disabled){
+.inventory-page.inventory-stock-editor > :is(.inv-adjustment-actions,.inv-transfer-actions) > button.inv-primary:hover:not(:disabled){
   background:linear-gradient(180deg,#FFD993,#FAC46F);
 }
-.inventory-page.inventory-stock-editor > .inv-adjustment-actions > button.inv-primary:disabled{
+.inventory-page.inventory-stock-editor > :is(.inv-adjustment-actions,.inv-transfer-actions) > button.inv-primary:disabled{
   opacity:.55;
   cursor:default;
 }
@@ -877,7 +877,7 @@
 }
 
 /* Give the adjustment list exactly the same card edge as the right panels. */
-.inventory-page.inventory-stock-editor:has(.inv-adjustment-side) .inv-stock-workspace > .inv-lines{
+.inventory-page.inventory-stock-editor:has(:is(.inv-adjustment-side,.inv-transfer-side)) .inv-stock-workspace > .inv-lines{
   border:1px solid var(--pos-ui-reference-edge,#788B9C);
   border-radius:8px;
   box-shadow:0 1px 2px #1420330A;
@@ -895,17 +895,94 @@
 
 /* Match the Sinhala adjustment form and list to the approved card rhythm.
    Leave the English mode and Latin SKU/barcode/date fields unchanged. */
-.inventory-page.inventory-stock-editor[data-inventory-language="si"] .inv-adjustment-side .inv-form label,
+.inventory-page.inventory-stock-editor[data-inventory-language="si"] :is(.inv-adjustment-side,.inv-transfer-side) .inv-form label,
 .inventory-page.inventory-stock-editor[data-inventory-language="si"] .inv-adjustment-side .inv-choice-row button{
   font-weight:650;
 }
 .inventory-page.inventory-stock-editor[data-inventory-language="si"] .inv-adjustment-side .inv-summary-line > span{
   font-weight:600;
 }
-.inventory-page.inventory-stock-editor[data-inventory-language="si"]:has(.inv-adjustment-side) .inv-lines .inv-table th{
+.inventory-page.inventory-stock-editor[data-inventory-language="si"]:has(:is(.inv-adjustment-side,.inv-transfer-side)) .inv-lines .inv-table th{
   font-weight:650;
 }
-.inventory-page.inventory-stock-editor[data-inventory-language="si"]:has(.inv-adjustment-side) .inv-lines .inv-table td.inv-editor-number,
+.inventory-page.inventory-stock-editor[data-inventory-language="si"]:has(:is(.inv-adjustment-side,.inv-transfer-side)) .inv-lines .inv-table td.inv-editor-number,
 .inventory-page.inventory-stock-editor[data-inventory-language="si"]:has(.inv-adjustment-side) .inv-lines .inv-table td.inv-editor-quantity > small{
   font-weight:600;
+}
+
+/* Stock transfer: match the adjustment cards while retaining its history. */
+.inventory-page.inventory-stock-editor .inv-transfer-side > .inv-form{
+  flex:0 0 auto;
+}
+.inventory-page.inventory-stock-editor .inv-transfer-side .inv-form-grid > div{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+}
+.inventory-page.inventory-stock-editor .inv-transfer-side .inv-form-grid > div > :is(input,.pos-dropdown){
+  margin-top:auto;
+}
+.inventory-page.inventory-stock-editor .inv-transfer-side .inv-form .pos-dropdown{
+  width:100%;
+}
+.inventory-page.inventory-stock-editor .inv-transfer-side .inv-form textarea{
+  height:clamp(64px,11dvh,100px);
+  min-height:64px;
+  max-height:160px;
+  padding:6px 8px;
+}
+.inventory-page.inventory-stock-editor .inv-transfer-side .inv-muted{
+  margin:6px 0 9px;
+  font-size:11px;
+  line-height:1.4;
+}
+.inventory-page.inventory-stock-editor .inv-transfer-side > .inv-transfer-history{
+  flex:1 0 110px;
+  display:flex;
+  flex-direction:column;
+  min-height:110px;
+  overflow:hidden;
+}
+.inventory-page.inventory-stock-editor .inv-transfer-side .inv-transfer-history > h2{
+  flex:none;
+}
+.inventory-page.inventory-stock-editor[data-inventory-language="si"] .inv-transfer-side .inv-transfer-location .MuiSelect-select,
+.inventory-page.inventory-stock-editor[data-inventory-language="si"] .inv-transfer-side .inv-transfer-history .inv-editor-number{
+  font-weight:600;
+}
+/* Allow the original, longer transfer headings to wrap without pushing
+   the final remove-action column outside the visible table. */
+.inventory-page.inventory-stock-editor:has(.inv-transfer-side) .inv-lines .inv-table{
+  width:100%;
+  min-width:690px;
+  table-layout:fixed;
+}
+.inventory-page.inventory-stock-editor:has(.inv-transfer-side) .inv-lines .inv-table th:nth-child(1){width:4%}
+.inventory-page.inventory-stock-editor:has(.inv-transfer-side) .inv-lines .inv-table th:nth-child(2){width:24%}
+.inventory-page.inventory-stock-editor:has(.inv-transfer-side) .inv-lines .inv-table th:nth-child(3){width:15%}
+.inventory-page.inventory-stock-editor:has(.inv-transfer-side) .inv-lines .inv-table th:nth-child(4){width:14%}
+.inventory-page.inventory-stock-editor:has(.inv-transfer-side) .inv-lines .inv-table th:nth-child(5){width:17%}
+.inventory-page.inventory-stock-editor:has(.inv-transfer-side) .inv-lines .inv-table th:nth-child(6){width:20%}
+.inventory-page.inventory-stock-editor:has(.inv-transfer-side) .inv-lines .inv-table th:nth-child(7){width:6%}
+.inventory-page.inventory-stock-editor:has(.inv-transfer-side) .inv-lines .inv-table th,
+.inventory-page.inventory-stock-editor:has(.inv-transfer-side) .inv-lines .inv-table td:not(.inv-editor-quantity){
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.inventory-page.inventory-stock-editor:has(.inv-transfer-side) .inv-lines .inv-product-name strong{
+  min-width:0;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.inventory-page.inventory-stock-editor:has(.inv-transfer-side) .inv-lines .inv-table-scroll:has(.inv-editor-empty){
+  display:flex;
+  flex-direction:column;
+}
+.inventory-page.inventory-stock-editor:has(.inv-transfer-side) .inv-lines .inv-editor-empty{
+  flex:1;
+}
+@media(max-width:900px){
+  .inventory-page.inventory-stock-editor .inv-transfer-side > .inv-transfer-history{
+    min-height:160px;
+  }
 }
