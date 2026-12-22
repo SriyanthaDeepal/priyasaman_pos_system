@@ -1245,17 +1245,26 @@
     grid-auto-rows: 1fr;
     gap: 6px;
   }
-  .rex-page.rex-refined .rex-methods button {
+  .rex-page.rex-refined .rex-methods.rex-methods-credit {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  .rex-page.rex-refined .rex-settlement .rex-methods button {
     position: relative;
     justify-content: center;
     text-align: center;
-    min-height: 44px;
-    padding: 6px 5px;
-    font-size: 11px;
-    gap: 4px;
+    min-height: 48px;
+    padding: 7px 5px;
+    font-size: 12px;
+    line-height: 1.3;
+    gap: 5px;
     font-weight: 600;
   }
-  .rex-page.rex-refined .rex-methods button span { flex: 0 1 auto; }
+  .rex-page.rex-refined .rex-methods button span {
+    flex: 0 1 auto;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
   .rex-page.rex-refined .rex-methods button svg { font-size: 17px; flex: 0 0 17px; }
   .rex-page.rex-refined .rex-methods button .rex-method-check {
     position: absolute;
