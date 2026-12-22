@@ -751,16 +751,16 @@
     box-shadow: inset 3px 0 0 #25844B;
   }
   .rex-page.rex-refined .rex-heading-title h1 {
-    font-size: clamp(18px, 1.4cqw, 22px);
+    font-size: clamp(16px, 1.15cqw, 18px);
     white-space: normal;
     line-height: 1.35;
   }
   .rex-page.rex-refined .rex-heading .rex-invoice-strip small {
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 500;
   }
   .rex-page.rex-refined .rex-heading .rex-invoice-strip strong {
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 600;
     line-height: 1.4;
     white-space: normal;
@@ -769,12 +769,12 @@
     -webkit-text-stroke: 0.20px currentColor;
   }
   .rex-page.rex-refined .rex-heading .rex-invoice-strip .rex-invoice-link {
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 700;
   }
   .rex-page.rex-refined .rex-panel h2,
   .rex-page.rex-refined .rex-settlement h3 {
-    font-size: 17px;
+    font-size: 15px;
     font-weight: 650;
     line-height: 1.4;
   }
@@ -817,7 +817,7 @@
     min-height: 40px;
     height: 40px;
     padding: 7px 9px 7px 35px;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 400;
     border-radius: 7px;
     background: #FFFFFF;
@@ -834,7 +834,7 @@
     min-height: 40px;
     padding: 5px 9px;
     font: inherit;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
     line-height: 1.35;
     white-space: nowrap;
@@ -859,7 +859,7 @@
   .rex-page.rex-refined :is(.rex-products,.rex-receipt) th {
     background: #EFF1F3;
     color: #283847;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 650;
     line-height: 1.4;
     white-space: normal;
@@ -867,7 +867,7 @@
     vertical-align: middle;
   }
   .rex-page.rex-refined :is(.rex-products,.rex-receipt) td {
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 500;
     line-height: 1.45;
     padding: 8px 5px;
@@ -897,7 +897,7 @@
   .rex-page.rex-refined .rex-qty input {
     width: 48px;
     min-height: 32px;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
@@ -910,7 +910,7 @@
   .rex-page.rex-refined .rex-reason .MuiSelect-select {
     min-height: 38px !important;
     padding: 6px 27px 6px 8px !important;
-    font-size: 13px;
+    font-size: 12px;
     white-space: normal !important;
     overflow-wrap: anywhere;
     line-height: 1.4;
@@ -919,7 +919,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 12px;
+    font-size: 11px;
     white-space: normal;
     margin-top: 7px;
     cursor: pointer;
@@ -943,7 +943,7 @@
   .rex-page.rex-refined .rex-total {
     padding: 8px 10px;
     gap: 8px;
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 600;
     border-radius: 7px;
   }
@@ -951,18 +951,18 @@
     flex: 0 1 44%;
     min-width: 0;
     text-align: right;
-    font-size: clamp(20px, 1.5cqw, 25px);
+    font-size: clamp(18px, 1.25cqw, 22px);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
   .rex-page.rex-refined .rex-line {
     padding: 9px 0;
     gap: 8px;
-    font-size: 14px;
+    font-size: 12px;
     line-height: 1.45;
     -webkit-text-stroke: 0.20px currentColor;
   }
-  .rex-page.rex-refined .rex-line strong { font-weight: 650; font-size: 14px; }
+  .rex-page.rex-refined .rex-line strong { font-weight: 650; font-size: 13px; }
   .rex-page.rex-refined .rex-difference {
     margin: 12px 0 15px;
     padding: 12px;
@@ -971,8 +971,8 @@
     background: #E7F3FF;
     color: #245B98;
   }
-  .rex-page.rex-refined .rex-difference small { font-size: 13px; font-weight: 600; }
-  .rex-page.rex-refined .rex-difference strong { min-width: 0; font-size: clamp(25px, 2.1cqw, 32px); font-weight: 750; }
+  .rex-page.rex-refined .rex-difference small { font-size: 12px; font-weight: 600; }
+  .rex-page.rex-refined .rex-difference strong { min-width: 0; font-size: clamp(22px, 1.7cqw, 28px); font-weight: 750; }
   .rex-page.rex-refined .rex-methods {
     grid-auto-rows: 1fr;
     gap: 7px;
@@ -988,7 +988,7 @@
     gap: 7px;
     padding: 6px 8px;
     font-family: var(--pos-ui-font, Arial, sans-serif);
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
     line-height: 1.35;
     border: 1px solid var(--pos-ui-reference-edge, #788B9C);
@@ -1006,13 +1006,13 @@
     background: linear-gradient(180deg, #F7FEF9, #E3FAEB);
   }
   .rex-page.rex-refined .rex-settlement-account { width: 100%; max-width: none; margin-top: 10px; }
-  .rex-page.rex-refined .rex-settlement textarea { font: inherit; font-size: 14px; }
+  .rex-page.rex-refined .rex-settlement textarea { font: inherit; font-size: 13px; }
   .rex-page.rex-refined .rex-receipt .rex-returned-tag { font-size: 11px; }
   .rex-page.rex-refined .rex-adjusted,
   .rex-page.rex-refined .rex-receipt-due {
     padding: 9px 10px;
     gap: 8px;
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 600;
     align-items: center;
     border-radius: 7px;
@@ -1029,7 +1029,7 @@
   .rex-page.rex-refined :is(.rex-adjusted,.rex-receipt-due) strong {
     flex: 0 1 54%;
     min-width: 0;
-    font-size: clamp(22px, 1.65cqw, 28px);
+    font-size: clamp(19px, 1.35cqw, 24px);
     font-weight: 750;
     text-align: right;
     font-variant-numeric: tabular-nums;
@@ -1046,7 +1046,7 @@
     padding: 8px 10px;
     gap: 7px;
     border-radius: 7px;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
     line-height: 1.35;
     overflow-wrap: normal;
