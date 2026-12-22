@@ -285,7 +285,11 @@ export default function InventoryPage({view,onNavigate,products,setProducts,onNo
 
   useEffect(()=>{if(view==="overview")return;const listener=(event:Event)=>{if(scanOpen||keyboardOpen||stockEditorNavigationRef?.current?.isPosting())return;try{handleInventoryScan((event as CustomEvent<string>).detail)}catch(error){onNotice(error instanceof Error?error.message:"Product not found")}};const open=()=>{if(!stockEditorNavigationRef?.current?.isPosting())setScanOpen(true)};window.addEventListener("pos:hardware-barcode",listener);window.addEventListener("pos:open-scanner",open);return()=>{window.removeEventListener("pos:hardware-barcode",listener);window.removeEventListener("pos:open-scanner",open)}});
   const [page,setPage]=useState(1);
-  const [pageSize,setPageSize]=useState(10);
+  const [pageSize,setPageSize]=useState("auto");
+  const [autoRows,setAutoRows]=useState(8);
+  const overviewTableRef=useRef<HTMLDivElement|null>(null);
+  const measuredRowRef=useRef({width:0,height:44});
+  const perPage=pageSize==="auto"?autoRows:Number(pageSize);
   const activeLines=view==="adjustment"?adjustLines:transferLines;
   const setActiveLines=view==="adjustment"?setAdjustLines:setTransferLines;
   const productById=(id:string)=>products.find(p=>p.id===id);
@@ -307,14 +311,49 @@ export default function InventoryPage({view,onNavigate,products,setProducts,onNo
     return (category==="All Products"||p.category===category)&&(stockFilter==="All"||stockStatus(p)===stockFilter)&&
       ((p.name+" "+localized+" "+p.id+" "+p.barcode).toLowerCase().includes(search.toLowerCase())||matchesSinglish(search,p.name)||(Boolean(localized) && matchesSinglish(search,localized)));
   }),[overviewProducts,overviewNames,category,stockFilter,search]);
-  const pages=Math.max(1,Math.ceil(filtered.length/pageSize));
+  const pages=Math.max(1,Math.ceil(filtered.length/perPage));
   const currentPage = Math.min(page,pages);
-  const pageRows = filtered.slice((currentPage-1)*pageSize,currentPage*pageSize);
+  const pageRows = filtered.slice((currentPage-1)*perPage,currentPage*perPage);
   const visiblePageCount = Math.min(5,pages);
   const firstVisiblePage = Math.max(1,Math.min(currentPage-2,pages-visiblePageCount+1));
   const visiblePages = Array.from({length:visiblePageCount},(_,index)=>firstVisiblePage+index);
   const paginationLabel = language==="SI" ? `පිටුව ${currentPage} / ${pages}` : `Page ${currentPage} of ${pages}`;
   const chosen = pageRows.find(p=>p.id===selected)??pageRows[0];
+  // Match Sales: fit complete rows into the available table space.
+  useEffect(()=>{
+    if(view!=="overview"||pageSize!=="auto")return;
+    const wrap=overviewTableRef.current;
+    if(!wrap)return;
+    const measure=()=>{
+      const header=wrap.querySelector("thead");
+      const rows=Array.from(wrap.querySelectorAll("tbody tr"));
+      const width=wrap.clientWidth;
+      if(width<=0)return;
+      const measured=Math.max(44,...rows.map(row=>row.getBoundingClientRect().height));
+      // Keep the tallest observed row at this width, preventing a taller row
+      // at the page boundary from repeatedly expanding/shrinking pagination.
+      const previous=measuredRowRef.current;
+      const rowHeight=previous.width===width?Math.max(previous.height,measured):measured;
+      measuredRowRef.current={width,height:rowHeight};
+      // Stacked mobile panels have natural height; use a viewport-based budget
+      // instead of measuring the current page's own content height.
+      const availableHeight=window.matchMedia("(max-width: 850px)").matches
+        ? Math.floor(window.innerHeight*0.45)
+        : wrap.clientHeight;
+      if(availableHeight<=0)return;
+      const available=availableHeight-(header?.getBoundingClientRect().height??40)-2;
+      const count=Math.max(1,Math.min(100,Math.floor(available/rowHeight)));
+      setAutoRows(previous=>previous===count?previous:count);
+    };
+    measure();
+    const observer=typeof ResizeObserver==="undefined"?undefined:new ResizeObserver(measure);
+    observer?.observe(wrap);
+    const header=wrap.querySelector("thead");
+    if(header)observer?.observe(header);
+    wrap.querySelectorAll("tbody tr").forEach(row=>observer?.observe(row));
+    window.addEventListener("resize",measure);
+    return ()=>{observer?.disconnect();window.removeEventListener("resize",measure)};
+  },[view,pageSize,currentPage,pageRows.length,filtered,language]);
   useEffect(()=>{if(page>pages)setPage(pages)},[page,pages]);
   const warehouseId = overviewWarehouse==="all"?live?.defaultWarehouseId:overviewWarehouse;
   const variantId = chosen?.variantId;
@@ -433,9 +472,9 @@ export default function InventoryPage({view,onNavigate,products,setProducts,onNo
       <div className="inv-scope"><LayersOutlined/><PosDropdown dashboardMenu menuFontSize={language==="SI"?14:13} menuFontWeight={language==="SI"?undefined:600} aria-label={t("Product category")} value={category} onChange={e=>{setCategory(e.target.value);setPage(1)}}>{["All Products",...new Set(products.map(p=>p.category))].map(c=><option key={c} value={c}>{t(c)}</option>)}</PosDropdown></div>
       <div className="inv-scope"><FilterListOutlined/><PosDropdown dashboardMenu menuFontSize={language==="SI"?14:13} menuFontWeight={language==="SI"?undefined:600} aria-label={t("Stock availability")} value={stockFilter} onChange={e=>{setStockFilter(e.target.value);setPage(1)}}>{["All","In Stock","Low Stock","Out of Stock"].map(status=><option key={status} value={status}>{t(status==="All"?"All Statuses":status)}</option>)}</PosDropdown></div>
       <button className="inv-overview-refresh" title={t("Refresh")} aria-label={t("Refresh")} onClick={()=>setOverviewRevision(v=>v+1)}><RefreshOutlined/></button></div>
-      <div className="inv-overview-grid"><section className="inv-panel inv-catalog"><div className="inv-search-row"><label className="inv-search"><Search/><input ref={inventorySearchRef} value={search} onChange={e=>{setSearch(e.target.value);setPage(1)}} placeholder={t("Search products by name, barcode or SKU...")} /></label><button type="button" className="inv-soft-green inv-search-scan" onClick={()=>{setKeyboardOpen(false);setScanOpen(true)}}><QrCodeScannerOutlined/>{t("Scan (F2)")}</button><button type="button" className="inv-soft-green inv-search-language" onClick={()=>setKeyboardOpen(v=>!v)} aria-pressed={keyboardOpen} aria-label={language==="SI"?"සිංහල යතුරු පුවරුව":"Toggle Sinhala touch keyboard"}>සිංහල</button></div><div className="inv-table-scroll"><table className="inv-table"><thead><tr><th>{t("Product")}</th><th>{t("SKU / Barcode")}</th><th>{t("Stock")}</th><th>{t("Status")}</th></tr></thead><tbody>{pageRows.map(p=><tr key={p.id} className={chosen?.id===p.id?"inv-selected-row":""} tabIndex={0} onClick={()=>setSelected(p.id)} onDoubleClick={()=>onNavigate("adjustment",p.id)} onKeyDown={event=>{if(event.key==="Enter")onNavigate("adjustment",p.id);else if(event.key===" "){event.preventDefault();setSelected(p.id);}}}><td><ProductName token={thumbnailToken} product={p} compact displayName={inventoryDisplayName(p)}/></td><td className="inv-overview-sku"><span>{p.id}</span>{p.barcode&&<small>{p.barcode}</small>}</td><td>{overviewQuantity(p.stock,p.unit)}</td><td>{overviewStatus(p)}</td></tr>)}</tbody></table>{filtered.length===0&&<p className="inv-empty" role="status">{scopedResult?.error??(useBalances&&!scopedRows?t("Loading stock…"):t("No matching products."))}</p>}</div>
+      <div className="inv-overview-grid"><section className="inv-panel inv-catalog"><div className="inv-search-row"><label className="inv-search"><Search/><input ref={inventorySearchRef} value={search} onChange={e=>{setSearch(e.target.value);setPage(1)}} placeholder={t("Search products by name, barcode or SKU...")} /></label><button type="button" className="inv-soft-green inv-search-scan" onClick={()=>{setKeyboardOpen(false);setScanOpen(true)}}><QrCodeScannerOutlined/>{t("Scan (F2)")}</button><button type="button" className="inv-soft-green inv-search-language" onClick={()=>setKeyboardOpen(v=>!v)} aria-pressed={keyboardOpen} aria-label={language==="SI"?"සිංහල යතුරු පුවරුව":"Toggle Sinhala touch keyboard"}>සිංහල</button></div><div className="inv-table-scroll" ref={overviewTableRef}><table className="inv-table"><thead><tr><th>{t("Product")}</th><th>{t("SKU / Barcode")}</th><th>{t("Stock")}</th><th>{t("Status")}</th></tr></thead><tbody>{pageRows.map(p=><tr key={p.id} className={chosen?.id===p.id?"inv-selected-row":""} tabIndex={0} onClick={()=>setSelected(p.id)} onDoubleClick={()=>onNavigate("adjustment",p.id)} onKeyDown={event=>{if(event.key==="Enter")onNavigate("adjustment",p.id);else if(event.key===" "){event.preventDefault();setSelected(p.id);}}}><td><ProductName token={thumbnailToken} product={p} compact displayName={inventoryDisplayName(p)}/></td><td className="inv-overview-sku"><span>{p.id}</span>{p.barcode&&<small>{p.barcode}</small>}</td><td>{overviewQuantity(p.stock,p.unit)}</td><td>{overviewStatus(p)}</td></tr>)}</tbody></table>{filtered.length===0&&<p className="inv-empty" role="status">{scopedResult?.error??(useBalances&&!scopedRows?t("Loading stock…"):t("No matching products."))}</p>}</div>
       
-      <footer className="inv-table-footer"><span>{language==="SI"?`භාණ්ඩ ${filtered.length} න් ${filtered.length?((currentPage-1)*pageSize+1):0}–${Math.min(currentPage*pageSize,filtered.length)} පෙන්වයි`:`Showing ${filtered.length?((currentPage-1)*pageSize+1):0}–${Math.min(currentPage*pageSize,filtered.length)} of ${filtered.length} products`}</span>{pages>1&&<div className="inv-page-navigation"><button aria-label={language==="SI"?"පෙර පිටුව":"Previous page"} disabled={currentPage===1} onClick={()=>setPage(currentPage-1)}>‹</button><span className="inv-page-dots" role="img" aria-label={paginationLabel} title={paginationLabel}>{firstVisiblePage>1&&<span className="inv-dot-more" aria-hidden="true">…</span>}{visiblePages.map(value=><span key={value} className={"inv-page-dot"+(value===currentPage?" active":"")} aria-hidden="true"/>)}{firstVisiblePage+visiblePageCount-1<pages&&<span className="inv-dot-more" aria-hidden="true">…</span>}</span><button aria-label={language==="SI"?"ඊළඟ පිටුව":"Next page"} disabled={currentPage===pages} onClick={()=>setPage(currentPage+1)}>›</button></div>}<label>{t("Rows per page:")} <PosDropdown value={pageSize} onChange={e=>{setPageSize(Number(e.target.value));setPage(1)}}><option>5</option><option>10</option><option>20</option></PosDropdown></label></footer></section>
+      <footer className="inv-table-footer"><span>{language==="SI"?`භාණ්ඩ ${filtered.length} න් ${filtered.length?((currentPage-1)*perPage+1):0}–${Math.min(currentPage*perPage,filtered.length)} පෙන්වයි`:`Showing ${filtered.length?((currentPage-1)*perPage+1):0}–${Math.min(currentPage*perPage,filtered.length)} of ${filtered.length} products`}</span>{pages>1&&<div className="inv-page-navigation"><button aria-label={language==="SI"?"පෙර පිටුව":"Previous page"} disabled={currentPage===1} onClick={()=>setPage(currentPage-1)}>‹</button><span className="inv-page-dots" role="img" aria-label={paginationLabel} title={paginationLabel}>{firstVisiblePage>1&&<span className="inv-dot-more" aria-hidden="true">…</span>}{visiblePages.map(value=><span key={value} className={"inv-page-dot"+(value===currentPage?" active":"")} aria-hidden="true"/>)}{firstVisiblePage+visiblePageCount-1<pages&&<span className="inv-dot-more" aria-hidden="true">…</span>}</span><button aria-label={language==="SI"?"ඊළඟ පිටුව":"Next page"} disabled={currentPage===pages} onClick={()=>setPage(currentPage+1)}>›</button></div>}<label>{t("Rows per page:")} <PosDropdown value={pageSize} onChange={e=>{setPageSize(e.target.value);setPage(1)}}><option value="auto">{language==="SI"?"ස්වයංක්‍රීය":"Auto"}</option><option value="5">5</option><option value="10">10</option><option value="20">20</option></PosDropdown></label></footer></section>
       <aside className="inv-panel inv-detail">{chosen&&<><div className="inv-detail-head"><span className="inv-detail-emoji"><Inventory2Outlined className="inv-thumbnail-fallback" aria-hidden="true"/><ProductThumbnail id={chosen.thumbnailId} token={thumbnailToken} fallback="" style={{width:44,height:44,objectFit:"contain"}} /></span><div><h2>{inventoryDisplayName(chosen)}</h2><p>SKU: {chosen.id}</p>{chosen.barcode&&<p>{language==="SI"?"බාර්කෝඩ්":"Barcode"}: {chosen.barcode}</p>}</div>{overviewStatus(chosen)}</div><div className="inv-detail-tabs">{["Overview","Stock History","Details"].map(tab=><button key={tab} className={detailTab===tab?"selected":""} aria-pressed={detailTab===tab} onClick={()=>setDetailTab(tab)}>{t(tab)}</button>)}</div>{detailTab==="Overview"?<><div className="inv-detail-kpis"><div className="green"><span>{language==="SI"?"පවතින තොගය":t("Current Stock")}</span>{overviewQuantity(chosen.stock,chosen.unit)}</div><div className="amber"><span>{language==="SI"?"නැවත ඇණවුම් මට්ටම":t("Reorder Level")}</span>{overviewQuantity(chosen.reorder,chosen.unit)}</div></div><fieldset className="inv-warehouse-summary"><legend><WarehouseOutlined aria-hidden="true"/>{t("Stock by Warehouse")}</legend>{warehouses.filter(w=>overviewIds.includes(w.id)).map(w=><div key={w.id}><span>{t(w.name)}</span><div className="inv-warehouse-quantity">{overviewQuantity(scopedRows?scopedRows.filter(r=>r.warehouseId===w.id&&r.balance.variantId===chosen.variantId).reduce((n,r)=>n+Number(r.balance.quantity),0):retailPreviewEnabled&&warehouses.length===1?chosen.stock:undefined,chosen.unit)}</div></div>)}{!overviewIds.length&&<p className="inv-muted">{t("No warehouses available")}</p>}{!scopedRows&&!(retailPreviewEnabled&&warehouses.length===1)&&overviewIds.length>0&&<p className="inv-muted" role="status">{t("Warehouse stock unavailable")}</p>}</fieldset></>:detailTab==="Details"?<div className="inv-detail-facts"><dl className="inv-detail-facts-list"><dt>{t("Category")}</dt><dd>{t(chosen.category)}</dd><dt>{t("Unit")}</dt><dd>{overviewUnit(chosen.unit)}</dd></dl><div className="inv-detail-barcode"><span>{language==="SI"?"බාර්කෝඩ්":"Barcode"}</span>{chosen.barcode?.trim()?<><BarcodeDisplay key={chosen.barcode} value={chosen.barcode.trim()} format={inventoryBarcodeFormat(chosen.barcode.trim())} height={54} width={1.5} margin={10} displayValue={false} showDownload={false}/><strong className="inv-detail-barcode-value">{chosen.barcode.trim()}</strong></>:<strong className="inv-detail-barcode-value">{language==="SI"?"බාර්කෝඩ් එකක් එක් කර නැත":"No barcode added"}</strong>}</div></div>:movementList()}<div className="inv-overview-actions"><button className="inv-soft-green inv-overview-adjust" onClick={()=>onNavigate("adjustment",chosen.id)}><Tune/>{language==="SI"?"තොග සංශෝධනය":t("Stock Adjustment")}</button><button className="inv-soft-green inv-overview-transfer" onClick={()=>onNavigate("transfer")}><SwapHoriz/>{language==="SI"?"තොග මාරුව":t("Stock Transfer")}</button></div></>}{!chosen&&<p className="inv-empty">{t("No product selected")}</p>}</aside></div>
     </>:<>
       <div className="inv-stock-workspace" inert={posting || live?.needsConfirmation}>
