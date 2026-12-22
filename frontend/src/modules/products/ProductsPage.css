@@ -1356,3 +1356,22 @@
   .products-page--editing .products-editor .products-barcode-entry>.products-soft-green{font-size:10px}
   .products-page--editing .products-editor .products-barcode-entry>.products-soft-green svg{font-size:13px}
 }
+
+/* Editor field values: a smaller, consistent semibold treatment in both
+   languages, independent of labels, section headings and action buttons. */
+.products-page--editing .products-editor .products-panel :is(
+  input:not([type=file]):not([type=checkbox]):not([type=radio]),
+  textarea,
+  select
+){
+  font-size:11px;
+  font-weight:600;
+}
+.products-page--editing .products-editor .products-panel .pos-dropdown .MuiInputBase-root,
+.products-page--editing .products-editor .products-panel .pos-dropdown .MuiSelect-select{
+  font-size:11px;
+  font-weight:600;
+}
+.products-page--editing .products-editor .products-panel :is(input,textarea)::placeholder{
+  font-weight:400;
+}
