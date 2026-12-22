@@ -527,27 +527,52 @@
 .inventory-stock-editor>.inv-editor-bottom-actions{align-self:end}
 @media(max-width:480px){.inventory-stock-editor .inv-adjustment-side .inv-form-grid{grid-template-columns:minmax(0,1fr)}.inventory-stock-editor .inv-adjustment-side .inv-form-grid>div:nth-child(n){grid-column:1;grid-row:auto}}
 
-/* Stock Summary — align with the final Dashboard, Billing and Sales UI.
-   Scope every rule to overview so adjustment and transfer remain unchanged. */
-.inventory-overview-page .inv-kpis{gap:10px;margin-bottom:10px}
+/* Stock Summary — match the refined dashboard KPI cards, keeping all
+   four stock metrics and the existing responsive overview layout. */
+.inventory-overview-page .inv-kpis{gap:8px;margin-bottom:0}
 .inventory-overview-page .inv-kpi{
-  display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;
-  gap:7px;min-height:74px;max-height:none;padding:10px 13px;border-radius:7px;
-  border:1px solid var(--pos-ui-reference-edge,#768895);box-shadow:0 1px 2px #14203312;
+  display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
+  min-width:0;gap:5px;min-height:0;max-height:none;padding:9px 12px 8px;
+  border:0;border-bottom:2px solid transparent;border-radius:7px;
 }
 .inventory-overview-page .inv-kpi .inv-kpi-label{
-  display:flex;flex-direction:row;align-items:center;gap:8px;min-width:0;
-  font-size:13px;font-weight:600;line-height:1.4;color:#172333;
+  display:flex;flex-direction:row;align-items:center;gap:5px;min-width:0;min-height:20px;flex:none;
+  font-size:clamp(11px,calc(.9cqw + 1px),12px);font-weight:650;line-height:1.5;
+  color:#142033;overflow-wrap:anywhere;
+}
+.inventory-overview-page[data-inventory-language="en"] .inv-kpi .inv-kpi-label{
+  font-size:clamp(14px,calc(.9cqw + 4px),15px);
 }
 .inventory-overview-page .inv-kpi .inv-kpi-label svg{width:19px;height:19px;font-size:19px;flex:none;color:var(--inv-metric-ink)}
 .inventory-overview-page .inv-kpi>strong{
-  display:block;max-width:100%;min-width:0;font-size:clamp(18px,1.65cqw,26px);
-  font-weight:650;line-height:1.25;color:#172333;font-variant-numeric:tabular-nums;
+  display:block;max-width:100%;min-width:0;font-size:clamp(17px,calc(1.5cqw + 1px),25px);
+  font-weight:700;line-height:1.25;color:#142033;font-variant-numeric:tabular-nums;
 }
-.inventory-overview-page .inv-kpi.green{--inv-metric-ink:#007C32;background:linear-gradient(120deg,#FAFCFA,#E1F6E8)}
-.inventory-overview-page .inv-kpi.blue{--inv-metric-ink:#1263AC;background:linear-gradient(120deg,#FAFCFE,#E4EEF9)}
-.inventory-overview-page .inv-kpi.amber{--inv-metric-ink:#A65A00;background:linear-gradient(120deg,#FDFBF7,#FBF2E4)}
-.inventory-overview-page .inv-kpi.red{--inv-metric-ink:#A82C60;background:linear-gradient(120deg,#FEFAFC,#FCEDF3)}
+@media(forced-colors:none){
+  .inventory-overview-page .inv-kpi{box-shadow:inset 0 0 0 1px #768895,0 1px 2px #14203312;background:linear-gradient(125deg,var(--inv-metric-soft),var(--inv-metric-bg))}
+  .inventory-overview-page .inv-kpi.green{--inv-metric-ink:#008E35;--inv-metric-soft:#F7FEF9;--inv-metric-bg:#E3FAEB}
+  .inventory-overview-page .inv-kpi.blue{--inv-metric-ink:#1683D5;--inv-metric-soft:#F8FCFF;--inv-metric-bg:#E5F0FF}
+  .inventory-overview-page .inv-kpi.amber{--inv-metric-ink:#E98A11;--inv-metric-soft:#FEFDF9;--inv-metric-bg:#FFF2DF}
+  .inventory-overview-page .inv-kpi.red{--inv-metric-ink:#D32E68;--inv-metric-soft:#FFFAFC;--inv-metric-bg:#FFF1F6}
+}
+@media(forced-colors:active){
+  .inventory-overview-page .inv-kpi{border:1px solid ButtonText}
+  .inventory-overview-page .inv-kpi .inv-kpi-label svg{color:CanvasText}
+}
+@media(min-height:700px){
+  @container(min-width:1101px){
+    .inventory-overview-page .inv-kpis{gap:10px}
+    .inventory-overview-page .inv-kpi{padding:10px 14px;gap:7px}
+    .inventory-overview-page .inv-kpi .inv-kpi-label{gap:7px}
+  }
+}
+@media(min-height:820px){
+  @container(min-width:1250px){
+    .inventory-overview-page .inv-kpis{gap:12px}
+    .inventory-overview-page .inv-kpi{padding:14px 16px;gap:8px}
+    .inventory-overview-page .inv-kpi .inv-kpi-label{gap:8px}
+  }
+}
 .inventory-overview-page :is(.inv-overview-grid,.inv-overview-side)>.inv-panel{border:1px solid #9AABB9;border-radius:8px;box-shadow:0 1px 3px #14203312}
 .inventory-overview-page .inv-overview-filters{gap:7px}
 .inventory-overview-page .inv-overview-filters .inv-scope{
@@ -619,7 +644,10 @@
 .inventory-overview-page .inv-overview-side > .inv-overview-actions .inv-overview-adjust{background:linear-gradient(180deg,#F7FEF9,#E3FAEB);border-color:#B5D0BD;color:#17603A}
 .inventory-overview-page .inv-overview-side > .inv-overview-actions .inv-overview-transfer{background:linear-gradient(180deg,#F7FBFF,#E4EEF9);border-color:#B9D1E7;color:#285D8A}
 .inventory-overview-page :is(.inv-page-navigation button,.inv-detail-tabs button,.inv-overview-actions button,.inv-overview-refresh):focus-visible{outline:2px solid var(--pos-primary,#17603A);outline-offset:2px}
-@container(max-width:900px){.inventory-overview-page .inv-kpi{padding:8px;min-height:68px}.inventory-overview-page .inv-kpi .inv-kpi-label{font-size:12px;gap:5px}.inventory-overview-page .inv-kpi>strong{font-size:18px}}
+@container(max-width:1100px){
+  .inventory-overview-page .inv-kpi .inv-kpi-label{font-size:11px}
+  .inventory-overview-page[data-inventory-language="en"] .inv-kpi .inv-kpi-label{font-size:14px}
+}
 @container(max-width:650px){.inventory-overview-page .inv-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.inventory-overview-page .inv-detail .inv-detail-tabs button{font-size:11px}.inventory-overview-page .inv-overview-side > .inv-overview-actions{grid-template-columns:1fr}}
 @media(forced-colors:active){.inventory-overview-page .inv-page-dot{forced-color-adjust:none;background:GrayText}.inventory-overview-page .inv-page-dot.active{background:Highlight}}
 
@@ -627,7 +655,7 @@
    authenticated business/branch scope and the overview's flexible widths. */
 .inventory-overview-page .inv-overview-filters .inv-scope{
   position:relative;display:flex;align-items:center;gap:0;min-width:0;
-  height:40px;padding:0;border:0;border-radius:8px;background:transparent;overflow:visible;
+  height:36px;padding:0;border:0;border-radius:7px;background:transparent;overflow:visible;
 }
 .inventory-overview-page .inv-overview-filters .inv-scope>svg{
   position:absolute;left:10px;z-index:1;pointer-events:none;
@@ -635,8 +663,8 @@
 }
 .inventory-overview-page .inv-overview-filters .inv-scope .pos-dropdown{width:100%;min-width:0;flex:1 1 auto;min-height:0!important}
 .inventory-overview-page .inv-overview-filters .inv-scope .MuiInputBase-root{
-  height:40px!important;min-height:40px!important;border-radius:8px;
-  background:#fff;color:#142B42;font-size:14px;font-family:inherit;font-weight:600;
+  height:36px!important;min-height:36px!important;border-radius:7px;
+  background:#fff;color:#142B42;font-size:11px;font-family:inherit;font-weight:600;
   box-shadow:0 1px 3px #1420330A!important;
 }
 .inventory-overview-page[data-inventory-language="en"] .inv-overview-filters .inv-scope .MuiInputBase-root{font-size:13px}
@@ -658,7 +686,17 @@
   border:1px solid var(--pos-primary,#004535);
 }
 .inventory-overview-page .inv-overview-filters .inv-overview-refresh{
-  height:40px;border-radius:8px;background:#fff;color:#142B42;box-shadow:0 1px 3px #1420330A;
+  height:36px;border-radius:7px;background:#fff;color:#142B42;box-shadow:0 1px 3px #1420330A;
+}
+@container(max-width:1100px){
+  .inventory-overview-page .inv-overview-filters .inv-scope .MuiInputBase-root{font-size:10px}
+  .inventory-overview-page[data-inventory-language="en"] .inv-overview-filters .inv-scope .MuiInputBase-root{font-size:12px}
+}
+@media(min-height:700px){
+  @container(min-width:1101px){.inventory-overview-page .inv-overview-filters{gap:6px}}
+}
+@media(min-height:820px){
+  @container(min-width:1250px){.inventory-overview-page .inv-overview-filters{gap:8px}}
 }
 .inventory-overview-page[data-inventory-language="si"] .inv-catalog .inv-product-name strong,
 .inventory-overview-page[data-inventory-language="si"] .inv-detail-head h2{line-height:1.5}
