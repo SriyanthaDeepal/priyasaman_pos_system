@@ -1314,3 +1314,45 @@
 @container(max-width:620px){
   .products-page--editing .products-editor-footer button{flex:1 1 0}
 }
+
+/* Final editor typography and alignment polish; keep the card arrangement. */
+.products-page--editing[data-products-language="si"] .products-editor :is(input,textarea).products-sinhala-value{
+  font-weight:600;
+}
+.products-page--editing .products-editor .products-info textarea{padding:10px}
+.products-page--editing .products-editor .products-stock-grid{align-items:stretch}
+.products-page--editing .products-editor .products-stock-grid>label{
+  justify-content:flex-start;
+}
+.products-page--editing .products-editor .products-stock-grid>label>.products-unit-input{
+  margin-top:auto;
+}
+.products-page--editing .products-editor .products-info-heading .products-active-inline{font-weight:600}
+.products-page--editing .products-editor .products-barcode-entry>.products-soft-green{
+  height:var(--product-control);min-height:var(--product-control);
+  white-space:nowrap;padding:0 5px;line-height:1.25;gap:4px;
+  font-size:12px;min-width:0;
+}
+.products-page--editing .products-editor .products-barcode-entry>.products-soft-green svg{
+  font-size:17px;flex-shrink:0;
+}
+.products-page--editing .products-editor .products-profit strong{
+  font-size:clamp(15px,calc(1.2cqw + 1px),20px);
+}
+.products-page--editing .products-editor .products-wholesale-price-warning{
+  display:flex;align-items:center;gap:5px;min-width:0;
+  margin:0;color:#8B5C17;font-size:11px;font-weight:600;line-height:1.4;
+}
+.products-page--editing .products-editor .products-wholesale-price-warning svg{
+  flex:none;width:15px;height:15px;
+}
+@container(max-width:1250px){
+  .products-page--editing .products-editor .products-barcode-entry>.products-soft-green{
+    font-size:11px;padding-inline:4px;gap:3px;
+  }
+  .products-page--editing .products-editor .products-barcode-entry>.products-soft-green svg{font-size:15px}
+}
+@container(max-width:340px){
+  .products-page--editing .products-editor .products-barcode-entry>.products-soft-green{font-size:10px}
+  .products-page--editing .products-editor .products-barcode-entry>.products-soft-green svg{font-size:13px}
+}
