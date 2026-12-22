@@ -3,7 +3,6 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 import {
   Box,
-  Collapse,
   List,
   ListItemButton,
   ListItemIcon,
@@ -23,8 +22,6 @@ import PeopleIcon from "@mui/icons-material/People";
 import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 import AssessmentIcon from "@mui/icons-material/Assessment";
 import SettingsIcon from "@mui/icons-material/Settings";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import ExpandLessIcon from "@mui/icons-material/ExpandLess";
 import CloseIcon from "@mui/icons-material/Close";
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import CheckroomIcon from "@mui/icons-material/Checkroom";
@@ -41,9 +38,6 @@ export const brandingIconComponents: Record<BrandIcon, typeof ShoppingCartIcon> 
   electronics: DevicesIcon, store: StorefrontIcon,
 };
 
-import FactCheckOutlinedIcon from "@mui/icons-material/FactCheckOutlined";
-import TuneOutlinedIcon from "@mui/icons-material/TuneOutlined";
-import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 
 import "./Sidebar.css";
 
@@ -86,7 +80,7 @@ const navigationItems = [
   { id: "dashboard", label: "Dashboard", icon: DashboardIcon },
   { id: "pos", label: "Billing", icon: PointOfSaleIcon },
   { id: "sales", label: "Sales", icon: BarChartIcon },
-  { id: "inventory", label: "Inventory", icon: Inventory2Icon },
+  { id: "inventory", label: "Stock", icon: Inventory2Icon },
   { id: "products", label: "Products", icon: LocalOfferOutlinedIcon },
   { id: "purchases", label: "Purchases", icon: LocalShippingOutlinedIcon },
   { id: "suppliers", label: "Suppliers", icon: GroupsOutlinedIcon },
@@ -95,27 +89,14 @@ const navigationItems = [
   { id: "reports", label: "Reports", icon: AssessmentIcon },
 ] as const;
 
-/* ======================================================
-   INVENTORY SUBMENU
-   ====================================================== */
-
-const inventorySubItems = [
-  {
-    id: "stock-overview",
-    label: "Stock Overview",
-    icon: FactCheckOutlinedIcon,
-  },
-  {
-    id: "stock-adjustments",
-    label: "Stock Adjustments",
-    icon: TuneOutlinedIcon,
-  },
-  {
-    id: "stock-transfer",
-    label: "Stock Transfer",
-    icon: SwapHorizIcon,
-  },
-] as const;
+/* Stock workflows retain their individual header labels without
+   appearing as additional sidebar entries. */
+const inventoryPageLabels: Partial<Record<SidebarPage,string>> = {
+  "stock-overview":"Stock Overview",
+  "stock-adjustments":"Stock Adjustments",
+  "stock-transfer":"Stock Transfer",
+  "stock-history":"Stock History",
+};
 
 const inventoryPages: readonly SidebarPage[] = [
   "inventory",
@@ -178,60 +159,11 @@ function Sidebar({
       name.style.removeProperty("white-space");
     };
   }, [branding.displayName, shortBrandName, visibleLogo]);
-  /*
-   * Only Inventory expansion is stored locally.
-   * The selected page comes from MainLayout.
-   */
-  const [inventoryExpanded, setInventoryExpanded] =
-    useState(() => inventoryPages.includes(activePage));
-
-  const inventoryIsActive =
-    inventoryPages.includes(activePage);
-
-  /* ==========================================
-     NAVIGATION HANDLER
-     ========================================== */
+  const inventoryIsActive = inventoryPages.includes(activePage);
 
   const navigate = (page: SidebarPage) => {
-    if (inventoryPages.includes(page)) {
-      // Keep Inventory expanded when selecting
-      // Stock Overview, Adjustments, or Transfer.
-      setInventoryExpanded(true);
-    } else {
-      // Automatically collapse Inventory when
-      // navigating to another main menu.
-      setInventoryExpanded(false);
-    }
-
-    // Update the active navigation button.
-    onNavigate(page);
-
-    // Close the mobile sidebar after navigation.
+    onNavigate(page === "inventory" ? "stock-overview" : page);
     onMobileClose?.();
-  };
-
-  /* ==========================================
-     INVENTORY CLICK HANDLER
-     ========================================== */
-
-  const handleInventoryClick = () => {
-    if (!inventoryIsActive) {
-      /*
-       * Coming from Dashboard, Sales, Purchases,
-       * or any other main menu:
-       *
-       * First click selects Inventory AND opens
-       * its submenu.
-       */
-      setInventoryExpanded(true);
-      onNavigate("inventory");
-    } else {
-      /*
-       * Inventory is already selected:
-       * Toggle only the submenu.
-       */
-      setInventoryExpanded((previous) => !previous);
-    }
   };
 
   const BrandIconComponent = brandingIconComponents[branding.icon] ?? ShoppingCartIcon;
@@ -307,7 +239,7 @@ function Sidebar({
 
               /*
                * Inventory is active for its main page
-               * and all four submenu pages.
+               * and its internal workflows.
                */
               const selected = isInventory
                 ? inventoryIsActive
@@ -329,23 +261,7 @@ function Sidebar({
                           : ""
                       }`}
                       selected={selected}
-                      aria-expanded={
-                        isInventory
-                          ? inventoryExpanded
-                          : undefined
-                      }
-                      aria-controls={
-                        isInventory
-                          ? "ps-inventory-submenu"
-                          : undefined
-                      }
-                      onClick={() => {
-                        if (isInventory) {
-                          handleInventoryClick();
-                        } else {
-                          navigate(item.id);
-                        }
-                      }}
+                      onClick={() => navigate(item.id)}
                     >
                       <ListItemIcon
                         className="ps-sidebar-item-icon"
@@ -362,72 +278,9 @@ function Sidebar({
                         }}
                       />
 
-                      {/* Arrow inside same Inventory button */}
-                      {isInventory && (
-                        <Box
-                          component="span"
-                          className="ps-sidebar-expand-icon"
-                        >
-                          {inventoryExpanded ? (
-                            <ExpandLessIcon />
-                          ) : (
-                            <ExpandMoreIcon />
-                          )}
-                        </Box>
-                      )}
                     </ListItemButton>
                   </Box>
 
-                  {/* =====================================
-                      INVENTORY SUBMENU
-                     ===================================== */}
-
-                  {isInventory && (
-                    <Collapse
-                      in={inventoryExpanded}
-                      timeout="auto"
-                      unmountOnExit
-                    >
-                      <Box
-                        id="ps-inventory-submenu"
-                        className="ps-sidebar-submenu"
-                      >
-                        {inventorySubItems.map((subItem) => {
-                          const SubIcon = subItem.icon;
-
-                          const subSelected =
-                            activePage === subItem.id;
-
-                          return (
-                            <ListItemButton
-                              key={subItem.id}
-                              className={`ps-sidebar-subitem ${
-                                subSelected
-                                  ? "ps-sidebar-subitem-active"
-                                  : ""
-                              }`}
-                              selected={subSelected}
-                              onClick={() => navigate(subItem.id)}
-                            >
-                              <SubIcon
-                                className="ps-sidebar-subitem-icon"
-                              />
-
-                              <ListItemText
-                                primary={t(subItem.label)}
-                                slotProps={{
-                                  primary: {
-                                    className:
-                                      "ps-sidebar-subitem-label",
-                                  },
-                                }}
-                              />
-                            </ListItemButton>
-                          );
-                        })}
-                      </Box>
-                    </Collapse>
-                  )}
                 </Box>
               );
             })}
@@ -475,7 +328,7 @@ const translations: Record<string, string> = {
   "Dashboard": "මුල් පිටුව",
   "Billing": "බිල්පත්",
   "Sales": "විකුණුම්",
-  "Inventory": "තොග කළමනාකරණය",
+  "Stock": "තොගය",
   "Products": "නිෂ්පාදන",
   "Purchases": "මිලදී ගැනීම්",
   "Suppliers": "සැපයුම්කරුවන්",
@@ -492,7 +345,7 @@ const translations: Record<string, string> = {
 
 // Keep header navigation context in sync with the sidebar's localized labels.
 export function sidebarPageLabel(page: SidebarPage, language: SidebarProps["language"]): string {
-  const label = page === "settings" ? "Settings" : page === "stock-history" ? "Stock History" : [...navigationItems, ...inventorySubItems].find(item => item.id === page)?.label ?? "Dashboard";
+  const label = page === "settings" ? "Settings" : inventoryPageLabels[page] ?? navigationItems.find(item => item.id === page)?.label ?? "Dashboard";
   return language === "SI" ? translations[label] ?? label : label;
 }
 
