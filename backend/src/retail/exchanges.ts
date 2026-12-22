@@ -33,6 +33,8 @@ import {
 } from './auth.js';
 import { CartLine, priceRetailCart, saleDetails } from './checkout.js';
 import { moveInventory } from './inventory.js';
+import { assignedCardTerminal } from './card-terminals.js';
+import { assignedMobilePayment } from './mobile-payments.js';
 import {
   businessDate,
   money,
@@ -67,6 +69,10 @@ class ExchangeDto extends ExchangeItemsDto {
   @IsOptional() @IsUUID() accountId?: string;
   @IsOptional() @IsUUID() cashSessionId?: string;
   @IsOptional() @IsString() @Length(1, 100) reference?: string;
+  @IsOptional() @Matches(/^\d{1,13}(\.\d{1,2})?$/) tendered?: string;
+  @IsOptional() @IsUUID() cardTerminalId?: string;
+  @IsOptional() @IsIn(['QR', 'TRANSFER']) mobilePaymentType?: 'QR' | 'TRANSFER';
+  @IsOptional() @IsString() @Length(1, 500) notes?: string;
 }
 
 @Injectable()
@@ -89,7 +95,8 @@ export class RetailExchanges {
         const { line, portion } = returnPortion(sale, item);
         return total.plus(portion(line.total));
       }, money(0));
-      return { returned, replacementTotal: totals.total, difference: totals.total.minus(returned) };
+      return { returned, replacementTotal: totals.total, difference: totals.total.minus(returned),
+        cardTerminal: await assignedCardTerminal(tx, identity), mobilePayment: await assignedMobilePayment(tx, identity) };
     });
   }
 
@@ -114,6 +121,10 @@ export class RetailExchanges {
         accountId: input.accountId ?? null,
         cashSessionId: input.cashSessionId ?? null,
         reference: input.reference ?? null,
+        ...(input.tendered !== undefined ? { tendered: input.tendered } : {}),
+        ...(input.cardTerminalId ? { cardTerminalId: input.cardTerminalId } : {}),
+        ...(input.mobilePaymentType ? { mobilePaymentType: input.mobilePaymentType } : {}),
+        ...(input.notes ? { notes: input.notes } : {}),
         amount: input.settlementAmount,
         items: input.items.map(
           ({ saleItemId, quantity, disposition, batchId }) => ({
@@ -157,6 +168,19 @@ export class RetailExchanges {
         }
         const cash = input.method === 'CASH';
         const credit = input.method === 'CUSTOMER_CREDIT';
+        const tendered = input.tendered === undefined ? undefined : money(input.tendered);
+        if (tendered !== undefined && (!cash || delta.lte(0) || tendered.lt(delta)))
+          throw new BadRequestException('Invalid cash tender for exchange');
+        if (input.cardTerminalId) {
+          const terminal = await assignedCardTerminal(tx, identity);
+          if (delta.lte(0) || input.method !== 'CARD' || !terminal || terminal.mode !== 'STANDALONE' || terminal.id !== input.cardTerminalId || terminal.accountId !== input.accountId)
+            throw new BadRequestException('Assigned card terminal or receiving account unavailable. Do not charge again.');
+        }
+        if (input.mobilePaymentType) {
+          const mobile = await assignedMobilePayment(tx, identity);
+          if (delta.lte(0) || !['DIGITAL', 'BANK_TRANSFER'].includes(input.method ?? '') || !mobile || mobile.accountId !== input.accountId || (input.mobilePaymentType === 'QR' && (!mobile.qrImage || input.method !== 'DIGITAL')) || (input.mobilePaymentType === 'TRANSFER' && input.method !== 'BANK_TRANSFER'))
+            throw new BadRequestException('Assigned mobile payment account unavailable. Do not charge again.');
+        }
         const session = input.cashSessionId
           ? await tx.cashSession.findFirst({
               where: {
@@ -229,6 +253,7 @@ export class RetailExchanges {
             customerId,
             cashierId: userId,
             cashSessionId: session?.id,
+            notes: input.notes,
           },
         });
         let cost = money(0);
@@ -312,6 +337,8 @@ export class RetailExchanges {
               method: input.method,
               amount: delta.abs(),
               reference: input.reference,
+              tendered,
+              change: tendered?.minus(delta),
               status: 'COMPLETED',
             },
           });
