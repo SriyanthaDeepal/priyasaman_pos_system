@@ -561,7 +561,7 @@ export default function MainLayout({
       case "stock-overview":
       case "stock-adjustments":
       case "stock-transfer":
-        return <InventoryPage thumbnailToken={token} language={language} key={activePage} adjustmentProductId={adjustmentProductId} view={(activePage==="stock-adjustments"?"adjustment":activePage==="stock-transfer"?"transfer":"overview") as InventoryView} onNavigate={(view, productId)=>handleNavigate(view==="overview"?"stock-overview":view==="adjustment"?"stock-adjustments":"stock-transfer", productId)} products={inventoryProducts} setProducts={setInventoryProducts} onNotice={setFeedback}
+        return <InventoryPage thumbnailToken={token} catalogItems={catalog?.items} language={language} key={activePage} adjustmentProductId={adjustmentProductId} view={(activePage==="stock-adjustments"?"adjustment":activePage==="stock-transfer"?"transfer":"overview") as InventoryView} onNavigate={(view, productId)=>handleNavigate(view==="overview"?"stock-overview":view==="adjustment"?"stock-adjustments":"stock-transfer", productId)} products={inventoryProducts} setProducts={setInventoryProducts} onNotice={setFeedback}
           stockEditorNavigationRef={stockEditorNavigationRef} onStockPosted={() => navigateNow("stock-overview")}
           live={{ warehouses: catalog?.warehouses ?? [], defaultWarehouseId: catalog?.warehouseId ?? '', post: postStock, needsConfirmation: stockNeedsConfirmation }} />;
 
