@@ -53,6 +53,74 @@ function StockQuantity({ label, value, measured, invalid, onChange }: { label: s
     <button type="button" aria-label={`+ ${label}`} onClick={() => stepBy(increment)}>+</button>
   </div>;
 }
+// A transfer can use only the sellable precision of its source balance.
+function transferQuantityLimit(stock: number | undefined, measured: boolean): number | undefined {
+  if(stock===undefined||!Number.isFinite(stock))return undefined;
+  const factor=measured?1000:1;
+  const available=Math.max(0,stock);
+  const rounded=Math.floor(available*factor+1e-9)/factor;
+  return rounded<=available?rounded:Math.floor(available*factor)/factor;
+}
+function TransferQuantity({label,value,measured,invalid,limit,locked,language,onChange}:{
+  label:string;value:number;measured:boolean;invalid:boolean;limit?:number;locked:boolean;language:"EN"|"SI";onChange:(value:number)=>void;
+}){
+  const [draft,setDraft]=useState<string>();
+  const [notice,setNotice]=useState(false);
+  const noticeTimer=useRef<number|undefined>(undefined);
+  const step=measured?0.001:1;
+  const increment=measured?0.25:1;
+  const unavailable=limit===0;
+  const notifyLimit=()=>{
+    if(noticeTimer.current!==undefined)window.clearTimeout(noticeTimer.current);
+    setNotice(true);
+    noticeTimer.current=window.setTimeout(()=>{setNotice(false);noticeTimer.current=undefined},3000);
+  };
+  useEffect(()=>()=>{if(noticeTimer.current!==undefined)window.clearTimeout(noticeTimer.current)},[]);
+  const applyMaximum=(quantity:number)=>{
+    if(limit!==undefined&&Number.isFinite(quantity)&&quantity>limit){
+      onChange(limit);
+      if(limit>0)notifyLimit();
+    }else onChange(quantity);
+  };
+  // Also handle default quantities or balances that change when the source
+  // warehouse changes, but never edit the pending idempotent posting request.
+  useEffect(()=>{
+    if(!locked&&draft===undefined&&limit!==undefined&&Number.isFinite(value)&&value>limit){
+      onChange(limit);
+      if(limit>0)notifyLimit();
+    }
+  },[locked,draft,limit,value,onChange]);
+  const commit=(input:HTMLInputElement)=>{
+    const quantity=Number.isFinite(input.valueAsNumber)?input.valueAsNumber:value;
+    setDraft(undefined);
+    if(!locked&&limit!==undefined&&quantity>limit)applyMaximum(quantity);
+  };
+  const stepBy=(delta:number)=>{
+    if(locked||unavailable)return;
+    setDraft(undefined);
+    const current=Number.isFinite(value)?value:0;
+    applyMaximum(Math.max(step,Math.round((current+delta)*1000)/1000));
+  };
+  const showInvalid=invalid&&!unavailable;
+  return <>
+    <div className={"inv-qty"+(showInvalid?" inv-qty-invalid":"")}>
+      <button type="button" aria-label={`− ${label}`} disabled={locked||unavailable} onClick={()=>stepBy(-increment)}>−</button>
+      <input type="number" aria-label={label} aria-invalid={showInvalid||undefined} min={step} max={limit} step={step}
+        inputMode={measured?"decimal":"numeric"} disabled={locked||unavailable}
+        value={unavailable?0:(draft??value)} onFocus={()=>setDraft("")}
+        onChange={event=>{
+          const input=event.currentTarget;
+          setDraft(input.value);
+          if(input.value!==""&&Number.isFinite(input.valueAsNumber))onChange(input.valueAsNumber);
+        }}
+        onBlur={event=>commit(event.currentTarget)}
+        onKeyDown={event=>{if(event.key==="Enter"){event.preventDefault();event.currentTarget.blur()}}}/>
+      <button type="button" aria-label={`+ ${label}`} disabled={locked||unavailable||(limit!==undefined&&value>=limit)} onClick={()=>stepBy(increment)}>+</button>
+    </div>
+    {unavailable?<small className="inv-transfer-quantity-notice" role="status">{language==="SI"?"මාරු කිරීමට තොග නැත":"No available stock"}</small>
+      :notice?<small className="inv-transfer-quantity-notice" role="status">{language==="SI"?"උපරිම පවතින තොගයට සකස් කරන ලදී.":"Adjusted to available stock."}</small>:null}
+  </>;
+}
 type StockMovement = { id: string; variantId?: string; warehouseId?: string; createdAt: string; quantityDelta: string; movementType: string; document: { id?: string; number: string; businessDate: string; documentType: string } };
 type WarehouseBalance = { id: string; variantId: string; quantity: string; reserved: string; averageCost?: string; reorderLevel?: string };
 type InventoryScope = {currentBusiness:string;currentBranch:string;businesses:{id:string;name:string;nameSi?:string;branches:{id:string;name:string;nameSi?:string}[]}[]};
@@ -470,7 +538,7 @@ export default function InventoryPage({view,onNavigate,products,setProducts,onNo
   const [clearItemsOpen,setClearItemsOpen]=useState(false);
   const invalidDraft=activeLines.some(line=>!validQty(line));
   const itemList = (
-    <section className="inv-panel inv-lines"><div className="inv-lines-head"><Autocomplete<InventoryProduct> sx={{flex:1,minWidth:0}} size="small" options={products.filter(p=>!activeLines.some(l=>l.id===p.id))} value={null} inputValue={search} onInputChange={(_,v,reason)=>{if(reason==="input"||reason==="clear")setSearch(v)}} onChange={(_,p)=>{if(p)addLine(p.id)}} getOptionLabel={inventoryDisplayName} filterOptions={(options,{inputValue})=>options.filter(p=>{const localized=inventorySinhalaName(p)??"";return (p.name+" "+localized+" "+p.id+" "+p.barcode).toLowerCase().includes(inputValue.trim().toLowerCase())||matchesSinglish(inputValue,p.name)||(Boolean(localized)&&matchesSinglish(inputValue,localized));}).slice(0,50)} noOptionsText={t("No matching products.")} renderOption={(props,p)=>{const {key,...rest}=props;return <li key={key} {...rest}><div><strong>{inventoryDisplayName(p)}</strong><div style={{fontSize:12,opacity:.75}}>{p.id} · {p.barcode} · {t("Stock")}: {currentStock(p) ?? "—"} {t(p.unit)}</div></div></li>}} renderInput={params=><TextField {...params} inputRef={inventorySearchRef} placeholder={t("Search product by name, SKU or barcode...")} slotProps={{...params.slotProps,input:{...params.slotProps.input,startAdornment:<><InputAdornment position="start"><Search fontSize="small"/></InputAdornment>{params.slotProps.input?.startAdornment}</>}}} />} /><button type="button" className="inv-soft-green inv-search-scan" onClick={()=>{setKeyboardOpen(false);setScanOpen(true)}}><QrCodeScannerOutlined/>{t("Scan (F2)")}</button><button type="button" className="inv-soft-green inv-search-language" onClick={()=>{setKeyboardOpen(v=>!v);inventorySearchRef.current?.focus()}} aria-pressed={keyboardOpen} aria-label={language==="SI"?"සිංහල යතුරු පුවරුව":"Toggle Sinhala touch keyboard"}>සිංහල</button></div><div className="inv-table-scroll"><table className="inv-table"><thead><tr><th>#</th><th>{t("Product")}</th><th>{t("SKU / Barcode")}</th><th>{t(view==="adjustment"?"Current Stock":"Source Stock")}</th><th>{t(view==="adjustment"?"Adjustment Qty":"Transfer Qty")}</th><th>{t(view==="adjustment"?"New Stock":"Balance After")}</th><th>{t("Action")}</th></tr></thead><tbody>{activeLines.map((l,i)=>{const p=productById(l.id);if(!p)return null;const stock=currentStock(p);const stockError=exceedsStock(l);const quantityError=!validQty(l);const result=stock===undefined||stockError||quantityError?undefined:stockAfter(stock,l);return <tr key={l.id} className={selectedLine?.id===l.id ? "inv-selected-row" : undefined} onClick={()=>setSelectedLineId(l.id)} onFocus={()=>setSelectedLineId(l.id)}><td>{i+1}</td><td><ProductName token={thumbnailToken} product={p} compact displayName={inventoryDisplayName(p)}/></td><td><strong>{p.id}</strong>{p.barcode&&<small>{p.barcode}</small>}</td><td className="inv-editor-number">{formatQuantity(stock,p.unit)}</td><td className="inv-editor-quantity"><StockQuantity label={`${t(view==="adjustment"?"Adjustment Qty":"Transfer Qty")} · ${inventoryDisplayName(p)}`} value={l.qty} measured={measured(l.id)} invalid={stockError||quantityError} onChange={qty=>updateLine(l.id,{qty})}/>{view==="adjustment" && <small className={l.increase ? "inv-green-text" : "inv-decrease-text"}>{l.increase ? "+" : "−"} {direction(l)}</small>}{stockError && <small className="inv-decrease-text" role="status">{t("Exceeds available stock.")}</small>}{quantityError&&<small className="inv-decrease-text" role="status">{t("Invalid quantity")}</small>}</td><td className="inv-editor-number">{formatQuantity(result,p.unit)}</td><td className="inv-editor-delete"><IconButton size="small" color="error" aria-label={language==="SI"?inventoryDisplayName(p)+" ඉවත් කරන්න":"Remove "+p.name} onClick={()=>setActiveLines(old=>old.filter(item=>item.id!==l.id))}><DeleteOutlined/></IconButton></td></tr>})}</tbody></table>{!activeLines.length&&<div className="inv-editor-empty" role="status"><Inventory2Outlined/><strong>{t("No products added")}</strong><span>{t("Search or scan a product to begin.")}</span></div>}</div><footer className="inv-editor-footer"><span>{t("Products added")}: {activeLines.length}</span></footer></section>
+    <section className="inv-panel inv-lines"><div className="inv-lines-head"><Autocomplete<InventoryProduct> sx={{flex:1,minWidth:0}} size="small" options={products.filter(p=>!activeLines.some(l=>l.id===p.id))} value={null} inputValue={search} onInputChange={(_,v,reason)=>{if(reason==="input"||reason==="clear")setSearch(v)}} onChange={(_,p)=>{if(p)addLine(p.id)}} getOptionLabel={inventoryDisplayName} filterOptions={(options,{inputValue})=>options.filter(p=>{const localized=inventorySinhalaName(p)??"";return (p.name+" "+localized+" "+p.id+" "+p.barcode).toLowerCase().includes(inputValue.trim().toLowerCase())||matchesSinglish(inputValue,p.name)||(Boolean(localized)&&matchesSinglish(inputValue,localized));}).slice(0,50)} noOptionsText={t("No matching products.")} renderOption={(props,p)=>{const {key,...rest}=props;return <li key={key} {...rest}><div><strong>{inventoryDisplayName(p)}</strong><div style={{fontSize:12,opacity:.75}}>{p.id} · {p.barcode} · {t("Stock")}: {currentStock(p) ?? "—"} {t(p.unit)}</div></div></li>}} renderInput={params=><TextField {...params} inputRef={inventorySearchRef} placeholder={t("Search product by name, SKU or barcode...")} slotProps={{...params.slotProps,input:{...params.slotProps.input,startAdornment:<><InputAdornment position="start"><Search fontSize="small"/></InputAdornment>{params.slotProps.input?.startAdornment}</>}}} />} /><button type="button" className="inv-soft-green inv-search-scan" onClick={()=>{setKeyboardOpen(false);setScanOpen(true)}}><QrCodeScannerOutlined/>{t("Scan (F2)")}</button><button type="button" className="inv-soft-green inv-search-language" onClick={()=>{setKeyboardOpen(v=>!v);inventorySearchRef.current?.focus()}} aria-pressed={keyboardOpen} aria-label={language==="SI"?"සිංහල යතුරු පුවරුව":"Toggle Sinhala touch keyboard"}>සිංහල</button></div><div className="inv-table-scroll"><table className="inv-table"><thead><tr><th>#</th><th>{t("Product")}</th><th>{t("SKU / Barcode")}</th><th>{t(view==="adjustment"?"Current Stock":"Source Stock")}</th><th>{t(view==="adjustment"?"Adjustment Qty":"Transfer Qty")}</th><th>{t(view==="adjustment"?"New Stock":"Balance After")}</th><th>{t("Action")}</th></tr></thead><tbody>{activeLines.map((l,i)=>{const p=productById(l.id);if(!p)return null;const stock=currentStock(p);const stockError=exceedsStock(l);const quantityError=!validQty(l);const transferLimit=view==="transfer"?transferQuantityLimit(stock,measured(l.id)):undefined;const result=stock===undefined||stockError||quantityError?undefined:stockAfter(stock,l);return <tr key={l.id} className={selectedLine?.id===l.id ? "inv-selected-row" : undefined} onClick={()=>setSelectedLineId(l.id)} onFocus={()=>setSelectedLineId(l.id)}><td>{i+1}</td><td><ProductName token={thumbnailToken} product={p} compact displayName={inventoryDisplayName(p)}/></td><td><strong>{p.id}</strong>{p.barcode&&<small>{p.barcode}</small>}</td><td className="inv-editor-number">{formatQuantity(stock,p.unit)}</td><td className="inv-editor-quantity">{view==="transfer"?<TransferQuantity label={`${t("Transfer Qty")} · ${inventoryDisplayName(p)}`} value={l.qty} measured={measured(l.id)} invalid={quantityError||Boolean(live?.needsConfirmation&&stockError)} limit={transferLimit} locked={posting||!!live?.needsConfirmation} language={language} onChange={qty=>updateLine(l.id,{qty})}/>:<StockQuantity label={`${t("Adjustment Qty")} · ${inventoryDisplayName(p)}`} value={l.qty} measured={measured(l.id)} invalid={stockError||quantityError} onChange={qty=>updateLine(l.id,{qty})}/>}{view==="adjustment" && <small className={l.increase ? "inv-green-text" : "inv-decrease-text"}>{l.increase ? "+" : "−"} {direction(l)}</small>}{stockError&&(view==="adjustment"||!!live?.needsConfirmation)&&<small className="inv-decrease-text" role="status">{t("Exceeds available stock.")}</small>}{quantityError&&(view==="adjustment"||transferLimit!==0)&&<small className="inv-decrease-text" role="status">{t("Invalid quantity")}</small>}</td><td className="inv-editor-number">{formatQuantity(result,p.unit)}</td><td className="inv-editor-delete"><IconButton size="small" color="error" aria-label={language==="SI"?inventoryDisplayName(p)+" ඉවත් කරන්න":"Remove "+p.name} onClick={()=>setActiveLines(old=>old.filter(item=>item.id!==l.id))}><DeleteOutlined/></IconButton></td></tr>})}</tbody></table>{!activeLines.length&&<div className="inv-editor-empty" role="status"><Inventory2Outlined/><strong>{t("No products added")}</strong><span>{t("Search or scan a product to begin.")}</span></div>}</div><footer className="inv-editor-footer"><span>{t("Products added")}: {activeLines.length}</span></footer></section>
   );
   return <div className={"inventory-page"+(view==="overview"?" inventory-overview-page":" inventory-stock-editor")} data-inventory-language={language==="SI"?"si":"en"}>
     {view==="overview"?<>
