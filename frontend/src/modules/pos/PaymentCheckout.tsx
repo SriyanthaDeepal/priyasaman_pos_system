@@ -17,6 +17,7 @@ export type CheckoutMethod = "cash" | "card" | "mobile" | "credit" | "mixed";
 type Props = {
   language?: "EN" | "SI";
   itemCount: number;
+  exchangeTotals?: { originalTotal: number; returned: number; replacementTotal: number; revisedTotal: number };
   billDetails: ReactNode;
   couponCode?: string;
   productDiscount: number;
@@ -231,7 +232,7 @@ function CheckoutCustomerList({ token, si, disabled, selectedId, onSelect, onClo
   </div>;
 }
 
-export default function PaymentCheckout({ language = "EN", itemCount, billDetails, couponCode, productDiscount, billDiscount, couponDiscount, subtotal, discount, tax, total: billTotal, customer, onBack, previewOnly = false, onMixedPendingChange, onComplete, registers, mobilePayment, cardTerminal, creditCustomer, creditCustomerPhone, customerToken, onChooseCreditCustomer, onApplyCreditCustomer, mixedDraft, resumeCredit, busy, retryPending, paymentError }: Props) {
+export default function PaymentCheckout({ language = "EN", itemCount, exchangeTotals, billDetails, couponCode, productDiscount, billDiscount, couponDiscount, subtotal, discount, tax, total: billTotal, customer, onBack, previewOnly = false, onMixedPendingChange, onComplete, registers, mobilePayment, cardTerminal, creditCustomer, creditCustomerPhone, customerToken, onChooseCreditCustomer, onApplyCreditCustomer, mixedDraft, resumeCredit, busy, retryPending, paymentError }: Props) {
   const si = language === "SI";
   const t = (value:string) => si ? translations[value] ?? value : value;
   const formatMoney = (value:number) => si ? money(value).replace("Rs.", "රු.") : money(value);
@@ -347,6 +348,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
     if (customerPickerOpen) { setCustomerPickerOpen(false); return; }
     if (mixedStep) { if (!previewOnly && !editingLine && ((method === "card" && cardConfirmed) || (method === "mobile" && mobileConfirmed))) { setWarning(si ? "ලැබුණු ගෙවීම තහවුරු කරන්න." : "Confirm the received payment before returning."); return; } returnToMixed(); return; }
     if (!previewOnly && method === "mixed" && hasConfirmed) { setWarning(si ? "තහවුරු කළ ගෙවීම් පවතී. බිල අවසන් කරන්න හෝ කළමනාකරු අමතන්න." : "Confirmed payments exist. Complete the bill or contact a manager for reconciliation."); return; }
+    if (exchangeTotals && !previewOnly && (cardConfirmed || mobileConfirmed)) { setWarning(si ? "ගෙවීම අවසන් කරන්න හෝ කළමනාකරු අමතන්න." : "A payment is confirmed. Complete the exchange or contact a manager."); return; }
     onBack();
   };
   const formatMixedMoney = (units: number) => `${si ? "රු." : "Rs."} ${(units / 10000).toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
@@ -443,6 +445,12 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
           {billDetails}
           <button type="button" className="checkout-bill-toggle" aria-expanded={billExpanded} onClick={() => setBillExpanded(previous => !previous)}>{billExpanded ? (si ? "බිල් විස්තර සඟවන්න" : "Hide bill details") : t("Bill Details")} {billExpanded ? "▴" : "▾"}</button>
           <div className="checkout-totals pos-totals">
+            {exchangeTotals ? <>
+              <div><span>{si ? "මුල් මුළු මුදල" : "Original total"}</span><strong>{formatMoney(exchangeTotals.originalTotal)}</strong></div>
+              <div><span>{si ? "ආපසු භාරගත් වටිනාකම" : "Returned value"}</span><strong>− {formatMoney(exchangeTotals.returned)}</strong></div>
+              <div><span>{si ? "මාරු කළ වටිනාකම" : "Replacement value"}</span><strong>+ {formatMoney(exchangeTotals.replacementTotal)}</strong></div>
+              <div><span>{si ? "සංශෝධිත මුළු මුදල" : "Revised total"}</span><strong>{formatMoney(exchangeTotals.revisedTotal)}</strong></div>
+            </> : <>
             <div><span>{t("Subtotal")}</span><strong><FinancialAmount value={String(formatMoney(subtotal))}/></strong></div>
             {Math.abs(discount - productDiscount - billDiscount - couponDiscount) < 0.005 && (productDiscount > 0 || billDiscount > 0 || couponDiscount > 0) ? <>
               {productDiscount > 0 && <div><span>{si ? "භාණ්ඩ වට්ටම්" : "Item discounts"}</span><strong>− {formatMoney(productDiscount)}</strong></div>}
@@ -451,14 +459,15 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
             </> : <div><span>{t("Discount")}</span><strong>− {formatMoney(discount)}</strong></div>}
             {couponCode && <div><span>{si ? "කූපනය" : "Coupon"}</span><strong>{couponCode}</strong></div>}
             <div><span>{registers ? (si ? "බදු" : "Tax") : t("Tax (demo VAT 15%)")}</span><strong><FinancialAmount value={String(formatMoney(tax))}/></strong></div>
+            </>}
           </div>
-          <div className="pos-grand-total checkout-total"><div className="pos-grand-total-label"><strong>{t("Total Amount")}</strong></div><strong><FinancialAmount value={String(formatMoney(billTotal))}/></strong></div>
+          <div className="pos-grand-total checkout-total"><div className="pos-grand-total-label"><strong>{exchangeTotals ? (si ? "අමතර ගෙවීම" : "Additional payment") : t("Total Amount")}</strong></div><strong><FinancialAmount value={String(formatMoney(billTotal))}/></strong></div>
         </section>
         <section className="checkout-card checkout-payment">
           <h2><LocalAtm color="success" /> {t("Payment Method")}</h2>
           <fieldset className="checkout-method-fields" disabled={frozen}>
           <div className="checkout-methods">{methods.map(option => {
-            const allowed = option.id !== "voucher" && (option.id !== "credit" || Boolean(onChooseCreditCustomer)) && (!mixedStep || option.id === method || option.id === "mixed") && (!(method === "mixed" && hasConfirmed) || option.id === "mixed");
+            const allowed = (!exchangeTotals || (option.id !== "mixed" && option.id !== "credit" && (previewOnly || !(cardConfirmed || mobileConfirmed) || option.id === method))) && option.id !== "voucher" && (option.id !== "credit" || Boolean(onChooseCreditCustomer)) && (!mixedStep || option.id === method || option.id === "mixed") && (!(method === "mixed" && hasConfirmed) || option.id === "mixed");
             return (
             <button type="button" key={option.id} className={`checkout-method checkout-${option.tone} ${option.id === method ? "checkout-selected" : ""}`}
               aria-pressed={option.id === method} disabled={!allowed || busy || retryPending} onClick={() => { if (allowed && option.id !== method) { if (mixedStep) { back(); return; } setCardConfirmed(false); setMobileConfirmed(false); setCustomerPickerOpen(false); setMethod(option.id as CheckoutMethod); setWarning(""); } }}>
@@ -589,7 +598,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
           <div className="checkout-summary-content">
           <h2 className="checkout-summary-title"><ReceiptLong /> {t("Payment Summary")}</h2>
           <div className="checkout-summary-body">
-          <div className="checkout-summary-row checkout-summary-payable"><span>{t("Total Amount")}</span><strong><FinancialAmount value={String(formatMoney(total))}/></strong></div>
+          <div className="checkout-summary-row checkout-summary-payable"><span>{exchangeTotals ? (si ? "අමතර ගෙවීම" : "Additional payment") : t("Total Amount")}</span><strong><FinancialAmount value={String(formatMoney(total))}/></strong></div>
           <div className="checkout-summary-row checkout-summary-received"><span>{t("Amount Received")}</span><strong><FinancialAmount value={String(method === "mixed" ? formatMixedMoney(mixedTotal) : formatMoney(method === "credit" ? 0 : method === "mobile" ? (mobileReady ? total : 0) : method === "card" ? (cardReady ? total : 0) : (validAmount ? received : 0)))}/></strong></div>
           {method === "mixed" ? <div className={`checkout-change ${!Number.isSafeInteger(mixedTotal) || unallocated < 0 ? "checkout-status-error" : canComplete ? "checkout-status-ready" : "checkout-status-pending"}`} aria-live="polite">
             <strong>{!Number.isSafeInteger(mixedTotal) ? (si ? "වලංගු නොවන මුදල" : "Invalid amount") : t(unallocated < 0 ? "Overpayment" : "Remaining to pay")}</strong>
@@ -609,14 +618,14 @@ export default function PaymentCheckout({ language = "EN", itemCount, billDetail
             <TextField id="checkout-notes" fullWidth multiline minRows={1} maxRows={4} disabled={frozen} placeholder={si ? "සටහනක් එක් කරන්න..." : "Add a note..."} value={notes} onChange={e => setNotes(e.target.value)} />
           </div>
           {excessExternal && <Alert severity="warning">{si ? "ඉතිරි බිල් මුදල" : "Remaining bill balance"}: {formatMixedMoney(stepAvailable)} · {si ? "ආපසු ලබා දිය යුතු මුදල" : "Potential cash payout"}: {formatMixedMoney(paymentUnits(total) - stepAvailable)}. {si ? "මෙම ගෙවීම අය නොකරන්න." : "Do not collect this payment until cash payout is enabled."}</Alert>}
-          {warning && (method === "mixed" || hasConfirmed || !canComplete) && warning !== settlementReason && <Alert severity="warning" role="alert">{t(warning)}</Alert>}
+          {warning && (exchangeTotals || method === "mixed" || hasConfirmed || !canComplete) && warning !== settlementReason && <Alert severity="warning" role="alert">{t(warning)}</Alert>}
           {paymentError && <Alert severity="error">{paymentError}</Alert>}
           </div>
           </div>
           <div className="checkout-settlement">
             {busy ? <div className="checkout-settlement-message" role="status">{si ? "ගනුදෙනුව සකසමින් පවතී…" : "Processing payment…"}</div> : retryPending ? <div className="checkout-settlement-message pending" role="status">{si ? "එම ගනුදෙනුව නැවත පරීක්ෂා කරන්න." : "Payment status uncertain. Retry the same sale."}</div> : settlementReason && <div className="checkout-settlement-message pending" id="checkout-blocked-reason">{settlementReason}</div>}
-            <button type="button" className="checkout-complete pos-pay-button" aria-keyshortcuts="F10" aria-describedby={!busy && !retryPending ? settlementReason ? "checkout-blocked-reason" : method === "cash" && !canComplete ? "checkout-cash-status" : undefined : undefined} disabled={busy || (!canComplete && !retryPending)} onClick={complete}><CheckCircle /> {busy ? (si ? "සකසමින්…" : "Processing…") : retryPending ? (si ? "නැවත පරීක්ෂා කරන්න" : "Retry sale") : mixedStep ? (method === "cash" ? (si ? "මුදල තහවුරු කරන්න" : "Confirm Amount") : method === "credit" ? (si ? "ණය තහවුරු කරන්න" : "Confirm Credit") : (si ? "ගෙවීම තහවුරු කරන්න" : "Confirm Payment")) : t("Complete Sale (F10)").replace(/\s*\(F10\)$/, "")} <kbd>F10</kbd></button>
-            <button type="button" className="checkout-cancel" aria-keyshortcuts="Escape" disabled={frozen} onClick={back}><ArrowBack /> {mixedStep ? (si ? "මිශ්‍ර ගෙවීම් වෙත" : "Back to Mixed Payment") : t("Back to Bill (Esc)").replace(/\s*\(Esc\)$/, "")} <kbd>Esc</kbd></button>
+            <button type="button" className="checkout-complete pos-pay-button" aria-keyshortcuts="F10" aria-describedby={!busy && !retryPending ? settlementReason ? "checkout-blocked-reason" : method === "cash" && !canComplete ? "checkout-cash-status" : undefined : undefined} disabled={busy || (!canComplete && !retryPending)} onClick={complete}><CheckCircle /> {busy ? (si ? "සකසමින්…" : "Processing…") : retryPending ? (si ? "නැවත පරීක්ෂා කරන්න" : "Retry sale") : mixedStep ? (method === "cash" ? (si ? "මුදල තහවුරු කරන්න" : "Confirm Amount") : method === "credit" ? (si ? "ණය තහවුරු කරන්න" : "Confirm Credit") : (si ? "ගෙවීම තහවුරු කරන්න" : "Confirm Payment")) : exchangeTotals ? (si ? "ගනුදෙනුව අවසන් කරන්න" : "Complete exchange") : t("Complete Sale (F10)").replace(/\s*\(F10\)$/, "")} <kbd>F10</kbd></button>
+            <button type="button" className="checkout-cancel" aria-keyshortcuts="Escape" disabled={frozen} onClick={back}><ArrowBack /> {mixedStep ? (si ? "මිශ්‍ර ගෙවීම් වෙත" : "Back to Mixed Payment") : exchangeTotals ? (si ? "මාරුවට ආපසු" : "Back to exchange") : t("Back to Bill (Esc)").replace(/\s*\(Esc\)$/, "")} <kbd>Esc</kbd></button>
           </div>
         </section>
       </div>
