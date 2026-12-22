@@ -996,8 +996,12 @@
   font-weight:600;
   line-height:1.35;
   text-align:center;
-  white-space:normal;
-  overflow-wrap:anywhere;
+  width:max-content;
+  position:relative;
+  left:50%;
+  transform:translateX(-50%);
+  white-space:nowrap;
+  overflow-wrap:normal;
 }
 .inventory-page.inventory-stock-editor:has(.inv-transfer-side) .inv-editor-quantity .inv-qty button:disabled{
   color:#9AA8AD;
