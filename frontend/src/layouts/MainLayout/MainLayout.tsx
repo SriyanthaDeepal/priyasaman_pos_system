@@ -566,7 +566,7 @@ export default function MainLayout({
           live={{ warehouses: catalog?.warehouses ?? [], defaultWarehouseId: catalog?.warehouseId ?? '', post: postStock, needsConfirmation: stockNeedsConfirmation }} />;
 
       case "products":
-        return <ProductsPage language={language} key={quickAction === "add-product" ? "quick-add-product" : "products"} openNewOnMount={quickAction === "add-product"} products={inventoryProducts} setProducts={setInventoryProducts} persist={persistProducts} onNotice={setFeedback}
+        return <ProductsPage catalogItems={catalog?.items} language={language} key={quickAction === "add-product" ? "quick-add-product" : "products"} openNewOnMount={quickAction === "add-product"} products={inventoryProducts} setProducts={setInventoryProducts} persist={persistProducts} onNotice={setFeedback}
           reference={productData?.options} thumbnailToken={token} loadImages={familyId => retailRequest<string[]>(`/products/${familyId}/image-files`, token)} />;
 
       case "suppliers":
