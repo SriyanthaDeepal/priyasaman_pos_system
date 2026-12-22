@@ -731,3 +731,136 @@
   font-variant-numeric:tabular-nums;
   overflow-wrap:anywhere;
 }
+
+/* Stock adjustment right column only: separate cards, internal headings,
+   and a one-pixel reduction from the approved typography. */
+.inventory-page.inventory-stock-editor .inv-stock-workspace > .inv-adjustment-side{
+  padding:0;
+  gap:10px;
+  background:transparent;
+}
+.inventory-page.inventory-stock-editor .inv-adjustment-side > .inv-editor-group{
+  padding:10px 11px;
+  border:1px solid var(--pos-ui-reference-edge,#788B9C);
+  border-radius:8px;
+  background:#fff;
+  box-shadow:0 1px 2px #1420330A;
+}
+.inventory-page.inventory-stock-editor .inv-adjustment-side > .inv-editor-group > h2{
+  position:static;
+  transform:none;
+  max-width:100%;
+  padding:0;
+  margin:0 0 8px;
+  font-size:calc(var(--pos-ui-section-title,14px) - 1px);
+  line-height:1.35;
+}
+.inventory-page.inventory-stock-editor .inv-adjustment-side .inv-editing-product{
+  font-size:11px;
+  margin:0 0 6px;
+}
+.inventory-page.inventory-stock-editor .inv-adjustment-side .inv-form label{
+  font-size:11px;
+  line-height:1.35;
+  margin:0 0 4px;
+}
+.inventory-page.inventory-stock-editor .inv-adjustment-side .inv-form-grid{
+  gap:7px 8px;
+  margin-bottom:7px;
+}
+.inventory-page.inventory-stock-editor .inv-adjustment-side .inv-form-grid > :is(div:nth-child(2),div:nth-child(4)){
+  display:flex;
+  flex-direction:column;
+}
+.inventory-page.inventory-stock-editor .inv-adjustment-side .inv-form-grid > :is(div:nth-child(2),div:nth-child(4)) > input{
+  margin-top:auto;
+}
+.inventory-page.inventory-stock-editor .inv-adjustment-side .inv-form :is(input,textarea,.MuiInputBase-root,.MuiSelect-select){
+  font-size:12px;
+}
+.inventory-page.inventory-stock-editor .inv-adjustment-side .inv-form input,
+.inventory-page.inventory-stock-editor .inv-adjustment-side .inv-form .MuiOutlinedInput-root{
+  height:35px;
+  min-height:35px;
+}
+.inventory-page.inventory-stock-editor .inv-adjustment-side .inv-choice-row button{
+  min-height:35px;
+  height:auto;
+  font-size:calc(var(--pos-ui-action,12px) - 1px);
+}
+.inventory-page.inventory-stock-editor .inv-adjustment-side .inv-form textarea{
+  height:clamp(44px,calc(100dvh - 700px),64px);
+  min-height:44px;
+  max-height:140px;
+  padding:6px 8px;
+}
+.inventory-page.inventory-stock-editor .inv-adjustment-side > .inv-summary{
+  flex:1 0 auto;
+  min-height:min-content;
+}
+.inventory-page.inventory-stock-editor .inv-adjustment-side .inv-adjustment-summary-metrics{
+  margin-bottom:5px;
+}
+.inventory-page.inventory-stock-editor .inv-adjustment-side .inv-adjustment-metric{
+  padding:7px 9px;
+  gap:3px;
+}
+.inventory-page.inventory-stock-editor .inv-adjustment-side .inv-adjustment-metric span{
+  font-size:11px;
+}
+.inventory-page.inventory-stock-editor .inv-adjustment-side .inv-adjustment-metric strong{
+  font-size:clamp(16px,calc(1.4cqw - 1px),21px);
+}
+.inventory-page.inventory-stock-editor .inv-adjustment-side .inv-summary-line{
+  flex:0 0 auto;
+  padding:5px 0;
+  line-height:1.4;
+  font-size:11px;
+}
+.inventory-page.inventory-stock-editor .inv-adjustment-side .inv-summary-line strong{
+  font-size:11px;
+}
+.inventory-page.inventory-stock-editor .inv-adjustment-side .inv-summary-line:last-child{
+  border-bottom:0;
+}
+/* Keep confirmation controls independent of the left inventory list. */
+.inventory-page.inventory-stock-editor > .inv-adjustment-actions{
+  gap:7px;
+}
+.inventory-page.inventory-stock-editor > .inv-adjustment-actions > button{
+  min-height:42px;
+  height:auto;
+  padding:6px 5px;
+  gap:5px;
+  font-size:calc(var(--pos-ui-action,12px) - 1px);
+  border-radius:7px;
+  line-height:1.35;
+  overflow-wrap:normal;
+}
+.inventory-page.inventory-stock-editor > .inv-adjustment-actions > button:first-child{
+  color:#172333;
+  border-color:var(--pos-ui-reference-edge,#788B9C);
+  background:linear-gradient(180deg,#fff,#F0F3F5);
+}
+.inventory-page.inventory-stock-editor > .inv-adjustment-actions > button:nth-child(2){
+  color:#A83A3A;
+  border-color:#D9AAAA;
+  background:linear-gradient(180deg,#FFF9F9,#FDEEEE);
+}
+.inventory-page.inventory-stock-editor > .inv-adjustment-actions > button.inv-primary{
+  color:#483000;
+  border-color:#D39B3F;
+  background:linear-gradient(180deg,#FFD282,#F5B54F);
+}
+.inventory-page.inventory-stock-editor > .inv-adjustment-actions > button.inv-primary:hover:not(:disabled){
+  background:linear-gradient(180deg,#FFD993,#FAC46F);
+}
+.inventory-page.inventory-stock-editor > .inv-adjustment-actions > button.inv-primary:disabled{
+  opacity:.55;
+  cursor:default;
+}
+@media(max-width:850px){
+  .inventory-page.inventory-stock-editor .inv-stock-workspace > .inv-adjustment-side{
+    overflow:visible;
+  }
+}
