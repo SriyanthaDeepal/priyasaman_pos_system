@@ -548,7 +548,7 @@
 .inventory-overview-page .inv-kpi.blue{--inv-metric-ink:#1263AC;background:linear-gradient(120deg,#FAFCFE,#E4EEF9)}
 .inventory-overview-page .inv-kpi.amber{--inv-metric-ink:#A65A00;background:linear-gradient(120deg,#FDFBF7,#FBF2E4)}
 .inventory-overview-page .inv-kpi.red{--inv-metric-ink:#A82C60;background:linear-gradient(120deg,#FEFAFC,#FCEDF3)}
-.inventory-overview-page .inv-overview-grid>.inv-panel{border:1px solid #9AABB9;border-radius:8px;box-shadow:0 1px 3px #14203312}
+.inventory-overview-page :is(.inv-overview-grid,.inv-overview-side)>.inv-panel{border:1px solid #9AABB9;border-radius:8px;box-shadow:0 1px 3px #14203312}
 .inventory-overview-page .inv-overview-filters{gap:7px}
 .inventory-overview-page .inv-overview-filters .inv-scope{
   border:1px solid var(--pos-ui-reference-edge,#788B9C);border-radius:8px;height:40px;
@@ -613,14 +613,14 @@
 .inventory-overview-page .inv-page-dot{display:block;flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:#BFC9C5}
 .inventory-overview-page .inv-page-dot.active{flex-basis:10px;width:10px;height:10px;background:var(--pos-primary,#17603A)}
 .inventory-overview-page .inv-dot-more{font-size:12px;color:#718078;line-height:1}
-.inventory-overview-page .inv-detail .inv-overview-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:auto;padding-top:10px}
-.inventory-overview-page .inv-detail .inv-overview-actions button{width:100%;min-width:0;min-height:40px;white-space:normal;padding:6px 8px;font-size:12px;line-height:1.35;font-weight:600;text-align:center;border-radius:7px;box-shadow:var(--pos-ui-reference-shadow,0 1px 2px #14203320)}
-.inventory-overview-page .inv-detail .inv-overview-actions button svg{font-size:18px;flex:none}
-.inventory-overview-page .inv-detail .inv-overview-actions .inv-overview-adjust{background:linear-gradient(180deg,#F7FEF9,#E3FAEB);border-color:#B5D0BD;color:#17603A}
-.inventory-overview-page .inv-detail .inv-overview-actions .inv-overview-transfer{background:linear-gradient(180deg,#F7FBFF,#E4EEF9);border-color:#B9D1E7;color:#285D8A}
+.inventory-overview-page .inv-overview-side > .inv-overview-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:auto;padding-top:10px}
+.inventory-overview-page .inv-overview-side > .inv-overview-actions button{width:100%;min-width:0;min-height:40px;white-space:normal;padding:6px 8px;font-size:12px;line-height:1.35;font-weight:600;text-align:center;border-radius:7px;box-shadow:var(--pos-ui-reference-shadow,0 1px 2px #14203320)}
+.inventory-overview-page .inv-overview-side > .inv-overview-actions button svg{font-size:18px;flex:none}
+.inventory-overview-page .inv-overview-side > .inv-overview-actions .inv-overview-adjust{background:linear-gradient(180deg,#F7FEF9,#E3FAEB);border-color:#B5D0BD;color:#17603A}
+.inventory-overview-page .inv-overview-side > .inv-overview-actions .inv-overview-transfer{background:linear-gradient(180deg,#F7FBFF,#E4EEF9);border-color:#B9D1E7;color:#285D8A}
 .inventory-overview-page :is(.inv-page-navigation button,.inv-detail-tabs button,.inv-overview-actions button,.inv-overview-refresh):focus-visible{outline:2px solid var(--pos-primary,#17603A);outline-offset:2px}
 @container(max-width:900px){.inventory-overview-page .inv-kpi{padding:8px;min-height:68px}.inventory-overview-page .inv-kpi .inv-kpi-label{font-size:12px;gap:5px}.inventory-overview-page .inv-kpi>strong{font-size:18px}}
-@container(max-width:650px){.inventory-overview-page .inv-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.inventory-overview-page .inv-detail .inv-detail-tabs button{font-size:11px}.inventory-overview-page .inv-detail .inv-overview-actions{grid-template-columns:1fr}}
+@container(max-width:650px){.inventory-overview-page .inv-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.inventory-overview-page .inv-detail .inv-detail-tabs button{font-size:11px}.inventory-overview-page .inv-overview-side > .inv-overview-actions{grid-template-columns:1fr}}
 @media(forced-colors:active){.inventory-overview-page .inv-page-dot{forced-color-adjust:none;background:GrayText}.inventory-overview-page .inv-page-dot.active{background:Highlight}}
 
 /* Match the refined dashboard's selector face while retaining the current
@@ -1012,4 +1012,40 @@
 .inventory-page.inventory-stock-editor:has(.inv-transfer-side) .inv-editor-quantity .inv-qty input:disabled{
   color:#68776F;
   background:#F4F6F5;
+}
+
+/* Stock overview actions are workflow-level controls outside the details
+   card, independently accessible even when no item is selected. */
+.inventory-overview-page .inv-overview-side{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  min-height:0;
+  gap:10px;
+}
+.inventory-overview-page .inv-overview-side > .inv-detail{
+  flex:1 1 0;
+  height:auto;
+  min-height:0;
+  width:100%;
+  max-width:100%;
+  overflow:auto;
+}
+.inventory-overview-page .inv-overview-side > .inv-overview-actions{
+  flex:0 0 auto;
+  margin:0;
+  padding:0;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:7px;
+}
+@media(max-width:850px){
+  .inventory-overview-page .inv-overview-side > .inv-detail{
+    flex:0 0 auto;
+    min-height:240px;
+  }
+}
+@container(max-width:650px){
+  .inventory-overview-page .inv-overview-side > .inv-overview-actions{
+    grid-template-columns:minmax(0,1fr);
+  }
 }
