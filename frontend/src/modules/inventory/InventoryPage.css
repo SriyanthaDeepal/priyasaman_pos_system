@@ -788,14 +788,25 @@
   height:auto;
   font-size:calc(var(--pos-ui-action,12px) - 1px);
 }
+/* Let the notes field absorb unused vertical space rather than
+   stretching the summary below its last detail row. */
+.inventory-page.inventory-stock-editor .inv-adjustment-side > .inv-form{
+  flex:1 0 auto;
+  display:flex;
+  flex-direction:column;
+}
+.inventory-page.inventory-stock-editor .inv-adjustment-side .inv-adjustment-fields{
+  flex:1 0 auto;
+}
 .inventory-page.inventory-stock-editor .inv-adjustment-side .inv-form textarea{
-  height:clamp(44px,calc(100dvh - 700px),64px);
+  flex:1 0 44px;
+  height:auto;
   min-height:44px;
-  max-height:140px;
+  max-height:none;
   padding:6px 8px;
 }
 .inventory-page.inventory-stock-editor .inv-adjustment-side > .inv-summary{
-  flex:1 0 auto;
+  flex:0 0 auto;
   min-height:min-content;
 }
 .inventory-page.inventory-stock-editor .inv-adjustment-side .inv-adjustment-summary-metrics{
@@ -862,5 +873,17 @@
 @media(max-width:850px){
   .inventory-page.inventory-stock-editor .inv-stock-workspace > .inv-adjustment-side{
     overflow:visible;
+  }
+}
+
+/* Give the adjustment list exactly the same card edge as the right panels. */
+.inventory-page.inventory-stock-editor:has(.inv-adjustment-side) .inv-stock-workspace > .inv-lines{
+  border:1px solid var(--pos-ui-reference-edge,#788B9C);
+  border-radius:8px;
+  box-shadow:0 1px 2px #1420330A;
+}
+@media(max-width:900px){
+  .inventory-page.inventory-stock-editor .inv-adjustment-side .inv-form textarea{
+    min-height:90px;
   }
 }
