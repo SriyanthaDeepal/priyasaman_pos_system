@@ -590,8 +590,8 @@ export default function MainLayout({
           onStockChanged={async () => { const latest = await loadProducts(token); setProductData(latest); setInventoryProducts(latest.products); setCatalog(latest.catalog); }} />;
 
       case "sales":
-        return returnInvoice ? <ReturnExchangePage catalogProducts={posProducts} onCatalogLoaded={setCatalog} language={language} sale={returnInvoice.sale} cancellation={returnInvoice.cancellation} token={token} postingRef={returnPosting} onBack={() => setReturnInvoice(null)} onComplete={(documentId, replacementSaleId) => {
-          if (replacementSaleId && token) {
+        return returnInvoice ? <ReturnExchangePage catalogProducts={posProducts} onCatalogLoaded={setCatalog} language={language} sale={returnInvoice.sale} cancellation={returnInvoice.cancellation} token={token} postingRef={returnPosting} onBack={() => setReturnInvoice(null)} onComplete={(documentId, replacementSaleId, printReceipt = true) => {
+          if (replacementSaleId && token && printReceipt) {
             void retailRequest<PostedSale>(`/sales/${replacementSaleId}/receipt`, token).then(setReceipt).catch(error => setFeedback(requestMessage(error)));
           }
           if (documentId) setLastSaleId(documentId); else setReturnedInvoices(previous => previous.includes(returnInvoice.sale.invoice) ? previous : [...previous, returnInvoice.sale.invoice]); setReturnInvoice(null); setFeedback(language === "SI" ? "ගනුදෙනුව සාර්ථකව අවසන් කළා." : (returnInvoice.cancellation ? "Bill cancelled." : replacementSaleId ? "Exchange posted." : "Return posted.")); }} /> : <SalesPage onShowReceipt={setReceipt} onRecallHeld={id => {setRequestedHeldBillId(id);navigateNow("pos");}} token={token} lastSaleId={lastSaleId} language={language} key={invoiceScanRequested ? "invoice-scan" : "sales"} initialScanOpen={invoiceScanRequested} returnedInvoices={returnedInvoices} onNewSale={() => handleNavigate("pos")} onReturnRefund={(sale, cancellation = false) => { void ensureRegister().then(opened => { if (opened) { setInvoiceScanRequested(false); setReturnInvoice({ sale, cancellation }); } }); }} />;
