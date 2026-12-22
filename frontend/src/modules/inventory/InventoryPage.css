@@ -986,3 +986,26 @@
     min-height:160px;
   }
 }
+
+/* Transfer-only feedback: a correction is informational, not an error. */
+.inventory-page.inventory-stock-editor:has(.inv-transfer-side) .inv-editor-quantity > .inv-transfer-quantity-notice{
+  display:block;
+  margin-top:4px;
+  color:#8B5C17;
+  font-size:10px;
+  font-weight:600;
+  line-height:1.35;
+  text-align:center;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.inventory-page.inventory-stock-editor:has(.inv-transfer-side) .inv-editor-quantity .inv-qty button:disabled{
+  color:#9AA8AD;
+  background:#F4F6F5;
+  cursor:default;
+  opacity:1;
+}
+.inventory-page.inventory-stock-editor:has(.inv-transfer-side) .inv-editor-quantity .inv-qty input:disabled{
+  color:#68776F;
+  background:#F4F6F5;
+}
