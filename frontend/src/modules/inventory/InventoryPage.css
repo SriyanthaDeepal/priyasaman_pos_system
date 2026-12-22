@@ -680,28 +680,36 @@
   flex-direction:column;
   align-items:center;
   justify-content:flex-start;
-  gap:14px;
+  gap:10px;
   padding:12px 10px;
   overflow-wrap:anywhere;
 }
 .inventory-overview-page .inv-detail-facts-list{
-  width:min(100%,340px);
+  width:fit-content;
+  max-width:100%;
   display:grid;
-  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-  column-gap:16px;
-  row-gap:10px;
+  grid-template-columns:max-content minmax(0,max-content);
+  column-gap:8px;
+  row-gap:6px;
   margin:0;
+  font-size:12px;
   line-height:1.5;
   align-items:baseline;
 }
 .inventory-overview-page .inv-detail-facts-list dt{
   color:#536477;
+  font-size:inherit;
+  font-weight:500;
   text-align:left;
+}
+.inventory-overview-page .inv-detail-facts-list dt::after{
+  content:":";
 }
 .inventory-overview-page .inv-detail-facts-list dd{
   color:#142033;
+  font-size:inherit;
   font-weight:600;
-  text-align:right;
+  text-align:left;
   margin:0;
 }
 .inventory-overview-page .inv-detail-barcode{
