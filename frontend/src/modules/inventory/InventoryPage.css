@@ -526,3 +526,99 @@
 .inventory-stock-editor .inv-adjustment-side .inv-adjustment-metric{padding:7px 9px;gap:3px}
 .inventory-stock-editor>.inv-editor-bottom-actions{align-self:end}
 @media(max-width:480px){.inventory-stock-editor .inv-adjustment-side .inv-form-grid{grid-template-columns:minmax(0,1fr)}.inventory-stock-editor .inv-adjustment-side .inv-form-grid>div:nth-child(n){grid-column:1;grid-row:auto}}
+
+/* Stock Summary — align with the final Dashboard, Billing and Sales UI.
+   Scope every rule to overview so adjustment and transfer remain unchanged. */
+.inventory-overview-page .inv-kpis{gap:10px;margin-bottom:10px}
+.inventory-overview-page .inv-kpi{
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;
+  gap:7px;min-height:74px;max-height:none;padding:10px 13px;border-radius:7px;
+  border:1px solid var(--pos-ui-reference-edge,#768895);box-shadow:0 1px 2px #14203312;
+}
+.inventory-overview-page .inv-kpi .inv-kpi-label{
+  display:flex;flex-direction:row;align-items:center;gap:8px;min-width:0;
+  font-size:13px;font-weight:600;line-height:1.4;color:#172333;
+}
+.inventory-overview-page .inv-kpi .inv-kpi-label svg{width:19px;height:19px;font-size:19px;flex:none;color:var(--inv-metric-ink)}
+.inventory-overview-page .inv-kpi>strong{
+  display:block;max-width:100%;min-width:0;font-size:clamp(18px,1.65cqw,26px);
+  font-weight:650;line-height:1.25;color:#172333;font-variant-numeric:tabular-nums;
+}
+.inventory-overview-page .inv-kpi.green{--inv-metric-ink:#007C32;background:linear-gradient(120deg,#FAFCFA,#E1F6E8)}
+.inventory-overview-page .inv-kpi.blue{--inv-metric-ink:#1263AC;background:linear-gradient(120deg,#FAFCFE,#E4EEF9)}
+.inventory-overview-page .inv-kpi.amber{--inv-metric-ink:#A65A00;background:linear-gradient(120deg,#FDFBF7,#FBF2E4)}
+.inventory-overview-page .inv-kpi.red{--inv-metric-ink:#A82C60;background:linear-gradient(120deg,#FEFAFC,#FCEDF3)}
+.inventory-overview-page .inv-overview-grid>.inv-panel{border:1px solid #9AABB9;border-radius:8px;box-shadow:0 1px 3px #14203312}
+.inventory-overview-page .inv-overview-filters{gap:7px}
+.inventory-overview-page .inv-overview-filters .inv-scope{
+  border:1px solid var(--pos-ui-reference-edge,#788B9C);border-radius:8px;height:40px;
+  box-shadow:none;background:white;
+}
+.inventory-overview-page .inv-overview-filters .inv-scope .MuiSelect-select{font-size:13px}
+.inventory-overview-page .inv-overview-filters .inv-scope:has(.Mui-disabled){border-color:#D5DFD9}
+.inventory-overview-page .inv-overview-filters .inv-overview-refresh{
+  width:100%;min-width:0;height:40px;border:1px solid var(--pos-ui-reference-edge,#788B9C);
+  border-radius:8px;display:grid;place-items:center;background:#fff;color:#172333;cursor:pointer;
+}
+.inventory-overview-page .inv-overview-refresh svg{font-size:21px}
+.inventory-overview-page .inv-search-row{gap:8px;margin-bottom:9px}
+.inventory-overview-page .inv-search-row .inv-search{height:40px;border:1px solid var(--pos-ui-reference-edge,#788B9C);border-radius:7px;background:#fff;box-shadow:none}
+.inventory-overview-page .inv-search-row .inv-search:focus-within{border-color:var(--pos-primary,#004535);outline:1px solid var(--pos-primary,#004535)}
+.inventory-overview-page .inv-search-row .inv-soft-green{border-radius:7px;background:linear-gradient(180deg,#F7FEF9,#E3FAEB);border-color:#B5D0BD}
+.inventory-overview-page .inv-search-row .inv-search-language[aria-pressed="true"]{border-color:var(--pos-primary,#004535);background:#D8F1E1}
+.inventory-overview-page .inv-catalog .inv-table{min-width:560px}
+.inventory-overview-page .inv-catalog .inv-table th{padding:9px 7px;background:#E9EEF1}
+.inventory-overview-page .inv-catalog .inv-table th:nth-child(1){width:38%}
+.inventory-overview-page .inv-catalog .inv-table th:nth-child(2){width:25%}
+.inventory-overview-page .inv-catalog .inv-table th:nth-child(3){width:19%}
+.inventory-overview-page .inv-catalog .inv-table th:nth-child(4){width:18%}
+.inventory-overview-page .inv-catalog .inv-table td{height:44px;padding:5px 7px;vertical-align:middle;border-bottom:1px solid #E3E8E5}
+.inventory-overview-page .inv-catalog .inv-table tbody tr:not(.inv-selected-row)>td{background:#fff}
+.inventory-overview-page .inv-catalog .inv-table tbody tr:not(.inv-selected-row):hover>td{background:#F5F8F6}
+.inventory-overview-page .inv-catalog .inv-table tbody tr.inv-selected-row>td{background:color-mix(in srgb,var(--pos-primary,#17603A) 10%,white)}
+.inventory-overview-page .inv-catalog .inv-table tbody tr.inv-selected-row>td:first-child{box-shadow:inset 3px 0 0 var(--pos-primary,#17603A)}
+.inventory-overview-page .inv-catalog .inv-overview-sku{font-weight:400;overflow-wrap:anywhere;color:#34463C}
+.inventory-overview-page .inv-stock-quantity{display:inline-flex;align-items:baseline;justify-content:flex-end;gap:4px;flex-wrap:wrap;max-width:100%;font-variant-numeric:tabular-nums}
+.inventory-overview-page .inv-catalog .inv-stock-quantity>strong{font-size:14px;font-weight:600;line-height:1.3}
+.inventory-overview-page .inv-stock-quantity>small,.inventory-overview-page .inv-catalog .inv-stock-quantity>small{display:inline;font-size:11px;font-weight:400;color:inherit;line-height:1.3;white-space:nowrap;margin:0}
+.inventory-overview-page .inv-catalog .inv-status,.inventory-overview-page .inv-detail-head .inv-status{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  width:min(100%,120px);min-width:0;min-height:26px;line-height:1.3;padding:4px 5px;
+  border-radius:5px;font-size:12px;font-weight:600;white-space:normal;text-align:center;
+}
+.inventory-overview-page .inv-status svg{font-size:15px;width:15px;height:15px;flex:none}
+.inventory-overview-page .inv-status.green{background:#E3F4E8;color:#17603A}
+.inventory-overview-page .inv-status.amber{background:#FFF3DB;color:#8B5C17}
+.inventory-overview-page .inv-status.red{background:#FBE9ED;color:#A83B56}
+.inventory-overview-page .inv-detail-head{padding:4px 0 10px;gap:10px}
+.inventory-overview-page .inv-detail-tabs{border:1px solid #D1DBD7;background:#F2F5F3;border-radius:8px;padding:3px;gap:4px;margin:4px 0 10px}
+.inventory-overview-page .inv-detail .inv-detail-tabs button{min-height:39px;padding:6px 3px;border:1px solid #D5DFD9;border-radius:6px;white-space:normal;font-size:12px;line-height:1.35;font-weight:600;color:#172333;background:linear-gradient(180deg,#fff,#F0F3F5);box-shadow:none}
+.inventory-overview-page .inv-detail .inv-detail-tabs button.selected{border-color:var(--pos-primary,#17603A);color:var(--pos-primary,#17603A);background:linear-gradient(180deg,#F7FEF9,#E3FAEB)}
+.inventory-overview-page .inv-detail-kpis{gap:9px}
+.inventory-overview-page .inv-detail-kpis>div{display:flex;flex-direction:column;justify-content:space-between;gap:7px;padding:10px;min-height:78px;border-radius:7px;font-size:12px;font-weight:600;line-height:1.4}
+.inventory-overview-page .inv-detail-kpis .green{background:#E3F5E9;color:#17603A;border-color:#BBDDC5}
+.inventory-overview-page .inv-detail-kpis .amber{background:#FFF3DB;color:#8B5C17;border-color:#ECD5AF}
+.inventory-overview-page .inv-detail-kpis .inv-stock-quantity{justify-content:flex-start;gap:5px}
+.inventory-overview-page .inv-detail-kpis .inv-stock-quantity strong{margin:0;font-size:clamp(19px,1.6cqw,26px);font-weight:650;white-space:normal}
+.inventory-overview-page .inv-detail-kpis .inv-stock-quantity small{font-size:12px;font-weight:600}
+.inventory-overview-page .inv-warehouse-summary{border-radius:7px;border:1px solid #C5D6CB;margin-top:14px}
+.inventory-overview-page .inv-warehouse-summary legend{font-size:14px}
+.inventory-overview-page .inv-warehouse-summary .inv-warehouse-quantity{display:flex;justify-content:flex-end;min-width:0}
+.inventory-overview-page .inv-warehouse-summary .inv-stock-quantity>strong{font-size:13px;font-weight:600;white-space:normal}
+.inventory-overview-page .inv-table-footer{padding-top:9px}
+.inventory-overview-page .inv-table-footer .inv-page-navigation{gap:8px}
+.inventory-overview-page .inv-page-navigation>button{width:36px;height:36px;flex:0 0 36px;border-radius:50%;font:inherit;font-size:18px;line-height:1;display:grid;place-items:center;background:var(--pos-ui-reference-neutral,linear-gradient(180deg,#FFFFFF,#F0F3F5));border:1px solid var(--pos-ui-reference-edge,#788B9C);box-shadow:var(--pos-ui-reference-shadow,0 1px 2px #14203320)}
+.inventory-overview-page .inv-page-navigation>button:disabled{opacity:.35;box-shadow:none;cursor:default}
+.inventory-overview-page .inv-page-dots{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:24px}
+.inventory-overview-page .inv-page-dot{display:block;flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:#BFC9C5}
+.inventory-overview-page .inv-page-dot.active{flex-basis:10px;width:10px;height:10px;background:var(--pos-primary,#17603A)}
+.inventory-overview-page .inv-dot-more{font-size:12px;color:#718078;line-height:1}
+.inventory-overview-page .inv-detail .inv-overview-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:auto;padding-top:10px}
+.inventory-overview-page .inv-detail .inv-overview-actions button{width:100%;min-width:0;min-height:40px;white-space:normal;padding:6px 8px;font-size:12px;line-height:1.35;font-weight:600;text-align:center;border-radius:7px;box-shadow:var(--pos-ui-reference-shadow,0 1px 2px #14203320)}
+.inventory-overview-page .inv-detail .inv-overview-actions button svg{font-size:18px;flex:none}
+.inventory-overview-page .inv-detail .inv-overview-actions .inv-overview-adjust{background:linear-gradient(180deg,#F7FEF9,#E3FAEB);border-color:#B5D0BD;color:#17603A}
+.inventory-overview-page .inv-detail .inv-overview-actions .inv-overview-transfer{background:linear-gradient(180deg,#F7FBFF,#E4EEF9);border-color:#B9D1E7;color:#285D8A}
+.inventory-overview-page :is(.inv-page-navigation button,.inv-detail-tabs button,.inv-overview-actions button,.inv-overview-refresh):focus-visible{outline:2px solid var(--pos-primary,#17603A);outline-offset:2px}
+@container(max-width:900px){.inventory-overview-page .inv-kpi{padding:8px;min-height:68px}.inventory-overview-page .inv-kpi .inv-kpi-label{font-size:12px;gap:5px}.inventory-overview-page .inv-kpi>strong{font-size:18px}}
+@container(max-width:650px){.inventory-overview-page .inv-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.inventory-overview-page .inv-detail .inv-detail-tabs button{font-size:11px}.inventory-overview-page .inv-detail .inv-overview-actions{grid-template-columns:1fr}}
+@media(forced-colors:active){.inventory-overview-page .inv-page-dot{forced-color-adjust:none;background:GrayText}.inventory-overview-page .inv-page-dot.active{background:Highlight}}
