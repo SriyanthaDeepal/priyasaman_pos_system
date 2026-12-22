@@ -73,7 +73,7 @@ function TransferQuantity({label,value,measured,invalid,limit,locked,language,on
   const notifyLimit=()=>{
     if(noticeTimer.current!==undefined)window.clearTimeout(noticeTimer.current);
     setNotice(true);
-    noticeTimer.current=window.setTimeout(()=>{setNotice(false);noticeTimer.current=undefined},3000);
+    noticeTimer.current=window.setTimeout(()=>{setNotice(false);noticeTimer.current=undefined},2000);
   };
   useEffect(()=>()=>{if(noticeTimer.current!==undefined)window.clearTimeout(noticeTimer.current)},[]);
   const applyMaximum=(quantity:number)=>{
