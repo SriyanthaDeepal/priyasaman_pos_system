@@ -1368,7 +1368,7 @@
 .products-page.products-page--editing .products-editor .products-panel .pos-dropdown .MuiInputBase-root,
 .products-page.products-page--editing .products-editor .products-panel .pos-dropdown .MuiSelect-select{
   font-family:var(--pos-ui-font,inherit)!important;
-  font-size:11px!important;
+  font-size:var(--product-editor-value-size,11px)!important;
   font-weight:600!important;
 }
 .products-page.products-page--editing .products-editor .products-panel :is(input,textarea)::placeholder{
@@ -1376,10 +1376,10 @@
 }
 
 /* Latin digits are visually smaller than Sinhala glyphs at equal CSS size.
-   Give numerical fields and product identifiers one extra pixel for balance. */
+   Set the value size through the same typography rule, rather than competing with its specificity. */
 .products-page.products-page--editing .products-editor .products-panel input[type=number],
 .products-page.products-page--editing .products-editor .products-panel .products-barcode-entry>input,
 .products-page.products-page--editing .products-editor .products-panel .products-field-pair input[readonly]{
-  font-size:14px!important;
+  --product-editor-value-size:14px;
   font-variant-numeric:tabular-nums;
 }
