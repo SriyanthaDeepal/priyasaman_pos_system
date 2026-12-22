@@ -1,5 +1,7 @@
 import PosDropdown from "../../components/common/PosDropdown";
 import FinancialAmount from "../../components/common/FinancialAmount";
+import PaymentCheckout, { type CheckoutMethod, type PaymentSetup } from "../pos/PaymentCheckout";
+import { retailPreviewEnabled, previewCardTerminal, previewMobilePayment } from "../../retailPreview";
 import { useEffect, useMemo, useRef, useState, type HTMLAttributes } from "react";
 import { CheckCircle, Close, QrCodeScanner, Keyboard, ReceiptLong, CalendarMonth, PersonOutlined, Payments, PlaylistAdd, Search, ArrowBack, AccountBalance, QrCode2, AccountBalanceWallet, CreditCard, SwapHoriz, Redeem } from "@mui/icons-material";
 import { Dialog, DialogContent, DialogTitle, IconButton } from "@mui/material";
@@ -10,13 +12,14 @@ import { matchesProductSearch, matchesSinglish } from "../pos/singlishSearch";
 import type { Product } from "../pos/productCatalog";
 import "./ReturnExchangePage.css";
 
-import { ensureRetailRegister, newRequestKey, requestMessage, RetailRequestError, retailRequest, type Catalog, type Register } from "../../retailApi";
+import { ensureRetailRegister, newRequestKey, requestMessage, RetailRequestError, retailRequest, type Catalog, type Register, type AssignedCardTerminal, type AssignedMobilePayment } from "../../retailApi";
 
 export type ExchangeItem = { saleItemId?: string; name: string; qty: number; price: number; barcode?: string; total?: number; returned?: number };
 export type ExchangeSale = { id?: string; warehouseId?: string; invoice: string; customer: string; customerId?: string; cashier: string; method: string; time: string; items: ExchangeItem[]; status: string };
 type ReturnRow = { index: number; qty: number; reason: string; restock: boolean };
 type ReplacementRow = ExchangeItem & { id: number; productUnitId: Product["id"]; unit: Product["unit"] };
-type ExchangeQuote = { returned: string; replacementTotal: string; difference: string };
+type ExchangeQuote = { returned: string; replacementTotal: string; difference: string; cardTerminal?: AssignedCardTerminal | null; mobilePayment?: AssignedMobilePayment | null };
+type AdditionalPayment = { received: number; notes: string; printReceipt: boolean; method: CheckoutMethod; setup: PaymentSetup };
 type ScanTarget = "return" | "replacement";
 
 function QuantityInput({ label, value, step, readOnly = false, onCommit, onValidate }: {
@@ -164,11 +167,12 @@ const translations: Record<string,string> = {
   "Search replacement product": "මාරුවට දෙන භාණ්ඩ සොයන්න"
 };
 export default function ReturnExchangePage({ sale, onBack, onComplete, language = "EN", catalogProducts, onCatalogLoaded, token, cancellation = false, postingRef }: {
-  language?: "EN" | "SI"; sale: ExchangeSale; onBack: () => void; onComplete: (documentId?: string, replacementSaleId?: string) => void;
+  language?: "EN" | "SI"; sale: ExchangeSale; onBack: () => void; onComplete: (documentId?: string, replacementSaleId?: string, printReceipt?: boolean) => void;
   catalogProducts?: Product[]; token?: string; cancellation?: boolean; postingRef?: { current: boolean };
   onCatalogLoaded?: (catalog: Catalog) => void;
 }) {
-  const live = Boolean(token && sale.id);
+  const live = Boolean(token && sale.id && !retailPreviewEnabled);
+  const [paymentOpen, setPaymentOpen] = useState(false);
   const [stockCatalog, setStockCatalog] = useState<Catalog>();
   const products = useMemo(() => stockCatalog?.items.map(toCatalogProduct) ?? catalogProducts ?? demoProducts, [stockCatalog, catalogProducts]);
   const si = language === "SI";
@@ -442,7 +446,7 @@ export default function ReturnExchangePage({ sale, onBack, onComplete, language 
     else return;
     setScanner(null);
   };
-  useEffect(()=>{const listener=(event:Event)=>{if(busy||retryPending||posting.current||scanner||cancellation)return;try{if(productStep==="replacement")addReplacement((event as CustomEvent<string>).detail,true);else addReturn((event as CustomEvent<string>).detail,true)}catch(error){setMessage(error instanceof Error?error.message:"Product not found")}};const open=()=>{if(!busy&&!retryPending&&!cancellation)openScanner(productStep)};window.addEventListener("pos:hardware-barcode",listener);window.addEventListener("pos:open-scanner",open);return()=>{window.removeEventListener("pos:hardware-barcode",listener);window.removeEventListener("pos:open-scanner",open)}});
+  useEffect(()=>{const listener=(event:Event)=>{if(paymentOpen||busy||retryPending||posting.current||scanner||cancellation)return;try{if(productStep==="replacement")addReplacement((event as CustomEvent<string>).detail,true);else addReturn((event as CustomEvent<string>).detail,true)}catch(error){setMessage(error instanceof Error?error.message:"Product not found")}};const open=()=>{if(!paymentOpen&&!busy&&!retryPending&&!cancellation)openScanner(productStep)};window.addEventListener("pos:hardware-barcode",listener);window.addEventListener("pos:open-scanner",open);return()=>{window.removeEventListener("pos:hardware-barcode",listener);window.removeEventListener("pos:open-scanner",open)}});
   const changeReplacementQty = (row: ReplacementRow, qty: number, commit = true) => {
     if (!Number.isFinite(qty) || qty <= 0) { setReplacementMessage(""); return; }
     const step = row.unit === "pcs" ? 1 : 0.001;
@@ -452,16 +456,26 @@ export default function ReturnExchangePage({ sale, onBack, onComplete, language 
     setReplacementMessage(error);
     if (commit && !error) setReplacements(prev => prev.map(item => item.id === row.id ? { ...item, qty: next } : item));
   };
-  const confirm = async () => {
+  const proceedToPayment = () => {
+    if (busy || retryPending || posting.current || balance <= 0 || !returns.length || replacementCartError || (quoteRequest && !quote?.result)) return;
+    if (needsCustomReason && !notes.trim()) { setReasonMissing(true); reasonInput.current?.focus(); return; }
+    setMessage(""); setTouchTarget(null); setScanner(null); setPaymentOpen(true);
+    if (postingRef) postingRef.current = true;
+  };
+  const confirm = async (payment?: AdditionalPayment) => {
     if (posting.current) return;
     if (replacementCartError && !pending.current) return;
     if (!returns.length) { setMessage("Select at least one original invoice item to return."); return; }
-    if (!live || !token) { onComplete(); return; }
+    if (balance > 0 && !payment) { proceedToPayment(); return; }
+    if (payment && !pending.current && (balance <= 0 || !["cash", "card", "mobile"].includes(payment.method) || (payment.method === "cash" && (!Number.isFinite(payment.received) || payment.received < balance)))) return;
+    if (!live || !token) { if (postingRef) postingRef.current = false; onComplete(undefined, undefined, payment?.printReceipt); return; }
     const exchanging = replacements.length > 0;
-    const paymentMethod = settlementMethod === "Customer Credit Account" ? "CUSTOMER_CREDIT"
+    const paymentMethod = payment ? (payment.method === "cash" ? "CASH" : payment.method === "card" ? "CARD" : payment.setup.mobilePaymentType === "TRANSFER" ? "BANK_TRANSFER" : "DIGITAL") : settlementMethod === "Customer Credit Account" ? "CUSTOMER_CREDIT"
       : settlementMethod === "Bank Transfer" ? "BANK_TRANSFER" : settlementMethod === "Card" ? "CARD"
       : ["QR / Digital Refund", "QR Payment"].includes(settlementMethod) ? "DIGITAL" : "CASH";
     const usesAccount = ["BANK_TRANSFER", "DIGITAL", "CARD"].includes(paymentMethod);
+    const settlementAccount = payment ? payment.setup.accountId : accountId;
+    let completed = false;
     posting.current = true;
     if (postingRef) postingRef.current = true;
     setBusy(true);
@@ -478,7 +492,7 @@ export default function ReturnExchangePage({ sale, onBack, onComplete, language 
         if (exchanging && difference === undefined) { setMessage(quote?.error ?? "Wait for the exchange total before confirming."); return; }
         const needsSettlement = exchanging ? balance !== 0 : returnCredit > 0;
 
-        if (needsSettlement && usesAccount && !accountId) { setMessage("Select the account used for settlement."); return; }
+        if (needsSettlement && usesAccount && !settlementAccount) { setMessage("Select the account used for settlement."); return; }
         let cashSessionId: string | undefined;
         if (needsSettlement && paymentMethod === "CASH") {
           // Use the same terminal/employee-scoped session lookup as ordinary checkout.
@@ -497,7 +511,14 @@ export default function ReturnExchangePage({ sale, onBack, onComplete, language 
           reason: [...new Set(returns.map(row => row.reason === "Other" ? notes.trim() : row.reason))].join(", ").slice(0, 300),
           method: !exchanging || needsSettlement ? paymentMethod : undefined,
           cashSessionId: needsSettlement && paymentMethod === "CASH" ? cashSessionId : undefined,
-          accountId: needsSettlement && usesAccount ? accountId : undefined,
+          accountId: needsSettlement && usesAccount ? settlementAccount : undefined,
+          ...(payment ? {
+            tendered: payment.method === "cash" ? payment.received.toFixed(2) : undefined,
+            cardTerminalId: payment.method === "card" ? payment.setup.cardTerminalId : undefined,
+            reference: payment.method === "card" ? payment.setup.cardReference : undefined,
+            mobilePaymentType: payment.method === "mobile" ? payment.setup.mobilePaymentType : undefined,
+            notes: payment.notes.trim().slice(0, 500) || undefined,
+          } : {}),
           items: exchangeItems.items,
           ...(exchanging ? {
             replacements: exchangeItems.replacements,
@@ -510,21 +531,50 @@ export default function ReturnExchangePage({ sale, onBack, onComplete, language 
         exchanging ? "/exchanges" : cancellation ? "/returns/cancel" : "/returns", token, attempt.body, attempt.key,
       );
       pending.current = null;
-      onComplete(result.document?.id ?? result.replacementSale?.document.id, result.replacementSale?.id);
+      completed = true;
+      onComplete(result.document?.id ?? result.replacementSale?.document.id, result.replacementSale?.id, payment?.printReceipt);
     } catch (error) {
       if (error instanceof RetailRequestError && error.status >= 400 && error.status < 500 && error.status !== 408) pending.current = null;
       setRetryPending(pending.current !== null);
       const detail = requestMessage(error);
       if (!pending.current && exchanging && /^Insufficient available stock/.test(detail)) {
         setReplacementMessage(t(detail));
+        if (paymentOpen) setMessage(detail);
         setStockRevision(value => value + 1);
       } else setMessage(pending.current ? "Posting could not be confirmed. Retry to check the same transaction." : detail);
     } finally {
       posting.current = false;
-      if (postingRef) postingRef.current = pending.current !== null;
+      if (postingRef) postingRef.current = pending.current !== null || (paymentOpen && !completed);
       setBusy(false);
     }
   };
+  if (paymentOpen) return <PaymentCheckout
+    language={language}
+    itemCount={sale.items.length + replacements.length}
+    billDetails={<>
+      <div className="pos-bill-heading"><div><ReceiptLong/><h2>{t("Adjusted Invoice")}</h2></div></div>
+      <div className="pos-bill-customer pos-bill-summary-bar"><PersonOutlined fontSize="small"/><span>{t(sale.customer)}</span><small className="pos-bill-summary-reference">{sale.invoice}</small></div>
+      <div className="pos-cart-table-wrap"><table className="pos-cart-table">
+        <thead><tr><th>#</th><th>{t("Item")}</th><th>{t("Unit Price")}</th><th>{t("Qty")}</th><th>{t("Amount")}</th></tr></thead>
+        <tbody>{sale.items.flatMap((item,index) => {
+          const returned = selectedReturn(index)?.qty ?? 0;
+          return [
+            <tr key={`original-${index}`}><td>{index+1}</td><td>{productName(item.name)}</td><td>{formatMoney(item.price)}</td><td>{item.qty}</td><td>{formatMoney(item.total ?? item.qty*item.price)}</td></tr>,
+            ...(returned > 0 ? [<tr key={`return-${index}`} style={{color:"#A62B1E"}}><td>↩</td><td>{productName(item.name)}<small style={{display:"block"}}>{t("RETURNED")}</small></td><td>{formatMoney(item.price)}</td><td>{returned}</td><td>− {formatMoney(returnValue(item, returned))}</td></tr>] : []),
+          ];
+        })}{replacements.map(item => <tr key={`new-${item.id}`} style={{color:"#08782d"}}><td>+</td><td>{productName(item.name)}</td><td>{formatMoney(item.price)}</td><td>{item.qty}</td><td>{formatMoney(item.qty*item.price)}</td></tr>)}</tbody>
+      </table></div>
+    </>}
+    exchangeTotals={{originalTotal: originalSubtotal, returned: returnCredit, replacementTotal, revisedTotal: originalSubtotal-returnCredit+replacementTotal}}
+    subtotal={balance} discount={0} tax={0} productDiscount={0} billDiscount={0} couponDiscount={0} total={balance}
+    customer={sale.customer}
+    cardTerminal={live ? quote?.result?.cardTerminal : previewCardTerminal}
+    mobilePayment={live ? quote?.result?.mobilePayment : previewMobilePayment}
+    previewOnly={!live}
+    busy={busy} retryPending={retryPending} paymentError={message}
+    onBack={() => { if (!posting.current && !pending.current) { setPaymentOpen(false); setMessage(""); if (postingRef) postingRef.current = false; } }}
+    onComplete={(received, paymentNotes, printReceipt, checkoutMethod, setup) => { void confirm({ received, notes: paymentNotes, printReceipt, method: checkoutMethod, setup }); }}
+  />;
   return <div className={`rex-page rex-refined${live ? " rex-live-return" : ""}${cancellation ? " rex-cancellation" : ""}`} data-rex-language={language}>
     <header className="rex-heading">
       <div className="rex-heading-title"><div><h1>{cancellation ? (si ? "බිල අවලංගු කරන්න" : "Cancel bill") : t("Return / Exchange")}</h1></div></div>
@@ -551,7 +601,7 @@ export default function ReturnExchangePage({ sale, onBack, onComplete, language 
         }}><option value="Customer request">{t("Customer request")}</option><option value="Wrong item">{t("Wrong item")}</option><option value="Damaged">{t("Damaged")}</option><option value="Defective">{t("Defective")}</option><option value="Other">{t("Other")}</option></PosDropdown></td><td><label className="rex-restock" title={t("Restock")}><input type="checkbox" aria-label={t("Restock") + ": " + productName(item.name)} checked={row.restock} onChange={e => setReturns(prev => prev.map(r => r.index===row.index?{...r,restock:e.target.checked}:r))}/></label></td><td><button className="rex-delete" disabled={cancellation} onClick={() => setReturnQty(row.index,0)} aria-label={"Remove " + item.name}><Close fontSize="small"/></button></td></tr>; }) : <tr><td colSpan={6} className="rex-empty">{t("Scan or search an item from the original invoice to return it.")}</td></tr>}</tbody></table></div><div className="rex-total">{t("Return Credit")} <strong><FinancialAmount value={formatMoney(returnCredit)}/></strong></div></section>}
         {!cancellation && productStep === "replacement" && <section className={`rex-panel rex-replacement rex-selectable-scan-card${activeScanTarget === "replacement" ? " rex-active-scan-target" : ""}`} {...scanCardProps("replacement")}><div className="rex-section-head">{scanTargetHeading("replacement", "✚ Replacement Items")}<div className="rex-search"><Search className="rex-search-icon" aria-hidden="true"/><input ref={replacementInputRef} onFocus={() => selectScanTarget("replacement")} aria-label={t("Search replacement product")} placeholder={t("Scan or type product name / SKU")} value={replacementSearch} onChange={e => { setReplacementSearch(e.target.value); setFocusedSearch("replacement"); setReplacementMessage(""); }} onKeyDown={e => { if (e.key === "Enter") runSearch("replacement"); }} /><button onClick={() => { selectScanTarget("replacement"); setTouchTarget("replacement"); }} title="Open touch keyboard for replacement item" aria-label="Open replacement item keyboard"><Keyboard fontSize="small" /> {si ? "සිංහල" : "Sinhala"}</button><button onClick={() => openScanner("replacement")} title="Scan replacement product"><QrCodeScanner fontSize="small" /> {t("Scan")}</button></div>{focusedSearch === "replacement" && replacementSearch.trim() && <div className="rex-suggestions" role="listbox" aria-label="Matching POS catalog products">{replacementMatches.length ? replacementMatches.map(item => <button key={item.id} type="button" role="option" aria-selected={false} onClick={() => addReplacementProduct(item)}><span><strong>{item.emoji} {productName(item.name)}</strong><small>{item.sinhalaName ? item.sinhalaName+" · " : ""}{item.sku} · {si?`තව ${replacementStock(item)} ${item.unit==="pcs"?"ක්":item.unit} තියෙනවා`:`Stock: ${replacementStock(item)} ${item.unit}`}</small></span><b>{formatMoney(item.price)}</b></button>) : <p role="status">{live && !catalogState ? (si ? "භාණ්ඩ පූරණය වෙමින් පවතී…" : "Loading replacement products…") : catalogState === "error" && !products.length ? (si ? "භාණ්ඩ පූරණය කළ නොහැක." : "Could not load replacement products.") : t("No matching products in the POS catalog.")}</p>}</div>}</div><div className="rex-table-scroll"><table><thead><tr><th>{t("Product")}</th><th>{t("Qty")}</th><th>{t("Unit Price")}</th><th>{t("Total")}</th><th aria-label={si ? "ඉවත් කරන්න" : "Remove"}></th></tr></thead><tbody>{replacements.length ? replacements.map(item => <tr key={item.id}><td>{productName(item.name)}<small className="rex-sku">{item.barcode}</small></td><td><div className="rex-qty"><button onClick={() => changeReplacementQty(item,item.qty-1)}>−</button><QuantityInput label={"Quantity for " + item.name} value={item.qty} step={item.unit === "pcs" ? 1 : 0.001} onCommit={value => changeReplacementQty(item, value)} onValidate={value => changeReplacementQty(item, value, false)} /><button onClick={() => changeReplacementQty(item,item.qty+1)}>+</button></div></td><td>{formatMoney(item.price)}</td><td>{formatMoney(item.price*item.qty)}</td><td><button className="rex-delete" onClick={() => {setReplacements(prev => prev.filter(r => r.id!==item.id)); setReplacementMessage("");}} aria-label={"Remove " + item.name}><Close fontSize="small"/></button></td></tr>) : <tr><td colSpan={5} className="rex-empty">{t("Scan or search replacement products, or leave empty for a refund-only transaction.")}</td></tr>}</tbody></table></div>{(replacementMessage || replacementCartError) && <p className="rex-replacement-stock-warning" role="status">{replacementMessage || replacementCartError}</p>}<div className="rex-total">{t("Replacement Total")} <strong><FinancialAmount value={formatMoney(replacementTotal)}/></strong></div></section>}
       </div>
-      <section className="rex-panel rex-settlement" inert={busy || retryPending}><h2>{t("▦ Settlement Summary")}</h2><div className="rex-line"><span>{t("Return Credit")}</span><strong>− {formatMoney(returnCredit)}</strong></div>{!cancellation && <div className="rex-line"><span>{t("Replacement Total")}</span><strong>+ {formatMoney(replacementTotal)}</strong></div>}<div className="rex-difference" data-balance={balance>0?"due":balance<0?"refund":"even"}><small>{t(balance>0?"Customer Pays (Additional)":balance<0?"Refund to Customer":replacements.length?"Even Exchange":"Settlement")}</small><strong>{quoteRequest && !quote?.result ? "—" : <FinancialAmount value={formatMoney(Math.abs(balance))}/>}</strong></div><h3>{t(balance>0?"Payment Method":balance<0?"Refund Method":"Settlement")}</h3>{quoteRequest && !quote?.result ? <p className="rex-muted" role={quote?.error ? "alert" : "status"}>{quote?.error ?? (si ? "එකතුව ගණනය වෙමින් පවතී…" : "Calculating exchange total…")}</p> : balance!==0 ? <div className="rex-methods">{methods.map(option => <button key={option} className={settlementMethod===option?"active":""} aria-pressed={settlementMethod===option} aria-label={t(option)} title={t(option)} onClick={() => setMethod(option)}>{option === "Cash" ? <Payments/> : option === "Bank Transfer" ? <AccountBalance/> : option === "Card" ? <CreditCard/> : option === "QR Payment" || option === "QR / Digital Refund" ? <QrCode2/> : option === "Mixed Payment" ? <SwapHoriz/> : option === "Gift Voucher" ? <Redeem/> : <AccountBalanceWallet/>}<span>{option === "QR / Digital Refund" ? (si ? "ඩිජිටල්" : "Digital") : t(option)}</span>{settlementMethod===option && <CheckCircle className="rex-method-check"/>}</button>)}</div> : <p className="rex-muted">{t("No money needs to change hands.")}</p>}{live && balance !== 0 && ["Bank Transfer", "QR / Digital Refund", "Card", "QR Payment"].includes(settlementMethod) && (
+      <section className="rex-panel rex-settlement" inert={busy || retryPending}><h2>{t("▦ Settlement Summary")}</h2><div className="rex-line"><span>{t("Return Credit")}</span><strong>− {formatMoney(returnCredit)}</strong></div>{!cancellation && <div className="rex-line"><span>{t("Replacement Total")}</span><strong>+ {formatMoney(replacementTotal)}</strong></div>}<div className="rex-difference" data-balance={balance>0?"due":balance<0?"refund":"even"}><small>{t(balance>0?"Customer Pays (Additional)":balance<0?"Refund to Customer":replacements.length?"Even Exchange":"Settlement")}</small><strong>{quoteRequest && !quote?.result ? "—" : <FinancialAmount value={formatMoney(Math.abs(balance))}/>}</strong></div><h3>{t(balance>0?"Additional Payment":balance<0?"Refund Method":"Settlement")}</h3>{quoteRequest && !quote?.result ? <p className="rex-muted" role={quote?.error ? "alert" : "status"}>{quote?.error ?? (si ? "එකතුව ගණනය වෙමින් පවතී…" : "Calculating exchange total…")}</p> : balance>0 ? <p className="rex-muted">{si ? "ගෙවීම් ක්‍රමය ඊළඟ තිරයෙන් තෝරන්න." : "Choose the payment method on the next screen."}</p> : balance<0 ? <div className="rex-methods">{methods.map(option => <button key={option} className={settlementMethod===option?"active":""} aria-pressed={settlementMethod===option} aria-label={t(option)} title={t(option)} onClick={() => setMethod(option)}>{option === "Cash" ? <Payments/> : option === "Bank Transfer" ? <AccountBalance/> : option === "Card" ? <CreditCard/> : option === "QR Payment" || option === "QR / Digital Refund" ? <QrCode2/> : option === "Mixed Payment" ? <SwapHoriz/> : option === "Gift Voucher" ? <Redeem/> : <AccountBalanceWallet/>}<span>{option === "QR / Digital Refund" ? (si ? "ඩිජිටල්" : "Digital") : t(option)}</span>{settlementMethod===option && <CheckCircle className="rex-method-check"/>}</button>)}</div> : <p className="rex-muted">{t("No money needs to change hands.")}</p>}{live && balance < 0 && ["Bank Transfer", "QR / Digital Refund", "Card", "QR Payment"].includes(settlementMethod) && (
         <PosDropdown className="rex-settlement-account" dashboardMenu menuFontSize={14} menuFontWeight={600} aria-label="Settlement account" value={accountId} onChange={event => setAccountId(event.target.value)}>
           <option value="">{si ? (balance > 0 ? "ගෙවීම් ගිණුම තෝරන්න" : "ආපසු ගෙවීමේ ගිණුම තෝරන්න") : "Select settlement account"}</option>
           {accounts.map(account => <option key={account.id} value={account.id}>{account.name}</option>)}
@@ -565,7 +615,7 @@ export default function ReturnExchangePage({ sale, onBack, onComplete, language 
             if (reasonMissing) { setReasonMissing(false); setMessage(""); }
           }} />
       </>}</section>
-      <section className="rex-panel rex-receipt"><h2>{t("Adjusted Invoice")}</h2><div className="rex-receipt-paper"><div className="rex-receipt-items"><table><thead><tr><th>{t("Item")}</th><th>{t("Qty")}</th><th>{t("Amount")}</th></tr></thead><tbody>{sale.items.map((item,index) => { const returned=selectedReturn(index)?.qty ?? 0; return <tr key={index}><td>{productName(item.name)}{returned>0&&<small className="rex-returned-tag">{t("RETURNED")} {returned} / {item.qty}</small>}</td><td>{item.qty}</td><td>{formatMoney(item.total??item.qty*item.price)}{returned>0&&<small className="rex-returned-tag rex-crossed">− {formatMoney(returnValue(item, returned))}</small>}</td></tr>; })}{replacements.map(item => <tr className="rex-new" key={item.id}><td>+ {productName(item.name)}</td><td>{item.qty}</td><td>{formatMoney(item.qty*item.price)}</td></tr>)}</tbody></table></div><div className="rex-receipt-bottom"><div className="rex-line"><span>{live ? (si ? "මුල් මුළු මුදල" : "Original total") : t("Original Subtotal")}</span><strong>{formatMoney(originalSubtotal)}</strong></div><div className="rex-line"><span>{t("Returned Value")}</span><strong>− {formatMoney(returnCredit)}</strong></div><div className="rex-line"><span>{t("New Items")}</span><strong>+ {formatMoney(replacementTotal)}</strong></div><div className="rex-adjusted">{t("Adjusted Subtotal")} <strong><FinancialAmount value={formatMoney(originalSubtotal-returnCredit+replacementTotal)}/></strong></div><div className="rex-receipt-due" data-balance={balance>0?"due":balance<0?"refund":"even"}>{t(balance>0?"Additional Payment":balance<0?"Customer Refund":"No Balance Due")} <strong>{quoteRequest && !quote?.result ? "—" : <FinancialAmount value={formatMoney(Math.abs(balance))}/>}</strong></div><div className="rex-receipt-actions"><button className="rex-confirm" onClick={() => void confirm()} disabled={busy || !returns.length || Boolean(!retryPending && (replacementCartError || (quoteRequest && !quote?.result)))}><CheckCircle fontSize="small"/> {retryPending ? (si ? "නැවත පරීක්ෂා කරන්න" : "Retry posting") : cancellation ? (si ? "අවලංගු කිරීම තහවුරු කරන්න" : "Confirm cancellation") : t("Confirm Return / Exchange")}</button><button className="rex-cancel" disabled={busy || retryPending} onClick={onBack}><ArrowBack fontSize="small"/> {t("Back")}</button></div></div></div></section>
+      <section className="rex-panel rex-receipt"><h2>{t("Adjusted Invoice")}</h2><div className="rex-receipt-paper"><div className="rex-receipt-items"><table><thead><tr><th>{t("Item")}</th><th>{t("Qty")}</th><th>{t("Amount")}</th></tr></thead><tbody>{sale.items.map((item,index) => { const returned=selectedReturn(index)?.qty ?? 0; return <tr key={index}><td>{productName(item.name)}{returned>0&&<small className="rex-returned-tag">{t("RETURNED")} {returned} / {item.qty}</small>}</td><td>{item.qty}</td><td>{formatMoney(item.total??item.qty*item.price)}{returned>0&&<small className="rex-returned-tag rex-crossed">− {formatMoney(returnValue(item, returned))}</small>}</td></tr>; })}{replacements.map(item => <tr className="rex-new" key={item.id}><td>+ {productName(item.name)}</td><td>{item.qty}</td><td>{formatMoney(item.qty*item.price)}</td></tr>)}</tbody></table></div><div className="rex-receipt-bottom"><div className="rex-line"><span>{live ? (si ? "මුල් මුළු මුදල" : "Original total") : t("Original Subtotal")}</span><strong>{formatMoney(originalSubtotal)}</strong></div><div className="rex-line"><span>{t("Returned Value")}</span><strong>− {formatMoney(returnCredit)}</strong></div><div className="rex-line"><span>{t("New Items")}</span><strong>+ {formatMoney(replacementTotal)}</strong></div><div className="rex-adjusted">{t("Adjusted Subtotal")} <strong><FinancialAmount value={formatMoney(originalSubtotal-returnCredit+replacementTotal)}/></strong></div><div className="rex-receipt-due" data-balance={balance>0?"due":balance<0?"refund":"even"}>{t(balance>0?"Additional Payment":balance<0?"Customer Refund":"No Balance Due")} <strong>{quoteRequest && !quote?.result ? "—" : <FinancialAmount value={formatMoney(Math.abs(balance))}/>}</strong></div><div className="rex-receipt-actions"><button className="rex-confirm" onClick={() => void confirm()} disabled={busy || !returns.length || Boolean(!retryPending && (replacementCartError || (quoteRequest && !quote?.result)))}>{balance>0 && !retryPending ? <Payments fontSize="small"/> : <CheckCircle fontSize="small"/>} {retryPending ? (si ? "නැවත පරීක්ෂා කරන්න" : "Retry posting") : cancellation ? (si ? "අවලංගු කිරීම තහවුරු කරන්න" : "Confirm cancellation") : balance>0 ? (si ? "ගෙවීමට යන්න" : "Proceed to payment") : t("Confirm Return / Exchange")}</button><button className="rex-cancel" disabled={busy || retryPending} onClick={onBack}><ArrowBack fontSize="small"/> {t("Back")}</button></div></div></div></section>
     </div>
     {touchTarget && <aside className="rex-keyboard-dock" aria-label={touchTarget === "return" ? "Return item touch keyboard" : "Replacement item touch keyboard"}><div className="rex-keyboard-dock-title"><strong>{t(touchTarget === "return" ? "Return item search" : "Replacement product search")}</strong><span>{t("Choose a matching product from the list on the left.")}</span></div><SinhalaTouchKeyboard key={touchTarget} value={touchTarget === "return" ? returnSearch : replacementSearch} onChange={touchTarget === "return" ? setReturnSearch : setReplacementSearch} inputRef={touchTarget === "return" ? returnInputRef : replacementInputRef} onClose={() => submitTouchKeyboard(touchTarget)}/></aside>}
     <Dialog open={viewOriginal} onClose={() => setViewOriginal(false)} fullWidth maxWidth="md" aria-labelledby="rex-original-invoice-title" slotProps={{paper:{sx:{borderRadius:3,overflow:"hidden",maxHeight:"min(85dvh,800px)"}}}}>
