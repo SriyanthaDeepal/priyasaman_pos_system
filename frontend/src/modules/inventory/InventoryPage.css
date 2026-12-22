@@ -799,7 +799,7 @@
   min-height:min-content;
 }
 .inventory-page.inventory-stock-editor .inv-adjustment-side .inv-adjustment-summary-metrics{
-  margin-bottom:5px;
+  margin-bottom:9px;
 }
 .inventory-page.inventory-stock-editor .inv-adjustment-side .inv-adjustment-metric{
   padding:7px 9px;
@@ -813,7 +813,7 @@
 }
 .inventory-page.inventory-stock-editor .inv-adjustment-side .inv-summary-line{
   flex:0 0 auto;
-  padding:5px 0;
+  padding:8px 0;
   line-height:1.4;
   font-size:11px;
 }
