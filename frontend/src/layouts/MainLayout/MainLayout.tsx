@@ -620,7 +620,7 @@ export default function MainLayout({
         margin: 0,
         padding: 0,
         overflow: "hidden",
-        bgcolor: "#fbfcfe",
+        bgcolor: "var(--pos-ui-workspace, #F9FBFC)",
       }}
     >
       {restoringSession ? <Box role="status" sx={{ m: "auto" }}>{language === "SI" ? "සැසිය පරීක්ෂා කරමින්…" : "Checking your session…"}</Box>
@@ -716,7 +716,7 @@ export default function MainLayout({
             border: 0,
             borderRadius: 0,
             boxShadow: "none",
-            bgcolor: "#fbfcfe",
+            bgcolor: "var(--pos-ui-workspace, #F9FBFC)",
             overflowX: "hidden",
             overflowY: activePage === "products" ? "hidden" : "auto",
             scrollbarWidth: activePage === "settings" || activePage === "dashboard" ? "none" : undefined,
@@ -732,7 +732,7 @@ export default function MainLayout({
           {(!adminCatalog || productData) && renderPage()}
           <BarcodeScannerDialog open={globalScanner} language={language} title={language==="SI"?"භාණ්ඩ බාර්කෝඩ්":"Scan Product Barcode"} onClose={()=>setGlobalScanner(false)} onScan={code=>{setGlobalScanner(false);void lookupScannedProduct(code)}} label={language==="SI"?"බාර්කෝඩ්":"Barcode"} placeholder={language==="SI"?"බාර්කෝඩ් ඇතුළත් කරන්න":"Scan or enter barcode"} submitLabel={language==="SI"?"සොයන්න":"Find Product"}/>
           <ConfirmDialog open={!!unknownScan} title={language==="SI"?"භාණ්ඩය හමු නොවීය":"Product not found"} message={(language==="SI"?"මෙම බාර්කෝඩ් එකෙන් නව භාණ්ඩයක් එක් කරන්නද? ":"Register a new product with barcode ")+(unknownScan?.barcode??"")+"?"} confirmText={language==="SI"?"භාණ්ඩය එක් කරන්න":"Add Product"} cancelText={language==="SI"?"අවලංගු කරන්න":"Cancel"} confirmColor="warning" onCancel={()=>setUnknownScan(undefined)} onConfirm={()=>{if(unknownScan)setScanEditor(unknownScan);setUnknownScan(undefined)}}/>
-          {scanEditor&&<Dialog open fullScreen slotProps={{paper:{className:"pos-themed-root",sx:{background:"#fbfcfe",overflow:"hidden"}}}}><Box sx={{position:"relative",flex:1,minHeight:0,overflow:"hidden"}}><ProductsPage language={language} key={scanEditor.barcode} products={scanEditor.data.products} setProducts={setInventoryProducts} initialScanProduct={scanEditor.product} initialBarcode={scanEditor.barcode} onExit={()=>setScanEditor(undefined)} onNotice={setFeedback} reference={scanEditor.data.options} thumbnailToken={token} persist={async(rows,original,grouped)=>{if(!token)throw new Error("Sign in again.");await saveProductRows(token,scanEditor.data,rows,original,grouped);const latest=await loadProducts(token);setProductData(latest);setInventoryProducts(latest.products);setCatalog(latest.catalog)}}/></Box></Dialog>}
+          {scanEditor&&<Dialog open fullScreen slotProps={{paper:{className:"pos-themed-root",sx:{background:"var(--pos-ui-workspace, #F9FBFC)",overflow:"hidden"}}}}><Box sx={{position:"relative",flex:1,minHeight:0,overflow:"hidden"}}><ProductsPage language={language} key={scanEditor.barcode} products={scanEditor.data.products} setProducts={setInventoryProducts} initialScanProduct={scanEditor.product} initialBarcode={scanEditor.barcode} onExit={()=>setScanEditor(undefined)} onNotice={setFeedback} reference={scanEditor.data.options} thumbnailToken={token} persist={async(rows,original,grouped)=>{if(!token)throw new Error("Sign in again.");await saveProductRows(token,scanEditor.data,rows,original,grouped);const latest=await loadProducts(token);setProductData(latest);setInventoryProducts(latest.products);setCatalog(latest.catalog)}}/></Box></Dialog>}
           {token && receipt && <SaleReceiptDialog sale={receipt} language={language}
             businessName={receiptBusinessName}
             onClose={() => setReceipt(undefined)} onPrintError={setFeedback} />}
