@@ -892,3 +892,20 @@
 .inventory-page.inventory-stock-editor[data-inventory-language="si"] .inv-adjustment-side .inv-adjustment-reason .MuiSelect-select{
   font-weight:600;
 }
+
+/* Match the Sinhala adjustment form and list to the approved card rhythm.
+   Leave the English mode and Latin SKU/barcode/date fields unchanged. */
+.inventory-page.inventory-stock-editor[data-inventory-language="si"] .inv-adjustment-side .inv-form label,
+.inventory-page.inventory-stock-editor[data-inventory-language="si"] .inv-adjustment-side .inv-choice-row button{
+  font-weight:650;
+}
+.inventory-page.inventory-stock-editor[data-inventory-language="si"] .inv-adjustment-side .inv-summary-line > span{
+  font-weight:600;
+}
+.inventory-page.inventory-stock-editor[data-inventory-language="si"]:has(.inv-adjustment-side) .inv-lines .inv-table th{
+  font-weight:650;
+}
+.inventory-page.inventory-stock-editor[data-inventory-language="si"]:has(.inv-adjustment-side) .inv-lines .inv-table td.inv-editor-number,
+.inventory-page.inventory-stock-editor[data-inventory-language="si"]:has(.inv-adjustment-side) .inv-lines .inv-table td.inv-editor-quantity > small{
+  font-weight:600;
+}
