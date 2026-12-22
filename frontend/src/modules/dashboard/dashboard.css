@@ -3286,7 +3286,7 @@
     --pd-header-ink: #243B4D;
     --pd-header-gold: #A76100;
     --pd-surface: #FEFEFE;
-    --pd-workspace: #F1F2F4;
+    --pd-workspace: var(--pos-ui-workspace, #F9FBFC);
     --pd-selection: #E4F6EA;
     --pd-orange-ink: #945000;
     background: var(--pd-workspace);
@@ -3798,7 +3798,7 @@
    section order, existing header/filter controls, geometry and responsive grid. */
 @media (forced-colors: none) {
   .pd-dashboard.pd-refined {
-    --pd-workspace: #F9FBFC;
+    --pd-workspace: var(--pos-ui-workspace, #F9FBFC);
     --pd-surface: #FFFFFF;
     --pd-panel-header: #FFFFFF;
     --pd-header-highlight: #FFFFFF;
@@ -3819,7 +3819,7 @@
     --pd-muted: #536477;
   }
   .pos-themed-root main:has(.pd-dashboard.pd-refined) {
-    background-color: #F9FBFC;
+    background-color: var(--pos-ui-workspace, #F9FBFC);
   }
   .pd-dashboard.pd-refined .pd-refined-toolbar {
     background: transparent;
