@@ -751,7 +751,7 @@
     box-shadow: inset 3px 0 0 #25844B;
   }
   .rex-page.rex-refined .rex-heading-title h1 {
-    font-size: clamp(16px, 1.15cqw, 18px);
+    font-size: clamp(15px, 1.05cqw, 17px);
     white-space: normal;
     line-height: 1.35;
   }
@@ -760,7 +760,7 @@
     font-weight: 500;
   }
   .rex-page.rex-refined .rex-heading .rex-invoice-strip strong {
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 600;
     line-height: 1.4;
     white-space: normal;
@@ -778,6 +778,7 @@
     font-weight: 650;
     line-height: 1.4;
   }
+  .rex-page.rex-refined .rex-settlement h3 { font-size: 13px; }
   .rex-page.rex-refined .rex-products > .rex-panel > .rex-section-head {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -834,7 +835,7 @@
     min-height: 40px;
     padding: 5px 9px;
     font: inherit;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 600;
     line-height: 1.35;
     white-space: nowrap;
@@ -971,7 +972,7 @@
     background: #E7F3FF;
     color: #245B98;
   }
-  .rex-page.rex-refined .rex-difference small { font-size: 12px; font-weight: 600; }
+  .rex-page.rex-refined .rex-difference small { font-size: 11px; font-weight: 600; }
   .rex-page.rex-refined .rex-difference strong { min-width: 0; font-size: clamp(22px, 1.7cqw, 28px); font-weight: 750; }
   .rex-page.rex-refined .rex-methods {
     grid-auto-rows: 1fr;
@@ -988,7 +989,7 @@
     gap: 7px;
     padding: 6px 8px;
     font-family: var(--pos-ui-font, Arial, sans-serif);
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
     line-height: 1.35;
     border: 1px solid var(--pos-ui-reference-edge, #788B9C);
@@ -1012,7 +1013,7 @@
   .rex-page.rex-refined .rex-receipt-due {
     padding: 9px 10px;
     gap: 8px;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 600;
     align-items: center;
     border-radius: 7px;
@@ -1046,7 +1047,7 @@
     padding: 8px 10px;
     gap: 7px;
     border-radius: 7px;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
     line-height: 1.35;
     overflow-wrap: normal;
