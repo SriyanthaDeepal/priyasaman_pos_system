@@ -662,3 +662,31 @@
 }
 .inventory-overview-page[data-inventory-language="si"] .inv-catalog .inv-product-name strong,
 .inventory-overview-page[data-inventory-language="si"] .inv-detail-head h2{line-height:1.5}
+
+/* Stock overview: keep the quantity and status visually separated and
+   center both headers with their corresponding values. */
+.inventory-overview-page .inv-catalog .inv-table :is(th,td):nth-child(3),
+.inventory-overview-page .inv-catalog .inv-table :is(th,td):nth-child(4){
+  text-align:center;
+  padding-inline:clamp(7px,1cqw,12px);
+}
+.inventory-overview-page .inv-catalog .inv-stock-quantity{
+  justify-content:center;
+}
+/* Center the product facts within the available Details tab area,
+   independent of the header, tabs and bottom actions. */
+.inventory-overview-page .inv-detail .inv-detail-facts{
+  flex:1 0 auto;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  gap:10px;
+  padding:16px 10px;
+  overflow-wrap:anywhere;
+}
+.inventory-overview-page .inv-detail .inv-detail-facts>p{
+  margin:0;
+  line-height:1.5;
+}
