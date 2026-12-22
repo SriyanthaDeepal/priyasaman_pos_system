@@ -13,10 +13,11 @@ type Props = {
   compactMenu?: boolean;
   dashboardMenu?: boolean;
   menuFontSize?: number;
+  menuMinWidth?: number;
   menuFontWeight?: number;
 };
 
-export default function PosDropdown({value,onChange,children,id,className,disabled,compactMenu,dashboardMenu,menuFontSize,menuFontWeight,...props}:Props) {
+export default function PosDropdown({value,onChange,children,id,className,disabled,compactMenu,dashboardMenu,menuFontSize,menuMinWidth,menuFontWeight,...props}:Props) {
   const root = useRef<HTMLDivElement>(null);
   const [color,setColor] = useState("#065f46");
   const [menuWidth,setMenuWidth] = useState<number>();
@@ -59,7 +60,7 @@ export default function PosDropdown({value,onChange,children,id,className,disabl
         border:dashboardMenu ? "1px solid #788B9C" : "1px solid #dbe5df",
         boxShadow:dashboardMenu ? "0 3px 10px #14203318" : "0 8px 24px #14223820",
         scrollbarWidth:compactMenu ? "thin" : "none",
-        ...(dashboardMenu && menuWidth ? {width:menuWidth,boxSizing:"border-box"} : {}),
+        ...(dashboardMenu && (menuWidth || menuMinWidth) ? {width:Math.max(menuWidth ?? 0,menuMinWidth ?? 0),boxSizing:"border-box"} : {}),
         "& .MuiMenu-list":{p:0.5},
         "& .MuiMenuItem-root":{
           minHeight:dashboardMenu ? 38 : compactMenu ? 34 : 42,
