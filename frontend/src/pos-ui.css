@@ -18,6 +18,7 @@
   --pos-ui-edge: #ACB8BD;
   --pos-ui-accent: #17603A;
   --pos-ui-header: #E1EEE6;
+  --pos-ui-workspace: #F9FBFC;
   --pos-ui-radius: 7px;
   --pos-ui-action-shadow: inset 0 1px 0 #FFFFFFB3, 0 1px 3px #14203322;
 }
@@ -696,5 +697,15 @@ body .pos-billing-dialog:not(.pos-billing-dialog-refined):not(.pos-unit-price-di
     border-color: var(--pos-ui-reference-edge);
     color: var(--pos-ui-ink);
     box-shadow: var(--pos-ui-reference-shadow);
+  }
+}
+
+/* A single workspace surface across all authenticated POS pages. Keep
+   cards, tables, headers, dialogs and semantic action colors independent. */
+@media (forced-colors: none) {
+  .pos-themed-root main,
+  .pos-themed-root :is(.pd-dashboard.pd-refined,.pos-page,.checkout-page,.products-page,.bulk-page,.pur-page,.sup-page,.cus-page,.inventory-page,.cash-page,.rpt-page,.sales-page,.rex-page,.st-page),
+  .pos-themed-root.MuiDialog-paperFullScreen {
+    background: var(--pos-ui-workspace) !important;
   }
 }
