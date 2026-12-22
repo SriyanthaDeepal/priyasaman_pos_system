@@ -1094,3 +1094,178 @@
   .rex-page.rex-refined .rex-restock input { appearance: auto; }
   .rex-page.rex-refined .rex-restock input:checked::before { content: none; }
 }
+
+
+/* Compact return workflow: one visible item workspace, shared draft/settlement,
+   and no extra posting step when switching between returned and replacement items. */
+@media screen {
+  .rex-page.rex-refined .rex-heading .rex-invoice-strip {
+    grid-template-columns: minmax(105px,.95fr) minmax(85px,.70fr) minmax(0,1.55fr) minmax(0,1.15fr) minmax(65px,.55fr) minmax(100px,.9fr);
+    gap: 4px;
+    padding: 6px 8px;
+  }
+  .rex-page.rex-refined .rex-heading .rex-invoice-strip > div,
+  .rex-page.rex-refined .rex-heading .rex-invoice-strip .rex-invoice-primary {
+    gap: 5px;
+    padding: 4px 5px;
+  }
+  .rex-page.rex-refined .rex-heading .rex-invoice-strip > div > svg { flex-shrink: 0; }
+  .rex-page.rex-refined .rex-heading .rex-invoice-strip > div > span { min-width: 0; gap: 2px; }
+  .rex-page.rex-refined .rex-heading .rex-invoice-strip strong {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    overflow-wrap: normal;
+  }
+  .rex-page.rex-refined .rex-heading .rex-invoice-strip .rex-invoice-link { white-space: nowrap; }
+
+  .rex-page.rex-refined .rex-product-workspace {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: auto minmax(0,1fr);
+    align-content: stretch;
+    min-height: 0;
+    gap: 8px;
+  }
+  .rex-page.rex-refined.rex-cancellation .rex-product-workspace {
+    grid-template-rows: minmax(0,1fr);
+  }
+  .rex-page.rex-refined .rex-product-workspace > .rex-panel {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .rex-page.rex-refined .rex-product-workspace .rex-table-scroll {
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: none;
+  }
+  .rex-page.rex-refined .rex-product-switch {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 4px;
+    background: #F0F3F5;
+    border: 1px solid #B8C5CE;
+    border-radius: 7px;
+    padding: 3px;
+  }
+  .rex-page.rex-refined :is(.rex-product-switch button,.rex-step-next) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: 36px;
+    padding: 5px 9px;
+    font-family: var(--pos-ui-font, Arial, sans-serif);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    -webkit-text-stroke: 0.20px currentColor;
+    border: 1px solid var(--pos-ui-reference-edge,#788B9C);
+    border-radius: 7px;
+    background: var(--pos-ui-reference-neutral,linear-gradient(180deg,#FFFFFF,#F0F3F5));
+    color: #172333;
+  }
+  .rex-page.rex-refined .rex-product-switch button { border-color: transparent; }
+  .rex-page.rex-refined .rex-product-switch button.active.return {
+    background: linear-gradient(180deg,#FFF8FA,#FFF1F6);
+    border-color: #AC4343;
+    color: #AC4343;
+  }
+  .rex-page.rex-refined .rex-product-switch button.active.replacement {
+    background: linear-gradient(180deg,#F7FEF9,#E3FAEB);
+    border-color: #17603A;
+    color: #17603A;
+  }
+  .rex-page.rex-refined .rex-step-next {
+    width: 100%;
+    flex-shrink: 0;
+    margin-top: 7px;
+    color: #17603A;
+    background: linear-gradient(180deg,#F7FEF9,#E3FAEB);
+  }
+  .rex-page.rex-refined :is(.rex-product-switch button,.rex-step-next):not(:disabled) {
+    box-shadow: var(--pos-ui-reference-shadow,0 1px 2px #14203320);
+  }
+  .rex-page.rex-refined :is(.rex-product-switch button,.rex-step-next):disabled {
+    opacity: .5;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  /* Return quantity, return value, reason and disposition all stay inline.
+     Unit price is still retained by the original invoice/calculation. */
+  .rex-page.rex-refined .rex-return table { min-width: 560px; table-layout: fixed; }
+  .rex-page.rex-refined .rex-return :is(th,td):nth-child(1) { width: 20%; }
+  .rex-page.rex-refined .rex-return :is(th,td):nth-child(2) { width: 17%; }
+  .rex-page.rex-refined .rex-return :is(th,td):nth-child(3) { width: 17%; text-align: right; font-variant-numeric: tabular-nums; }
+  .rex-page.rex-refined .rex-return td:nth-child(3) { font-weight: 650; }
+  .rex-page.rex-refined .rex-return :is(th,td):nth-child(4) { width: 31%; text-align: left; white-space: normal; }
+  .rex-page.rex-refined .rex-return th:nth-child(4) { font-weight: 650; }
+  .rex-page.rex-refined .rex-return :is(th,td):nth-child(5) { width: 10%; min-width: 0; text-align: center; white-space: nowrap; }
+  .rex-page.rex-refined .rex-return :is(th,td):nth-child(6) { width: 5%; text-align: center; padding-inline: 2px; }
+  .rex-page.rex-refined .rex-return .rex-qty { max-width: 100%; }
+  .rex-page.rex-refined .rex-return .rex-qty input { min-width: 0; width: 40px; }
+  .rex-page.rex-refined .rex-return .rex-qty button { min-width: 23px; padding-inline: 4px; }
+  .rex-page.rex-refined .rex-return .rex-reason .MuiSelect-select {
+    white-space: nowrap !important;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    overflow-wrap: normal;
+  }
+  .rex-page.rex-refined .rex-return .rex-restock {
+    justify-content: center;
+    margin: 0;
+    padding: 4px 0;
+  }
+  .rex-page.rex-refined .rex-return .rex-delete {
+    min-width: 24px;
+    padding-inline: 4px;
+    width: auto;
+  }
+  .rex-page.rex-refined .rex-return td.rex-empty { width: auto; text-align: center; }
+
+  .rex-page.rex-refined .rex-settlement .rex-line { padding: 6px 0; }
+  .rex-page.rex-refined .rex-receipt-bottom .rex-line {
+    border-bottom: none;
+    padding: 4px 0;
+  }
+  .rex-page.rex-refined .rex-receipt-bottom .rex-adjusted,
+  .rex-page.rex-refined .rex-receipt-bottom .rex-receipt-due { margin-top: 6px; }
+  .rex-page.rex-refined .rex-methods {
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    grid-auto-rows: 1fr;
+    gap: 6px;
+  }
+  .rex-page.rex-refined .rex-methods button {
+    position: relative;
+    justify-content: center;
+    text-align: center;
+    min-height: 44px;
+    padding: 6px 5px;
+    font-size: 11px;
+    gap: 4px;
+    font-weight: 600;
+  }
+  .rex-page.rex-refined .rex-methods button span { flex: 0 1 auto; }
+  .rex-page.rex-refined .rex-methods button svg { font-size: 17px; flex: 0 0 17px; }
+  .rex-page.rex-refined .rex-methods button .rex-method-check {
+    position: absolute;
+    right: 3px;
+    top: 3px;
+    width: 12px;
+    height: 12px;
+    font-size: 12px;
+  }
+  @container (max-width: 1250px) {
+    .rex-page.rex-refined .rex-heading .rex-invoice-strip { grid-auto-flow: row; }
+    .rex-page.rex-refined .rex-product-workspace { grid-template-rows: auto minmax(340px,1fr); }
+    .rex-page.rex-refined.rex-cancellation .rex-product-workspace { grid-template-rows: minmax(340px,1fr); }
+    .rex-page.rex-refined .rex-product-workspace .rex-table-scroll { min-height: 160px; max-height: 430px; }
+  }
+  @container (max-width: 820px) {
+    .rex-page.rex-refined .rex-heading .rex-invoice-strip { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .rex-page.rex-refined .rex-methods { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  }
+}
