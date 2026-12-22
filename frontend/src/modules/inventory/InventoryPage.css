@@ -674,18 +674,18 @@
   justify-content:center;
 }
 .inventory-overview-page .inv-detail .inv-detail-facts{
-  flex:1 0 auto;
+  flex:0 0 auto;
   min-width:0;
   display:flex;
   flex-direction:column;
   align-items:center;
-  justify-content:center;
-  gap:20px;
-  padding:16px 10px;
+  justify-content:flex-start;
+  gap:14px;
+  padding:12px 10px;
   overflow-wrap:anywhere;
 }
 .inventory-overview-page .inv-detail-facts-list{
-  width:min(100%,300px);
+  width:min(100%,340px);
   display:grid;
   grid-template-columns:minmax(0,1fr) minmax(0,1fr);
   column-gap:16px;
