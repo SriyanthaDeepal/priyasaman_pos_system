@@ -323,7 +323,7 @@
 .inventory-overview-page .inv-overview-filters .inv-scope:focus-within{outline:1px solid var(--pos-primary,#004535)}
 .inventory-overview-page .inv-search input{font-weight:400}.inventory-overview-page .inv-search input::placeholder{font-weight:400}
 .inventory-overview-page .inv-search-row>button{font-size:13px;gap:6px;padding:0 10px}
-.inventory-overview-page .inv-catalog .inv-table :is(th,td):nth-child(n+3):nth-child(-n+5){text-align:right;font-variant-numeric:tabular-nums}
+.inventory-overview-page .inv-catalog .inv-table :is(th,td):nth-child(n+3):nth-child(-n+5){text-align:center;font-variant-numeric:tabular-nums}
 .inventory-overview-page .inv-catalog .inv-table td{padding:7px}
 .inventory-overview-page .inv-catalog .inv-emoji,.inventory-overview-page .inv-detail-emoji{display:grid;place-items:center;position:relative;width:30px;height:30px;flex:none;border-radius:4px;background:#EFF4F1;color:#82968B}
 .inventory-overview-page .inv-detail-emoji{width:46px;height:46px}
@@ -663,30 +663,63 @@
 .inventory-overview-page[data-inventory-language="si"] .inv-catalog .inv-product-name strong,
 .inventory-overview-page[data-inventory-language="si"] .inv-detail-head h2{line-height:1.5}
 
-/* Stock overview: keep the quantity and status visually separated and
-   center both headers with their corresponding values. */
+/* Center the stock quantity and status in their own columns. Preserve
+   the badge width and use the column padding as a visual gutter. */
 .inventory-overview-page .inv-catalog .inv-table :is(th,td):nth-child(3),
 .inventory-overview-page .inv-catalog .inv-table :is(th,td):nth-child(4){
   text-align:center;
-  padding-inline:clamp(7px,1cqw,12px);
+  padding-inline:clamp(9px,1.2cqw,16px);
 }
 .inventory-overview-page .inv-catalog .inv-stock-quantity{
   justify-content:center;
 }
-/* Center the product facts within the available Details tab area,
-   independent of the header, tabs and bottom actions. */
 .inventory-overview-page .inv-detail .inv-detail-facts{
   flex:1 0 auto;
+  min-width:0;
   display:flex;
   flex-direction:column;
   align-items:center;
   justify-content:center;
-  text-align:center;
-  gap:10px;
+  gap:20px;
   padding:16px 10px;
   overflow-wrap:anywhere;
 }
-.inventory-overview-page .inv-detail .inv-detail-facts>p{
+.inventory-overview-page .inv-detail-facts-list{
+  width:min(100%,300px);
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  column-gap:16px;
+  row-gap:10px;
   margin:0;
   line-height:1.5;
+  align-items:baseline;
+}
+.inventory-overview-page .inv-detail-facts-list dt{
+  color:#536477;
+  text-align:left;
+}
+.inventory-overview-page .inv-detail-facts-list dd{
+  color:#142033;
+  font-weight:600;
+  text-align:right;
+  margin:0;
+}
+.inventory-overview-page .inv-detail-barcode{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:5px;
+  width:100%;
+  min-width:0;
+  text-align:center;
+}
+.inventory-overview-page .inv-detail-barcode>div{
+  max-width:100%;
+  min-width:0;
+}
+.inventory-overview-page .inv-detail-barcode-value{
+  font-weight:600;
+  color:#142033;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
 }
