@@ -1565,7 +1565,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             onClick={() => setModal("hold")}
           >
             <Pause />
-            <span className="pos-action-label"><strong>{mobileLayout ? (si ? "රඳවන්න" : "Hold") : t("Hold Bill")}</strong><kbd className="pos-action-key" aria-hidden="true">F4</kbd></span>
+            <span className="pos-action-label"><strong>{mobileLayout ? (si ? "රඳවන්න" : "Hold") : (si ? "බිල නවත්වන්න" : t("Hold Bill"))}</strong><kbd className="pos-action-key" aria-hidden="true">F4</kbd></span>
           </button>
 
           <button
