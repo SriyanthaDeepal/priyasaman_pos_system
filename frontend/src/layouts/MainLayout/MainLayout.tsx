@@ -20,7 +20,8 @@ import { connectRegisterPrompt, newRequestKey, requestMessage, RetailRequestErro
 import { loadProducts, saveProductRows, type ProductData } from "../../modules/products/productApi";
 import { toCatalogProduct, type Product } from "../../modules/pos/productCatalog";
 
-import Sidebar, { sidebarPageLabel } from "./Sidebar";
+import TopNavigation from "./TopNavigation";
+import { sidebarPageLabel } from "./Sidebar";
 import type { SidebarPage } from "./Sidebar";
 
 import Header from "./Header";
@@ -330,8 +331,6 @@ export default function MainLayout({
   const returnPosting = useRef(false);
   const [invoiceScanRequested, setInvoiceScanRequested] = useState(false);
   const [returnedInvoices, setReturnedInvoices] = useState<string[]>([]);
-  const [mobileSidebarOpen, setMobileSidebarOpen] =
-    useState(false);
 
   /* ==========================================
      NAVIGATION HANDLER
@@ -357,7 +356,6 @@ export default function MainLayout({
     setAdjustmentProductId(page === "stock-adjustments" ? productId : undefined);
     setReturnInvoice(null);
     setInvoiceScanRequested(false);
-    setMobileSidebarOpen(false);
   };
   const navigateNow = (page: SidebarPage, productId?: string) => {
     if (page === "pos" && activePage !== "pos") {
@@ -604,7 +602,7 @@ export default function MainLayout({
   return (
     <Box
       lang={language === "SI" ? "si" : "en"}
-      className={`pos-themed-root${appliedTheme.primary === defaultPOSTheme.primary && appliedTheme.accent === defaultPOSTheme.accent && appliedTheme.button === null && appliedTheme.header === null ? " pos-theme-original" : ""}`}
+      className={`pos-themed-root pos-shell-v2${appliedTheme.primary === defaultPOSTheme.primary && appliedTheme.accent === defaultPOSTheme.accent && appliedTheme.button === null && appliedTheme.header === null ? " pos-theme-original" : ""}`}
       style={{
         ["--pos-primary" as string]: appliedTheme.primary,
         ["--pos-accent" as string]: appliedTheme.accent,
@@ -657,19 +655,6 @@ export default function MainLayout({
           <Button className="pos-dialog-hold pos-unfinished-hold" startIcon={<Pause />} disabled={leavingBilling} variant="outlined" onClick={()=>void leaveBilling(true)}>{language==="SI"?"රඳවා තබන්න":"Hold bill"}</Button>
         </DialogActions>
       </Dialog>
-      {/* SIDEBAR */}
-      <Sidebar
-        language={language}
-        branding={{ ...appliedBranding, displayName: businessProfile.name.trim() || appliedBranding.displayName }}
-        businessLogo={businessProfile.logo}
-        activePage={activePage}
-        onNavigate={handleNavigate}
-        mobileOpen={mobileSidebarOpen}
-        onMobileClose={() =>
-          setMobileSidebarOpen(false)
-        }
-      />
-
       {/* MAIN CONTENT */}
       <Box
         sx={{
@@ -690,16 +675,16 @@ export default function MainLayout({
           }}
         >
           <Header
-            pageLabel={activePage === "pos" && checkoutVisible ? (language === "SI" ? "ගෙවීම" : "Payment") : sidebarPageLabel(activePage, language)}
+            pageLabel={activePage === "pos" && checkoutVisible ? (language === "SI" ? "ගෙවීම" : "Payment") : ["stock-adjustments", "stock-transfer", "stock-history"].includes(activePage) ? sidebarPageLabel(activePage, language) : undefined}
+            branding={{ ...appliedBranding, displayName: businessProfile.name.trim() || appliedBranding.displayName }}
+            businessLogo={businessProfile.logo}
             session={session}
             primary={appliedTheme.primary}
             language={language}
             onLogout={() => void logout()}
             onLanguageChange={changeLanguage}
-            onMenuClick={() =>
-              setMobileSidebarOpen(true)
-            }
           />
+          <TopNavigation language={language} activePage={activePage} onNavigate={handleNavigate} />
         </Box>
 
         {/* PAGE CONTENT */}
