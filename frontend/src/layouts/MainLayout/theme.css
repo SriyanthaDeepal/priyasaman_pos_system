@@ -50,3 +50,10 @@
 .pos-themed-root .inventory-overview-page .inv-catalog .inv-table tbody tr.inv-selected-row>td:first-child,.pos-themed-root .inventory-stock-editor .inv-lines .inv-table tbody tr.inv-selected-row>td:first-child{box-shadow:inset 3px 0 0 var(--pos-list-accent)}
 .pos-themed-root .inventory-page .inv-search-row :is(.inv-search-scan,.inv-search-language):not([aria-pressed="true"]),.pos-themed-root .inventory-page .inv-lines-head :is(.inv-search-scan,.inv-search-language):not([aria-pressed="true"]),.pos-themed-root .products-page--listing .catalogue-toolbar :is(.catalogue-control.soft,.catalogue-control[aria-pressed="false"]),.pos-themed-root .pos-page .pos-search-row :is(.pos-compact-scan,.pos-compact-language):not([aria-pressed="true"]),.pos-themed-root .sales-page .sales-scan-invoice{background:var(--pos-list-selection);border-color:var(--pos-search-action-border)}
 .pos-themed-root .inventory-page .inv-search-row :is(.inv-search-scan,.inv-search-language):not([aria-pressed="true"]):hover,.pos-themed-root .inventory-page .inv-lines-head :is(.inv-search-scan,.inv-search-language):not([aria-pressed="true"]):hover,.pos-themed-root .pos-page .pos-search-row :is(.pos-compact-scan,.pos-compact-language):not([aria-pressed="true"]):hover{border-color:var(--pos-list-accent)}
+
+/* V2 full-width shell: make use of the additional billing catalogue width. */
+@container pos-page (min-width: 1480px) {
+  .pos-shell-v2 .pos-page .pos-product-grid:not(.pos-product-grid-list) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
