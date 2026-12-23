@@ -49,8 +49,8 @@ export function HeaderBrand({ language, branding, businessLogo }: HeaderBrandPro
 
 const itemSx = {
   display: "inline-flex", alignItems: "center", justifyContent: "center", gap: .75,
-  minWidth: "max-content", flex: "0 0 auto", height: 36, px: 1.1,
-  borderRadius: "6px", border: 0, whiteSpace: "nowrap", boxSizing: "border-box",
+  minWidth: "max-content", flex: "0 0 auto", height: 46, px: 1.1,
+  borderRadius: 0, border: 0, whiteSpace: "nowrap", boxSizing: "border-box",
   fontFamily: "var(--pos-ui-font, Arial, sans-serif)", fontSize: 14, fontWeight: 600,
   lineHeight: 1.35, color: "inherit", background: "transparent",
   "& .MuiSvgIcon-root": { fontSize: 20, flexShrink: 0 },
@@ -88,14 +88,15 @@ export default function TopNavigation({ language, activePage, onNavigate }: TopN
       const nodes = Array.from(measure.children) as HTMLElement[];
       const widths = nodes.slice(0, navigationItems.length).map(node => node.getBoundingClientRect().width);
       const moreWidth = nodes[navigationItems.length]?.getBoundingClientRect().width ?? 90;
-      const available = nav.clientWidth - 16 - 44 - 8;
-      const total = widths.reduce((sum, width) => sum + width + 4, 0);
+      // Reserve the full-width Settings tab and a small rounding allowance.
+      const available = nav.clientWidth - 45 - 4;
+      const total = widths.reduce((sum, width) => sum + width, 0);
       if (total <= available) { setVisibleCount(navigationItems.length); return; }
       let count = 0;
-      let used = moreWidth + 4;
+      let used = moreWidth;
       for (const width of widths) {
-        if (used + width + 4 > available) break;
-        used += width + 4;
+        if (used + width > available) break;
+        used += width;
         count++;
       }
       // Billing is always the primary direct tab, even on narrow phones.
@@ -124,8 +125,8 @@ export default function TopNavigation({ language, activePage, onNavigate }: TopN
 
   return (
     <Box component="nav" ref={navRef} aria-label={language === "SI" ? "ප්‍රධාන මෙනුව" : "Main navigation"}
-      sx={{ position: "relative", display: "flex", alignItems: "center", gap: "4px", flexShrink: 0,
-        height: 46, px: "8px", width: "100%", minWidth: 0, color: "#fff", boxSizing: "border-box",
+      sx={{ position: "relative", display: "flex", alignItems: "stretch", gap: 0, flexShrink: 0,
+        height: 46, px: 0, width: "100%", minWidth: 0, color: "#fff", boxSizing: "border-box",
         background: "linear-gradient(100deg,#003326,#004432 55%,#004b36)",
         ".pos-themed-root:not(.pos-theme-original) &": {
           background: "linear-gradient(100deg,color-mix(in srgb,var(--pos-primary) 52%,black),color-mix(in srgb,var(--pos-primary) 84%,black))",
@@ -134,8 +135,8 @@ export default function TopNavigation({ language, activePage, onNavigate }: TopN
       {/* Non-interactive measurement elements are excluded from focus and accessibility. */}
       <Box ref={measureRef} aria-hidden="true" sx={{ position: "absolute", top: 0, left: 0,
         display: "flex", width: "max-content", visibility: "hidden", pointerEvents: "none", overflow: "hidden" }}>
-        {navigationItems.map(item => <Box key={item.id} component="span" sx={itemSx}><item.icon />{label(item.id)}</Box>)}
-        <Box component="span" sx={itemSx}><MoreHorizIcon />{moreLabel}</Box>
+        {navigationItems.map(item => <Box key={item.id} component="span" sx={{ ...itemSx, fontWeight: 700 }}><item.icon />{label(item.id)}</Box>)}
+        <Box component="span" sx={{ ...itemSx, fontWeight: 700 }}><MoreHorizIcon />{moreLabel}</Box>
       </Box>
       {visible.map(item => (
         <Box key={item.id} component="button" type="button" data-active={selected(item.id)}
@@ -158,11 +159,11 @@ export default function TopNavigation({ language, activePage, onNavigate }: TopN
           sx={{ gap: 1, minHeight: 40, fontWeight: 600, fontFamily: "var(--pos-ui-font, Arial, sans-serif)",
             "& .MuiSvgIcon-root": { fontSize: 20 } }}><item.icon />{label(item.id)}</MenuItem>)}
       </Menu>
-      <Box sx={{ flexShrink: 0, borderLeft: "1px solid rgba(255,255,255,.24)", pl: "3px" }}>
+      <Box sx={{ flexShrink: 0, borderLeft: "1px solid rgba(255,255,255,.24)", display: "flex", alignItems: "stretch" }}>
         <Tooltip title={settingsLabel} arrow>
           <Box component="button" type="button" aria-label={settingsLabel}
             aria-current={selected("settings") ? "page" : undefined} data-active={selected("settings")}
-            onClick={() => navigate("settings")} sx={{ ...tabSx, width: 40, minWidth: 40, px: 0, flex: "0 0 auto" }}>
+            onClick={() => navigate("settings")} sx={{ ...tabSx, width: 44, minWidth: 44, px: 0, flex: "0 0 auto" }}>
             <SettingsIcon sx={{ fontSize: "23px !important" }} />
           </Box>
         </Tooltip>
