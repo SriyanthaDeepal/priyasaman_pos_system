@@ -210,7 +210,9 @@ export default function ReturnExchangePage({ sale, onBack, onComplete, language 
   const posting = useRef(false);
   const pending = useRef<{ key: string; body: object } | null>(null);
   useEffect(() => {
-    if (!token || !live) return;
+    // Preview sales can be opened before Billing has loaded the catalogue.
+    // Fetch replacement products here too, without changing settlement setup.
+    if (!token || (!live && !retailPreviewEnabled)) return;
     let current = true;
     const path = sale.warehouseId ? `/pos/catalog?warehouseId=${encodeURIComponent(sale.warehouseId)}` : "/pos/catalog";
     void retailRequest<Catalog>(path, token).then(catalog => {
@@ -218,8 +220,10 @@ export default function ReturnExchangePage({ sale, onBack, onComplete, language 
       if (!sale.warehouseId) onCatalogLoaded?.(catalog);
       setStockCatalog(catalog);
       setCatalogState("ready");
-      setAccounts(catalog.paymentAccounts);
-      if (catalog.paymentAccounts.length === 1) setAccountId(catalog.paymentAccounts[0].id);
+      if (live) {
+        setAccounts(catalog.paymentAccounts);
+        if (catalog.paymentAccounts.length === 1) setAccountId(catalog.paymentAccounts[0].id);
+      }
     }).catch(error => {
       if (current) {
         setCatalogState("error");
