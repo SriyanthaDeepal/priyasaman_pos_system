@@ -36,6 +36,8 @@ import {
   DeleteOutlined,
   EditOutlined,
   GridViewOutlined,
+  BoltOutlined,
+  CategoryOutlined,
   ViewListOutlined,
   LocalOfferOutlined,
   Inventory2Outlined,
@@ -48,6 +50,7 @@ import {
 } from "@mui/icons-material";
 
 import "./pos.css";
+import { quickSaleChangeEvent, readQuickSaleSkus } from "../products/quickSalePreferences";
 import { products as demoProducts } from "./productCatalog";
 import { matchesProductSearch, matchesSinglish } from "./singlishSearch";
 import type { Product } from "./productCatalog";
@@ -267,7 +270,7 @@ const translations: Record<string,string> = {
   "Card terminal approval recorded in this demo. No backend sale or payment record was created.": "පරීක්ෂණ කාඩ් ගෙවීම තහවුරු කළා. සැබෑ ගනුදෙනුවක් සටහන් වී නැත.",
   "Demo cash checkout completed. No real payment, receipt, or backend sale was recorded.": "පරීක්ෂණ මුදල් ගෙවීම අවසන්. සැබෑ ගෙවීමක් හෝ බිලක් සටහන් වී නැත."
 };
-export default function POSPage({ language = "EN", active = true, billingRef, catalogProducts, thumbnailToken, catalog, onSalePosted, requestedHeldBillId, onRecallHandled, onCheckoutChange }: {
+export default function POSPage({ language = "EN", active = true, billingRef, catalogProducts, thumbnailToken, catalog, terminalId, onSalePosted, requestedHeldBillId, onRecallHandled, onCheckoutChange }: {
   language?: "EN" | "SI"; active?: boolean;
   billingRef?: { current: { hasBill: () => boolean; hold: () => Promise<boolean>; discard: () => Promise<boolean>; paymentPending: () => boolean } | null };
   catalogProducts?: Product[]; thumbnailToken?: string; catalog?: Catalog; terminalId?: string;
@@ -307,6 +310,20 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     return () => document.removeEventListener("pointerdown", closeOutside);
   }, [mobileLayout, mobileSearchOpen]);
   const [productView, setProductView] = useState<"grid" | "list">("grid");
+  const [showCategories, setShowCategories] = useState(false);
+  const [quickSaleOnly, setQuickSaleOnly] = useState(false);
+  const [quickSaleSkus, setQuickSaleSkus] = useState(() => readQuickSaleSkus(terminalId));
+  useEffect(() => {
+    const refresh = () => setQuickSaleSkus(readQuickSaleSkus(terminalId));
+    refresh();
+    window.addEventListener(quickSaleChangeEvent, refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener(quickSaleChangeEvent, refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, [terminalId, active]);
+  const quickFilterActive = !mobileLayout && quickSaleOnly;
   const [lastAddedId, setLastAddedId] = useState<Product["id"] | null>(null);
   const [touchTarget, setTouchTarget] = useState<"search" | "customer" | null>(null);
   const [searchKeyboardEnabled, setSearchKeyboardEnabled] = useState(false);
@@ -497,12 +514,12 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
     return products.filter((product) => {
       const matchesCategory =
-        mobileLayout || activeCategory === "All Products" ||
+        mobileLayout || quickFilterActive || activeCategory === "All Products" ||
         product.category === activeCategory;
 
-      return matchesCategory && matchesProductSearch(query, product);
+      return matchesCategory && (!quickFilterActive || quickSaleSkus.has(product.sku)) && matchesProductSearch(query, product);
     });
-  }, [activeCategory, search, products, mobileLayout]);
+  }, [activeCategory, search, products, mobileLayout, quickFilterActive, quickSaleSkus]);
 
   const pageCount = Math.max(
     1,
@@ -521,6 +538,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
 
   const changeCategory = (category: CategoryFilter) => {
     setActiveCategory(category);
+    setQuickSaleOnly(false);
     setCurrentPage(0);
   };
 
@@ -1650,8 +1668,8 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
         {!mobileLayout && billingActions}
         {/* PRODUCT PANEL */}
         <section className="pos-products-panel">
-          <div className="pos-products-body">
-            <aside className="pos-category-sidebar">
+          <div className={`pos-products-body${!mobileLayout && !showCategories ? " pos-categories-hidden" : ""}`}>
+            {(mobileLayout || showCategories) && <aside id="pos-categories" className="pos-category-sidebar">
               <h3>{t("Categories")}</h3>
 
               <div className="pos-category-list">
@@ -1660,7 +1678,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                     key={category}
                     disabled={category !== "All Products" && categoryCount(category) === 0}
                     className={
-                      activeCategory === category
+                      !quickFilterActive && activeCategory === category
                         ? "active"
                         : ""
                     }
@@ -1678,7 +1696,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
                   </button>
                 ))}
               </div>
-            </aside>
+            </aside>}
 
             <div className="pos-product-content" ref={mobileSearchArea} onKeyDown={event => {
               if (mobileLayout && event.key === "Escape") {
@@ -1695,9 +1713,15 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
               }
             }}>
               <div className="pos-product-toolbar"><h3>{si ? "භාණ්ඩ" : "Products"}</h3>
+              <div className="pos-product-toolbar-controls">
+              {!mobileLayout && <>
+                <button type="button" className="pos-catalogue-filter" aria-pressed={quickFilterActive} onClick={() => { setQuickSaleOnly(value => !value); setCurrentPage(0); }}><BoltOutlined/><span>{si ? "ක්ෂණික විකුණුම්" : "Quick Sale"}</span></button>
+                <button type="button" className="pos-catalogue-filter" aria-expanded={showCategories} aria-controls={showCategories ? "pos-categories" : undefined} onClick={() => setShowCategories(value => !value)}><CategoryOutlined/><span>{!quickFilterActive && activeCategory !== "All Products" ? t(activeCategory) : (si ? "භාණ්ඩ වර්ග" : "Categories")}</span></button>
+              </>}
               <div className="pos-view-switch" role="group" aria-label={si ? "භාණ්ඩ දර්ශනය" : "Product view"}>
                 <button type="button" aria-pressed={productView === "grid"} aria-label={si ? "කාඩ්පත්" : "Card view"} title={si ? "කාඩ්පත්" : "Card view"} onClick={() => setProductView("grid")}><GridViewOutlined /></button>
                 <button type="button" aria-pressed={productView === "list"} aria-label={si ? "ලැයිස්තුව" : "List view"} title={si ? "ලැයිස්තුව" : "List view"} onClick={() => setProductView("list")}><ViewListOutlined /></button>
+              </div>
               </div>
               </div>
               <div className="pos-search-row">
@@ -1755,7 +1779,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
               <div className={`pos-product-grid${listView ? " pos-product-grid-list" : ""}`}>
                 {visible.length === 0 ? (
                   <div className="pos-empty-products">
-                    {t("No products found.")}
+                    {quickFilterActive && !search.trim() ? (si ? "ක්ෂණික විකුණුම් සඳහා භාණ්ඩ තෝරා නැත." : "No Quick Sale products selected.") : t("No products found.")}
                   </div>
                 ) : (
                   visible.map((product) => (
