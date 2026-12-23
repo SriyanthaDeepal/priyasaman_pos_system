@@ -76,7 +76,7 @@ interface SidebarProps {
    MAIN NAVIGATION
    ====================================================== */
 
-const navigationItems = [
+export const navigationItems = [
   { id: "dashboard", label: "Dashboard", icon: DashboardIcon },
   { id: "pos", label: "Billing", icon: PointOfSaleIcon },
   { id: "sales", label: "Sales", icon: BarChartIcon },
@@ -98,7 +98,7 @@ const inventoryPageLabels: Partial<Record<SidebarPage,string>> = {
   "stock-history":"Stock History",
 };
 
-const inventoryPages: readonly SidebarPage[] = [
+export const inventoryPages: readonly SidebarPage[] = [
   "inventory",
   "stock-overview",
   "stock-adjustments",
