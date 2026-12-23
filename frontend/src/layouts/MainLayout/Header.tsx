@@ -21,7 +21,8 @@ import {
 
 import SinglishTypingGuide from "../../components/common/SinglishTypingGuide";
 import MenuBookOutlinedIcon from "@mui/icons-material/MenuBookOutlined";
-import MenuIcon from "@mui/icons-material/Menu";
+import { HeaderBrand } from "./TopNavigation";
+import type { POSBranding } from "../../modules/settings/posBranding";
 import LanguageIcon from "@mui/icons-material/Language";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import SyncOutlinedIcon from "@mui/icons-material/SyncOutlined";
@@ -57,7 +58,8 @@ interface HeaderProps {
   syncStatus?: SyncStatus;
   language: "EN" | "SI";
   onLanguageChange: (value: "EN" | "SI") => void;
-  onMenuClick?: () => void;
+  branding: POSBranding;
+  businessLogo?: string;
   connections?: PeripheralConnections;
 }
 
@@ -156,7 +158,7 @@ function HeaderClock({ language }: { language: Language }) {
   );
 }
 
-function Header({ session, primary, onMenuClick, connections, language, onLanguageChange, onLogout, syncStatus, pageLabel }: HeaderProps) {
+function Header({ session, primary, branding, businessLogo, connections, language, onLanguageChange, onLogout, syncStatus, pageLabel }: HeaderProps) {
   const t = (value: string) => language === "SI" ? (translations[value] ?? value) : value;
   const [online,setOnline]=useState(()=>navigator.onLine);
   useEffect(()=>{const update=()=>setOnline(navigator.onLine);window.addEventListener("online",update);window.addEventListener("offline",update);return()=>{window.removeEventListener("online",update);window.removeEventListener("offline",update);};},[]);
@@ -311,19 +313,18 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
     >
       <Toolbar
         sx={{
-          minHeight: "64px !important",
-          height: "64px",
+          minHeight: "52px !important",
+          height: "52px",
           display:"grid",
           gridTemplateColumns:"auto minmax(0,1fr) auto",
           alignItems:"center",
           gap: {xs:0.75,md:1.25},
           px: {xs:0.75, sm:1.25, md:1.5},
-          "@container pos-global-header (max-width: 940px)": {
+          "@container pos-global-header (max-width: 1100px)": {
             display:"flex", height:"auto", flexWrap:"wrap", py:.5, justifyContent:"space-between",
           },
           "@media (max-width:520px)": {
-            display:"grid", gridTemplateColumns:"auto minmax(0,1fr) auto",
-            height:"auto", minHeight:"60px !important", gap:.5, py:1, px:1,
+            display:"flex", flexWrap:"wrap", height:"auto", minHeight:"52px !important", gap:.5, py:.5, px:1,
           },
         }}
       >
@@ -339,26 +340,10 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
             flexWrap:"wrap",
             minWidth: 0,
             maxWidth:"100%",
-            "@media (max-width:520px)": {flexWrap:"nowrap", gap:.25},
+            "@media (max-width:520px)": {flexWrap:"wrap", gap:.4},
           }}
         >
-          {/* Mobile / tablet sidebar button */}
-
-          <IconButton
-            aria-label="Open navigation menu"
-            onClick={onMenuClick}
-            sx={{
-              display: "inline-flex",
-              "@media (min-width: 901px)": {
-                display: "none",
-              },
-              color: "#142033",
-              flexShrink: 0,
-              "@media (max-width:520px)": {padding:"6px"},
-            }}
-          >
-            <MenuIcon />
-          </IconButton>
+          <HeaderBrand branding={branding} businessLogo={businessLogo} language={language} />
 
           {/* Language Selector */}
 
@@ -429,7 +414,7 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
         </Box>
 
         {/* Navigation context uses the free space between the two control groups. */}
-        <Box sx={{minWidth:0, textAlign:"center", px:.5,
+        {pageLabel && <Box sx={{minWidth:0, textAlign:"center", px:.5,
           "@container pos-global-header (max-width: 940px)": {flex:"1 1 100px", textAlign:"center"},
           "@media (max-width:520px)": {px:0, pt:.5, minWidth:0, alignSelf:"center"},
         }}>
@@ -456,7 +441,7 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
               }} />
             </Box>
           )}
-        </Box>
+        </Box>}
 
         {/* =====================================
             RIGHT SIDE
@@ -468,6 +453,8 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
             alignItems: "center",
             gap: {xs:.35,sm:.75,md:1},
             justifySelf:"end",
+            gridColumn: 3,
+            ml: "auto",
             minWidth: 0,
             flexShrink: 0,
             flexWrap:"wrap",
@@ -507,11 +494,11 @@ function Header({ session, primary, onMenuClick, connections, language, onLangua
                   }}
                 >
                   {item.icon}
-                  <Typography component="span" sx={{display:"none", "@container pos-global-header (min-width: 1280px)": {display:"inline"}, fontSize:12, fontWeight:500, ml:.5, whiteSpace:"nowrap"}}>{t(item.label === "Local Database" ? "DB" : item.label === "Receipt Printer" ? "Printer" : item.label === "Barcode Scanner" ? "Scanner" : "Drawer")}</Typography>
+                  <Typography component="span" sx={{display:"none", "@container pos-global-header (min-width: 1550px)": {display:"inline"}, fontSize:12, fontWeight:500, ml:.5, whiteSpace:"nowrap"}}>{t(item.label === "Local Database" ? "DB" : item.label === "Receipt Printer" ? "Printer" : item.label === "Barcode Scanner" ? "Scanner" : "Drawer")}</Typography>
                   <Box sx={{
                     position: "absolute",
                     right:1,
-                    "@container pos-global-header (min-width: 1280px)": {right:"auto",left:20},
+                    "@container pos-global-header (min-width: 1550px)": {right:"auto",left:20},
                     bottom: 3,
                     width: 8,
                     height: 8,
