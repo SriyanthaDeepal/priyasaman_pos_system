@@ -551,6 +551,8 @@ export default function ReturnExchangePage({ sale, onBack, onComplete, language 
       setBusy(false);
     }
   };
+  // Reuse the normal read-only checkout typography for the adjusted payment bill.
+  const adjustedBillAmount = (value:number, deduction=false) => <span className="pos-accounting-amount"><span>{deduction ? "− " : ""}{si ? "රු." : "Rs."}</span><span>{value.toLocaleString("en-LK",{minimumFractionDigits:2,maximumFractionDigits:2})}</span></span>;
   if (paymentOpen) return <PaymentCheckout
     language={language}
     itemCount={sale.items.length + replacements.length}
@@ -562,10 +564,10 @@ export default function ReturnExchangePage({ sale, onBack, onComplete, language 
         <tbody>{sale.items.flatMap((item,index) => {
           const returned = selectedReturn(index)?.qty ?? 0;
           return [
-            <tr key={`original-${index}`}><td>{index+1}</td><td>{productName(item.name)}</td><td>{formatMoney(item.price)}</td><td>{item.qty}</td><td>{formatMoney(item.total ?? item.qty*item.price)}</td></tr>,
-            ...(returned > 0 ? [<tr key={`return-${index}`} style={{color:"#A62B1E"}}><td>↩</td><td>{productName(item.name)}<small style={{display:"block"}}>{t("RETURNED")}</small></td><td>{formatMoney(item.price)}</td><td>{returned}</td><td>− {formatMoney(returnValue(item, returned))}</td></tr>] : []),
+            <tr key={`original-${index}`}><td>{index+1}</td><td><div className="pos-cart-product"><div><strong>{productName(item.name)}</strong></div></div></td><td><span className="checkout-readonly-price">{adjustedBillAmount(item.price)}</span></td><td><span className="checkout-readonly-qty">{item.qty}</span></td><td className="pos-line-total">{adjustedBillAmount(item.total ?? item.qty*item.price)}</td></tr>,
+            ...(returned > 0 ? [<tr key={`return-${index}`} style={{color:"#A62B1E"}}><td>↩</td><td><div className="pos-cart-product"><div><strong>{productName(item.name)}</strong><small style={{display:"block",fontSize:"var(--pos-font-xs)"}}>{t("RETURNED")}</small></div></div></td><td><span className="checkout-readonly-price">{adjustedBillAmount(item.price)}</span></td><td><span className="checkout-readonly-qty">{returned}</span></td><td className="pos-line-total">{adjustedBillAmount(returnValue(item, returned), true)}</td></tr>] : []),
           ];
-        })}{replacements.map(item => <tr key={`new-${item.id}`} style={{color:"#08782d"}}><td>+</td><td>{productName(item.name)}</td><td>{formatMoney(item.price)}</td><td>{item.qty}</td><td>{formatMoney(item.qty*item.price)}</td></tr>)}</tbody>
+        })}{replacements.map(item => <tr key={`new-${item.id}`} style={{color:"#08782d"}}><td>+</td><td><div className="pos-cart-product"><div><strong>{productName(item.name)}</strong></div></div></td><td><span className="checkout-readonly-price">{adjustedBillAmount(item.price)}</span></td><td><span className="checkout-readonly-qty">{item.qty}</span></td><td className="pos-line-total">{adjustedBillAmount(item.qty*item.price)}</td></tr>)}</tbody>
       </table></div>
     </>}
     exchangeTotals={{originalTotal: originalSubtotal, returned: returnCredit, replacementTotal, revisedTotal: originalSubtotal-returnCredit+replacementTotal}}
