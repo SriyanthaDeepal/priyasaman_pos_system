@@ -1646,9 +1646,8 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
         onClose={() => setNotice("")}
       />
 
-      {!mobileLayout && billingActions}
-
       <div className="pos-workspace">
+        {!mobileLayout && billingActions}
         {/* PRODUCT PANEL */}
         <section className="pos-products-panel">
           <div className="pos-products-body">
