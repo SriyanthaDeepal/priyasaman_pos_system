@@ -635,11 +635,11 @@ export default function MainLayout({
         <DialogContent id="pending-stock-description">
           {stockNeedsConfirmation
             ? (language === "SI" ? "පිටවීමට පෙර තොග ගනුදෙනුව සුරැකී ඇති බව තහවුරු කරන්න." : "Confirm the pending stock transaction before leaving.")
-            : (language === "SI" ? "පිටවීමට පෙර තොග ගනුදෙනුව සුරකින්න හෝ ලැයිස්තුව හිස් කරන්න." : "You have unsaved stock changes. Save or discard your changes before leaving.")}
+            : (language === "SI" ? "පිටවීමට පෙර තොග වෙනස්වීම් සුරකින්න හෝ ඉවත් කරන්න." : "You have unsaved stock changes. Save or discard your changes before leaving.")}
         </DialogContent>
         <DialogActions>
           <Button className="pos-stock-stay" variant="outlined" disabled={leavingStockEditor} onClick={() => setPendingStockPage(undefined)}>{language === "SI" ? "මෙහි රැඳෙන්න" : "Stay"}</Button>
-          <Button className="pos-stock-discard" variant="outlined" disabled={leavingStockEditor || stockNeedsConfirmation} color="error" onClick={() => void leaveStockEditor(false)}>{language === "SI" ? "හිස් කර පිටවන්න" : "Discard & leave"}</Button>
+          <Button className="pos-stock-discard" variant="outlined" disabled={leavingStockEditor || stockNeedsConfirmation} color="error" onClick={() => void leaveStockEditor(false)}>{language === "SI" ? "ඉවත් කර පිටවන්න" : "Discard & leave"}</Button>
           <Button className="pos-stock-save" disabled={leavingStockEditor || (!stockNeedsConfirmation && !stockEditorNavigationRef.current?.canSave)} variant="contained" color="success" onClick={() => void leaveStockEditor(true)}>{language === "SI" ? "සුරකින්න" : "Save & leave"}</Button>
         </DialogActions>
       </Dialog>
