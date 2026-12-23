@@ -228,7 +228,7 @@
   --pos-padding:12px; --pos-space:9px;
   overflow:hidden;
 }
-.checkout-refined .checkout-columns {flex:1 1 0; min-height:0; height:100%; grid-template-columns:minmax(0,1.13fr) minmax(0,1.2fr) minmax(0,.89fr); gap:10px; align-items:stretch;}
+.checkout-refined .checkout-columns {flex:1 1 0; min-height:0; height:100%; grid-template-columns:minmax(0,40fr) minmax(0,34fr) minmax(0,26fr); gap:10px; align-items:stretch;}
 .checkout-refined .checkout-card {height:100%; min-height:0; min-width:0; background:#fff; border:1px solid var(--pos-border-panel); border-radius:14px; padding:10px; gap:9px; box-shadow:none; overflow:hidden;}
 .checkout-refined .checkout-card h2 {font-size:clamp(15px,1.2vw,20px); font-weight:700; min-height:29px; flex-shrink:0;}
 .checkout-refined .checkout-card h2 svg {font-size:24px;color:var(--pos-primary,#006c14);}
