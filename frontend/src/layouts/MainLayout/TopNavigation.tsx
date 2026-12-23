@@ -152,7 +152,7 @@ export default function TopNavigation({ language, activePage, onNavigate }: TopN
         </Box>
       )}
       <Menu id="pos-overflow-menu" anchorEl={menuAnchor} open={Boolean(menuAnchor) && overflow.length > 0}
-        onClose={() => setMenuAnchor(null)} MenuListProps={{ "aria-label": moreLabel }}>
+        onClose={() => setMenuAnchor(null)} slotProps={{ list: { "aria-label": moreLabel } }}>
         {overflow.map(item => <MenuItem key={item.id} selected={selected(item.id)}
           aria-current={selected(item.id) ? "page" : undefined} onClick={() => navigate(item.id)}
           sx={{ gap: 1, minHeight: 40, fontWeight: 600, fontFamily: "var(--pos-ui-font, Arial, sans-serif)",
