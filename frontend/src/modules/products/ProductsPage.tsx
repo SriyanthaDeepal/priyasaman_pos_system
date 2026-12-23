@@ -1,4 +1,5 @@
 import SellingUnitsDialog from "./SellingUnitsDialog";
+import { readQuickSaleSkus, saveQuickSaleSkus } from "./quickSalePreferences";
 import {allProductBarcodes,sellingUnitIssue} from "./sellingUnits";
 import ProductCatalogue from "./ProductCatalogue";
 import BarcodePrintDialog from "./BarcodePrintDialog";
@@ -23,7 +24,7 @@ import "./ProductsPage.css";
 import PricingRules from "./PricingRules";
 import MobileImageUpload from "./MobileImageUpload";
 
-type Props = { catalogItems?:CatalogItem[]; initialScanProduct?:InventoryProduct; initialBarcode?:string; onExit?:()=>void; language?: "EN" | "SI"; openNewOnMount?: boolean; products: InventoryProduct[]; setProducts: Dispatch<SetStateAction<InventoryProduct[]>>; onNotice: (message: string) => void; persist?: (rows: InventoryProduct[], original?: string, grouped?: boolean) => Promise<void>; reference?: ProductOptions; thumbnailToken?: string; loadImages?: (familyId: string) => Promise<string[]> };
+type Props = { terminalId?:string; catalogItems?:CatalogItem[]; initialScanProduct?:InventoryProduct; initialBarcode?:string; onExit?:()=>void; language?: "EN" | "SI"; openNewOnMount?: boolean; products: InventoryProduct[]; setProducts: Dispatch<SetStateAction<InventoryProduct[]>>; onNotice: (message: string) => void; persist?: (rows: InventoryProduct[], original?: string, grouped?: boolean) => Promise<void>; reference?: ProductOptions; thumbnailToken?: string; loadImages?: (familyId: string) => Promise<string[]> };
 const blank:InventoryProduct = {id:"",name:"",category:"",barcode:"",unit:"Pack",stock:0,buy:0,sell:0,reorder:10,emoji:"📦",brand:"",description:"",maxStock:0,active:true,images:[]};
 const isValidEan13=(value:string):boolean=>{if(!/^\d{13}$/.test(value))return false;let sum=0;for(let i=0;i<12;i++)sum+=Number(value[i])*(i%2===0?1:3);return (10-sum%10)%10===Number(value[12]);};
 const legacyCategories=["Groceries","Beverages","Household","Personal Care","Snacks","Others"];
@@ -38,11 +39,12 @@ function ProductNumberInput({value,min,step,onValueChange}:{value:number|string;
   return <input type="number" min={min} step={step} inputMode="decimal" value={draft??value} onFocus={()=>setDraft("")} onBlur={()=>setDraft(undefined)} onChange={e=>{setDraft(e.target.value);onValueChange(e.target.value)}}/>;
 }
 
-export default function ProductsPage({products,setProducts,onNotice,openNewOnMount=false,language="EN",persist,reference,loadImages,thumbnailToken,initialScanProduct,initialBarcode,onExit,catalogItems}:Props) {
+export default function ProductsPage({products,setProducts,onNotice,openNewOnMount=false,language="EN",persist,reference,loadImages,thumbnailToken,initialScanProduct,initialBarcode,onExit,catalogItems,terminalId}:Props) {
  const t=(value:string)=>productText(language,value);
  const sinhalaValueClass=(value:string|undefined)=>language==="SI"&&/[\u0D80-\u0DFF]/.test(value??"")?"products-sinhala-value":undefined;
  const money=(n:number)=>(language==="SI"?"රු. ":"Rs. ")+n.toLocaleString("en-LK",{minimumFractionDigits:2,maximumFractionDigits:2});
 
+  const [quickSaleDraft,setQuickSaleDraft]=useState(()=>readQuickSaleSkus(terminalId));
   const [bulkOpen,setBulkOpen]=useState(false);
   const [bulkDrafts,setBulkDrafts]=useState<InventoryProduct[]>([]);
   const [bulkEditIndices,setBulkEditIndices]=useState<number[]>([]);
@@ -103,6 +105,7 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
     const siblings=p?products.filter(x=>(x.familyId||x.id)===family):[];
     const draft=p?{...p,generatedPlu:false,images:[...(p.images||[])],supplierOffers:(p.supplierOffers||[]).map(x=>({...x}))}:{...blank,id:nextSku(products),variantName:"",familyId:"",supplierOffers:[]};
     setOriginalId(p?.id??null);setVariants(siblings.filter(x=>x.id!==p?.id).map(x=>({...x,generatedPlu:false,images:p?.images,supplierOffers:(x.supplierOffers||[]).map(o=>({...o}))})));
+    const quickSale=readQuickSaleSkus(terminalId);if(!p)quickSale.delete(draft.id);setQuickSaleDraft(quickSale);
     setEditing(draft);setSelectedImage(0);setFormError("");
   };
   const openBulkEditor=(index?:number)=>{
@@ -170,6 +173,7 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
   const addVariant=()=>{
     if(!editing)return;
     const id=nextSku(reservedProducts,[editing.id,...variants.map(v=>v.id)]);
+    setQuickSaleDraft(old=>{const next=new Set(old);next.delete(id);return next;});
     const family=editing.familyId||originalId||editing.id;
     setVariants(old=>[...old.map(p=>({...sharedFields(p,editing),familyId:family})),{...editing,familyId:family}]);
     setEditing({...editing,id,familyId:family,variantName:"",barcode:"",generatedPlu:false,buy:NaN,sell:NaN,stock:0,reorder:10,maxStock:0,supplierOffers:[],wholesale:undefined,pricingRules:[],sellingUnits:[],images:[...(editing.images||[])]});
@@ -203,6 +207,7 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
     try {
       if (persist) await persist(saved, originalId ?? undefined, true);
       else setProducts(old=>[...old.filter(p=>!previous.some(x=>x.id===p.id)),...saved.map(p=>({...p,generatedPlu:false}))]);
+      saveQuickSaleSkus(terminalId,new Map(saved.map(p=>[p.id,quickSaleDraft.has(p.id)])));
     } catch (error) {
       setFormError(error instanceof Error ? error.message : 'Product could not be saved.');
       return;
@@ -252,6 +257,7 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
         <div className="products-variant-toolbar"><label>{t("Selected Variant")}<PosDropdown dashboardMenu menuFontSize={language==="SI"?14:13} menuFontWeight={language==="SI"?undefined:600} value={editing.id} onChange={e=>switchVariant(e.target.value)}>{[...editorRows].sort((a,b)=>a.id.localeCompare(b.id)).map(v=><option value={v.id} key={v.id}>{variantIssue(v)?"⚠ ":"✓ "}{v.variantName&&v.variantName!=="Default"?v.variantName:editing.name||t("New Product")}</option>)}</PosDropdown></label><button type="button" className="products-outline-action" onClick={addVariant}><Add/> {t("Add Variant")}</button></div>
         {editorRows.length>1&&<div className="products-variant-validation"><span className={invalidVariants.length?"needs-attention":"ready"}>{invalidVariants.length?`${invalidVariants.length} ${language==="SI"?"නිවැරදි කළ යුතුයි":"need attention"}`:language==="SI"?"සියල්ල නිවැරදියි":"All variants ready"}</span>{canRemoveVariant&&<button type="button" onClick={()=>setRemoveVariantOpen(true)}><DeleteOutlined/>{language==="SI"?"ප්‍රභේදය ඉවත් කරන්න":"Remove variant"}</button>}</div>}<label>{t("Variant Name / Size")} <span className="products-optional-label">{language==="SI"?"(අත්‍යවශ්‍ය නොවේ)":"(optional)"}</span><input className={sinhalaValueClass(editing.variantName)} value={editing.variantName==="Default"?"":editing.variantName||""} onChange={e=>update("variantName",e.target.value)} placeholder={t("e.g. 500 ml, 1 L, Large")}/><SinglishSuggestions enabled={language==="SI"} known={known} value={editing.variantName||""} onChange={v=>update("variantName",v)}/></label>
         <div className="products-field-pair"><label>{t("Unit *")}<PosDropdown dashboardMenu menuFontSize={language==="SI"?14:13} menuFontWeight={language==="SI"?undefined:600} value={editing.unit} disabled={!!editing.sellingUnits?.length} onChange={e=>update("unit",e.target.value)}>{units.map(c=><option key={c} value={c}>{t(c)}</option>)}</PosDropdown></label><label>{t("SKU (Auto)")}<input value={editing.id} readOnly title={t("Automatically assigned product code")}/></label></div><button type="button" className="products-outline-action" onClick={()=>setSellingUnitsOpen(true)}><Add/>{language==="SI"?"විකුණුම් ඒකක":"Configure Selling Units"} ({1+(editing.sellingUnits?.length??0)})</button>
+        {!bulkOpen&&<label className="products-active-inline"><Switch className="products-compact-switch" slotProps={{input:{"aria-label":language==="SI"?"ක්ෂණික විකුණුම් සඳහා පෙන්වන්න":"Show in Quick Sale"}}} checked={quickSaleDraft.has(editing.id)} onChange={e=>{const checked=e.target.checked;setQuickSaleDraft(old=>{const next=new Set(old);if(checked)next.add(editing.id);else next.delete(editing.id);return next;});}} color="success" size="small"/><span>{language==="SI"?"ක්ෂණික විකුණුම් සඳහා පෙන්වන්න":"Show in Quick Sale"}</span></label>}
         
       </section>
       <section className="products-panel products-stock"><h2><Inventory2Outlined/> {t("Stock &amp; Reorder")}</h2><div className="products-stock-grid">
