@@ -29,18 +29,19 @@
 .pos-themed-root:not(.pos-theme-original) .MuiRadio-colorPrimary.Mui-checked,
 .pos-themed-root:not(.pos-theme-original) .MuiSwitch-colorPrimary.Mui-checked{color:var(--pos-primary)}
 
-/* Unsaved stock navigation: consistent compact confirmation for both stock editors. */
-.MuiDialog-paper.pos-dialog.pos-stock-unsaved-dialog{border:1px solid #D5DFD9;border-radius:8px;background:#fff;box-shadow:0 10px 28px #17213224;padding:0;max-width:440px}
-.pos-dialog.pos-stock-unsaved-dialog .MuiDialogTitle-root{display:flex;align-items:center;gap:8px;background:#fff;color:var(--stock-dialog-primary,#004535);font-size:16px;font-weight:650;line-height:1.4;padding:16px 16px 8px;border:0}
+/* Unsaved stock navigation: consistent confirmation for both stock editors. */
+.MuiDialog-paper.pos-dialog.pos-stock-unsaved-dialog{border:1px solid #D5DFD9;border-radius:12px;background:#fff;box-shadow:0 10px 28px #17213224;padding:0;max-width:440px;overflow:hidden}
+.pos-dialog.pos-stock-unsaved-dialog .MuiDialogTitle-root{display:flex;align-items:center;gap:8px;background:#E1EEE6;color:var(--stock-dialog-primary,#004535);font-size:18px;font-weight:700;line-height:1.4;padding:12px 16px;border:0}
 .pos-dialog.pos-stock-unsaved-dialog .MuiDialogTitle-root>svg{color:#A87824;flex:none;font-size:22px}
 .pos-dialog.pos-stock-unsaved-dialog .MuiDialogTitle-root>span{flex:1;min-width:0}
 .pos-dialog.pos-stock-unsaved-dialog .pos-stock-close.MuiButton-root{min-width:32px;width:32px;height:32px;padding:0;background:transparent;color:#62766B;box-shadow:none}
-.pos-dialog.pos-stock-unsaved-dialog .MuiDialogContent-root{padding:8px 16px 16px;font-size:13px;line-height:1.5;color:#52645B;background:white}
+.pos-dialog.pos-stock-unsaved-dialog .MuiDialogContent-root{padding:16px;font-size:14px;line-height:1.5;font-weight:500;color:#172333;background:white;overflow:auto}
 .pos-dialog.pos-stock-unsaved-dialog .MuiDialogActions-root{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:12px 16px 16px;border-top:1px solid #E5EAE7;background:white}
-.pos-dialog.pos-stock-unsaved-dialog .MuiDialogActions-root .MuiButton-root{margin:0;min-width:0;width:100%;min-height:40px;height:100%;padding:6px 4px;border-radius:5px;font-size:12px;font-weight:600;text-transform:none;line-height:1.25;box-shadow:none;white-space:normal}
-.pos-dialog.pos-stock-unsaved-dialog .pos-stock-stay:not(.Mui-disabled){background:white;border-color:#D5DFD9;color:var(--stock-dialog-primary,#004535)}
-.pos-dialog.pos-stock-unsaved-dialog .pos-stock-discard:not(.Mui-disabled){background:#FCEDEE;border-color:#EBC6CA;color:#B43540}
-.pos-dialog.pos-stock-unsaved-dialog .pos-stock-save:not(.Mui-disabled){background:var(--stock-dialog-primary,#004535);color:white;border:1px solid var(--stock-dialog-primary,#004535)}
+.pos-dialog.pos-stock-unsaved-dialog .MuiDialogActions-root .MuiButton-root{margin:0;min-width:0;width:100%;min-height:40px;height:100%;padding:6px 4px;border-radius:6px;font-size:12px;font-weight:650;text-transform:none;line-height:1.25;box-shadow:none;white-space:normal}
+.pos-dialog.pos-stock-unsaved-dialog .pos-stock-stay:not(.Mui-disabled){background:linear-gradient(#fff,#F0F3F5);border:1px solid #A8B2BA;color:#172333}
+.pos-dialog.pos-stock-unsaved-dialog .pos-stock-discard:not(.Mui-disabled){background:#FCEEEE;border:1px solid #D6AAAA;color:#AD3D43}
+.pos-dialog.pos-stock-unsaved-dialog .pos-stock-save:not(.Mui-disabled){background:linear-gradient(#F0FAF3,#E1F5E8);color:var(--stock-dialog-primary,#004535);border:1px solid #B5D0BD}
+.pos-dialog.pos-stock-unsaved-dialog .pos-stock-save:not(.Mui-disabled):hover{background:#D8F1E2;border-color:#9ABCA6;color:var(--stock-dialog-primary,#004535)}
 .pos-dialog.pos-stock-unsaved-dialog .pos-stock-save.Mui-disabled{background:#E5EBE7;color:#68776F;box-shadow:none}
 
 /* Shared product-list selection and search action palette. */
