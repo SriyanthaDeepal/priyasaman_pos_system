@@ -84,17 +84,17 @@ const settingsLabels: Record<string,string> = {
   "Teal": "නිල් කොළ",
   "Color Customization Panel": "වර්ණ වෙනස් කිරීම",
   "Choose any color using the full spectrum picker, enter a HEX code, or select a quick swatch. Automatic matching keeps the original POS gradient design.": "වර්ණ තේරීමේ මෙවලමෙන් හෝ HEX කේතයක් ඇතුළත් කිරීමෙන් කැමති වර්ණයක් තෝරන්න. සූදානම් වර්ණ ද භාවිත කළ හැකිය. ස්වයංක්‍රීය ගැළපීමෙන් මුල් වර්ණ සැලසුම රැකේ.",
-  "Sidebar / Primary Color": "පැති මෙනුවේ ප්‍රධාන වර්ණය",
+  "Navigation / Primary Color": "මෙනුවේ ප්‍රධාන වර්ණය",
   "Accent / Active Navigation": "තෝරාගත් මෙනුවේ වර්ණය",
   "Primary Button Color": "ප්‍රධාන බොත්තම් වර්ණය",
   "Top Bar Color": "ඉහළ තීරුවේ වර්ණය",
   "Automatically coordinate button color with accent": "බොත්තම් වර්ණය ස්වයංක්‍රීයව ගළපන්න",
-  "Automatically coordinate top bar with sidebar": "ඉහළ තීරුවේ වර්ණය ස්වයංක්‍රීයව ගළපන්න",
+  "Automatically coordinate top bar with navigation": "ඉහළ තීරුවේ වර්ණය ස්වයංක්‍රීයව ගළපන්න",
   "Quick colors": "සූදානම් වර්ණ",
   "Or use the spectrum picker for any color": "වෙනත් වර්ණයක් තෝරා ගැනීමට වර්ණ මෙවලම භාවිත කරන්න",
   "Open full color spectrum": "සියලු වර්ණ පෙන්වන්න",
   "System Branding": "පද්ධතියේ නම සහ ලාංඡනය",
-  "Personalize the name and icon displayed in the POS sidebar. Changes are previewed immediately. Use Save Changes below to apply edits across all sections.": "පැති මෙනුවේ නම සහ ලාංඡනය වෙනස් කරන්න. වෙනස්කම් වහාම දැකගත හැකිය. සියල්ල යෙදීමට පහළින් සුරකින්න.",
+  "Personalize the name and icon displayed in the POS header. Changes are previewed immediately. Use Save Changes below to apply edits across all sections.": "ඉහළ තීරුවේ නම සහ ලාංඡනය වෙනස් කරන්න. වෙනස්කම් වහාම දැකගත හැකිය. සියල්ල යෙදීමට පහළින් සුරකින්න.",
   "POS Display Name": "පද්ධතියේ පෙන්වන නම",
   "e.g. Dinith Bakery": "උදා: දිනිත් බේකරි",
   "Business Category": "ව්‍යාපාර කාණ්ඩය",
@@ -300,10 +300,10 @@ export default function SettingsPage({ language="EN", theme, onSave, onPreview, 
           
           <div className="st-panel"><h3>{tr("Choose a Theme")}</h3><div className="st-presets">{themePresets.map(p => <button type="button" key={p.name} className={"st-preset" + (draft.primary === p.primary && draft.accent === p.accent ? " active" : "")} onClick={() => { update({ primary: p.primary, accent: p.accent, button: null, header: null }); setAutoButton(true); setAutoHeader(true); }}><span className="st-preset-preview" style={{ background: `linear-gradient(165deg, color-mix(in srgb, ${p.primary} 48%, black), color-mix(in srgb, ${p.primary} 83%, black))` }}><i style={{ background: p.accent }} /></span><span>{tr(p.name)}</span></button>)}</div></div>
           <div className="st-panel"><h3>{tr("Color Customization Panel")}</h3><p className="st-hint">{tr("Choose any color using the full spectrum picker, enter a HEX code, or select a quick swatch. Automatic matching keeps the original POS gradient design.")}</p><div className="st-color-grid">
-            <ColorField language={language} label={tr("Sidebar / Primary Color")} value={draft.primary} onChange={v => update({ primary: v })} />
+            <ColorField language={language} label={tr("Navigation / Primary Color")} value={draft.primary} onChange={v => update({ primary: v })} />
             <ColorField language={language} label={tr("Accent / Active Navigation")} value={draft.accent} onChange={v => update({ accent: v })} />
             <div><label className="st-check"><input type="checkbox" checked={autoButton} onChange={e => { setAutoButton(e.target.checked); update({ button: e.target.checked ? null : draft.accent }); }} /> {tr("Automatically coordinate button color with accent")}</label>{!autoButton && <ColorField language={language} label={tr("Primary Button Color")} value={draft.button ?? draft.accent} onChange={v => update({ button: v })} />}</div>
-            <div><label className="st-check"><input type="checkbox" checked={autoHeader} onChange={e => { setAutoHeader(e.target.checked); update({ header: e.target.checked ? null : "#e8f3ec" }); }} /> {tr("Automatically coordinate top bar with sidebar")}</label>{!autoHeader && <ColorField language={language} label={tr("Top Bar Color")} value={draft.header ?? "#e8f3ec"} onChange={v => update({ header: v })} />}</div>
+            <div><label className="st-check"><input type="checkbox" checked={autoHeader} onChange={e => { setAutoHeader(e.target.checked); update({ header: e.target.checked ? null : "#e8f3ec" }); }} /> {tr("Automatically coordinate top bar with navigation")}</label>{!autoHeader && <ColorField language={language} label={tr("Top Bar Color")} value={draft.header ?? "#e8f3ec"} onChange={v => update({ header: v })} />}</div>
           </div></div>
           
         </> : section === "Business Profile" ? <>
