@@ -127,7 +127,8 @@
 }
 .pos-shell-v2 .pos-page:not(.pos-mobile) .pos-catalogue-filter svg {font-size:18px;flex:none}
 .pos-shell-v2 .pos-page:not(.pos-mobile) .pos-catalogue-filter:is([aria-pressed="true"],[aria-expanded="true"]) {
-  background:var(--pos-primary,#004535); border-color:var(--pos-primary,#004535); color:white;
+  background:color-mix(in srgb,var(--pos-list-selection,#eaf8ed) 96%,var(--pos-primary,#004535));
+  border-color:var(--pos-primary,#004535); color:var(--pos-primary,#004535);
 }
 .pos-shell-v2 .pos-page:not(.pos-mobile) .pos-catalogue-filter:focus-visible {
   outline:2px solid var(--pos-list-accent,#25844b);outline-offset:2px;
