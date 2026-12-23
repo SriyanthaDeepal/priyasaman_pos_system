@@ -88,6 +88,11 @@
     column-gap: var(--pos-v2-column-gap);
     grid-template-columns: minmax(0,1fr) minmax(0,calc((100% - 224px - var(--pos-v2-column-gap)) / 2.4));
   }
+  /* Keep the category rail compact on wide desktop layouts, leaving the
+     existing product cards and text styling unchanged. */
+  .pos-shell-v2 .pos-page[data-billing-language]:not(.pos-mobile) .pos-products-panel .pos-products-body {
+    grid-template-columns: clamp(116px,12%,136px) minmax(0,1fr);
+  }
   /* Use the extra catalogue width for an additional column where it fits. */
   .pos-shell-v2 .pos-page[data-billing-language]:not(.pos-mobile) .pos-product-grid:not(.pos-product-grid-list) {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 138px), 1fr));
