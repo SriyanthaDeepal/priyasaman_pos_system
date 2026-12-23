@@ -1087,3 +1087,46 @@
     grid-template-columns:minmax(0,1fr);
   }
 }
+
+/* Stock adjustment: fit both right-hand cards above the independent footer.
+   Keep intrinsic content accessible on exceptionally short screens. */
+@media (min-width:901px) {
+  @container (min-width:1051px) {
+    .inventory-page.inventory-stock-editor .inv-stock-workspace > .inv-adjustment-side {
+      min-height:0;
+      overflow-y:auto;
+      padding-bottom:1px;
+    }
+    .inventory-page.inventory-stock-editor .inv-adjustment-side > .inv-form {
+      flex:1 1 auto;
+      min-height:min-content;
+    }
+    .inventory-page.inventory-stock-editor .inv-adjustment-side .inv-adjustment-fields {
+      flex:1 1 auto;
+      min-height:min-content;
+    }
+    .inventory-page.inventory-stock-editor .inv-adjustment-side .inv-form textarea {
+      flex:1 1 44px;
+      height:44px;
+      min-height:44px;
+    }
+  }
+  @container (min-width:1051px) and (max-height:750px) {
+    .inventory-page.inventory-stock-editor .inv-stock-workspace > .inv-adjustment-side {
+      gap:8px;
+    }
+    .inventory-page.inventory-stock-editor .inv-adjustment-side > .inv-editor-group {
+      padding-block:8px;
+    }
+    .inventory-page.inventory-stock-editor .inv-adjustment-side .inv-form-grid {
+      row-gap:5px;
+      margin-bottom:5px;
+    }
+    .inventory-page.inventory-stock-editor .inv-adjustment-side .inv-adjustment-summary-metrics {
+      margin-bottom:6px;
+    }
+    .inventory-page.inventory-stock-editor .inv-adjustment-side .inv-summary-line {
+      padding-block:5px;
+    }
+  }
+}
