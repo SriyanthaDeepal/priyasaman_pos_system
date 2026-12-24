@@ -189,9 +189,10 @@
 
 
 /* Product details: keep plain price rows, with more space after headings. */
-.products-page--listing .catalogue-detail-body > .catalogue-name{margin-bottom:4px}
-.products-page--listing .catalogue-detail-section{padding-top:9px}
-.products-page--listing .catalogue-detail-section h3{margin-bottom:4px}
+.products-page--listing .catalogue-detail-body > .catalogue-name{margin-bottom:6px}
+.products-page--listing .catalogue-name > small{margin-top:6px}
+.products-page--listing .catalogue-detail-section{padding-top:16px}
+.products-page--listing .catalogue-detail-section h3{margin-bottom:6px}
 .products-page--listing .catalogue-profit-heading{
   display:flex;align-items:baseline;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;min-width:0;
 }
