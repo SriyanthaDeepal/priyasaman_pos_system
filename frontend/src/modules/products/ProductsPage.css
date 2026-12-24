@@ -1384,17 +1384,20 @@
   font-variant-numeric:tabular-nums;
 }
 
-/* Keep Sinhala product-name glyphs clear of the native input's text bounds. */
+/* Give the Sinhala product name a slightly larger, unclipped text box.
+   Preserve the outer input height and the weight of the other values. */
 .products-page.products-page--editing[data-products-language="si"] .products-editor .products-info>label:first-of-type>input{
-  line-height:1.8!important;
+  --product-editor-value-size:12px;
+  line-height:1.9!important;
   padding-block:0!important;
 }
 
-/* Enlarge only the on-screen barcode, preserving its aspect ratio and card height. */
-.products-page--editing .products-editor .products-barcode-print:has(svg[role="img"]){
+/* JsBarcode replaces the SVG attributes during rendering, including role.
+   Match its generated dimensions, not accessibility attributes or empty-state icons. */
+.products-page--editing .products-editor .products-barcode-print:has(svg[width][height]){
   padding-block:4px;
 }
-.products-page--editing .products-editor .products-barcode-print svg[role="img"]{
+.products-page--editing .products-editor .products-barcode-print svg[width][height]{
   display:block;
   width:auto;
   height:82px;
