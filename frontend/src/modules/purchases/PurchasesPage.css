@@ -1336,3 +1336,6 @@ body .pos-themed-root:not(.pos-theme-original) .pur-page[data-purchase-language]
   .pur-page[data-purchase-language] .pur-page-dot { forced-color-adjust:none; background:GrayText; }
   .pur-page[data-purchase-language] .pur-page-dot.active { background:Highlight; }
 }
+
+/* Keep the normal purchase action grid compact; show the invoice action only for uninvoiced receipts. */
+.pur-page[data-purchase-language] .pur-content .pur-order-actions:not(:has(>.pur-invoice-action))>.pur-danger-action { grid-column: 1 / -1; }
