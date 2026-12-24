@@ -1,0 +1,69 @@
+/* Pricing rule dialog only: align with the other refined product popups. */
+body .MuiDialog-paper.pos-pricing-rule-dialog{border-radius:12px!important;overflow:hidden;color:#142033}
+body .MuiDialog-paper.pos-pricing-rule-dialog>.MuiDialogTitle-root{
+  display:flex;align-items:center;gap:8px;padding:12px 16px!important;margin:0;
+  background:#E1EEE6!important;color:#004535!important;font-weight:700;font-size:17px;line-height:1.5
+}
+body .MuiDialog-paper.pos-pricing-rule-dialog>.MuiDialogTitle-root span{flex:1}
+body .MuiDialog-paper.pos-pricing-rule-dialog>.MuiDialogTitle-root .MuiIconButton-root{color:#52655c;position:static;margin:0 0 0 auto}
+body .MuiDialog-paper.pos-pricing-rule-dialog>.products-rule-dialog{
+  display:flex;flex-direction:column;gap:9px;padding:14px 16px!important;
+}
+body .pos-pricing-rule-dialog .products-rule-dialog label{font-family:var(--pos-ui-font,inherit);font-size:13px;font-weight:600;line-height:1.5;gap:4px;min-width:0;color:#142033}
+body .pos-pricing-rule-dialog .products-rule-dialog .products-rule-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+body .pos-pricing-rule-dialog .products-rule-dialog .products-rule-pair.products-rule-single{grid-template-columns:minmax(0,1fr)}
+body .pos-pricing-rule-dialog .products-rule-dialog :is(input[type="number"],input[type="date"]){
+  box-sizing:border-box;width:100%;height:36px!important;min-height:36px!important;min-width:0;padding:0 10px;
+  border:1px solid #cfd8d2;border-radius:7px;background:#fff;color:#142033;
+  font-family:var(--pos-ui-font,inherit);font-size:14px;font-weight:600;line-height:1.5;font-variant-numeric:tabular-nums
+}
+body .pos-pricing-rule-dialog .products-rule-dialog :is(input[type="number"],input[type="date"]):focus{
+  outline:1px solid var(--pos-primary,#004535);border-color:var(--pos-primary,#004535)
+}
+body .pos-pricing-rule-dialog .products-rule-dialog .pos-dropdown{
+  width:100%;height:36px!important;min-height:36px!important
+}
+body .pos-pricing-rule-dialog .products-rule-dialog .pos-dropdown .MuiInputBase-root{
+  height:36px!important;min-height:36px!important;border-radius:7px!important;color:#142033;font-weight:600;
+  font-family:var(--pos-ui-font,inherit);font-size:13px
+}
+body .pos-pricing-rule-dialog .products-rule-dialog .pos-dropdown .MuiSelect-select{
+  box-sizing:border-box;height:36px!important;min-height:36px!important;padding:0 30px 0 10px!important;line-height:1.5
+}
+body .pos-pricing-rule-dialog .products-rule-dialog .pos-dropdown .MuiOutlinedInput-notchedOutline{border-color:var(--pos-ui-reference-edge,#788b9c)}
+body .pos-pricing-rule-dialog .products-rule-dialog .pos-dropdown .Mui-focused .MuiOutlinedInput-notchedOutline{border-color:var(--pos-primary,#004535)}
+body .pos-pricing-rule-dialog .products-rule-wholesale-price{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;color:#52645b;font-size:12px;
+  padding:6px 10px;border:1px solid #d4e6da;border-radius:6px;background:#f3f8f5
+}
+body .pos-pricing-rule-dialog .products-rule-wholesale-price strong{
+  font-size:17px;font-weight:700;color:#17603a;font-variant-numeric:tabular-nums
+}
+body .pos-pricing-rule-dialog .products-rule-missing-price{
+  margin:0;color:#825a19;font-size:12px;line-height:1.5
+}
+body .pos-pricing-rule-dialog .products-rule-options{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
+body .pos-pricing-rule-dialog .products-rule-dialog .products-rule-check{display:flex;flex-direction:row;align-items:center;gap:6px;min-height:22px;cursor:pointer}
+body .pos-pricing-rule-dialog .products-rule-check .MuiCheckbox-root{padding:2px;color:#74857c}
+body .pos-pricing-rule-dialog .products-rule-check .MuiCheckbox-root.Mui-checked{color:#17603a}
+body .pos-pricing-rule-dialog .products-rule-check .MuiCheckbox-root svg{font-size:20px}
+body .pos-pricing-rule-dialog .products-rule-switch.MuiSwitch-root{width:34px;height:18px;padding:0;flex:0 0 34px;overflow:visible;box-sizing:border-box}
+body .pos-pricing-rule-dialog .products-rule-switch .MuiSwitch-switchBase{padding:2px;margin:0;color:#87958c;transform:translateX(0)}
+body .pos-pricing-rule-dialog .products-rule-switch .MuiSwitch-switchBase.Mui-checked{transform:translateX(16px);color:var(--pos-primary,#004535)}
+body .pos-pricing-rule-dialog .products-rule-switch .MuiSwitch-thumb{width:14px;height:14px;box-shadow:none;background:currentColor}
+body .pos-pricing-rule-dialog .products-rule-switch .MuiSwitch-track{border-radius:9px;background:#dce3df;opacity:1}
+body .pos-pricing-rule-dialog .products-rule-switch .MuiSwitch-switchBase.Mui-checked+.MuiSwitch-track{background:color-mix(in srgb,var(--pos-primary,#004535) 30%,white);opacity:1}
+body .pos-pricing-rule-dialog .products-rule-switch .MuiSwitch-switchBase.Mui-focusVisible .MuiSwitch-thumb{outline:2px solid var(--pos-primary,#004535);outline-offset:2px}
+body .pos-pricing-rule-dialog .products-rule-preview{padding:9px 10px;background:#edf5ef;line-height:1.55;border-radius:6px;color:#004535}
+body .pos-pricing-rule-dialog .products-price-warning{line-height:1.5}
+body .MuiDialog-paper.pos-pricing-rule-dialog>.MuiDialogActions-root{padding:10px 16px!important;border-top:1px solid #dce5df;gap:8px}
+body .MuiDialog-paper.pos-pricing-rule-dialog>.MuiDialogActions-root>.MuiButton-root{margin:0;min-height:40px;min-width:100px;border-radius:7px!important;font-weight:600;text-transform:none}
+body .MuiDialog-paper.pos-pricing-rule-dialog>.MuiDialogActions-root>.products-rule-cancel{background:#f5f6f7!important;color:#142033!important;border:1px solid #9aabb9!important}
+body .MuiDialog-paper.pos-pricing-rule-dialog>.MuiDialogActions-root>.products-rule-save:not(.Mui-disabled){background:#e4f5e9!important;color:#004535!important;border:1px solid #b4d5c0!important}
+body .MuiDialog-paper.pos-pricing-rule-dialog>.MuiDialogActions-root>.products-rule-save.Mui-disabled{background:#f2f5f3!important;color:#8a9790!important;border:1px solid #dce4df!important;box-shadow:none}
+body .MuiDialog-paper.pos-pricing-rule-dialog>.MuiDialogActions-root>.products-rule-cancel:hover{background:#e9edef!important}
+body .MuiDialog-paper.pos-pricing-rule-dialog>.MuiDialogActions-root>.products-rule-save:not(.Mui-disabled):hover{background:#d7eee0!important}
+@media(max-width:480px){
+  body .pos-pricing-rule-dialog .products-rule-dialog .products-rule-pair{grid-template-columns:minmax(0,1fr)}
+  body .MuiDialog-paper.pos-pricing-rule-dialog{margin:12px;max-width:calc(100% - 24px)}
+}
