@@ -11,8 +11,8 @@ import { categoryOptions, nextPlu, pluRange, formatPlu, validPlu } from "./pluTe
 import ProductCategorySelector from "./ProductCategorySelector";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, Dispatch, SetStateAction } from "react";
-import { Add, ArrowBack, DeleteOutlined, EditOutlined, ImageOutlined, InfoOutlined, Inventory2Outlined, LocalPrintshopOutlined, QrCodeScannerOutlined, SaveOutlined, LayersOutlined, PaymentsOutlined, ViewWeekOutlined, WarningAmberOutlined } from "@mui/icons-material";
-import { Dialog, DialogContent, DialogTitle, Menu, MenuItem, Switch } from "@mui/material";
+import { Add, ArrowBack, DeleteOutlined, EditOutlined, ImageOutlined, InfoOutlined, Inventory2Outlined, LocalPrintshopOutlined, QrCodeScannerOutlined, SaveOutlined, LayersOutlined, PaymentsOutlined, ViewWeekOutlined, WarningAmberOutlined, CloseOutlined } from "@mui/icons-material";
+import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Menu, MenuItem, Switch } from "@mui/material";
 import BarcodeDisplay from "../../components/common/BarcodeDisplay/BarcodeDisplay";
 import BarcodeScannerDialog from "../../components/common/BarcodeScanner/BarcodeScannerDialog";
 import SinglishSuggestions from "../../components/common/SinglishSuggestions";
@@ -273,7 +273,14 @@ export default function ProductsPage({products,setProducts,onNotice,openNewOnMou
 
     {printOpen&&editing&&<BarcodePrintDialog name={[editing.name.trim(),editing.variantName?.trim()==="Default"?"":editing.variantName?.trim()].filter(Boolean).join(" ")} barcode={editing.barcode} language={language} onClose={()=>setPrintOpen(false)}/>}
     <BarcodeScannerDialog open={scannerOpen} onClose={()=>{setScannerOpen(false);setScanForSearch(false)}} title={t(scanForSearch?"Scan Product to Search":"Scan Product Barcode")} language={language} label={t("Barcode")} placeholder={t("Scan or enter barcode")} submitLabel={t("Use Barcode")} onScan={code=>{if(scanForSearch){setSearch(code);setSearchKeyboardOpen(false);setCatalogueStatus("all");setCatalogueGroup("");setCatalogueCategory("");setCataloguePage(0);const match=products.find(p=>p.barcode===code||p.id===code);if(match)setSelectedProductId(match.id)}else update("barcode",code);setScannerOpen(false);setScanForSearch(false)}}/>
-    <ConfirmDialog open={discardOpen} title={language==="SI"?"සුරැකී නැති වෙනස්කම්":"Unsaved changes"} message={language==="SI"?"වෙනස්කම් සුරැකීමකින් තොරව ආපසු යන්නද?":"Return without saving changes?"} confirmText={language==="SI"?"ආපසු යන්න":"Discard and go back"} cancelText={language==="SI"?"අවලංගු කරන්න":"Cancel"} confirmColor="warning" onCancel={()=>setDiscardOpen(false)} onConfirm={()=>{setDiscardOpen(false);setEditing(null);setVariants([]);setBulkEditIndices([]);setOriginalId(null);setFormError("");onExit?.();}}/>
+    <Dialog open={discardOpen} onClose={()=>setDiscardOpen(false)} fullWidth maxWidth="xs" aria-labelledby="product-discard-title" aria-describedby="product-discard-description" slotProps={{paper:{className:"pos-dialog pos-stock-unsaved-dialog pos-product-unsaved-dialog"}}}>
+      <DialogTitle id="product-discard-title"><WarningAmberOutlined fontSize="small"/><span>{language==="SI"?"සුරැකී නැති වෙනස්කම්":"Unsaved changes"}</span><Button className="pos-stock-close" aria-label={language==="SI"?"වසන්න":"Close"} onClick={()=>setDiscardOpen(false)}><CloseOutlined fontSize="small"/></Button></DialogTitle>
+      <DialogContent id="product-discard-description">{language==="SI"?"වෙනස්කම් සුරැකීමකින් තොරව පිටවීමට අවශ්‍යද?":"Leave without saving changes?"}</DialogContent>
+      <DialogActions>
+        <Button className="pos-stock-stay" variant="outlined" onClick={()=>setDiscardOpen(false)}>{language==="SI"?"මෙහි රැඳෙන්න":"Stay"}</Button>
+        <Button className="pos-stock-discard" variant="outlined" color="error" onClick={()=>{setDiscardOpen(false);setEditing(null);setVariants([]);setBulkEditIndices([]);setOriginalId(null);setFormError("");onExit?.();}}>{language==="SI"?"ඉවත් කර පිටවන්න":"Discard & leave"}</Button>
+      </DialogActions>
+    </Dialog>
     <ConfirmDialog open={removeVariantOpen} title={language==="SI"?"ප්‍රභේදය ඉවත් කරන්නද?":"Remove variant?"} message={language==="SI"?"මෙම ප්‍රභේදයේ සුරැකී නැති විස්තර ඉවත් කරනු ලැබේ.":"This unsaved variant and its entered details will be removed."} confirmText={language==="SI"?"ඉවත් කරන්න":"Remove"} cancelText={language==="SI"?"අවලංගු කරන්න":"Cancel"} confirmColor="error" onCancel={()=>setRemoveVariantOpen(false)} onConfirm={removeVariant}/>
     {sellingUnitsOpen&&editing&&<SellingUnitsDialog key={editing.id} base={editing.unit} rows={editing.sellingUnits??[]} language={language} onClose={()=>setSellingUnitsOpen(false)} onApply={rows=>{update("sellingUnits",rows);setSellingUnitsOpen(false)}}/>}
     <Menu anchorEl={imageMenu} open={Boolean(imageMenu)} onClose={()=>setImageMenu(null)}>
