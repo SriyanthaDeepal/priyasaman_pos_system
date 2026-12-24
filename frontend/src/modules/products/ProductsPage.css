@@ -1405,3 +1405,29 @@
   max-height:82px;
   margin-inline:auto;
 }
+/* Optional selling units: keep the two preferences on one compact row. */
+.products-page--editing .products-editor .products-unit-toggles{
+  display:flex;align-items:center;flex-wrap:wrap;gap:7px 16px;min-width:0;
+  padding-block:2px;
+}
+.products-page--editing .products-editor .products-unit-toggles .products-active-inline{
+  flex:0 1 auto;min-width:0;gap:6px;cursor:pointer;
+}
+.products-page--editing .products-editor .products-unit-toggles .products-active-inline span{
+  overflow-wrap:normal;
+}
+.products-page--editing .products-editor .products-unit-toolbar{
+  grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:end;
+}
+.products-page--editing .products-editor .products-unit-toolbar .products-outline-action{
+  max-width:100%;padding-inline:8px;
+}
+.products-page--editing .products-editor .products-selling-unit-price{
+  display:grid;gap:8px;
+}
+.products-page--editing .products-editor .products-unit-rule-note{
+  flex:none;padding:0 4px;
+}
+@container(max-width:400px){
+  .products-page--editing .products-editor .products-unit-toolbar{grid-template-columns:minmax(0,1fr)}
+}
