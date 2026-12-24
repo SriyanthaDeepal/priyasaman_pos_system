@@ -2,7 +2,7 @@
 
 ## Desktop window (Electron)
 
-From `frontend`, run `npm install` followed by `npm run desktop` with the NestJS backend running on port 3000. This builds the frontend and opens a local Electron window using the existing Vite preview proxy on port 4173. The desktop-only header controls minimize, toggle fullscreen, and close with confirmation. The browser build remains unchanged. This is a local desktop launch command, not an installer or packaged release.
+From `frontend`, run `npm install` followed by `npm run desktop` with the NestJS backend running on port 3000. This builds the frontend and opens a local Electron window using the existing Vite preview proxy on port 4173. The window starts in borderless fullscreen, covering the Windows taskbar with no native title strip. The desktop-only header controls minimize, switch between fullscreen and a borderless maximized window that leaves the taskbar visible, and close with confirmation. The browser build remains unchanged. This is a local desktop launch command, not an installer or packaged release.
 
 ## Live retail API
 

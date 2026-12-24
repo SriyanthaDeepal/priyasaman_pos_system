@@ -41,6 +41,8 @@ async function start() {
     minWidth: 800,
     minHeight: 600,
     frame: false,
+    fullscreen: true,
+    autoHideMenuBar: true,
     show: false,
     title: "Priyasaman POS",
     webPreferences: {
@@ -58,14 +60,18 @@ async function start() {
     if (!win.isDestroyed()) win.webContents.send("pos-window:fullscreen-changed", win.isFullScreen());
   };
   win.on("enter-full-screen", updateFullscreen);
-  win.on("leave-full-screen", updateFullscreen);
+  win.on("leave-full-screen", () => {
+    // Keep the borderless window maximized when returning to the desktop work area.
+    if (!win.isMaximized() && !win.isMinimized()) win.maximize();
+    updateFullscreen();
+  });
   win.on("close", event => {
     if (allowClose) return;
     event.preventDefault();
     win.webContents.send("pos-window:close-requested");
   });
   win.on("closed", () => { mainWindow = undefined; });
-  win.once("ready-to-show", () => { win.maximize(); win.show(); });
+  win.once("ready-to-show", () => win.show());
   await win.loadURL(origin);
 }
 
