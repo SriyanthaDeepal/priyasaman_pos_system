@@ -29,7 +29,7 @@ import LoginPage, { loginUsernameKey } from "../../modules/login/LoginPage";
 import FeedbackSnackbar from "../../components/common/FeedbackSnackbar";
 
 import POSPage from "../../modules/pos/POSPage";
-import ProductsPage from "../../modules/products/ProductsPage";
+import ProductsPage, { type ProductEditorNavigation } from "../../modules/products/ProductsPage";
 import PurchasesPage from "../../modules/purchases/PurchasesPage";
 import SuppliersPage from "../../modules/suppliers/SuppliersPage";
 import CustomersPage from "../../modules/customers/CustomersPage";
@@ -340,6 +340,7 @@ export default function MainLayout({
   const [posVisited,setPosVisited]=useState(false);
   const [pendingPage,setPendingPage]=useState<SidebarPage|null>(null);
   const stockEditorNavigationRef = useRef<StockEditorNavigation | null>(null);
+  const productEditorNavigationRef = useRef<ProductEditorNavigation | null>(null);
   const [pendingStockPage, setPendingStockPage] = useState<{ page: SidebarPage; productId?: string }>();
   const [leavingStockEditor, setLeavingStockEditor] = useState(false);
   const [leavingBilling, setLeavingBilling] = useState(false);
@@ -365,6 +366,7 @@ export default function MainLayout({
 
   const handleNavigate = (page: SidebarPage, productId?: string) => {
     if (switchingBranch.current||scanEditor||scanning.current) return;
+    if(activePage==="products"&&productEditorNavigationRef.current?.requestLeave(()=>navigateNow(page,productId)))return;
     if (activePage === "purchases" && page !== "purchases" && purchasePosting.current) {
       setFeedback(language === "SI" ? "මිලදී ගැනීමේ ගනුදෙනුව තහවුරු වන තුරු රැඳී සිටින්න." : "Finish confirming the purchase transaction before leaving Purchases.");
       return;
@@ -564,7 +566,7 @@ export default function MainLayout({
           live={{ warehouses: catalog?.warehouses ?? [], defaultWarehouseId: catalog?.warehouseId ?? '', post: postStock, needsConfirmation: stockNeedsConfirmation }} />;
 
       case "products":
-        return <ProductsPage terminalId={session?.terminalId} catalogItems={catalog?.items} language={language} key={quickAction === "add-product" ? "quick-add-product" : "products"} openNewOnMount={quickAction === "add-product"} products={inventoryProducts} setProducts={setInventoryProducts} persist={persistProducts} onNotice={setFeedback}
+        return <ProductsPage productEditorNavigationRef={productEditorNavigationRef} terminalId={session?.terminalId} catalogItems={catalog?.items} language={language} key={quickAction === "add-product" ? "quick-add-product" : "products"} openNewOnMount={quickAction === "add-product"} products={inventoryProducts} setProducts={setInventoryProducts} persist={persistProducts} onNotice={setFeedback}
           reference={productData?.options} thumbnailToken={token} loadImages={familyId => retailRequest<string[]>(`/products/${familyId}/image-files`, token)} />;
 
       case "suppliers":
