@@ -44,6 +44,8 @@
 .pos-dialog.pos-stock-unsaved-dialog .pos-stock-save:not(.Mui-disabled):hover{background:#D8F1E2;border-color:#9ABCA6;color:var(--stock-dialog-primary,#004535)}
 .pos-dialog.pos-stock-unsaved-dialog .pos-stock-save.Mui-disabled{background:#E5EBE7;color:#68776F;box-shadow:none}
 
+.pos-dialog.pos-stock-unsaved-dialog.pos-product-unsaved-dialog .MuiDialogActions-root{grid-template-columns:repeat(2,minmax(0,1fr))}
+
 /* Shared product-list selection and search action palette. */
 .pos-themed-root{--pos-list-selection:#eaf8ed;--pos-list-accent:#25844b;--pos-search-action-border:#b5d0bd}
 .pos-themed-root:not(.pos-theme-original){--pos-list-selection:color-mix(in srgb,var(--pos-primary) 10%,white);--pos-list-accent:var(--pos-primary);--pos-search-action-border:color-mix(in srgb,var(--pos-primary) 30%,white)}
