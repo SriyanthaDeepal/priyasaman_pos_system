@@ -25,6 +25,7 @@ import { sidebarPageLabel } from "./Sidebar";
 import type { SidebarPage } from "./Sidebar";
 
 import Header from "./Header";
+import DesktopWindowControls from "./DesktopWindowControls";
 import LoginPage, { loginUsernameKey } from "../../modules/login/LoginPage";
 import FeedbackSnackbar from "../../components/common/FeedbackSnackbar";
 
@@ -344,6 +345,8 @@ export default function MainLayout({
   const [pendingStockPage, setPendingStockPage] = useState<{ page: SidebarPage; productId?: string }>();
   const [leavingStockEditor, setLeavingStockEditor] = useState(false);
   const [leavingBilling, setLeavingBilling] = useState(false);
+  const [desktopExitPrompt, setDesktopExitPrompt] = useState(false);
+  const scanProductNavigationRef = useRef<ProductEditorNavigation | null>(null);
   const [requestedHeldBillId, setRequestedHeldBillId] = useState<string>();
   const [adjustmentProductId, setAdjustmentProductId] = useState<string>();
   const applyNavigation = (page: SidebarPage, productId?: string) => {
@@ -363,6 +366,35 @@ export default function MainLayout({
       void ensureRegister().then(opened => { if (opened) applyNavigation(page, productId); });
     } else applyNavigation(page, productId);
   };
+
+  function desktopCloseBlocked() {
+    if (switchingBranch.current || purchasePosting.current || returnPosting.current ||
+        stockPosting.current || stockEditorNavigationRef.current?.isPosting() ||
+        billingRef.current?.paymentPending() || leavingBilling || leavingStockEditor) {
+      setFeedback(language === "SI" ? "වසන්න පෙර ගනුදෙනුව තහවුරු වන තුරු රැඳී සිටින්න." : "Wait for the pending transaction to finish before closing.");
+      return true;
+    }
+    if (billingRef.current?.hasBill()) {
+      setFeedback(language === "SI" ? "වසන්න පෙර බිල්පත අවසන් කරන්න හෝ රඳවා තබන්න." : "Finish or hold the current bill before closing.");
+      return true;
+    }
+    if (stockEditorNavigationRef.current?.hasItems || returnInvoice) {
+      setFeedback(language === "SI" ? "වසන්න පෙර වත්මන් ගනුදෙනුව සුරකින්න හෝ අවලංගු කරන්න." : "Save or cancel the current transaction before closing.");
+      return true;
+    }
+    return false;
+  }
+  useEffect(() => {
+    const desktop = window.posDesktop;
+    if (!desktop) return;
+    return desktop.onCloseRequested(() => {
+      if (desktopCloseBlocked()) return;
+      const editor = scanEditor ? scanProductNavigationRef.current :
+        activePage === "products" ? productEditorNavigationRef.current : null;
+      if (editor?.requestLeave(() => { if (!desktopCloseBlocked()) void desktop.confirmClose().catch(console.error); })) return;
+      setDesktopExitPrompt(true);
+    });
+  });
 
   const handleNavigate = (page: SidebarPage, productId?: string) => {
     if (switchingBranch.current||scanEditor||scanning.current) return;
@@ -623,6 +655,8 @@ export default function MainLayout({
         bgcolor: "var(--pos-ui-workspace, #F9FBFC)",
       }}
     >
+      {window.posDesktop && (restoringSession || !session) && <Box sx={{ position:"fixed", top:8, right:8, zIndex:1500 }}><DesktopWindowControls language={language} /></Box>}
+      {window.posDesktop && <ConfirmDialog open={desktopExitPrompt} title={language==="SI"?"POS පද්ධතිය වසන්නද?":"Close POS?"} message={language==="SI"?"සුරැකී නැති වෙනස්කම් නැති විය හැක.":"Unsaved changes may be lost. Close the application?"} confirmText={language==="SI"?"වසන්න":"Close"} cancelText={language==="SI"?"මෙහි රැඳෙන්න":"Stay"} confirmColor="error" onCancel={()=>setDesktopExitPrompt(false)} onConfirm={()=>{if(!desktopCloseBlocked())void window.posDesktop?.confirmClose().catch(console.error);setDesktopExitPrompt(false)}} />}
       {restoringSession ? <Box role="status" sx={{ m: "auto" }}>{language === "SI" ? "සැසිය පරීක්ෂා කරමින්…" : "Checking your session…"}</Box>
         : !session ? <LoginPage language={language} onLanguageChange={changeLanguage} onSubmit={signIn}
         busy={connecting} error={loginError} fallbackName={branding.displayName} terminals={loginTerminals} /> : <>
@@ -719,7 +753,7 @@ export default function MainLayout({
           {(!adminCatalog || productData) && renderPage()}
           <BarcodeScannerDialog open={globalScanner} language={language} title={language==="SI"?"භාණ්ඩ බාර්කෝඩ්":"Scan Product Barcode"} onClose={()=>setGlobalScanner(false)} onScan={code=>{setGlobalScanner(false);void lookupScannedProduct(code)}} label={language==="SI"?"බාර්කෝඩ්":"Barcode"} placeholder={language==="SI"?"බාර්කෝඩ් ඇතුළත් කරන්න":"Scan or enter barcode"} submitLabel={language==="SI"?"සොයන්න":"Find Product"}/>
           <ConfirmDialog open={!!unknownScan} title={language==="SI"?"භාණ්ඩය හමු නොවීය":"Product not found"} message={(language==="SI"?"මෙම බාර්කෝඩ් එකෙන් නව භාණ්ඩයක් එක් කරන්නද? ":"Register a new product with barcode ")+(unknownScan?.barcode??"")+"?"} confirmText={language==="SI"?"භාණ්ඩය එක් කරන්න":"Add Product"} cancelText={language==="SI"?"අවලංගු කරන්න":"Cancel"} confirmColor="warning" onCancel={()=>setUnknownScan(undefined)} onConfirm={()=>{if(unknownScan)setScanEditor(unknownScan);setUnknownScan(undefined)}}/>
-          {scanEditor&&<Dialog open fullScreen slotProps={{paper:{className:"pos-themed-root",sx:{background:"var(--pos-ui-workspace, #F9FBFC)",overflow:"hidden"}}}}><Box sx={{position:"relative",flex:1,minHeight:0,overflow:"hidden"}}><ProductsPage terminalId={session?.terminalId} language={language} key={scanEditor.barcode} products={scanEditor.data.products} setProducts={setInventoryProducts} initialScanProduct={scanEditor.product} initialBarcode={scanEditor.barcode} onExit={()=>setScanEditor(undefined)} onNotice={setFeedback} reference={scanEditor.data.options} thumbnailToken={token} persist={async(rows,original,grouped)=>{if(!token)throw new Error("Sign in again.");await saveProductRows(token,scanEditor.data,rows,original,grouped);const latest=await loadProducts(token);setProductData(latest);setInventoryProducts(latest.products);setCatalog(latest.catalog)}}/></Box></Dialog>}
+          {scanEditor&&<Dialog open fullScreen slotProps={{paper:{className:"pos-themed-root",sx:{background:"var(--pos-ui-workspace, #F9FBFC)",overflow:"hidden"}}}}><Box sx={{position:"relative",flex:1,minHeight:0,overflow:"hidden"}}><ProductsPage productEditorNavigationRef={scanProductNavigationRef} terminalId={session?.terminalId} language={language} key={scanEditor.barcode} products={scanEditor.data.products} setProducts={setInventoryProducts} initialScanProduct={scanEditor.product} initialBarcode={scanEditor.barcode} onExit={()=>setScanEditor(undefined)} onNotice={setFeedback} reference={scanEditor.data.options} thumbnailToken={token} persist={async(rows,original,grouped)=>{if(!token)throw new Error("Sign in again.");await saveProductRows(token,scanEditor.data,rows,original,grouped);const latest=await loadProducts(token);setProductData(latest);setInventoryProducts(latest.products);setCatalog(latest.catalog)}}/></Box></Dialog>}
           {token && receipt && <SaleReceiptDialog sale={receipt} language={language}
             businessName={receiptBusinessName}
             onClose={() => setReceipt(undefined)} onPrintError={setFeedback} />}

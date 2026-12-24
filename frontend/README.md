@@ -1,5 +1,9 @@
 # React + TypeScript + Vite
 
+## Desktop window (Electron)
+
+From `frontend`, run `npm install` followed by `npm run desktop` with the NestJS backend running on port 3000. This builds the frontend and opens a local Electron window using the existing Vite preview proxy on port 4173. The desktop-only header controls minimize, toggle fullscreen, and close with confirmation. The browser build remains unchanged. This is a local desktop launch command, not an installer or packaged release.
+
 ## Live retail API
 
 Run the NestJS backend on port 3000 and start Vite with `npm run dev` from this directory. The Vite development and preview servers forward `/api` to the local backend. For a deployed build, serve the frontend and proxy `/api` to NestJS from the same origin.

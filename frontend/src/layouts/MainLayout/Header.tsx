@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import DesktopWindowControls from "./DesktopWindowControls";
 import type { MouseEvent } from "react";
 import { PersonOutlined, KeyOutlined, LockOutlined, LogoutOutlined, StorefrontOutlined, MonitorOutlined, ChevronRight, Inventory2Outlined, BackupOutlined, CheckCircleOutlined } from "@mui/icons-material";
 import AccountDialogs, { type AccountView, type AccountIdentity } from "./AccountDialogs";
@@ -317,6 +318,7 @@ function Header({ session, primary, branding, businessLogo, connections, languag
           height: "52px",
           display:"grid",
           gridTemplateColumns:"auto minmax(0,1fr) auto",
+          ...(window.posDesktop ? { WebkitAppRegion:"drag", "& > :first-child, & > :last-child": { WebkitAppRegion:"no-drag" } } : {}),
           alignItems:"center",
           gap: {xs:0.75,md:1.25},
           px: {xs:0.75, sm:1.25, md:1.5},
@@ -697,6 +699,8 @@ function Header({ session, primary, branding, businessLogo, connections, languag
               }}
             />
           </Box>
+
+          <DesktopWindowControls language={language} />
 
           {/* =====================================
               USER MENU — IMPROVED POSITIONING
