@@ -35,3 +35,10 @@ body .MuiDialog-paper.pos-selling-units-dialog>.MuiDialogActions-root>.selling-u
 .selling-units-preset label{display:grid;gap:4px;flex:1 1 160px}
 .selling-units-preset small{width:100%;color:#52645b}
 .selling-units-error{color:#b92c35!important}
+/* Allow enough width for the retail price without changing the modal's height. */
+body .MuiDialog-paper.pos-selling-units-dialog{max-width:min(680px,calc(100% - 64px))}
+.selling-units th.selling-units-price-heading{width:25%}
+@media(max-width:520px){
+  body .MuiDialog-paper.pos-selling-units-dialog{max-width:calc(100% - 24px);margin:12px}
+  .selling-units table{min-width:400px}
+}
