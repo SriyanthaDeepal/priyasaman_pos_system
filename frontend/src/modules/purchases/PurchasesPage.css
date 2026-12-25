@@ -1463,3 +1463,106 @@ body .pos-themed-root:not(.pos-theme-original) .pur-page[data-purchase-language]
   .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-actions > button { min-height: 40px; padding-block: 5px; }
   .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-method-heading { margin-bottom: 6px; }
 }
+
+/* Receiving layout: use the existing horizontal payment buttons in a single
+   row where the panel has room; keep the summary and transaction logic intact. */
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-methods {
+  gap: 5px; margin-bottom: 6px;
+}
+@container (min-width: 540px) {
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-methods {
+    grid-template-columns: repeat(5,minmax(0,1fr));
+  }
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-methods > button:nth-child(n) {
+    grid-column: span 1;
+    min-height: 40px; padding: 5px 6px; gap: 4px;
+  }
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-methods > button > svg {
+    font-size: 18px;
+  }
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-method-tick {
+    width: 14px; height: 14px;
+  }
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-method-tick svg {
+    width: 14px; height: 14px;
+  }
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-method-heading {
+  margin-bottom: 6px;
+}
+/* Match the amount/account columns, including when only some tenders have
+   values. Zero-value methods keep their existing account visibility behavior. */
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel .pur-receipt-tender-list {
+  grid-template-columns: minmax(0,1fr);
+  gap: 5px; margin-top: 4px; padding-top: 6px;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel .pur-receipt-tender-list > .pur-receipt-tender {
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0,1fr);
+  gap: 6px; align-items: start;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel .pur-receipt-tender-list > .pur-receipt-tender.has-account {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel .pur-receipt-payment-grid {
+  gap: 6px; margin-block: 5px 0;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel label {
+  display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-width: 0;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel input:not([type=checkbox]),
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel .pos-dropdown {
+  height: 36px; min-height: 36px; max-height: none; padding-block: 4px;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel .pos-dropdown .MuiInputBase-root {
+  height: 100%; min-height: 0;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel .pos-dropdown .MuiSelect-select {
+  padding-block: 4px; line-height: 1.4;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel .pur-receipt-fieldset {
+  min-width: 0;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel {
+  padding: 7px 8px;
+}
+/* Keep the footer outside the scrolling area; long forms remain reachable at
+   smaller heights or when all tenders and cheque details have been entered. */
+@media (min-width: 851px) {
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-side-wrap {
+    display: grid; grid-template-rows: minmax(0,1fr) auto; gap: 5px;
+  }
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-side {
+    min-height: 0; overflow-y: auto; overscroll-behavior-y: contain;
+    scroll-padding-block: 8px; padding-bottom: 2px;
+  }
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-actions > button {
+  min-height: 40px; padding-block: 5px;
+}
+/* Consistent neutral return heading; retain the existing return/invalid row
+   colours and keep invalid fields red even when they are focused. */
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-return-table th {
+  background: #E9EDF0; color: #182632; vertical-align: middle;
+  line-height: 1.4; padding-block: 8px;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-return-table td {
+  vertical-align: middle; padding-block: 8px; line-height: 1.45;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-return-table .pur-return-qty-field input[aria-invalid="true"],
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-return-table .pur-return-qty-field input[aria-invalid="true"]:focus {
+  border-color: #B6303C; outline: 1px solid #B6303C; outline-offset: -1px;
+  background: #FFF7F7;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table th:nth-child(4),
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table td:nth-child(4) { text-align: center; }
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table th:nth-child(n+5):nth-child(-n+7) { text-align: center; }
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-invoice input {
+  font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.45;
+}
+@container (max-width: 300px) {
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel .pur-receipt-tender-list > .pur-receipt-tender.has-account,
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel .pur-receipt-payment-grid {
+    grid-template-columns: minmax(0,1fr);
+  }
+}
