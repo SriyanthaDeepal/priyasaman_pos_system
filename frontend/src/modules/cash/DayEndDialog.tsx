@@ -63,9 +63,8 @@ const sinhala: Record<string, string> = {
   Sales: "විකුණුම්", "Money collected": "ලැබුණු මුදල්", "Credit bill payments": "ණය බිල්පත් ගෙවීම්",
   "Sales Summary": "විකුණුම් සාරාංශය", "Payment Collections": "මුදල් ලැබීම්",
   "POS terminals": "POS පර්යන්ත", "All terminals": "සියලු පර්යන්ත", "Not opened": "විවෘත කර නැත", "No drawer": "මුදල් ලාච්චුවක් නැත", "Inactive": "අක්‍රීයයි", "Unassigned": "පවරා නැත",
-  "No terminal financial breakdown saved for this date": "මෙම දිනයේ පර්යන්ත අනුව මුදල් විස්තර සුරක්ෂිත කර නැත", "Not finalized": "අවසන් කර නැත", "Retry": "නැවත උත්සාහ කරන්න",
+  "Not finalized": "අවසන් කර නැත", "Retry": "නැවත උත්සාහ කරන්න",
   "Credit sales": "ණයට කළ විකුණුම්", "Customer debt repayments": "පාරිභෝගික ණය පියවීම්",
-  "— indicates unavailable data": "— දත්ත ලබා ගත නොහැකි බව දක්වයි",
   "Other payments": "අනෙකුත් ගෙවීම්", "Total received": "මුළු ලැබීම්", "Total other payments": "මුළු අනෙකුත් ගෙවීම්",
   "Sales data unavailable": "විකුණුම් දත්ත නොමැත", "Collection data unavailable": "මුදල් ලැබීම් දත්ත නොමැත",
   "Internal transfers": "ගිණුම් අතර මාරු කිරීම්", "Not included in other payments": "අනෙකුත් ගෙවීම්වලට ඇතුළත් නොවේ",
@@ -236,7 +235,7 @@ export default function DayEndDialog({ token, language, onClose }: {
   const openRegisters = report?.counters.some(row => row.stillOpen);
   const terminalButton = (terminal?: DayEndTerminal) => {
     const rows = (report?.counters ?? []).filter(row => !terminal || (row.terminalId ?? row.terminal) === terminal.id);
-    const summary = latestDrawerBalances(rows);
+    const summary = terminal ? undefined : latestDrawerBalances(rows);
     const id = terminal?.id ?? "";
     const selected = id === (selectedTerminal?.id ?? "");
     const state = terminal ? terminalStatus(rows, terminal) : "";
@@ -246,8 +245,10 @@ export default function DayEndDialog({ token, language, onClose }: {
         <span className={`day-end-register-status ${state === "Open" ? "is-open" : "is-closed"}`}>{terminal ? t(state) : terminals.length}</span>
       </span>
       {terminal?.code && terminal.name !== terminal.code && <small className="day-end-terminal-name">{terminal.name}</small>}
-      <span className="day-end-tile-balance"><span>{t("Expected")}</span><strong><FinancialAmount value={cashValue(summary.expected)}/></strong></span>
-      <span className="day-end-tile-counted"><span>{t("Counted")}</span><strong><FinancialAmount value={cashValue(summary.counted)}/></strong></span>
+      {summary && <>
+        <span className="day-end-tile-balance"><span>{t("Expected")}</span><strong><FinancialAmount value={cashValue(summary.expected)}/></strong></span>
+        <span className="day-end-tile-counted"><span>{t("Counted")}</span><strong><FinancialAmount value={cashValue(summary.counted)}/></strong></span>
+      </>}
     </button>;
   };
 
@@ -292,20 +293,18 @@ export default function DayEndDialog({ token, language, onClose }: {
             <section className="day-end-section day-end-report-card day-end-paid-card">
               <h3>{t("Other payments")}</h3>
               <dl className="day-end-report-rows">{paidRows.map(([name,amount]) => <div key={name}><dt>{name}</dt><dd><FinancialAmount value={amount}/></dd></div>)}</dl>
-              <section className="day-end-transfer-strip"><div><strong>{t("Internal transfers")}</strong><small>{t("Not included in other payments")}</small></div><strong><FinancialAmount value={payAvailable ? money(financial!.transfers) : "—"}/></strong></section>
               <div className="day-end-report-total"><span>{t("Total other payments")}</span><strong><FinancialAmount value={totalOtherPayments}/></strong></div>
             </section>
           </div>
-          {selectedTerminal && !financial && <p className="day-end-availability-note">{t("No terminal financial breakdown saved for this date")}</p>}
-          {retailPreviewEnabled && <p className="day-end-availability-note">{t("— indicates unavailable data")}</p>}
+          <section className="day-end-transfer-strip"><div><strong>{t("Internal transfers")}</strong><small>{t("Not included in other payments")}</small></div><strong><FinancialAmount value={payAvailable ? money(financial!.transfers) : "—"}/></strong></section>
         </div>
       </div>}
     </DialogContent>
-    {report && ((!result?.finalizedAt && openRegisters) || confirming) && <div className="day-end-action-notices">
-      {!result?.finalizedAt && openRegisters && <Alert severity="info">{t("Close all drawer sessions for this date to finalize.")}</Alert>}
-      {confirming && <Alert severity="warning">{t("Save the day-end summary for all terminals in this branch?")}</Alert>}
-    </div>}
     <DialogActions className="cash-dialog-footer day-end-footer">
+      {report && ((!result?.finalizedAt && openRegisters) || confirming) && <div className="day-end-action-notices">
+        {!result?.finalizedAt && openRegisters && <Alert severity="info">{t("Close all drawer sessions for this date to finalize.")}</Alert>}
+        {confirming && <Alert severity="warning">{t("Save the day-end summary for all terminals in this branch?")}</Alert>}
+      </div>}
       <button className="cash-button" disabled={saving} onClick={confirming ? () => setConfirming(false) : onClose}>{t(confirming ? "Cancel" : "Close")}</button>
       {report && !confirming && <button className="cash-button day-end-print" disabled={saving || !financial}
         onClick={() => { setPrintError(""); setReceiptOpen(true); }}><PrintOutlined />{t("Print")}</button>}
