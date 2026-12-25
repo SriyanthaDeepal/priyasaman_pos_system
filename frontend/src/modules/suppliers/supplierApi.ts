@@ -3,7 +3,6 @@ import { retailPages, retailRequest } from "../../retailApi";
 export type SupplierInput = {
   code: string;
   name: string;
-  category: string | null;
   contactPerson: string | null;
   phone: string | null;
   email: string | null;
