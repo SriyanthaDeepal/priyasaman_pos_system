@@ -369,11 +369,10 @@ return <div className="cus-page">
   slotProps={{ paper: { className: "cus-modal cus-history-modal" }, backdrop: { sx: { backgroundColor: "#001c17a8" } } }}>
     <header><h2 id="cus-history-title">{tr(historyTab==="loyalty"?"Loyalty activity":"Purchase History")} — {selected?.name}</h2><button onClick={closeHistory} aria-label={tr("Close")}><Close/></button></header>
     <div className="cus-history-full" tabIndex={0} role="region" aria-label={tr(historyTab==="loyalty"?"Loyalty activity":"Purchase History")}>{historyTab==="loyalty"&&retailPreviewEnabled&&selected?<LoyaltyMemberPanel section="history" fullHistory key={selected.recordId??selected.id} id={selected.recordId??selected.id} name={selected.name} active={selected.active} language={language} branding={branding} businessLogo={businessLogo} onChange={()=>setMemberRevision(v=>v+1)}/>:purchaseTable(selected?.id ?? "", true)}</div>
-    {historyTab==="purchases"&&<footer className="cus-history-actions">
-      {selectedBills.length > 0 && <button type="button" className="cus-primary" onClick={() => { if (token) void ensureRetailRegister(token).then(opened => { if (opened) setPayment(selectedBills); }); }}>
+    {historyTab==="purchases"&&selectedBills.length>0&&<footer className="cus-history-actions">
+      <button type="button" className="cus-primary" onClick={() => { if (token) void ensureRetailRegister(token).then(opened => { if (opened) setPayment(selectedBills); }); }}>
         {tr("Pay selected bills")} ({selectedBills.length}) · {money(selectedBills.reduce((sum, bill) => sum + Number(bill.outstanding), 0))}
-      </button>}
-      <button type="button" onClick={closeHistory}>{tr("Close")}</button>
+      </button>
     </footer>}
 </Dialog>}
 </div>;

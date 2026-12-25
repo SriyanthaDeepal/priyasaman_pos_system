@@ -284,3 +284,39 @@ body .cus-editor-modal .cus-editor-input input,body .cus-editor-modal .cus-edito
 body .cus-editor-modal .cus-editor-key{width:40px;flex:0 0 40px;border-color:#C2D7C9}
 body .cus-editor-modal .cus-editor-form>footer>.cus-save{display:flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(#2E985A,#237B49)!important;border:1px solid #237B49!important;color:white!important;font-weight:650}
 body .cus-editor-modal .cus-editor-form>footer>.cus-save:disabled{background:#DCECE1!important;border-color:#C6D9CF!important;color:#6D8977!important;cursor:not-allowed}
+
+/* Customer history dialogs share the compact supplier/editor visual style. */
+body .cus-modal.cus-history-modal.MuiPaper-root{
+  width:min(920px,calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:12px;
+  padding:0;border-radius:6px;display:flex;flex-direction:column;overflow:hidden;
+  color:#172132;font-family:inherit;font-size:var(--pos-ui-text,13px);
+}
+body .cus-history-modal.MuiPaper-root>header{
+  padding:8px 12px;min-height:48px;gap:10px;background:var(--pos-soft,#E1EEE6);
+  border-bottom:1px solid #DCE5DF;flex:none;
+}
+body .cus-history-modal.MuiPaper-root>header h2{
+  font-size:var(--pos-ui-section-title,16px);line-height:1.4;margin:0;min-width:0;
+  overflow-wrap:anywhere;color:var(--pos-primary,#004535);font-weight:650;
+}
+body .cus-history-modal.MuiPaper-root>header>button{
+  display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;
+  padding:0;border:1px solid #D5DFD9;border-radius:6px;background:#fff;color:var(--pos-primary,#004535);
+}
+body .cus-history-modal.MuiPaper-root>header>button svg{font-size:21px}
+body .cus-history-modal.MuiPaper-root>.cus-history-full{
+  min-height:0;max-height:calc(100dvh - 132px);margin:0;padding:12px;border-radius:0;overflow:auto;
+}
+body .cus-history-modal .cus-history-full table{min-width:540px;font-size:var(--pos-ui-text,13px)}
+body .cus-history-modal .cus-history-full table th,body .cus-history-modal .cus-history-full table td{padding:10px 8px}
+body .cus-history-modal .cus-history-full table thead th{background:#EDF4EF;color:var(--pos-primary,#004535)}
+body .cus-history-modal .cus-history-full .cus-empty,body .cus-history-modal .loyalty-activity-empty{
+  padding:16px 6px;margin:0;text-align:center;color:#52665B;font-size:var(--pos-ui-text,13px);
+}
+body .cus-history-modal .loyalty-section-history{padding:0;margin:0}
+body .cus-history-modal.MuiPaper-root>footer.cus-history-actions{padding:10px 12px;border-top:1px solid #DCE5DF;background:white}
+body .cus-history-modal.MuiPaper-root>footer.cus-history-actions>.cus-primary{
+  min-height:42px;border:1px solid #237B49;border-radius:6px;
+  background:linear-gradient(#2E985A,#237B49);color:white;font-weight:650;padding:8px 14px;
+}
+body .cus-history-modal.MuiPaper-root:has(.cus-history-full .cus-empty),body .cus-history-modal.MuiPaper-root:has(.loyalty-activity-empty){width:min(650px,calc(100vw - 24px))}
