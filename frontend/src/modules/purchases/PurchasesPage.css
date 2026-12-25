@@ -1965,3 +1965,61 @@ body .pos-themed-root:not(.pos-theme-original) .pur-page[data-purchase-language]
 .pur-page[data-purchase-language] .pur-content .pur-pagination > label {
   display: inline-flex; align-items: center; gap: 6px;
 }
+
+/* Purchase order details: reserve vertical space for items, compact the totals. */
+.pur-page[data-purchase-language] .pur-content .pur-order-detail-panel {
+  gap: 7px;
+}
+.pur-page[data-purchase-language] .pur-content .pur-order-detail-panel .pur-details {
+  row-gap: 3px;
+}
+.pur-page[data-purchase-language] .pur-content .pur-order-detail-items {
+  flex: 1 1 0; min-height: 120px; max-height: none;
+  overflow: auto; overscroll-behavior: contain;
+}
+.pur-page[data-purchase-language] .pur-content .pur-order-detail-items:focus-visible {
+  outline: 2px solid var(--pos-primary,#004535); outline-offset: -2px;
+}
+.pur-page[data-purchase-language] .pur-content .pur-order-detail-items th {
+  padding: 6px 4px; line-height: 1.35;
+}
+.pur-page[data-purchase-language] .pur-content .pur-order-detail-items th:first-child,
+.pur-page[data-purchase-language] .pur-content .pur-order-detail-items td:first-child {
+  width: 32%; min-width: 90px;
+}
+.pur-page[data-purchase-language] .pur-content .pur-order-detail-items td {
+  padding: 7px 4px; vertical-align: middle;
+}
+.pur-page[data-purchase-language] .pur-content .pur-order-financial-summary {
+  flex: 0 0 auto; margin: 0; padding-top: 6px; gap: 4px;
+}
+.pur-page[data-purchase-language] .pur-content .pur-order-financial-summary > div {
+  min-width: 0; align-items: center;
+}
+.pur-page[data-purchase-language] .pur-content .pur-order-financial-summary .pur-order-total-line {
+  font-weight: 700; padding: 3px 0;
+}
+.pur-page[data-purchase-language] .pur-content .pur-order-total-line > strong {
+  font-size: clamp(15px,1.1cqw,18px); color: var(--pos-primary,#004535);
+}
+.pur-page[data-purchase-language] .pur-content .pur-order-recorded-line {
+  padding: 3px 0;
+}
+.pur-page[data-purchase-language] .pur-content .pur-order-remaining-line {
+  background: #FCF3E0; color: #805A08;
+  border: 1px solid #E7D7B6; border-radius: 6px;
+  padding: 7px 8px; font-weight: 650;
+}
+.pur-page[data-purchase-language] .pur-content .pur-order-remaining-line > strong {
+  font-size: clamp(17px,1.4cqw,23px); font-weight:750;
+}
+@container (max-width:760px) {
+  .pur-page[data-purchase-language] .pur-content .pur-order-detail-items {
+    flex: 1 1 auto; min-height: 120px; max-height: 260px;
+  }
+}
+@media print {
+  .pur-page[data-purchase-language] .pur-content .pur-order-detail-items {
+    flex: none; min-height: 0; max-height: none; overflow: visible;
+  }
+}
