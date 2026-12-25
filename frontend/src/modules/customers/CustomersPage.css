@@ -222,7 +222,7 @@
 /* Customer editor: responsive two-panel form, shared keyboard, pinned actions. */
 .cus-modal.cus-editor-modal{width:min(850px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border-radius:6px;display:flex;flex-direction:column;overflow:hidden;color:#172132}
 .cus-editor-modal>header{flex:none;padding:10px 12px;border-bottom:1px solid #dce5df}.cus-editor-modal>header h2{font-size:16px;color:var(--pos-primary,#004535)}.cus-editor-modal>header button{display:grid;place-items:center;width:34px;height:34px;padding:0;border-radius:5px}
-.cus-editor-form{display:flex;flex-direction:column;min-height:0;flex:1 1 auto;overflow:hidden}.cus-editor-body{min-height:0;overflow:auto;padding:10px;flex:1 1 auto}.cus-editor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:stretch}.cus-editor-panel{min-width:0;border:1px solid #d5dfd9;border-radius:5px;overflow:hidden}.cus-editor-section{padding:9px 10px;background:#edf4ef;color:var(--pos-primary,#004535);font-weight:600}.cus-editor-modal .cus-editor-fields{display:grid;grid-template-columns:1fr;gap:11px;margin:0;padding:12px}.cus-editor-modal .cus-editor-fields label{font-size:13px;font-weight:500;min-width:0}.cus-editor-modal .cus-editor-fields input:not([type=checkbox]),.cus-editor-modal .cus-editor-fields .pos-dropdown{min-height:40px;padding:8px;border-radius:5px;min-width:0}.cus-editor-input{display:flex;gap:6px;align-items:stretch}.cus-editor-input>input{flex:1}.cus-editor-modal .cus-editor-key{padding:6px 9px;background:#edf8ef;color:var(--pos-primary,#004535);border-color:#cee3d4;display:grid;place-items:center}.cus-editor-modal .cus-check{display:flex;flex-direction:row;align-items:center;gap:8px}.cus-editor-modal .cus-check input{appearance:none;width:19px;height:19px;min-width:19px;padding:0;margin:0;border:1.5px solid #b8c9be;border-radius:50%;display:grid;place-items:center;cursor:pointer}.cus-editor-modal .cus-check input:checked{background:#25844b;border-color:#25844b}.cus-editor-modal .cus-check input:checked:after{content:"✓";font-size:13px;color:white;font-weight:700}.cus-editor-modal input:disabled{background:#f4f6f4;opacity:.65}.cus-editor-modal :is(input,button):focus-visible{outline:2px solid #25844b;outline-offset:2px}.cus-editor-credit{display:grid;gap:10px;border-top:1px solid #dce5df;padding-top:10px}.cus-editor-credit-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cus-editor-loyalty{display:grid;gap:6px;background:#eaf8ed;color:#004535;border:1px solid #d4e9da;border-radius:5px;padding:10px}.cus-editor-form>footer{display:grid;grid-template-columns:1fr 2fr;gap:8px;padding:10px;border-top:1px solid #dce5df;background:white;flex:none}.cus-editor-form>footer button{min-height:42px;border-radius:5px;font-weight:600}.cus-editor-form>footer .cus-primary{background:var(--pos-button,#ff9900);color:#172132;border-color:var(--pos-button,#ff9900)}.cus-editor-keyboard{flex:0 1 auto;min-height:0;max-height:48dvh;overflow:auto;padding:0 10px 8px}.cus-editor-keyboard .stk-panel{--stk-key-height:clamp(26px,3.5dvh,40px)}@media(max-width:600px){.cus-editor-grid{grid-template-columns:1fr}.cus-editor-modal .cus-editor-fields{padding:9px;gap:8px}.cus-editor-keyboard{max-height:38dvh}}
+.cus-editor-form{display:flex;flex-direction:column;min-height:0;flex:1 1 auto;overflow:hidden}.cus-editor-body{min-height:0;overflow:auto;padding:10px;flex:1 1 auto}.cus-editor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:stretch}.cus-editor-panel{min-width:0;border:1px solid #d5dfd9;border-radius:5px;overflow:hidden}.cus-editor-section{padding:9px 10px;background:#edf4ef;color:var(--pos-primary,#004535);font-weight:600}.cus-editor-modal .cus-editor-fields{display:grid;grid-template-columns:1fr;gap:11px;margin:0;padding:12px}.cus-editor-modal .cus-editor-fields label{font-size:13px;font-weight:500;min-width:0}.cus-editor-modal .cus-editor-fields input:not([type=checkbox]),.cus-editor-modal .cus-editor-fields .pos-dropdown{min-height:40px;padding:8px;border-radius:5px;min-width:0}.cus-editor-input{display:flex;gap:6px;align-items:stretch}.cus-editor-input>input{flex:1}.cus-editor-modal .cus-editor-key{padding:6px 9px;background:#edf8ef;color:var(--pos-primary,#004535);border-color:#cee3d4;display:grid;place-items:center}.cus-editor-modal .cus-check{display:flex;flex-direction:row;align-items:center;gap:8px}.cus-editor-modal .cus-check input{appearance:none;width:19px;height:19px;min-width:19px;padding:0;margin:0;border:1.5px solid #b8c9be;border-radius:50%;display:grid;place-items:center;cursor:pointer}.cus-editor-modal .cus-check input:checked{background:#25844b;border-color:#25844b}.cus-editor-modal .cus-check input:checked:after{content:"✓";font-size:13px;color:white;font-weight:700}.cus-editor-modal input:disabled{background:#f4f6f4;opacity:.65}.cus-editor-modal :is(input,button):focus-visible{outline:2px solid #25844b;outline-offset:2px}.cus-editor-credit-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cus-editor-form>footer{display:grid;grid-template-columns:1fr 2fr;gap:8px;padding:10px;border-top:1px solid #dce5df;background:white;flex:none}.cus-editor-form>footer button{min-height:42px;border-radius:5px;font-weight:600}.cus-editor-form>footer .cus-primary{background:var(--pos-button,#ff9900);color:#172132;border-color:var(--pos-button,#ff9900)}.cus-editor-keyboard{flex:0 1 auto;min-height:0;max-height:48dvh;overflow:auto;padding:0 10px 8px}.cus-editor-keyboard .stk-panel{--stk-key-height:clamp(26px,3.5dvh,40px)}@media(max-width:600px){.cus-editor-grid{grid-template-columns:1fr}.cus-editor-modal .cus-editor-fields{padding:9px;gap:8px}.cus-editor-keyboard{max-height:38dvh}}
 
 /* Visual alignment with the approved supplier and purchase workspaces.
    Preserve the existing customer tabs, loyalty card and all actions. */
@@ -347,10 +347,6 @@ body .cus-editor-modal .cus-editor-fields input::placeholder {
   color: #65766D;
   opacity: 1;
 }
-body .cus-editor-modal .cus-editor-loyalty:has(.cus-membership-status) {
-  padding: 8px 10px;
-  gap: 0;
-}
 body .cus-editor-modal .cus-membership-status {
   display: flex;
   align-items: center;
@@ -392,4 +388,45 @@ body .MuiDialog-paper.pos-destructive-confirm-dialog.cus-deactivate-confirm > .M
 body .MuiDialog-paper.pos-destructive-confirm-dialog.cus-deactivate-confirm > .MuiDialogActions-root > .MuiButton-containedError.Mui-focusVisible {
   outline: 2px solid #982737;
   outline-offset: 2px;
+}
+
+/* Customer account groups: separate account, credit and membership without expanding the dialog width. */
+body .cus-editor-modal .cus-editor-grid {
+  gap: 12px;
+}
+body .cus-editor-modal .cus-editor-panel--contact {
+  display: flex;
+  flex-direction: column;
+}
+body .cus-editor-modal .cus-editor-panel--contact > .cus-editor-fields {
+  flex: 1;
+  align-content: space-between;
+  gap: 14px;
+}
+body .cus-editor-modal .cus-editor-account-stack {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 10px;
+}
+body .cus-editor-modal .cus-editor-credit-fields {
+  gap: 10px;
+}
+body .cus-editor-modal .cus-editor-credit-fields--single {
+  grid-template-columns: 1fr;
+}
+body .cus-editor-modal .cus-editor-credit-activation {
+  border-top: 1px solid #E1E7E3;
+  padding-top: 10px;
+}
+body .cus-editor-modal .cus-editor-loyalty-fields {
+  gap: 7px;
+}
+body .cus-editor-modal .cus-editor-loyalty-fields .cus-membership-status {
+  color: #004535;
+}
+@media (max-width: 600px) {
+  body .cus-editor-modal .cus-editor-panel--contact > .cus-editor-fields {
+    gap: 10px;
+  }
 }
