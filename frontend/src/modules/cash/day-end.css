@@ -192,3 +192,12 @@ body .cash-dialog.day-end .cash-dialog-footer > :is(.day-end-print,.cash-primary
 @media(max-height:560px) {
   body .cash-dialog.day-end .day-end-action-notices { max-height:24dvh; overflow:auto; }
 }
+
+/* Keep the fields visible even before the collection data source is connected. */
+body .cash-dialog.day-end .day-end-report-card .day-end-report-rows > div { padding:6px 0; }
+body .cash-dialog.day-end .day-end-credit-detail {
+  padding:7px 8px; border-radius:5px; background:#F2F6F3;
+}
+body .cash-dialog.day-end .day-end-availability-note {
+  margin:0; text-align:right; color:#53675D; font-size:var(--pos-ui-label,12px); line-height:1.4;
+}

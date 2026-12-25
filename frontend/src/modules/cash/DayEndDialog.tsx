@@ -42,6 +42,9 @@ const sinhala: Record<string, string> = {
   "No movements": "මුදල් ගනුදෙනු නැත", "Net sales": "ශුද්ධ විකුණුම්",
   "Completed bills": "අවසන් කළ බිල්පත්", "New customer credit": "නව පාරිභෝගික ණය",
   Sales: "විකුණුම්", "Money collected": "ලැබුණු මුදල්", "Credit bill payments": "ණය බිල්පත් ගෙවීම්",
+  "Sales Summary": "විකුණුම් සාරාංශය", "Payment Collections": "මුදල් ලැබීම්",
+  "Credit sales": "ණයට කළ විකුණුම්", "Customer debt repayments": "පාරිභෝගික ණය පියවීම්",
+  "— indicates unavailable data": "— දත්ත ලබා ගත නොහැකි බව දක්වයි",
   "Other payments": "අනෙකුත් ගෙවීම්", "Total received": "මුළු ලැබීම්", "Total other payments": "මුළු අනෙකුත් ගෙවීම්",
   "Sales data unavailable": "විකුණුම් දත්ත නොමැත", "Collection data unavailable": "මුදල් ලැබීම් දත්ත නොමැත",
   "Internal transfers": "ගිණුම් අතර මාරු කිරීම්", "Not included in other payments": "අනෙකුත් ගෙවීම්වලට ඇතුළත් නොවේ",
@@ -183,6 +186,8 @@ export default function DayEndDialog({ token, language, onClose }: {
     </section>)}
   </article>;
   const openRegisters = report?.counters.some(row => row.stillOpen);
+  const collectionMethods = Array.from(new Set([...Object.keys(paymentNames), ...(report?.collected.map(row => row.method) ?? [])]));
+  const collectionAmount = (method: string) => retailPreviewEnabled ? "—" : money(String(report?.collected.filter(row => row.method === method).reduce((sum, row) => sum + Number(row.amount), 0) ?? 0));
   const totalReceived = report ? report.collected.reduce((sum, row) => sum + Number(row.amount), 0) : 0;
   const totalOtherPayments = report ? [report.expenses, report.supplierPayments, report.withdrawals, report.refunds].reduce((sum, amount) => sum + Number(amount), 0) : 0;
   const toggleCounter = (id: string) => setExpandedCounters(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id]);
@@ -249,22 +254,19 @@ export default function DayEndDialog({ token, language, onClose }: {
         </section>
         <div className="day-end-report-grid">
           <section className="day-end-section day-end-report-card day-end-sales-card">
-            <h3>{t("Sales")}</h3>
-            {retailPreviewEnabled && <p className="day-end-data-note">{t("Sales data unavailable")}</p>}
+            <h3>{t("Sales Summary")}</h3>
             <dl className="day-end-report-rows">
               <div><dt>{t("Completed bills")}</dt><dd>{retailPreviewEnabled ? "—" : report.completedBills}</dd></div>
-              <div><dt>{t("New customer credit")}</dt><dd>{retailPreviewEnabled ? "—" : money(report.creditSales)}</dd></div>
+              <div><dt>{t("Credit sales")}</dt><dd>{retailPreviewEnabled ? "—" : money(report.creditSales)}</dd></div>
             </dl>
             <div className="day-end-report-total"><span>{t("Net sales")}</span><strong><FinancialAmount value={retailPreviewEnabled ? "—" : money(report.netSales)}/></strong></div>
           </section>
           <section className="day-end-section day-end-report-card day-end-received-card">
-            <h3>{t("Money collected")}</h3>
-            {retailPreviewEnabled ? <p className="day-end-data-note">{t("Collection data unavailable")}</p> : <>
-              {report.collected.length ? <dl className="day-end-report-rows">
-                {report.collected.map(row => <div key={row.method}><dt>{si ? t(row.method) : paymentNames[row.method] ?? row.method}</dt><dd>{money(row.amount)}</dd></div>)}
-              </dl> : <p className="day-end-empty">{t("No payments")}</p>}
-              <div className="day-end-credit-detail"><span>{t("Credit bill payments")} <small>{t("Included in collections")}</small></span><strong>{money(report.creditCollections)}</strong></div>
-            </>}
+            <h3>{t("Payment Collections")}</h3>
+            <dl className="day-end-report-rows">
+              {collectionMethods.map(method => <div key={method}><dt>{si ? t(method) : paymentNames[method] ?? method}</dt><dd>{collectionAmount(method)}</dd></div>)}
+            </dl>
+            <div className="day-end-credit-detail"><span>{t("Customer debt repayments")} <small>{t("Included in collections")}</small></span><strong>{retailPreviewEnabled ? "—" : money(report.creditCollections)}</strong></div>
             <div className="day-end-report-total"><span>{t("Total received")}</span><strong><FinancialAmount value={retailPreviewEnabled ? "—" : money(String(totalReceived))}/></strong></div>
           </section>
           <section className="day-end-section day-end-report-card day-end-paid-card">
@@ -273,6 +275,7 @@ export default function DayEndDialog({ token, language, onClose }: {
             <div className="day-end-report-total"><span>{t("Total other payments")}</span><strong><FinancialAmount value={money(String(totalOtherPayments))}/></strong></div>
           </section>
         </div>
+        {retailPreviewEnabled && <p className="day-end-availability-note">{t("— indicates unavailable data")}</p>}
         <section className="day-end-transfer-strip">
           <div><strong>{t("Internal transfers")}</strong><small>{t("Not included in other payments")}</small></div>
           <strong><FinancialAmount value={money(report.transfers)}/></strong>
