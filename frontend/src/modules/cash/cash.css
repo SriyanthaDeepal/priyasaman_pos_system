@@ -495,3 +495,54 @@ body .cash-approved-dialog .cash-transfer-arrow > svg {
   font-size:27px;
   color:var(--pos-primary,#004535);
 }
+
+/* Integrated transfer card headers and equal-width light-green confirmation actions. */
+body .cash-transfer-dialog .cash-approved-transfer .cash-transfer-card {
+  padding:0 10px 10px;
+  gap:10px;
+  border-radius:7px;
+}
+body .cash-transfer-dialog .cash-approved-transfer .cash-transfer-card > h3 {
+  margin:0 -10px;
+  padding:9px 10px;
+  border-radius:6px 6px 0 0;
+  border-bottom:1px solid #DCE5DF;
+  line-height:1.4;
+}
+body .cash-transfer-dialog .cash-approved-transfer .cash-transfer-card > h3.transfer-from {
+  background:#FBEAEC;
+  color:#A52D40;
+  border-bottom-color:#E8CDD1;
+}
+body .cash-transfer-dialog .cash-approved-transfer .cash-transfer-card > h3.transfer-to {
+  background:#E7F3E9;
+  color:#176239;
+  border-bottom-color:#D5E5DA;
+}
+body .cash-dialog.cash-transfer-dialog .cash-dialog-footer > .cash-button {
+  flex:1 1 0;
+  min-width:0;
+  min-height:42px;
+  max-width:none;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+}
+body .cash-dialog.cash-transfer-dialog .cash-dialog-footer > .cash-primary:not(:disabled) {
+  background:linear-gradient(#F0FAF3,#E1F3E6)!important;
+  border-color:#A5C4AE!important;
+  color:#176239!important;
+  box-shadow:var(--pos-ui-reference-shadow,0 1px 2px #14203320);
+}
+body .cash-dialog.cash-transfer-dialog .cash-dialog-footer > .cash-primary:not(:disabled):hover {
+  background:linear-gradient(#E9F7ED,#D3EBDD)!important;
+  border-color:#7FA88B!important;
+  color:#004535!important;
+}
+body .cash-dialog.cash-transfer-dialog .cash-dialog-footer > .cash-primary:disabled {
+  background:#F1F5F2!important;
+  border-color:#D5DFD9!important;
+  color:#718478!important;
+}
+body .cash-dialog.cash-transfer-dialog .cash-dialog-footer > .cash-primary > svg { font-size:19px; flex-shrink:0; }
