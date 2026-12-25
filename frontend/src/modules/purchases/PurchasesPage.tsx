@@ -31,7 +31,7 @@ import PosDropdown from "../../components/common/PosDropdown";
 
 import { matchesSinglish } from "../pos/singlishSearch";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AccountBalanceOutlined, SwapHorizOutlined, Add, ArrowBackIosNew, ArrowForwardIos, CalendarMonthOutlined, CheckCircleOutlined, CheckCircle, AccessTime, PauseCircleOutlined, PersonOutlined, Close, DescriptionOutlined, LocalShippingOutlined, PaymentsOutlined, Search, ShoppingCartCheckoutOutlined, KeyboardOutlined, QrCodeScannerOutlined } from "@mui/icons-material";
+import { AccountBalanceOutlined, SwapHorizOutlined, Add, ArrowBack, ArrowBackIosNew, ArrowForwardIos, CalendarMonthOutlined, CheckCircleOutlined, CheckCircle, AccessTime, PauseCircleOutlined, PersonOutlined, Close, DescriptionOutlined, LocalShippingOutlined, PaymentsOutlined, Search, ShoppingCartCheckoutOutlined, KeyboardOutlined, QrCodeScannerOutlined } from "@mui/icons-material";
 import ProductThumbnail from "../products/ProductThumbnail";
 import BarcodeScannerDialog from "../../components/common/BarcodeScanner/BarcodeScannerDialog";
 import SinhalaTouchKeyboard from "../pos/SinhalaTouchKeyboard";
@@ -252,6 +252,10 @@ const purchaseLabels: Record<string,string> = {
   "Payment Now (Cleared)": "දැන් ගෙවන මුදල (මුදල් / බැංකු)",
   "Remaining Balance": "ගෙවීමට ඉතිරි මුදල",
   "Supplier Payment": "සැපයුම්කරුට ගෙවීම",
+  "Ordered Qty": "ඇණවුම් ප්‍රමාණය",
+  "Received / Returned Qty": "ලැබුණු / ආපසු ප්‍රමාණය",
+  "Item Total": "මුළු මිල",
+  "Mixed Payment": "මිශ්‍ර ගෙවීම්",
   "Payment Method": "ගෙවීමේ ක්‍රමය",
   "Cash": "මුදල්",
   "Cheque": "චෙක්පත්",
@@ -715,7 +719,7 @@ export default function PurchasesPage({ token, productData, onNotice, onStockCha
           <div className="pur-receipt-layout">
             <section className="pur-receipt-items-panel">
 {retailPreviewEnabled&&<div className="pur-return-tabs"><button type="button" className={"pur-purchase-tab"+(receiveTab==="items"?" active":"")} aria-pressed={receiveTab==="items"} onClick={()=>setReceiveTab("items")}>{t("Received Items")}</button><button type="button" className={"pur-return-tab"+(receiveTab==="returns"?" active":"")} aria-pressed={receiveTab==="returns"} onClick={()=>setReceiveTab("returns")}>{t("Return Items")} ({receiveReturns.length})</button></div>}{receiveTab==="items"?<><div className="pur-receipt-toolbar"><strong>{t("Items")} ({receiptLines.length})</strong><div className="pur-receipt-toolbar-actions"><label className="pur-receive-all"><input type="checkbox" disabled={busy||retry||savingReceipt||Boolean(receiptProgress)} checked={receiptLines.length>0&&receiptLines.every(l=>l.receivedQty===l.qty&&!l.rejectedQty)} onChange={e=>setReceiptLines(old=>old.map(l=>({...l,receivedQty:e.target.checked?l.qty:0,rejectedQty:0})))}/>{t("Receive all")}</label></div></div><div className="pur-receipt-table-wrap" inert={busy || retry || savingReceipt || Boolean(receiptProgress)}><table className="pur-receipt-table">
-                <thead><tr>{["Receive","Return","Product","Ordered","Receive / Reject Qty","Buying","Selling","Line Total"].map(label=><th key={label}>{t(label)}</th>)}</tr></thead>
+                <thead><tr>{["Receive","Return","Product","Ordered Qty","Received / Returned Qty","Buying","Selling","Item Total"].map(label=><th key={label}>{t(label)}</th>)}</tr></thead>
                 <tbody>{receiptLines.map((line, index) => {
                   const update = (patch: Partial<PurchaseLine>) => setReceiptLines(old => old.map((row, i) => i === index ? {...row,...patch} : row));
                   const rejected = (line.rejectedQty ?? 0) > 0;
@@ -752,7 +756,8 @@ export default function PurchasesPage({ token, productData, onNotice, onStockCha
                 </dl>{receiptOverpay&&<p className="pur-receipt-error" role="alert">{t("Excess Payment")}: {formatMoney(Math.max(0,receiptCovered-receiptNet))}</p>}
               </section>
               <section className="pur-receipt-payment-panel" inert={busy || retry || savingReceipt}>
-                <div className="pur-receipt-methods">{[{id:"CASH",label:"Cash",Icon:PaymentsOutlined},{id:"CHEQUE",label:"Cheque",Icon:DescriptionOutlined},{id:"BANK_TRANSFER",label:"Bank Transfer",Icon:AccountBalanceOutlined},{id:"HYBRID",label:"Hybrid",Icon:SwapHorizOutlined},{id:"CREDIT",label:"Pay Later",Icon:CalendarMonthOutlined}].map(({id,label,Icon})=><button type="button" key={id} aria-pressed={receiptPaymentMethod===id} disabled={receiptTotal<=0&&id!=="CREDIT"} className={receiptPaymentMethod===id?"selected":""} onClick={()=>{setReceiptPaymentMethod(id);setReceiptTenders({})}}><span className="pur-method-tick" aria-hidden="true">{receiptPaymentMethod===id&&<CheckCircle/>}</span><Icon/><span className="pur-method-label">{t(label)}</span></button>)}</div>
+                <h3 className="pur-receipt-method-heading"><PaymentsOutlined/>{t("Payment Method")}</h3>
+                <div className="pur-receipt-methods">{[{id:"CASH",label:"Cash",Icon:PaymentsOutlined},{id:"CHEQUE",label:"Cheque",Icon:DescriptionOutlined},{id:"BANK_TRANSFER",label:"Bank Transfer",Icon:AccountBalanceOutlined},{id:"HYBRID",label:"Mixed Payment",Icon:SwapHorizOutlined},{id:"CREDIT",label:"Pay Later",Icon:CalendarMonthOutlined}].map(({id,label,Icon})=><button type="button" key={id} aria-pressed={receiptPaymentMethod===id} disabled={receiptTotal<=0&&id!=="CREDIT"} className={receiptPaymentMethod===id?"selected":""} onClick={()=>{setReceiptPaymentMethod(id);setReceiptTenders({})}}><Icon aria-hidden="true"/><span className="pur-method-label">{t(label)}</span>{receiptPaymentMethod===id&&<span className="pur-method-tick" aria-hidden="true"><CheckCircle/></span>}</button>)}</div>
                 <div className="pur-receipt-tender-list">
                 {receiptMethods.map(method=><div className={"pur-receipt-tender"+(method.amount>0?" has-account":"")} key={method.id}>
                   <label>{t(method.label)} {t("Amount (Rs.)")}<fieldset disabled={receiptTotal<=0} className="pur-receipt-fieldset"><ReceiptNumberInput label={t(method.label)+" "+t("Amount (Rs.)")} step="0.01" value={method.amount} onChange={amount=>setReceiptTenders(old=>({...old,[method.id]:{amount,accountId:old[method.id]?.accountId??""}}))}/></fieldset></label>
@@ -766,7 +771,7 @@ export default function PurchasesPage({ token, productData, onNotice, onStockCha
                   <label>{t("Cheque Date")}<input type="date" value={receiptCheque.date} onChange={e=>setReceiptCheque(old=>({...old,date:e.target.value}))}/></label>
                 </div>}
               </section>
-            </aside><div className="pur-receipt-actions"><button disabled={busy||retry||savingReceipt} onClick={()=>setReceiving(false)}>{t("Back")}</button><button className="pur-primary" disabled={!receiptCanSave} onClick={()=>void saveReceipt()}><CheckCircleOutlined/>{t(retry?"Retry Posting":"Save (F10)")}</button></div></div>
+            </aside><div className="pur-receipt-actions"><button disabled={busy||retry||savingReceipt} onClick={()=>setReceiving(false)}><ArrowBack/>{t("Back")}</button><button className="pur-primary" disabled={!receiptCanSave} onClick={()=>void saveReceipt()}><CheckCircleOutlined/>{t(retry?"Retry Posting":"Save (F10)")}</button></div></div>
           </div>
           {receiptProgress && <p role="status">{t(receiptProgress.invoiceId ? "Receipt and supplier invoice posted." : "Receipt posted.")}</p>}
           {(receiptError || postingError || accountsError) && <p className="pur-receipt-error" role="alert">{receiptError || postingError || accountsError}</p>}

@@ -1339,3 +1339,127 @@ body .pos-themed-root:not(.pos-theme-original) .pur-page[data-purchase-language]
 
 /* Keep the normal purchase action grid compact; show the invoice action only for uninvoiced receipts. */
 .pur-page[data-purchase-language] .pur-content .pur-order-actions:not(:has(>.pur-invoice-action))>.pur-danger-action { grid-column: 1 / -1; }
+
+
+/* Receiving dialog only: align controls with the sales/payment UI, without restyling the payment summary. */
+.pur-page[data-purchase-language] .pur-receipt-modal > header {
+  padding-inline: 14px; border-bottom: 1px solid #B8C5CE;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-context strong {
+  font-size: var(--pos-ui-section-title,17px); font-weight: 750; line-height: 1.4;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-context span {
+  font-size: var(--pos-ui-text,13px); line-height: 1.4;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-items-panel,
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel {
+  border: 1px solid #B8C5CE; border-radius: 9px; background: #fff;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-return-tabs {
+  gap: 5px; padding: 5px; background: #fff; border-bottom: 1px solid #E1E6E8;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-return-tabs button {
+  min-height: 38px; padding: 6px 8px; border: 1px solid #CFD9D4;
+  border-radius: 5px; background: #F7F9F8; box-shadow: none;
+  font-size: var(--pos-ui-control,13px); line-height: 1.4; font-weight: 650;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-return-tabs .pur-purchase-tab.active {
+  color: #17603A; background: #E3F7E9; border-color: #25844B;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-return-tabs .pur-return-tab.active {
+  color: #A52C39; background: #FBE4E6; border-color: #B6303C;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-toolbar {
+  background: #fff; min-height: 38px; font-size: var(--pos-ui-text,13px);
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table th {
+  background: #E9EDF0; padding: 8px 5px; font-size: var(--pos-ui-label,12px);
+  line-height: 1.4; vertical-align: middle; overflow-wrap: normal;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table td {
+  padding: 8px 5px; font-size: var(--pos-ui-text,13px); line-height: 1.45;
+  vertical-align: middle; font-variant-numeric: tabular-nums; border-bottom: 1px solid #E1E6E8;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table td:nth-child(4) {
+  text-align: center; font-weight: 650;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table td:last-child {
+  text-align: right;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table th:last-child { text-align: right; }
+.pur-page[data-purchase-language] .pur-receipt-modal :is(.pur-receipt-table,.pur-return-content,.pur-receipt-invoice,.pur-receipt-payment-panel) input:not([type=checkbox]) {
+  box-sizing: border-box; min-height: 40px; border: 1px solid #B8C5CE;
+  border-radius: 6px; padding: 7px 9px; background: #fff;
+  font-size: calc(var(--pos-ui-control,13px) + 1px); line-height: 1.45; font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal :is(.pur-receipt-table,.pur-return-content,.pur-receipt-invoice,.pur-receipt-payment-panel) input:not([type=checkbox]):focus {
+  border-color: var(--pos-primary,#17603A); outline: 1px solid var(--pos-primary,#17603A); outline-offset: -1px;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-return-content input[aria-invalid="true"] {
+  border-color: #B6303C;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-counts {
+  padding: 9px 12px; border-top: 1px solid #DCE5DF; background: #F0F5F1;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-counts > span {
+  font-size: var(--pos-ui-label,12px); line-height: 1.4;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-counts > span strong {
+  font-size: 16px; font-weight: 750; font-variant-numeric: tabular-nums;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-invoice { gap: 10px; padding: 10px 12px; }
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-invoice label,
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel label {
+  font-size: var(--pos-ui-label,12px); line-height: 1.45; font-weight: 650;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-method-heading {
+  display: flex; align-items: center; gap: 7px; color: #182632;
+  font-size: var(--pos-ui-section-title,17px); line-height: 1.4; font-weight: 700; margin: 0 0 10px;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-method-heading svg {
+  font-size: 21px; color: var(--pos-primary,#17603A);
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-methods {
+  grid-template-columns: repeat(6,minmax(0,1fr)); gap: 7px; margin: 0 0 10px;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-methods > button:nth-child(n) {
+  grid-column: span 2; display: flex; flex-direction: row; align-items: center; justify-content: flex-start;
+  min-width: 0; min-height: 48px; padding: 8px 9px; gap: 7px; border: 1px solid #788B9C; border-radius: 7px;
+  background: var(--pos-ui-reference-neutral,linear-gradient(#fff,#F0F3F5)); color: #182632;
+  font-size: var(--pos-ui-control,13px); line-height: 1.35; text-align: left; font-weight: 650;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-methods > button:nth-child(n+4) { grid-column: span 3; }
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-methods > button.selected {
+  background: linear-gradient(#F7FEF9,#E3FAEB); color: #17603A; border-color: #17603A;
+  box-shadow: inset 0 0 0 1px #17603A;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-methods > button > svg { font-size: 21px; flex-shrink: 0; }
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-method-label { text-align: left; flex: 1; min-width: 0; overflow-wrap: break-word; }
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-method-tick {
+  position: static; flex: 0 0 auto; width: 17px; height: 17px; background: transparent; border: 0;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-method-tick svg { width: 17px; height: 17px; }
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel .pur-receipt-tender-list {
+  border-top: 1px solid #E1E6E8; padding-top: 9px; gap: 8px;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-actions > button {
+  min-height: 46px; border-radius: 7px; border: 1px solid #788B9C; color: #182632;
+  background: var(--pos-ui-reference-neutral,linear-gradient(#fff,#F0F3F5)); font-size: var(--pos-ui-control,13px); font-weight: 650;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-actions > button.pur-primary {
+  background: linear-gradient(#FFDA91,#F2AA43); color: #513300; border-color: #C9984B;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-actions > button:disabled { opacity: .5; box-shadow: none; }
+@container (max-width: 430px) {
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-methods > button:nth-child(n) { grid-column: span 3; }
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-methods > button:last-child { grid-column: 1 / -1; }
+}
+@container (max-width: 260px) {
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-methods > button:nth-child(n) { grid-column: 1 / -1; }
+}
+@media(max-height:760px) {
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-methods > button:nth-child(n),
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-actions > button { min-height: 40px; padding-block: 5px; }
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-method-heading { margin-bottom: 6px; }
+}
