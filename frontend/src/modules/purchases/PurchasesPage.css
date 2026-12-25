@@ -2041,3 +2041,98 @@ body .pos-themed-root:not(.pos-theme-original) .pur-page[data-purchase-language]
     flex: none; min-height: 0; max-height: none; overflow: visible;
   }
 }
+
+/* Cheque management: shared dashboard filters and compact, responsive detail actions. */
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-filters {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+}
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-filters .pur-dashboard-filter {
+  max-width: min(100%, 42%);
+}
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-filters .sales-date-trigger {
+  flex-shrink: 0;
+}
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-forecast {
+  padding: 9px 10px; gap: 5px;
+}
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-forecast .pur-forecast-heading {
+  padding-bottom: 2px;
+}
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-forecast .pur-forecast-table {
+  overflow: auto; min-width: 0; scrollbar-width: none;
+}
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-forecast .pur-forecast-table th,
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-forecast .pur-forecast-table td {
+  padding: 5px 7px; line-height: 1.4;
+}
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-forecast .pur-cheque-shortfall {
+  padding: 5px 7px; background: transparent; border: 0;
+}
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-forecast .pur-cheque-shortfall.needs-funds {
+  background: #FBEAEC; border: 1px solid #E5C3C8; color: #A52D40;
+}
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-right {
+  overflow: auto; min-height: 0; scrollbar-width: none;
+}
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-right::-webkit-scrollbar,
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-forecast .pur-forecast-table::-webkit-scrollbar {
+  display: none;
+}
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-right > .pur-cheque-details {
+  min-height: min(180px, 27dvh); gap: 7px; flex: 1 1 0;
+}
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-details .pur-details {
+  row-gap: 4px;
+}
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-details .pur-totals {
+  padding-top: 5px;
+}
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-details .pur-totals .pur-grand {
+  padding: 6px 9px; font-size: 14px;
+}
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-details .pur-grand > strong {
+  font-size: clamp(18px, 1.4cqw, 23px);
+}
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-right > .pur-cheque-action-panel {
+  flex: 0 0 auto; gap: 8px; padding: 10px; min-width: 0;
+}
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-reason-label {
+  display: grid; gap: 5px; min-width: 0;
+  font-size: var(--pos-ui-control,13px); font-weight: 650;
+}
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-reason-label input {
+  width: 100%; min-width: 0; min-height: 40px; padding: 7px 9px;
+  font: inherit; font-weight: 400; border: 1px solid #B8C5CE; border-radius: 6px;
+  background: white; color: var(--pur-ink);
+}
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-reason-label input:focus {
+  outline: 1px solid var(--pos-primary,#004535); border-color: var(--pos-primary,#004535); outline-offset: -1px;
+}
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-clear-notice {
+  margin: 0; font-size: var(--pos-ui-text,13px); line-height: 1.4;
+}
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-confirm-actions {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); gap: 7px; align-items: stretch;
+}
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-confirm-actions > button {
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  min-width: 0; min-height: 40px; padding: 6px 8px; border-radius: 7px;
+  border: 1px solid var(--pur-control-edge); font-size: var(--pos-ui-control,13px);
+  font-weight: 650; line-height: 1.35; white-space: normal; overflow-wrap: anywhere;
+  background: linear-gradient(#F7FEF9,#E3FAEB); color: #17603A;
+}
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-confirm-actions > button:only-child { grid-column: 1 / -1; }
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-confirm-actions > button svg { flex-shrink: 0; font-size: 18px; }
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-confirm-actions > .pur-cheque-cancel {
+  background: linear-gradient(#FFF,#F3F5F7); color: var(--pur-ink);
+}
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-confirm-actions > .pur-cheque-return-confirm {
+  background: linear-gradient(#FFF8F8,#FBEAEC); color: #A52D40; border-color: #C87780;
+}
+.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-confirm-actions > button:not(:disabled):hover {
+  box-shadow: var(--pur-shadow); border-color: currentColor;
+}
+@container (max-width:760px) {
+  .pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-filters .pur-dashboard-filter { max-width:100%; }
+  .pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-right > .pur-cheque-details { min-height: 220px; flex: 1 1 auto; }
+}
