@@ -197,7 +197,7 @@ export default function DayEndDialog({ token, language, onClose }: {
       {loading && <p role="status">{t("Loading")}…</p>}
       {error && <Alert severity="error">{error}</Alert>}
       {report && <>{retailPreviewEnabled&&<p className="day-end-preview-note">{si?"පෙරදසුනේ මුදල් ගනුදෙනු පමණි. විකුණුම් දත්ත සම්බන්ධ කර නැත.":"Preview cash operations only. Sales and payment-method totals are not connected."}</p>}
-        <section className="day-end-section">
+        <section className="day-end-section day-end-reconciliation">
           <h3>{t("Drawer reconciliation")}</h3>
           {!report.counters.length && <p>{t("No drawer sessions")}</p>}
           {report.counters.map(row => <details key={row.id} className="day-end-counter">
@@ -205,23 +205,29 @@ export default function DayEndDialog({ token, language, onClose }: {
               <span><strong className="day-end-counter-name"><ExpandMore fontSize="small" aria-hidden="true" />{row.name}</strong>
                 <small>{row.terminal === row.name ? "" : `${row.terminal} · `}{time(row.openedAt)}</small></span>
               {counterValues(row).map(([name, amount], index) => <span key={name}
-                className={`day-end-counter-metric${index===1?" day-end-expected":index===2&&row.counted===null?" day-end-count-status":index===3&&row.variance!==null&&Number(row.variance)!==0?Number(row.variance)<0?" day-end-short":" day-end-over":""}`}>
+                className={`day-end-counter-metric${index===1?" day-end-expected":index===2&&row.counted===null?row.stillOpen?" day-end-count-status day-end-count-open":" day-end-count-status":index===3&&row.variance!==null&&Number(row.variance)!==0?Number(row.variance)<0?" day-end-short":" day-end-over":""}`}>
                 <small>{name}</small><strong>{amount}</strong>
               </span>)}
             </summary>
-            <div className="day-end-movements"><strong>{t("Session activity")}</strong>
-              {row.movements.length ? row.movements.map(movement => <div key={movement.id}>
+            {row.movements.length ? <div className="day-end-movements">
+              <strong className="day-end-movements-heading">{t("Session activity")}</strong>
+              {row.movements.map(movement => <div key={movement.id} className="day-end-movement-line">
                 <span>{time(movement.time)} · {t(movement.type)} #{movement.reference}</span>
                 <strong><FinancialAmount value={String(money(movement.amount))}/></strong>
-              </div>) : <p>{t("No movements")}</p>}
-            </div>
+              </div>)}
+            </div> : <div className="day-end-movements-empty">
+              <strong>{t("Session activity")}</strong>
+              <span>{t("No movements")}</span>
+            </div>}
           </details>)}
         </section>
         <div className="day-end-approved-columns"><section className="day-end-section"><h3>{t("Sales")}</h3><dl>{sections[0].rows.slice(1).map(([name,amount])=><div key={name}><dt>{name}</dt><dd>{retailPreviewEnabled?"—":amount}</dd></div>)}</dl><div className="day-end-net-sales"><span>{t("Net sales")}</span><strong><FinancialAmount value={String(retailPreviewEnabled?"—":money(report.netSales))}/></strong></div><h3 className="day-end-collected-heading">{t("Money collected")}</h3><dl>{retailPreviewEnabled?<div><dt>{t("No payments")}</dt><dd>—</dd></div>:sections[1].rows.map(([name,amount])=><div key={name}><dt>{name}</dt><dd>{amount}</dd></div>)}</dl></section><section className="day-end-section day-end-other-movements"><h3>{t("Other cash movements")}</h3><dl>{sections[2].rows.map(([name,amount])=><div key={name} className={name===t("Transfers")?"day-end-neutral":"day-end-outgoing"}><dt>{name}</dt><dd>{amount}</dd></div>)}</dl><p className="day-end-transfer-note">{si?"ගිණුම් අතර මාරු කිරීම් ව්‍යාපාරික වියදම් නොවේ.":"Internal transfers are not business expenses."}</p></section></div>
-        {!result?.finalizedAt && openRegisters && <Alert severity="info">{t("Close all drawer sessions for this date to finalize.")}</Alert>}
-        {confirming && <Alert severity="warning">{t("Save this summary as the finalized record for the selected date?")}</Alert>}
       </>}
     </DialogContent>
+    {report && ((!result?.finalizedAt && openRegisters) || confirming) && <div className="day-end-action-notices">
+      {!result?.finalizedAt && openRegisters && <Alert severity="info">{t("Close all drawer sessions for this date to finalize.")}</Alert>}
+      {confirming && <Alert severity="warning">{t("Save this summary as the finalized record for the selected date?")}</Alert>}
+    </div>}
     <DialogActions className="cash-dialog-footer day-end-footer">
       <button className="cash-button" disabled={saving} onClick={confirming ? () => setConfirming(false) : onClose}>{t(confirming ? "Cancel" : "Close")}</button>
       {report && !confirming && <button className="cash-button day-end-print" disabled={saving}
