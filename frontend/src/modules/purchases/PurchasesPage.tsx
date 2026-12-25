@@ -785,12 +785,12 @@ export default function PurchasesPage({ token, productData, onNotice, onStockCha
                   </PosDropdown></label>}
                 </div>)}
                 </div>
-                {(chequeNow > 0 || receiptRequiresDueDate) && <div className={"pur-receipt-payment-grid pur-receipt-date-grid"+(chequeNow>0&&receiptRequiresDueDate?" has-three-fields":"")}>
-                  {chequeNow > 0 && <>
-                    <label>{t("Cheque Number")}<input maxLength={100} value={receiptCheque.number} onChange={e=>setReceiptCheque(old=>({...old,number:e.target.value}))}/></label>
-                    <label>{t("Cheque Date")}<input type="date" value={receiptCheque.date} onChange={e=>setReceiptCheque(old=>({...old,date:e.target.value}))}/></label>
-                  </>}
-                  {receiptRequiresDueDate && <label>{t("Due Date")}<input type="date" required disabled={Boolean(receiptProgress?.invoiceId)} value={receiptBill.dueDate} onChange={e=>setReceiptBill(old=>({...old,dueDate:e.target.value}))}/></label>}
+                {chequeNow > 0 && <div className="pur-receipt-payment-grid">
+                  <label>{t("Cheque Number")}<input maxLength={100} value={receiptCheque.number} onChange={e=>setReceiptCheque(old=>({...old,number:e.target.value}))}/></label>
+                  <label>{t("Cheque Date")}<input type="date" value={receiptCheque.date} onChange={e=>setReceiptCheque(old=>({...old,date:e.target.value}))}/></label>
+                </div>}
+                {receiptRequiresDueDate && <div className="pur-receipt-payment-grid">
+                  <label>{t("Due Date")}<input type="date" required disabled={Boolean(receiptProgress?.invoiceId)} value={receiptBill.dueDate} onChange={e=>setReceiptBill(old=>({...old,dueDate:e.target.value}))}/></label>
                 </div>}
               </section>
             </aside><div className="pur-receipt-actions"><button disabled={busy||retry||savingReceipt} onClick={()=>setReceiving(false)}><ArrowBack/>{t("Back")}</button><button className="pur-primary" disabled={!receiptCanSave} onClick={()=>void saveReceipt()}><CheckCircleOutlined/>{t(retry?"Retry Posting":"Save (F10)")}</button></div></div>

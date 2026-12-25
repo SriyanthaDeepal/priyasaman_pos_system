@@ -1660,25 +1660,12 @@ body .pos-themed-root:not(.pos-theme-original) .pur-page[data-purchase-language]
 .pur-page[data-purchase-language] .pur-receipt-modal .pur-return-table {
   scrollbar-width: thin; scrollbar-color: #B6C7BD transparent;
 }
-.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel .pur-receipt-date-grid input {
-  min-width: 0; box-sizing: border-box;
-}
-@container (min-width: 540px) {
-  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel .pur-receipt-date-grid.has-three-fields {
-    grid-template-columns: repeat(3,minmax(0,1fr));
-  }
-}
-@media (min-width: 1201px) and (max-width: 1500px) {
-  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-layout {
-    grid-template-columns: minmax(730px,1.25fr) minmax(0,1fr);
-  }
-}
 @media (max-height: 840px) {
   .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel {
     padding: 6px 8px;
   }
   .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel .pur-receipt-tender-list,
-  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel .pur-receipt-date-grid {
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel .pur-receipt-payment-grid {
     gap: 4px; margin-top: 3px;
   }
   .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel input:not([type=checkbox]),
@@ -1686,7 +1673,7 @@ body .pos-themed-root:not(.pos-theme-original) .pur-page[data-purchase-language]
     height: 34px; min-height: 34px; padding-block: 3px;
   }
 }
-@media (max-width: 1200px), (max-height: 480px) {
+@media (max-width: 1050px), (max-height: 480px) {
   .pur-page[data-purchase-language] .pur-receipt-modal .pur-modal-body {
     display: block; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin;
     scrollbar-color: #B6C7BD transparent; scroll-padding-bottom: 12px;
@@ -1717,4 +1704,25 @@ body .pos-themed-root:not(.pos-theme-original) .pur-page[data-purchase-language]
   .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-actions {
     position: sticky; bottom: 0; z-index: 2; padding-block: 5px;
   }
+}
+
+/* Equal payment input and account-selector heights, adaptive to available
+   height without rearranging the approved cheque and due-date rows. */
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel {
+  --pur-receipt-payment-control: clamp(34px,4.2dvh,40px);
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel input:not([type=checkbox]),
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel .pos-dropdown,
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel .pos-dropdown .MuiInputBase-root {
+  box-sizing: border-box;
+  height: var(--pur-receipt-payment-control) !important;
+  min-height: var(--pur-receipt-payment-control) !important;
+  max-height: var(--pur-receipt-payment-control) !important;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel .pos-dropdown .MuiSelect-select {
+  box-sizing: border-box;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding-block: 3px !important;
+  line-height: 1.45;
 }
