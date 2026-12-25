@@ -1566,3 +1566,53 @@ body .pos-themed-root:not(.pos-theme-original) .pur-page[data-purchase-language]
     grid-template-columns: minmax(0,1fr);
   }
 }
+
+/* Receipt Returns tab: align each control's first line and retain maximum
+   quantity in the quantity field rather than adding a second normal row. */
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-return-table tbody td {
+  vertical-align: top;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-return-cell-main {
+  min-height: 40px; display: flex; flex-direction: column; justify-content: center;
+  line-height: 1.35;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-return-qty-control {
+  height: 40px; min-height: 40px; display: flex; align-items: center;
+  gap: 4px; padding: 0 7px; min-width: 0;
+  border: 1px solid #B8C5CE; border-radius: 6px; background: #fff;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-return-qty-control:focus-within {
+  border-color: var(--pos-primary,#17603A);
+  outline: 1px solid var(--pos-primary,#17603A); outline-offset: -1px;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-return-qty-control.invalid,
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-return-qty-control.invalid:focus-within {
+  border-color: #B6303C; outline: 1px solid #B6303C; outline-offset: -1px; background: #FFF7F7;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-return-table .pur-return-qty-control > input[type="number"] {
+  flex: 1 1 0; min-width: 0; width: 0; height: 100%; min-height: 0;
+  padding: 0; margin: 0; border: 0 !important; outline: 0 !important;
+  background: transparent !important; box-shadow: none !important;
+  font-weight: 700; appearance: textfield; -moz-appearance: textfield;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-return-qty-control > input::-webkit-inner-spin-button,
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-return-qty-control > input::-webkit-outer-spin-button {
+  -webkit-appearance: none; margin: 0;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-return-limit {
+  flex: 0 1 auto; max-width: 65%; min-width: 0; text-align: right;
+  color: #65736B; font-size: var(--pos-ui-secondary,11px); font-weight: 500;
+  line-height: 1.2; overflow-wrap: anywhere; pointer-events: none;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-return-table .pur-return-reason-select,
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-return-table .pur-return-reason-select .MuiInputBase-root,
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-return-table .pur-return-reason-select .MuiSelect-select {
+  height: 40px !important; min-height: 40px !important; max-height: 40px !important;
+  box-sizing: border-box; border-radius: 6px;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-return-table .pur-return-reason-select .MuiSelect-select {
+  padding-block: 4px !important; display: flex; align-items: center; line-height: 1.4;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-invoice input.pur-receipt-invoice-number {
+  font-weight: 750 !important; font-variant-numeric: tabular-nums;
+}
