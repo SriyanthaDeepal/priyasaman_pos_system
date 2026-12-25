@@ -47,6 +47,7 @@ function StatusBadge({ status, label }: StatusBadgeProps) {
 
   return (
     <Chip 
+      className="pos-status-chip"
       label={label ?? config.label} 
       color={config.color} 
       size="small" 

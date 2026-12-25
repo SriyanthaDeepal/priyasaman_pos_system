@@ -736,6 +736,7 @@ export default function CashReconciliationHistory({
 
                     <TableCell>
                       <Chip
+                        className="pos-status-chip"
                         size="small"
                         color={getReviewColor(
                           record.reviewStatus

@@ -739,3 +739,86 @@ body .MuiDialog-paper.pos-destructive-confirm-dialog > .MuiDialogActions-root > 
 body .MuiDialog-paper.pos-destructive-confirm-dialog > .MuiDialogActions-root > .MuiButton-outlinedError .MuiButton-startIcon {
   margin-inline:0 6px;
 }
+
+/* Table statuses: semantic text and icons, without badges or pill surfaces. */
+/* Scope to table cells so detail headings, action buttons, filter selections,
+   inline warnings, and financial summary cards retain their existing treatment. */
+body :is(tbody td,[role="gridcell"],[role="cell"]) :is(
+  .pur-pill,.sales-status,.sales-pill,.catalogue-badge,.products-status,
+  .inv-status,.inv-stock,.cus-status,.sup-status,.bulk-badge,.rpt-pill
+) {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  min-width: 0 !important;
+  width: auto !important;
+  max-width: 100% !important;
+  min-height: 0 !important;
+  height: auto !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: flex-start !important;
+  gap: 5px;
+  text-align: start;
+  white-space: normal !important;
+}
+body :is(tbody td,[role="gridcell"],[role="cell"]) :is(
+  .pur-pill,.sales-status,.sales-pill,.catalogue-badge,.products-status,
+  .inv-status,.cus-status,.sup-status,.bulk-badge,.rpt-pill
+) > svg {
+  flex-shrink: 0;
+}
+body :is(tbody td,[role="gridcell"],[role="cell"]) .inv-stock {
+  white-space: nowrap !important;
+}
+
+/* Settings directories are row-based lists rather than native tables. */
+body .st-branch-directory-list button > small {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  min-width: 0 !important;
+  width: auto !important;
+}
+
+/* Shared MUI table status chips need semantic foreground colours because
+   filled chips normally use white text. Leave interactive and neutral
+   category/attribute chips untouched. */
+body :is(tbody td,[role="gridcell"],[role="cell"]) .MuiChip-root:is(
+  .pos-status-chip,.MuiChip-colorSuccess,.MuiChip-colorWarning,.MuiChip-colorError,.MuiChip-colorInfo
+):not(.MuiChip-clickable,.MuiChip-deletable) {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-width: 100%;
+  padding: 0 !important;
+  gap: 5px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+body :is(tbody td,[role="gridcell"],[role="cell"]) .MuiChip-root:is(
+  .pos-status-chip,.MuiChip-colorSuccess,.MuiChip-colorWarning,.MuiChip-colorError,.MuiChip-colorInfo
+):not(.MuiChip-clickable,.MuiChip-deletable) > .MuiChip-label {
+  padding: 0 !important;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+body :is(tbody td,[role="gridcell"],[role="cell"]) .MuiChip-root:is(
+  .pos-status-chip,.MuiChip-colorSuccess,.MuiChip-colorWarning,.MuiChip-colorError,.MuiChip-colorInfo
+):not(.MuiChip-clickable,.MuiChip-deletable) > .MuiChip-icon {
+  margin: 0 !important;
+  flex-shrink: 0;
+  color: inherit !important;
+}
+body :is(tbody td,[role="gridcell"],[role="cell"]) .MuiChip-root.pos-status-chip.MuiChip-colorDefault { color: #52665B !important; }
+body :is(tbody td,[role="gridcell"],[role="cell"]) .MuiChip-root.MuiChip-colorSuccess:not(.MuiChip-clickable,.MuiChip-deletable) { color: #216E39 !important; }
+body :is(tbody td,[role="gridcell"],[role="cell"]) .MuiChip-root.MuiChip-colorWarning:not(.MuiChip-clickable,.MuiChip-deletable) { color: #986012 !important; }
+body :is(tbody td,[role="gridcell"],[role="cell"]) .MuiChip-root.MuiChip-colorError:not(.MuiChip-clickable,.MuiChip-deletable) { color: #A83240 !important; }
+body :is(tbody td,[role="gridcell"],[role="cell"]) .MuiChip-root.MuiChip-colorInfo:not(.MuiChip-clickable,.MuiChip-deletable) { color: #315F98 !important; }
