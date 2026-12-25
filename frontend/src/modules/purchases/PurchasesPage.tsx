@@ -138,6 +138,7 @@ const purchaseLabels: Record<string,string> = {
   "Balance After Payment": "ගෙවීමෙන් පසු ඉතිරි මුදල",
   "Cheque Number": "චෙක්පත් අංකය",
   "Reference": "යොමුව",
+  "Bank Transfer Reference (Optional)": "බැංකු මාරු යොමු අංකය (අත්‍යවශ්‍ය නොවේ)",
   "Return to Supplier": "සැපයුම්කරුට ආපසු යවන්න",
   "Received Item": "ලැබුණු භාණ්ඩය",
   "Return Qty": "ආපසු යවන ප්‍රමාණය",

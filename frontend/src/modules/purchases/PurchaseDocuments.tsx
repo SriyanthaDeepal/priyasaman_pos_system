@@ -49,6 +49,7 @@ export default function PurchaseDocuments({ document, NumberInput, accounts, t, 
   });
   const activeTenders = tenderLines.filter(row => row.amount > 0);
   const usesCheque = activeTenders.some(row => row.id === "CHEQUE");
+  const usesBankTransfer = activeTenders.some(row => row.id === "BANK_TRANSFER");
   const tenderTotal = Number(activeTenders.reduce((sum, row) => sum + row.amount, 0).toFixed(4));
   const valid = document.kind === "invoice" ? Boolean(invoiceNumber.trim() && dueDate && receiptIds.length && receiptIds.length <= 50 && discount <= invoiceSubtotal && invoiceSubtotal + tax > discount && tax >= 0 && discount >= 0)
     : document.kind === "payment" ? Boolean(invoiceId && activeTenders.length && activeTenders.every(row => row.accountId) && tenderLines.every(row => Number.isFinite(row.amount) && row.amount >= 0) && tenderTotal <= remaining && (!usesCheque || (chequeNumber.trim() && chequeDate)))
@@ -56,7 +57,7 @@ export default function PurchaseDocuments({ document, NumberInput, accounts, t, 
 
   const submit = async () => {
     const [path, body] = document.kind === "invoice" ? ["/purchases/invoices", { supplierId: document.supplierId, invoiceNumber: invoiceNumber.trim(), dueDate, receiptItemIds: receiptIds, tax: numberText(tax), discount: numberText(discount) }]
-      : document.kind === "payment" ? ["/payments/suppliers", { invoiceId, tenders: activeTenders.map(row => ({ method: row.id, accountId: row.accountId, amount: numberText(row.amount), reference: method === "CASH" ? undefined : reference.trim() || undefined, ...(row.id === "CHEQUE" && { cheque: { number: chequeNumber.trim(), date: chequeDate } }) })) }]
+      : document.kind === "payment" ? ["/payments/suppliers", { invoiceId, tenders: activeTenders.map(row => ({ method: row.id, accountId: row.accountId, amount: numberText(row.amount), reference: row.id === "BANK_TRANSFER" ? reference.trim() || undefined : undefined, ...(row.id === "CHEQUE" && { cheque: { number: chequeNumber.trim(), date: chequeDate } }) })) }]
       : ["/purchases/returns", { receiptItemId: returnId, quantity: numberText(quantity, 6), ...(usesCreditNote && { creditNote: { number: creditNote.trim(), line: creditLine.trim(), netCredit: numberText(netCredit), taxCredit: numberText(taxCredit) } }) }];
     if (await onPost(path, body)) onClose();
   };
@@ -97,7 +98,7 @@ export default function PurchaseDocuments({ document, NumberInput, accounts, t, 
             {row.amount>0 && <label>{t("Payment Account")}<PosDropdown value={row.accountId} onChange={event=>{const accountId=event.target.value;setTenderDrafts(previous=>({...previous,[row.id]:{...previous[row.id],accountId}}));}}><option value="">—</option>{row.availableAccounts.map(account=><option key={account.id} value={account.id}>{account.name}</option>)}</PosDropdown></label>}
           </div>)}</div>
           {usesCheque && <div className="pur-receipt-payment-grid"><label>{t("Cheque Number")}<input maxLength={100} value={chequeNumber} onChange={event=>setChequeNumber(event.target.value)}/></label><label>{t("Cheque Date")}<input type="date" value={chequeDate} onChange={event=>setChequeDate(event.target.value)}/></label></div>}
-          {method!=="CASH" && <div className="pur-receipt-payment-grid"><label>{t("Reference")}<input maxLength={100} value={reference} onChange={event=>setReference(event.target.value)}/></label></div>}
+          {usesBankTransfer && <div className="pur-receipt-payment-grid"><label>{t("Bank Transfer Reference (Optional)")}<input maxLength={100} value={reference} onChange={event=>setReference(event.target.value)}/></label></div>}
         </section>
       </div>
       {error && <p className="pur-receipt-error" role="alert">{error}</p>}
