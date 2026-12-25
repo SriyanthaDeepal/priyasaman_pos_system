@@ -5,7 +5,7 @@ import BusinessDocumentHeader from "../../components/common/BusinessDocumentHead
 import { documentBusiness } from "../settings/businessProfile";
 import { useEffect, useId, useRef, useState } from "react";
 import { Alert, Dialog, DialogActions, DialogContent, DialogTitle, Paper } from "@mui/material";
-import { CheckCircleOutlined, ExpandMore, PrintOutlined, ReceiptLongOutlined, PointOfSaleOutlined } from "@mui/icons-material";
+import { CheckCircleOutlined, PrintOutlined, ReceiptLongOutlined, PointOfSaleOutlined } from "@mui/icons-material";
 import ReceiptPrintDialog from "../../components/common/PrintButton/ReceiptPrintDialog";
 import { requestMessage, retailRequest } from "../../retailApi";
 import "./day-end.css";
@@ -31,7 +31,7 @@ type DayEnd = {
 };
 
 // A terminal can have multiple shifts and registers. Use only the latest shift per
-// register for the balance strip; all individual sessions remain available below.
+// register for the balance strip; all individual sessions remain available in the printed report.
 function latestDrawerBalances(counters: Counter[]) {
   const latest = new Map<string, Counter>();
   for (const counter of counters) {
@@ -57,8 +57,8 @@ const sinhala: Record<string, string> = {
   Counter: "මුදල් ලාච්චුව", Status: "තත්ත්වය", Closed: "වසා ඇත", "Not counted": "ගණන් කර නැත", Opening: "ආරම්භක මුදල", Expected: "අපේක්ෂිත මුදල",
   Counted: "ගණන් කළ මුදල", Difference: "වෙනස", Short: "හිඟය", Over: "අතිරික්තය",
   Open: "විවෘතයි", "Closed after this day": "මෙම දිනයෙන් පසු වැසුවා",
-  "Session activity": "සැසියේ ගනුදෙනු", "No drawer sessions": "මුදල් ලාච්චු සැසි නැත",
-  "No movements": "මුදල් ගනුදෙනු නැත", "Net sales": "ශුද්ධ විකුණුම්",
+  "No drawer sessions": "මුදල් ලාච්චු සැසි නැත",
+  "Net sales": "ශුද්ධ විකුණුම්",
   "Completed bills": "අවසන් කළ බිල්පත්", "New customer credit": "නව පාරිභෝගික ණය",
   Sales: "විකුණුම්", "Money collected": "ලැබුණු මුදල්", "Credit bill payments": "ණය බිල්පත් ගෙවීම්",
   "Sales Summary": "විකුණුම් සාරාංශය", "Payment Collections": "මුදල් ලැබීම්",
@@ -251,7 +251,7 @@ export default function DayEndDialog({ token, language, onClose }: {
     </button>;
   };
 
-  return <><Dialog open fullScreen maxWidth={false} scroll="paper" className="cash-dialog day-end"
+  return <><Dialog open fullWidth maxWidth={false} scroll="paper" className="cash-dialog day-end"
     onClose={saving ? undefined : onClose} aria-labelledby={heading}>
     <DialogTitle id={heading} className="cash-dialog-title day-end-title">
       <ReceiptLongOutlined/><span>{t("Day-End Summary")}</span>
@@ -292,19 +292,12 @@ export default function DayEndDialog({ token, language, onClose }: {
             <section className="day-end-section day-end-report-card day-end-paid-card">
               <h3>{t("Other payments")}</h3>
               <dl className="day-end-report-rows">{paidRows.map(([name,amount]) => <div key={name}><dt>{name}</dt><dd><FinancialAmount value={amount}/></dd></div>)}</dl>
+              <section className="day-end-transfer-strip"><div><strong>{t("Internal transfers")}</strong><small>{t("Not included in other payments")}</small></div><strong><FinancialAmount value={payAvailable ? money(financial!.transfers) : "—"}/></strong></section>
               <div className="day-end-report-total"><span>{t("Total other payments")}</span><strong><FinancialAmount value={totalOtherPayments}/></strong></div>
             </section>
           </div>
-          <section className="day-end-transfer-strip"><div><strong>{t("Internal transfers")}</strong><small>{t("Not included in other payments")}</small></div><strong><FinancialAmount value={payAvailable ? money(financial!.transfers) : "—"}/></strong></section>
           {selectedTerminal && !financial && <p className="day-end-availability-note">{t("No terminal financial breakdown saved for this date")}</p>}
           {retailPreviewEnabled && <p className="day-end-availability-note">{t("— indicates unavailable data")}</p>}
-          {selectedCounters.length>0 && <details className="day-end-session-details">
-            <summary><ExpandMore fontSize="small"/>{t("Session activity")} <strong>{selectedCounters.length}</strong></summary>
-            {selectedCounters.map(row => <details className="day-end-session-entry" key={row.id}><summary><ExpandMore fontSize="small"/><span><strong>{row.name}</strong><small>{time(row.openedAt)}</small></span><span className={`day-end-register-status ${row.stillOpen?"is-open":"is-closed"}`}>{t(row.stillOpen?"Open":row.counted===null?"Closed after this day":"Closed")}</span></summary>
-              <dl className="day-end-session-balances">{counterValues(row).map(([name,amount])=><div key={name}><dt>{name}</dt><dd>{amount}</dd></div>)}</dl>
-              {row.movements.length?row.movements.map(movement=><div className="day-end-movement-line" key={movement.id}><span>{time(movement.time)} · {t(movement.type)} #{movement.reference}</span><strong><FinancialAmount value={money(movement.amount)}/></strong></div>):<div className="day-end-empty">{t("No movements")}</div>}
-            </details>)}
-          </details>}
         </div>
       </div>}
     </DialogContent>
