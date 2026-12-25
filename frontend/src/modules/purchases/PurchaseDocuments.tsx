@@ -49,7 +49,6 @@ export default function PurchaseDocuments({ document, NumberInput, accounts, t, 
   });
   const activeTenders = tenderLines.filter(row => row.amount > 0);
   const usesCheque = activeTenders.some(row => row.id === "CHEQUE");
-  const usesBankTransfer = activeTenders.some(row => row.id === "BANK_TRANSFER");
   const tenderTotal = Number(activeTenders.reduce((sum, row) => sum + row.amount, 0).toFixed(4));
   const valid = document.kind === "invoice" ? Boolean(invoiceNumber.trim() && dueDate && receiptIds.length && receiptIds.length <= 50 && discount <= invoiceSubtotal && invoiceSubtotal + tax > discount && tax >= 0 && discount >= 0)
     : document.kind === "payment" ? Boolean(invoiceId && activeTenders.length && activeTenders.every(row => row.accountId) && tenderLines.every(row => Number.isFinite(row.amount) && row.amount >= 0) && tenderTotal <= remaining && (!usesCheque || (chequeNumber.trim() && chequeDate)))
@@ -96,9 +95,9 @@ export default function PurchaseDocuments({ document, NumberInput, accounts, t, 
           <div className={"pur-receipt-tender-list"+(method==="HYBRID"?" is-mixed":"")}>{tenderLines.map(row=><div className={"pur-receipt-tender"+(row.amount>0?" has-account":"")} key={row.id}>
             <label>{t(row.label)} {t("Amount (Rs.)")}<NumberInput label={t(row.label)+" "+t("Amount (Rs.)")} min={0} max={remaining} step="0.01" value={row.amount} onChange={amount=>setTenderDrafts(previous=>({...previous,[row.id]:{...previous[row.id],amount}}))}/></label>
             {row.amount>0 && <label>{t("Payment Account")}<PosDropdown value={row.accountId} onChange={event=>{const accountId=event.target.value;setTenderDrafts(previous=>({...previous,[row.id]:{...previous[row.id],accountId}}));}}><option value="">—</option>{row.availableAccounts.map(account=><option key={account.id} value={account.id}>{account.name}</option>)}</PosDropdown></label>}
+            {row.id==="BANK_TRANSFER" && row.amount>0 && <label>{t("Reference No. (Optional)")}<input maxLength={100} value={reference} onChange={event=>setReference(event.target.value)}/></label>}
           </div>)}</div>
           {usesCheque && <div className="pur-receipt-payment-grid"><label>{t("Cheque Number")}<input maxLength={100} value={chequeNumber} onChange={event=>setChequeNumber(event.target.value)}/></label><label>{t("Cheque Date")}<input type="date" value={chequeDate} onChange={event=>setChequeDate(event.target.value)}/></label></div>}
-          {usesBankTransfer && <div className="pur-receipt-payment-grid"><label>{t("Bank Transfer Reference (Optional)")}<input maxLength={100} value={reference} onChange={event=>setReference(event.target.value)}/></label></div>}
         </section>
       </div>
       {error && <p className="pur-receipt-error" role="alert">{error}</p>}
