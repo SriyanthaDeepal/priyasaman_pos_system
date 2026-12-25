@@ -291,8 +291,6 @@ export default function DayEndDialog({ token, language, onClose }: {
             <div><span>{t("Completed bills")}</span><strong>{salesAvailable ? financial!.completedBills : "—"}</strong></div>
             <div><span>{t("Credit sales")}</span><strong><FinancialAmount value={salesAvailable ? money(financial!.creditSales) : "—"}/></strong></div>
             <div className="day-end-net-sales"><span>{t("Net sales")}</span><strong><FinancialAmount value={salesAvailable ? money(financial!.netSales) : "—"}/></strong></div>
-            <div className="day-end-cost"><span>{t("Cost of goods sold")}</span><strong><FinancialAmount value={costOfGoodsSold}/></strong></div>
-            <div className={`day-end-gross-profit${grossProfit !== "—" && Number(financial?.grossProfit) < 0 ? " is-loss" : ""}`}><span>{t("Gross profit")}</span><strong><FinancialAmount value={grossProfit}/></strong></div>
           </div>
           <div className="day-end-money-grid">
             <section className="day-end-section day-end-report-card day-end-received-card">
@@ -307,7 +305,13 @@ export default function DayEndDialog({ token, language, onClose }: {
               <div className="day-end-report-total"><span>{t("Total other payments")}</span><strong><FinancialAmount value={totalOtherPayments}/></strong></div>
             </section>
           </div>
-          <section className="day-end-transfer-strip"><div><strong>{t("Internal transfers")}</strong></div><strong><FinancialAmount value={payAvailable ? money(financial!.transfers) : "—"}/></strong></section>
+          <div className="day-end-bottom-grid">
+            <section className="day-end-transfer-strip"><div><strong>{t("Internal transfers")}</strong></div><strong><FinancialAmount value={payAvailable ? money(financial!.transfers) : "—"}/></strong></section>
+            <section className="day-end-profit-strip" aria-label={t("Gross profit")}>
+              <div className="day-end-cost"><span>{t("Cost of goods sold")}</span><strong><FinancialAmount value={costOfGoodsSold}/></strong></div>
+              <div className={`day-end-gross-profit${grossProfit !== "—" && Number(financial?.grossProfit) < 0 ? " is-loss" : ""}`}><span>{t("Gross profit")}</span><strong><FinancialAmount value={grossProfit}/></strong></div>
+            </section>
+          </div>
         </div>
       </div>}
     </DialogContent>
