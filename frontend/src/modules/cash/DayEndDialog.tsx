@@ -18,6 +18,7 @@ type Counter = {
 };
 type DayEndFinancial = {
   completedBills: number; netSales: string; creditSales: string; creditCollections: string;
+  costOfGoodsSold?: string | null; grossProfit?: string | null;
   collected: { method: string; amount: string }[]; expenses: string; supplierPayments: string;
   withdrawals: string; refunds: string; transfers: string; activityCount: number;
 };
@@ -58,7 +59,7 @@ const sinhala: Record<string, string> = {
   Counted: "ගණන් කළ මුදල", Difference: "වෙනස", Short: "හිඟය", Over: "අතිරික්තය",
   Open: "විවෘතයි", "Closed after this day": "මෙම දිනයෙන් පසු වැසුවා",
   "No drawer sessions": "මුදල් ලාච්චු සැසි නැත",
-  "Net sales": "ශුද්ධ විකුණුම්",
+  "Net sales": "ශුද්ධ විකුණුම්", "Cost of goods sold": "විකුණුම් පිරිවැය", "Gross profit": "දළ ලාභය",
   "Completed bills": "අවසන් කළ බිල්පත්", "New customer credit": "නව පාරිභෝගික ණය",
   Sales: "විකුණුම්", "Money collected": "ලැබුණු මුදල්", "Credit bill payments": "ණය බිල්පත් ගෙවීම්",
   "Sales Summary": "විකුණුම් සාරාංශය", "Payment Collections": "මුදල් ලැබීම්",
@@ -165,6 +166,10 @@ export default function DayEndDialog({ token, language, onClose }: {
     terminal?.id === "__unassigned" ? "Unassigned" : rows.some(row => row.stillOpen) ? "Open" :
       rows.length ? "Closed" : terminal?.active === false ? "Inactive" : terminal?.financial?.activityCount ? "No drawer" : "Not opened";
   const salesAvailable = !!financial && !retailPreviewEnabled;
+  // Costing integration supplies these values; missing data must never be shown as zero.
+  const costAmount = (value?: string | null) => salesAvailable && typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value)) ? money(value) : "—";
+  const costOfGoodsSold = costAmount(financial?.costOfGoodsSold);
+  const grossProfit = costAmount(financial?.grossProfit);
   const payAvailable = !!financial;
   const paidRows: [string, string][] = [
     [t("Expenses"), payAvailable ? money(financial!.expenses) : "—"],
@@ -181,6 +186,8 @@ export default function DayEndDialog({ token, language, onClose }: {
       [t("Net sales"), salesAvailable ? money(financial!.netSales) : "—"],
       [t("Completed bills"), salesAvailable ? String(financial!.completedBills) : "—"],
       [t("Credit sales"), salesAvailable ? money(financial!.creditSales) : "—"],
+      [t("Cost of goods sold"), costOfGoodsSold],
+      [t("Gross profit"), grossProfit],
     ] },
     { title: "Payment Collections", rows: [
       ...collectionMethods.map(method => [si ? t(method) : paymentNames[method] ?? method, collectionAmount(method)]),
@@ -196,7 +203,7 @@ export default function DayEndDialog({ token, language, onClose }: {
     [t("Counted"), cashValue(row.counted)],
     [t("Difference"), difference(row.variance)],
   ];
-  const emphasizedReceiptAmounts = new Set([t("Difference"), t("Net sales"), t("Total received"), t("Total other payments")]);
+  const emphasizedReceiptAmounts = new Set([t("Difference"), t("Net sales"), t("Total received"), t("Total other payments"), t("Gross profit")]);
   const print = report && <article className="day-end-thermal" lang={si ? "si" : "en"}>
     <style>{`
       .day-end-thermal { padding: 0 3mm; color: #000; font: 11px/1.45 "Noto Sans Sinhala", "Nirmala UI", Arial, sans-serif; overflow-wrap: anywhere; }
@@ -283,7 +290,9 @@ export default function DayEndDialog({ token, language, onClose }: {
           <div className="day-end-sales-strip" aria-label={t("Sales Summary")}>
             <div><span>{t("Completed bills")}</span><strong>{salesAvailable ? financial!.completedBills : "—"}</strong></div>
             <div><span>{t("Credit sales")}</span><strong><FinancialAmount value={salesAvailable ? money(financial!.creditSales) : "—"}/></strong></div>
-            <div><span>{t("Net sales")}</span><strong><FinancialAmount value={salesAvailable ? money(financial!.netSales) : "—"}/></strong></div>
+            <div className="day-end-net-sales"><span>{t("Net sales")}</span><strong><FinancialAmount value={salesAvailable ? money(financial!.netSales) : "—"}/></strong></div>
+            <div className="day-end-cost"><span>{t("Cost of goods sold")}</span><strong><FinancialAmount value={costOfGoodsSold}/></strong></div>
+            <div className={`day-end-gross-profit${grossProfit !== "—" && Number(financial?.grossProfit) < 0 ? " is-loss" : ""}`}><span>{t("Gross profit")}</span><strong><FinancialAmount value={grossProfit}/></strong></div>
           </div>
           <div className="day-end-money-grid">
             <section className="day-end-section day-end-report-card day-end-received-card">
