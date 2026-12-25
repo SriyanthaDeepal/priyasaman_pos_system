@@ -158,3 +158,91 @@ body .cash-dialog.day-end .MuiAlert-root { margin:0; }
 
 body .cash-dialog.day-end .day-end-section .day-end-collected-heading { background:#E3F2E8; color:#176239; }
 body .cash-dialog.day-end .day-end-other-movements > h3 { background:#F4F1E8; color:#725019; }
+
+/* Day-end screen: aligned reconciliation figures and financial direction cues. */
+body .cash-dialog.day-end .day-end-section {
+  border-radius:7px;
+  overflow:hidden;
+}
+body .cash-dialog.day-end .day-end-section h3 {
+  font-weight:700;
+  padding:9px 10px;
+  margin-bottom:5px;
+}
+body .cash-dialog.day-end .day-end-counter summary {
+  grid-template-columns:minmax(0,1.3fr) repeat(4,minmax(0,1fr));
+  align-items:stretch;
+  gap:6px;
+  padding:8px 0;
+}
+body .cash-dialog.day-end .day-end-counter summary > span:first-child {
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:4px;
+  padding:6px 7px;
+}
+body .cash-dialog.day-end .day-end-counter summary > .day-end-counter-metric {
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  gap:5px;
+  padding:8px;
+  text-align:right;
+}
+body .cash-dialog.day-end .day-end-counter-metric > small {
+  font-weight:600;
+  line-height:1.4;
+  color:#53675D;
+}
+body .cash-dialog.day-end .day-end-counter-metric > strong {
+  font-size:calc(var(--pos-ui-text,13px) + 2px);
+  font-weight:700;
+  line-height:1.35;
+}
+body .cash-dialog.day-end .day-end-counter-metric.day-end-count-status > strong {
+  font-size:var(--pos-ui-text,13px);
+  color:#176239;
+}
+body .cash-dialog.day-end .day-end-over { background:#E7F3E9; color:#176239; }
+body .cash-dialog.day-end .day-end-approved-columns .day-end-section { gap:8px; }
+body .cash-dialog.day-end .day-end-section dl > div {
+  gap:10px;
+  padding:7px 0;
+}
+body .cash-dialog.day-end .day-end-section dt {
+  min-width:0;
+  font-weight:500;
+  color:#172132;
+  overflow-wrap:anywhere;
+}
+body .cash-dialog.day-end .day-end-section dd {
+  min-width:0;
+  font-size:calc(var(--pos-ui-text,13px) + 1px);
+  font-weight:700;
+}
+body .cash-dialog.day-end .day-end-collected-heading + dl dd { color:#176239; }
+body .cash-dialog.day-end .day-end-other-movements .day-end-outgoing > dd { color:#A52D40; }
+body .cash-dialog.day-end .day-end-other-movements .day-end-neutral > dd { color:#172132; }
+body .cash-dialog.day-end .day-end-net-sales > strong { font-weight:700; text-align:right; }
+body .cash-dialog.day-end .day-end-transfer-note { padding-top:7px; }
+body .cash-dialog.day-end .day-end-footer > .cash-button {
+  flex:1 1 0;
+  min-width:0;
+}
+body .cash-dialog.day-end .cash-dialog-footer > :is(.day-end-print,.cash-primary):not(:disabled) {
+  background:linear-gradient(#F0FAF3,#E1F3E6)!important;
+  border-color:#A5C4AE!important;
+  color:#176239!important;
+  box-shadow:var(--pos-ui-reference-shadow,0 1px 2px #14203320);
+}
+body .cash-dialog.day-end .cash-dialog-footer > :is(.day-end-print,.cash-primary):not(:disabled):hover {
+  background:linear-gradient(#E9F7ED,#D3EBDD)!important;
+  border-color:#7FA88B!important;
+  color:#004535!important;
+}
+@media(max-width:650px) {
+  body .cash-dialog.day-end .day-end-counter summary {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
