@@ -17,6 +17,8 @@ interface ConfirmDialogProps {
   onConfirm: () => void;
   onCancel: () => void;
   discardAction?: boolean;
+  paperClassName?: string;
+  confirmVariant?: "contained" | "outlined";
   confirmColor?: "primary" | "error" | "warning" | "success";
 }
 
@@ -30,6 +32,8 @@ function ConfirmDialog({
   onCancel,
   confirmColor = "error",
   discardAction = false,
+  paperClassName,
+  confirmVariant,
 }: ConfirmDialogProps) {
   const isDestructive = discardAction || confirmColor === "error";
   return (
@@ -38,7 +42,7 @@ function ConfirmDialog({
       onClose={onCancel}
       maxWidth="xs"
       fullWidth
-      slotProps={{ paper: { className: isDestructive ? "pos-destructive-confirm-dialog" : undefined } }}
+      slotProps={{ paper: { className: [isDestructive ? "pos-destructive-confirm-dialog" : undefined, paperClassName].filter(Boolean).join(" ") || undefined } }}
     >
       <DialogTitle>
         {isDestructive && <WarningAmberOutlined aria-hidden="true" fontSize="small" />}
@@ -62,7 +66,7 @@ function ConfirmDialog({
         <Button
           onClick={onConfirm}
           color={isDestructive ? "error" : confirmColor}
-          variant={isDestructive ? "outlined" : "contained"}
+          variant={confirmVariant ?? (isDestructive ? "outlined" : "contained")}
           startIcon={discardAction ? <DeleteOutlined aria-hidden="true" /> : undefined}
         >
           {confirmText}

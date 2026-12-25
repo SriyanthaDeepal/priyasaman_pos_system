@@ -320,3 +320,76 @@ body .cus-history-modal.MuiPaper-root>footer.cus-history-actions>.cus-primary{
   background:linear-gradient(#2E985A,#237B49);color:white;font-weight:650;padding:8px 14px;
 }
 body .cus-history-modal.MuiPaper-root:has(.cus-history-full .cus-empty),body .cus-history-modal.MuiPaper-root:has(.loyalty-activity-empty){width:min(650px,calc(100vw - 24px))}
+
+/* Customer editor: retain the two-column form and align local controls with POS dialogs. */
+body .cus-editor-modal .cus-editor-section {
+  font-size: calc(var(--pos-ui-text, 13px) + 1px);
+  font-weight: 650;
+  line-height: 1.4;
+  padding: 8px 10px;
+}
+body .cus-editor-modal .cus-editor-fields input:not([type="checkbox"]),
+body .cus-editor-modal .cus-editor-fields .pos-dropdown .MuiOutlinedInput-root {
+  box-sizing: border-box;
+  min-height: 40px;
+  border-radius: 6px;
+}
+body .cus-editor-modal .cus-editor-fields input:not([type="checkbox"]) {
+  border: 1px solid #D5DFD9;
+}
+body .cus-editor-modal .cus-editor-fields .pos-dropdown .MuiOutlinedInput-notchedOutline {
+  border-color: #D5DFD9;
+}
+body .cus-editor-modal .cus-editor-fields .pos-dropdown .MuiOutlinedInput-root:is(:hover,.Mui-focused) .MuiOutlinedInput-notchedOutline {
+  border-color: var(--pos-primary,#004535);
+}
+body .cus-editor-modal .cus-editor-fields input::placeholder {
+  color: #65766D;
+  opacity: 1;
+}
+body .cus-editor-modal .cus-editor-loyalty:has(.cus-membership-status) {
+  padding: 8px 10px;
+  gap: 0;
+}
+body .cus-editor-modal .cus-membership-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--pos-ui-text, 13px);
+  font-weight: 600;
+  line-height: 1.4;
+}
+body .cus-editor-modal .cus-membership-status > svg {
+  flex: none;
+  font-size: 19px;
+  color: #25844B;
+}
+
+/* Opt-in only: other shared confirmation dialogs retain their established appearance. */
+body .MuiDialog-paper.pos-destructive-confirm-dialog.cus-deactivate-confirm > .MuiDialogTitle-root {
+  font-size: calc(var(--pos-ui-text, 13px) + 2px);
+  line-height: 1.4;
+}
+body .MuiDialog-paper.pos-destructive-confirm-dialog.cus-deactivate-confirm > .MuiDialogActions-root {
+  justify-content: flex-end;
+  gap: 8px;
+}
+body .MuiDialog-paper.pos-destructive-confirm-dialog.cus-deactivate-confirm > .MuiDialogActions-root > .MuiButton-root {
+  flex: 0 1 140px;
+  min-width: 0;
+  margin: 0;
+  border-radius: 6px;
+}
+body .MuiDialog-paper.pos-destructive-confirm-dialog.cus-deactivate-confirm > .MuiDialogActions-root > .MuiButton-containedError:not(.Mui-disabled) {
+  color: #fff;
+  background: #B8323E;
+  border: 1px solid #B8323E;
+}
+body .MuiDialog-paper.pos-destructive-confirm-dialog.cus-deactivate-confirm > .MuiDialogActions-root > .MuiButton-containedError:not(.Mui-disabled):hover {
+  background: #982737;
+  border-color: #982737;
+}
+body .MuiDialog-paper.pos-destructive-confirm-dialog.cus-deactivate-confirm > .MuiDialogActions-root > .MuiButton-containedError.Mui-focusVisible {
+  outline: 2px solid #982737;
+  outline-offset: 2px;
+}
