@@ -94,6 +94,7 @@ function PurchaseStatusBadge({value,label}:{value:string;label:string}){const ke
 const purchaseLabels: Record<string,string> = {
   "Bank": "බැංකුව", "Outstanding": "ගෙවීමට ඉතිරි මුදල", "Cheque Details": "චෙක්පත් විස්තර", "Supplier Payment Details": "සැපයුම්කරුගේ ගෙවීම් විස්තර", "No cheque selected.": "චෙක්පතක් තෝරා නැත",
  "Back":"ආපසු",
+ "Wholesale Price":"තොග මිල",
  "Receive all":"සියල්ල ලැබුණි","Accepted Qty":"භාරගත් ප්‍රමාණය","Payment Covered":"ගෙවූ මුදල","Excess Payment":"වැඩිපුර ගෙවන මුදල","Buying":"ගැනුම් මිල","Selling":"විකුණුම් මිල","Receive":"ලැබුණි","Save (F10)":"සුරකින්න (F10)","Payment requires an accepted quantity.":"ගෙවීම සඳහා භාණ්ඩ භාරගත යුතුය.","Receive / Reject Qty":"ලැබුණු / ආපසු යවන ප්‍රමාණය",
  "Paid (assumed)":"ගෙවා අවසන් (අනුමාන)",
  "Next 7 Days":"ඉදිරි දින 7","Next 14 Days":"ඉදිරි දින 14","Next 30 Days":"ඉදිරි දින 30","Specific date or date range":"දිනයක් හෝ කාල සීමාවක්","Select a valid date range.":"වලංගු දින පරාසයක් තෝරන්න.","Selected Period Total":"තෝරාගත් කාලයේ මුළු මුදල","Recorded Balance":"දැනට ඇති ශේෂය","Projected Balance":"අපේක්ෂිත ශේෂය","Additional Funds Required":"එක් කළ යුතු මුදල","Bank Account Forecast":"බැංකු ගිණුම් සාරාංශය","Supplier Payment Forecast":"සැපයුම්කරුවන්ට ගෙවීම් සාරාංශය","Unavailable":"ලබා ගත නොහැක","Unknown Due Date":"ගෙවිය යුතු දිනය නොදනී","Unassigned Bank":"බැංකු ගිණුමක් නොමැත","Includes unresolved earlier payments through the selected end date.":"අවසන් දිනය දක්වා පියවා නැති පෙර ගෙවීම් ද ඇතුළත් වේ.",
@@ -724,18 +725,21 @@ export default function PurchasesPage({ token, productData, onNotice, onStockCha
           <div className="pur-receipt-layout">
             <section className="pur-receipt-items-panel">
 {retailPreviewEnabled&&<div className="pur-return-tabs"><button type="button" className={"pur-purchase-tab"+(receiveTab==="items"?" active":"")} aria-pressed={receiveTab==="items"} onClick={()=>setReceiveTab("items")}>{t("Received Items")}</button><button type="button" className={"pur-return-tab"+(receiveTab==="returns"?" active":"")} aria-pressed={receiveTab==="returns"} onClick={()=>setReceiveTab("returns")}>{t("Return Items")} ({receiveReturns.length})</button></div>}{receiveTab==="items"?<><div className="pur-receipt-toolbar"><strong>{t("Items")} ({receiptLines.length})</strong><div className="pur-receipt-toolbar-actions"><label className="pur-receive-all"><input type="checkbox" disabled={busy||retry||savingReceipt||Boolean(receiptProgress)} checked={receiptLines.length>0&&receiptLines.every(l=>l.receivedQty===l.qty&&!l.rejectedQty)} onChange={e=>setReceiptLines(old=>old.map(l=>({...l,receivedQty:e.target.checked?l.qty:0,rejectedQty:0})))}/>{t("Receive all")}</label></div></div><div className="pur-receipt-table-wrap" inert={busy || retry || savingReceipt || Boolean(receiptProgress)}><table className="pur-receipt-table">
-                <thead><tr>{["Receive","Return","Product","Ordered Qty","Received / Returned Qty","Buying","Selling","Item Total"].map(label=><th key={label}>{t(label)}</th>)}</tr></thead>
+                <thead><tr>{["Receive","Return","Product","Ordered Qty","Received / Returned Qty","Buying","Wholesale Price","Selling","Item Total"].map(label=><th key={label}>{t(label)}</th>)}</tr></thead>
                 <tbody>{receiptLines.map((line, index) => {
                   const update = (patch: Partial<PurchaseLine>) => setReceiptLines(old => old.map((row, i) => i === index ? {...row,...patch} : row));
                   const rejected = (line.rejectedQty ?? 0) > 0;
                   const acceptedQty=Math.max(0,(line.receivedQty??0)-(line.rejectedQty??0));
                   const received = acceptedQty>0;
+                  const product=productsById.get(line.productId);
+                  const wholesale=product?.conversion===1?productData.products.find(row=>row.id===product.sku)?.wholesale:undefined;
                   return <tr key={line.productId} className={rejected?"pur-rejected-row":received?"pur-received-row":""}>
                     <td><input aria-label={`${t("Received")} · ${line.name}`} type="checkbox" checked={received&&!rejected} onChange={e=>update({receivedQty:e.target.checked?line.qty:0,rejectedQty:0})}/></td>
                     <td><input className="pur-return-checkbox" aria-label={`${t("Return")} · ${line.name}`} type="checkbox" checked={rejected} onChange={e=>update({receivedQty:e.target.checked?line.qty:0,rejectedQty:e.target.checked?line.qty:0})}/></td>
                     <td><strong>{line.name}</strong><small className="pur-line-unit">{productsById.get(line.productId)?.unit??""}</small></td><td>{line.qty}</td>
                     <td><ReceiptNumberInput label={`${t("Received / Return Qty")} · ${line.name}`} max={line.qty} step="any" value={rejected?line.rejectedQty??0:line.receivedQty??0} onChange={qty=>update({receivedQty:rejected?line.qty:qty,rejectedQty:rejected?qty:0})}/></td>
                     <td><ReceiptNumberInput label={`${t("Buying Price (Rs.)")} · ${line.name}`} step="0.01" value={line.unitPrice} onChange={unitPrice=>update({unitPrice})}/></td>
+                    <td className="pur-receipt-wholesale"><strong>{typeof wholesale==="number"&&Number.isFinite(wholesale)?<FinancialAmount value={String(formatMoney(wholesale))}/>:"—"}</strong></td>
                     <td><ReceiptNumberInput label={`${t("Selling Price (Rs.)")} · ${line.name}`} step="0.01" value={line.sellingPrice ?? 0} onChange={sellingPrice=>update({sellingPrice})}/></td>
                     <td><strong><FinancialAmount value={String(formatMoney(acceptedQty*line.unitPrice))}/></strong>{rejected&&<small className="pur-line-unit">{t("Accepted Qty")}: {acceptedQty}</small>}</td>
                   </tr>;
