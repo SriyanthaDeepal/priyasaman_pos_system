@@ -3,14 +3,14 @@ import { Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton }
 import { Close, ReceiptLongOutlined } from "@mui/icons-material";
 import PrintButton from "./PrintButton";
 
-export default function ReceiptPrintDialog({ title, documentTitle, language, content, printContent = content, onClose, onPrintError }: {
+export default function ReceiptPrintDialog({ title, documentTitle, language, content, printContent = content, onClose, onPrintError, className }: {
   title: string; documentTitle: string; language: "EN" | "SI"; content: ReactNode; printContent?: ReactNode;
-  onClose: () => void; onPrintError: (message: string) => void;
+  onClose: () => void; onPrintError: (message: string) => void; className?: string;
 }) {
   const titleId = useId();
   const si = language === "SI";
   const closeLabel = si ? "වසන්න" : "Close";
-  return <Dialog open onClose={onClose} fullWidth maxWidth="xs" scroll="paper" aria-labelledby={titleId}
+  return <Dialog open className={className} onClose={onClose} fullWidth maxWidth="xs" scroll="paper" aria-labelledby={titleId}
     slotProps={{ paper: { className: "pos-dialog" } }}>
     <DialogTitle id={titleId} sx={{ display: "flex", alignItems: "center", gap: 1.5, px: 2, py: 1.5, fontSize: 18, fontWeight: 700 }}>
       <ReceiptLongOutlined color="success" aria-hidden="true" />

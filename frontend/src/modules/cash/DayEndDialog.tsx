@@ -316,7 +316,7 @@ export default function DayEndDialog({ token, language, onClose }: {
     </DialogActions>
   </Dialog>
     {receiptOpen && report && print && <ReceiptPrintDialog
-      title={t("Day-End Receipt")} documentTitle={`Day-End ${report.date} - ${selectedName}`} language={language}
+      className="day-end-receipt-dialog" title={t("Day-End Receipt")} documentTitle={`Day-End ${report.date} - ${selectedName}`} language={language}
       content={<Paper elevation={0} sx={{ width: "80mm", maxWidth: "100%", mx: "auto", py: 1.5 }}>
         {printError && <Alert severity="error">{printError}</Alert>}
         {print}

@@ -187,3 +187,50 @@ body .cash-dialog.day-end .cash-dialog-footer > :is(.day-end-print,.cash-primary
 @media(max-height:500px) {
   body .cash-dialog.day-end .day-end-action-notices { max-height:22dvh; overflow:auto; }
 }
+
+/* Day-end receipt popup chrome only. Never style the printable receipt here. */
+body .day-end-receipt-dialog .MuiDialog-paper {
+  border-radius:9px!important; max-height:calc(100dvh - 32px); overflow:hidden;
+}
+body .day-end-receipt-dialog .MuiDialogTitle-root {
+  flex:0 0 auto; color:#004535; font-weight:700; padding:8px 12px;
+}
+body .day-end-receipt-dialog .MuiDialogTitle-root > svg { color:#004535; flex:none; }
+body .day-end-receipt-dialog .MuiDialogTitle-root > .MuiIconButton-root {
+  width:36px; height:36px; flex:none; border-radius:6px;
+  background:#fff!important; border:1px solid #D5DFD9!important; color:#004535!important;
+}
+body .day-end-receipt-dialog .MuiDialogTitle-root > .MuiIconButton-root:hover {
+  background:#E7F3E9!important;
+}
+body .day-end-receipt-dialog .MuiDialogContent-root {
+  height:min(620px,calc(100dvh - 150px)); min-height:0; overflow:auto;
+  scrollbar-width:thin; overscroll-behavior:contain;
+}
+body .day-end-receipt-dialog .MuiDialogActions-root {
+  flex:0 0 auto; display:flex; align-items:stretch; gap:8px; padding:10px 12px!important; background:#fff;
+}
+body .day-end-receipt-dialog .MuiDialogActions-root > .MuiButton-root {
+  flex:1 1 0; min-width:0; min-height:42px; margin:0!important; padding:7px 8px;
+  font-size:var(--pos-ui-text,13px); font-weight:700; text-transform:none;
+  border-radius:6px!important; border:1px solid #D5DFD9!important; line-height:1.35;
+  box-shadow:var(--pos-ui-reference-shadow,0 1px 2px #14203320)!important;
+}
+body .day-end-receipt-dialog .MuiDialogActions-root > .MuiButton-outlined {
+  background:#fff!important; color:#004535!important;
+}
+body .day-end-receipt-dialog .MuiDialogActions-root > .MuiButton-outlined:hover {
+  background:#F2F6F3!important; border-color:#A5C4AE!important;
+}
+body .day-end-receipt-dialog .MuiDialogActions-root > .MuiButton-contained:not(:disabled) {
+  background:linear-gradient(#F0FAF3,#E1F3E6)!important; border-color:#A5C4AE!important; color:#176239!important;
+}
+body .day-end-receipt-dialog .MuiDialogActions-root > .MuiButton-contained:not(:disabled):hover {
+  background:linear-gradient(#E9F7ED,#D3EBDD)!important; border-color:#7FA88B!important; color:#004535!important;
+}
+body .day-end-receipt-dialog .MuiDialogActions-root > .MuiButton-contained:disabled {
+  background:#E8EFEB!important; border-color:#D5DFD9!important; color:#718279!important;
+}
+body .day-end-receipt-dialog .MuiDialogActions-root > .MuiButton-root:focus-visible {
+  outline:2px solid #25844B; outline-offset:1px;
+}
