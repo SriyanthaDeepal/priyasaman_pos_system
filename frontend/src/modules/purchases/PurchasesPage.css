@@ -2065,12 +2065,6 @@ body .pos-themed-root:not(.pos-theme-original) .pur-page[data-purchase-language]
 .pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-forecast .pur-forecast-table td {
   padding: 5px 7px; line-height: 1.4;
 }
-.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-forecast .pur-cheque-shortfall {
-  padding: 5px 7px; background: transparent; border: 0;
-}
-.pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-forecast .pur-cheque-shortfall.needs-funds {
-  background: #FBEAEC; border: 1px solid #E5C3C8; color: #A52D40;
-}
 .pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-right {
   overflow: auto; min-height: 0; scrollbar-width: none;
 }
