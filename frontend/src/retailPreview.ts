@@ -435,9 +435,14 @@ function previewDayEnd(date:string|null){
  const movements=previewCashEntries.filter(e=>e.sessionId===s.id&&day(e.createdAt)<=selected);
  const close=s.cashCount_sessionId_list.find(c=>c.countType==="CLOSE"&&day(c.createdAt)<=selected);
  const expected=Math.round(Number(s.openingAmount)*100)+movements.reduce((n,e)=>n+Math.round(Number(e.amountDelta)*100),0);
- return {id:s.id,name:previewCashRegister.name,terminal:previewCashRegister.name,openedAt:s.openedAt,stillOpen:!close,opening:s.openingAmount,expected:close?.expected??cash(expected),counted:close?.counted??null,variance:close?cash(Math.round((Number(close.counted)-Number(close.expected))*100)):null,movements:movements.filter(e=>day(e.createdAt)===selected).map(e=>({id:e.id,time:e.createdAt,type:e.document.documentType,reference:e.document.number,amount:e.amountDelta}))};
+ return {id:s.id,registerId:previewCashRegister.id,terminalId:terminal.id,name:previewCashRegister.name,terminal:previewCashRegister.name,openedAt:s.openedAt,stillOpen:!close,opening:s.openingAmount,expected:close?.expected??cash(expected),counted:close?.counted??null,variance:close?cash(Math.round((Number(close.counted)-Number(close.expected))*100)):null,movements:movements.filter(e=>day(e.createdAt)===selected).map(e=>({id:e.id,time:e.createdAt,type:e.document.documentType,reference:e.document.number,amount:e.amountDelta}))};
  });
- return {today,finalizedAt:null,canFinalize:false,report:{date:selected,timezone:"Asia/Colombo",currency:"LKR",businessName:"Priyasaman Super Mart",branchName:"Preview",counters,completedBills:0,netSales:"0",creditSales:"0",creditCollections:"0",collected:[],expenses:cash(sum("EXPENSE")),supplierPayments:cash(sum("PAYMENT")),withdrawals:cash(sum("OWNER_DRAWING")),refunds:"0",transfers:cash(sum("FUND_TRANSFER")),activityCount:entries.length}};
+ const emptyFinancial={completedBills:0,netSales:"0",creditSales:"0",creditCollections:"0",collected:[],expenses:"0",supplierPayments:"0",withdrawals:"0",refunds:"0",transfers:"0",activityCount:0};
+ const financial={...emptyFinancial,expenses:cash(sum("EXPENSE")),supplierPayments:cash(sum("PAYMENT")),withdrawals:cash(sum("OWNER_DRAWING")),transfers:cash(sum("FUND_TRANSFER")),activityCount:entries.length};
+ // Additional idle terminals are illustrative in the isolated UI preview only;
+ // they have no simulated transactions or register sessions.
+ const terminals=[{...terminal,financial},...["POS-02","POS-03"].map(code=>({id:"preview-day-end-"+code,code,name:code,active:true,financial:emptyFinancial}))];
+ return {today,finalizedAt:null,canFinalize:false,report:{date:selected,timezone:"Asia/Colombo",currency:"LKR",businessName:"Priyasaman Super Mart",branchName:"Preview",counters,terminals,...financial}};
 }
 
 function previewReportResponse(route:string,q:URLSearchParams){

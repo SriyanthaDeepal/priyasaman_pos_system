@@ -163,6 +163,137 @@ export class RetailDayEnd {
       status: 'POSTED',
       businessDate: date,
     };
+    const sessions = await tx.cashSession.findMany({
+      where: {
+        businessId,
+        register: { businessId, branchId },
+        openedAt: { lt: end },
+        OR: [{ closedAt: null }, { closedAt: { gte: start } }],
+      },
+      orderBy: [
+        { register: { name: 'asc' } },
+        { openedAt: 'asc' },
+        { id: 'asc' },
+      ],
+      select: {
+        id: true,
+        openedAt: true,
+        openingAmount: true,
+        closedAt: true,
+        register: {
+          select: {
+            id: true,
+            accountId: true,
+            name: true,
+            terminalId: true,
+            terminal: { select: { name: true } },
+          },
+        },
+        cashCount_sessionId_list: {
+          where: { businessId, countType: 'CLOSE', createdAt: { lt: end } },
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          select: { expected: true, counted: true },
+        },
+        financialEntry_sessionId_list: {
+          where: {
+            businessId,
+            document: {
+              businessId,
+              branchId,
+              status: 'POSTED',
+              businessDate: { lte: date },
+            },
+          },
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+          select: {
+            id: true,
+            accountId: true,
+            amountDelta: true,
+            createdAt: true,
+            document: {
+              select: { number: true, documentType: true, businessDate: true },
+            },
+          },
+        },
+      },
+    });
+    const counters = sessions.map((session) => {
+      const entries = session.financialEntry_sessionId_list.filter(
+        (row) => row.accountId === session.register.accountId,
+      );
+      const closing = session.cashCount_sessionId_list[0];
+      const expected =
+        closing?.expected ??
+        entries.reduce(
+          (sum, row) => sum.plus(row.amountDelta),
+          session.openingAmount,
+        );
+      return {
+        id: session.id,
+        registerId: session.register.id,
+        terminalId: session.register.terminalId,
+        name: session.register.name,
+        terminal: session.register.terminal.name,
+        openedAt: session.openedAt.toISOString(),
+        stillOpen: !session.closedAt,
+        opening: session.openingAmount.toFixed(),
+        expected: expected.toFixed(),
+        counted: closing?.counted.toFixed() ?? null,
+        variance: closing?.counted.minus(expected).toFixed() ?? null,
+        movements: entries
+          .filter(
+            (row) => row.document.businessDate.getTime() === date.getTime(),
+          )
+          .map((row) => ({
+            id: row.id,
+            time: row.createdAt.toISOString(),
+            type: row.document.documentType,
+            reference: row.document.number,
+            amount: row.amountDelta.toFixed(),
+          })),
+      };
+    });
+    const branchFinancial = await this.readFinancial(tx, scope);
+    const assignedTerminals = await tx.terminal.findMany({
+      where: { businessId, branchId },
+      select: { id: true, code: true, name: true, active: true },
+      orderBy: [{ code: 'asc' }, { id: 'asc' }],
+    });
+    const documentTerminals = await tx.businessDocument.findMany({
+      where: scope,
+      distinct: ['terminalId'],
+      select: { terminalId: true },
+    });
+    const documentTerminalIds = new Set(documentTerminals.map(row => row.terminalId));
+    const counterTerminalIds = new Set(counters.map(row => row.terminalId));
+    // Query financial data only for terminals with posted documents on this date.
+    // Terminal status and drawer sessions are independent of the document posting terminal.
+    const terminals = await Promise.all(assignedTerminals
+      .filter(terminal => terminal.active || documentTerminalIds.has(terminal.id) || counterTerminalIds.has(terminal.id))
+      .map(async terminal => ({
+        ...terminal,
+        financial: documentTerminalIds.has(terminal.id)
+          ? await this.readFinancial(tx, { ...scope, terminalId: terminal.id })
+          : this.emptyFinancial(),
+      })));
+    if (documentTerminalIds.has(null)) {
+      const financial = await this.readFinancial(tx, { ...scope, terminalId: null });
+      if (financial.activityCount) terminals.push({ id: '__unassigned', code: '', name: 'Unassigned', active: false, financial });
+    }
+    return { counters, terminals, ...branchFinancial };
+  }
+
+  private emptyFinancial() {
+    return { completedBills: 0, netSales: '0', creditSales: '0', collected: [] as { method: string; amount: string }[],
+      creditCollections: '0', expenses: '0', supplierPayments: '0', withdrawals: '0', refunds: '0', transfers: '0', activityCount: 0 };
+  }
+
+  private async readFinancial(
+    tx: Prisma.TransactionClient,
+    scope: { businessId: string; branchId: string; status: string; businessDate: Date; terminalId?: string | null },
+  ) {
+    const { businessId } = scope;
     const sales = await tx.sale.aggregate({
       where: { businessId, document: scope },
       _sum: { total: true },
@@ -176,7 +307,7 @@ export class RetailDayEnd {
     const cancellations = await tx.salesReturn.count({
       where: {
         businessId,
-        document: { ...scope, documentType: 'SALE_CANCEL' },
+        document: { businessId, branchId: scope.branchId, businessDate: scope.businessDate, status: scope.status, documentType: 'SALE_CANCEL' },
         sale: { document: scope },
       },
     });
@@ -236,93 +367,6 @@ export class RetailDayEnd {
       _sum: { amountDelta: true },
       _count: true,
     });
-    const sessions = await tx.cashSession.findMany({
-      where: {
-        businessId,
-        register: { businessId, branchId },
-        openedAt: { lt: end },
-        OR: [{ closedAt: null }, { closedAt: { gte: start } }],
-      },
-      orderBy: [
-        { register: { name: 'asc' } },
-        { openedAt: 'asc' },
-        { id: 'asc' },
-      ],
-      select: {
-        id: true,
-        openedAt: true,
-        openingAmount: true,
-        closedAt: true,
-        register: {
-          select: {
-            accountId: true,
-            name: true,
-            terminal: { select: { name: true } },
-          },
-        },
-        cashCount_sessionId_list: {
-          where: { businessId, countType: 'CLOSE', createdAt: { lt: end } },
-          orderBy: { createdAt: 'desc' },
-          take: 1,
-          select: { expected: true, counted: true },
-        },
-        financialEntry_sessionId_list: {
-          where: {
-            businessId,
-            document: {
-              businessId,
-              branchId,
-              status: 'POSTED',
-              businessDate: { lte: date },
-            },
-          },
-          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-          select: {
-            id: true,
-            accountId: true,
-            amountDelta: true,
-            createdAt: true,
-            document: {
-              select: { number: true, documentType: true, businessDate: true },
-            },
-          },
-        },
-      },
-    });
-    const counters = sessions.map((session) => {
-      const entries = session.financialEntry_sessionId_list.filter(
-        (row) => row.accountId === session.register.accountId,
-      );
-      const closing = session.cashCount_sessionId_list[0];
-      const expected =
-        closing?.expected ??
-        entries.reduce(
-          (sum, row) => sum.plus(row.amountDelta),
-          session.openingAmount,
-        );
-      return {
-        id: session.id,
-        name: session.register.name,
-        terminal: session.register.terminal.name,
-        openedAt: session.openedAt.toISOString(),
-        stillOpen: !session.closedAt,
-        opening: session.openingAmount.toFixed(),
-        expected: expected.toFixed(),
-        counted: closing?.counted.toFixed() ?? null,
-        variance: closing?.counted.minus(expected).toFixed() ?? null,
-        movements: entries
-          .filter(
-            (row) => row.document.businessDate.getTime() === date.getTime(),
-          )
-          .map((row) => ({
-            id: row.id,
-            time: row.createdAt.toISOString(),
-            type: row.document.documentType,
-            reference: row.document.number,
-            amount: row.amountDelta.toFixed(),
-          })),
-      };
-    });
     const collected = new Map<string, Prisma.Decimal>();
     const totals = {
       creditCollections: money(0),
@@ -347,7 +391,6 @@ export class RetailDayEnd {
         totals.refunds = totals.refunds.plus(line.amount);
     }
     return {
-      counters,
       completedBills: sales._count - cancellations,
       netSales: money(sales._sum.total ?? 0)
         .minus(returned._sum.total ?? 0)
