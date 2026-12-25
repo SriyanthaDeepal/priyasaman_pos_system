@@ -1,3 +1,4 @@
+import { DeleteOutlined, WarningAmberOutlined } from "@mui/icons-material";
 import {
   Button,
   Dialog,
@@ -15,6 +16,7 @@ interface ConfirmDialogProps {
   cancelText?: string;
   onConfirm: () => void;
   onCancel: () => void;
+  discardAction?: boolean;
   confirmColor?: "primary" | "error" | "warning" | "success";
 }
 
@@ -27,16 +29,20 @@ function ConfirmDialog({
   onConfirm,
   onCancel,
   confirmColor = "error",
+  discardAction = false,
 }: ConfirmDialogProps) {
+  const isDestructive = discardAction || confirmColor === "error";
   return (
     <Dialog
       open={open}
       onClose={onCancel}
       maxWidth="xs"
       fullWidth
+      slotProps={{ paper: { className: isDestructive ? "pos-destructive-confirm-dialog" : undefined } }}
     >
       <DialogTitle>
-        {title}
+        {isDestructive && <WarningAmberOutlined aria-hidden="true" fontSize="small" />}
+        <span>{title}</span>
       </DialogTitle>
 
       <DialogContent>
@@ -55,8 +61,9 @@ function ConfirmDialog({
 
         <Button
           onClick={onConfirm}
-          color={confirmColor}
-          variant="contained"
+          color={isDestructive ? "error" : confirmColor}
+          variant={isDestructive ? "outlined" : "contained"}
+          startIcon={discardAction ? <DeleteOutlined aria-hidden="true" /> : undefined}
         >
           {confirmText}
         </Button>

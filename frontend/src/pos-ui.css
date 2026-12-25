@@ -709,3 +709,33 @@ body .pos-billing-dialog:not(.pos-billing-dialog-refined):not(.pos-unit-price-di
     background: var(--pos-ui-workspace) !important;
   }
 }
+
+/* Destructive confirmations share the same warning and discard palette. */
+body .MuiDialog-paper.pos-destructive-confirm-dialog > .MuiDialogTitle-root {
+  display:flex; align-items:center; gap:8px;
+  background:#FBEAEC; color:#A52D40;
+}
+body .MuiDialog-paper.pos-destructive-confirm-dialog > .MuiDialogTitle-root > svg {
+  flex-shrink:0; color:#A52D40;
+}
+body .MuiDialog-paper.pos-destructive-confirm-dialog > .MuiDialogTitle-root > span {
+  min-width:0; overflow-wrap:anywhere;
+}
+body .MuiDialog-paper.pos-destructive-confirm-dialog > .MuiDialogContent-root {
+  padding-top:12px; padding-bottom:16px;
+}
+body .MuiDialog-paper.pos-destructive-confirm-dialog > .MuiDialogContent-root > .MuiDialogContentText-root {
+  color:var(--pos-ui-ink,#172333); line-height:1.5;
+}
+body .MuiDialog-paper.pos-destructive-confirm-dialog > .MuiDialogActions-root > .MuiButton-outlinedError:not(.Mui-disabled) {
+  background:#FBEAEC; border:1px solid #C87780; color:#A52D40;
+}
+body .MuiDialog-paper.pos-destructive-confirm-dialog > .MuiDialogActions-root > .MuiButton-outlinedError:not(.Mui-disabled):hover {
+  background:#F6DDE1; border-color:#A52D40; color:#A52D40;
+}
+body .MuiDialog-paper.pos-destructive-confirm-dialog > .MuiDialogActions-root > .MuiButton-outlinedError.Mui-focusVisible {
+  outline:2px solid #A52D40; outline-offset:2px;
+}
+body .MuiDialog-paper.pos-destructive-confirm-dialog > .MuiDialogActions-root > .MuiButton-outlinedError .MuiButton-startIcon {
+  margin-inline:0 6px;
+}

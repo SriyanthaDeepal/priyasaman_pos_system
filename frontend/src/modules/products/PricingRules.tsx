@@ -66,5 +66,5 @@ export default function PricingRules({rules,onChange,wholesale,buy,retail,langua
    <Button className="products-rule-cancel" variant="outlined" onClick={()=>setDraft(null)}>{t("Cancel","අවලංගු කරන්න")}</Button>
    <Button className="products-rule-save" variant="outlined" color="success" disabled={invalid} onClick={()=>{if(!draft||invalid)return;onChange(index<0?[...rules,draft]:rules.map((r,i)=>i===index?draft:r));setDraft(null)}}>{t("Save Rule","සුරකින්න")}</Button>
   </DialogActions>
- </Dialog><ConfirmDialog open={removeIndex!==null} title={t("Remove pricing rule","මිල නීතිය ඉවත් කිරීම")} message={t("Remove this rule?","මෙම නීතිය ඉවත් කරන්නද?")} confirmText={t("Remove","ඉවත් කරන්න")} cancelText={t("Cancel","අවලංගු කරන්න")} onCancel={()=>setRemoveIndex(null)} onConfirm={()=>{if(removeIndex!==null)onChange(rules.filter((_,j)=>j!==removeIndex));setRemoveIndex(null)}}/></section>
+ </Dialog><ConfirmDialog discardAction open={removeIndex!==null} title={t("Remove pricing rule","මිල නීතිය ඉවත් කිරීම")} message={t("Remove this rule?","මෙම නීතිය ඉවත් කරන්නද?")} confirmText={t("Remove","ඉවත් කරන්න")} cancelText={t("Cancel","අවලංගු කරන්න")} onCancel={()=>setRemoveIndex(null)} onConfirm={()=>{if(removeIndex!==null)onChange(rules.filter((_,j)=>j!==removeIndex));setRemoveIndex(null)}}/></section>
 }

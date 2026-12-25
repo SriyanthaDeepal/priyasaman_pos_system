@@ -675,7 +675,7 @@ export default function MainLayout({
         </DialogContent>
         <DialogActions>
           <Button className="pos-stock-stay" variant="outlined" disabled={leavingStockEditor} onClick={() => setPendingStockPage(undefined)}>{language === "SI" ? "මෙහි රැඳෙන්න" : "Stay"}</Button>
-          <Button className="pos-stock-discard" variant="outlined" disabled={leavingStockEditor || stockNeedsConfirmation} color="error" onClick={() => void leaveStockEditor(false)}>{language === "SI" ? "ඉවත් කර පිටවන්න" : "Discard & leave"}</Button>
+          <Button className="pos-stock-discard" startIcon={<DeleteOutlined aria-hidden="true"/>} variant="outlined" disabled={leavingStockEditor || stockNeedsConfirmation} color="error" onClick={() => void leaveStockEditor(false)}>{language === "SI" ? "ඉවත් කර පිටවන්න" : "Discard & leave"}</Button>
           <Button className="pos-stock-save" disabled={leavingStockEditor || (!stockNeedsConfirmation && !stockEditorNavigationRef.current?.canSave)} variant="contained" color="success" onClick={() => void leaveStockEditor(true)}>{language === "SI" ? "සුරකින්න" : "Save & leave"}</Button>
         </DialogActions>
       </Dialog>
