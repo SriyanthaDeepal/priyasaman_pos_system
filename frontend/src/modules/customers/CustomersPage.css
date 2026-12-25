@@ -223,3 +223,64 @@
 .cus-modal.cus-editor-modal{width:min(850px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border-radius:6px;display:flex;flex-direction:column;overflow:hidden;color:#172132}
 .cus-editor-modal>header{flex:none;padding:10px 12px;border-bottom:1px solid #dce5df}.cus-editor-modal>header h2{font-size:16px;color:var(--pos-primary,#004535)}.cus-editor-modal>header button{display:grid;place-items:center;width:34px;height:34px;padding:0;border-radius:5px}
 .cus-editor-form{display:flex;flex-direction:column;min-height:0;flex:1 1 auto;overflow:hidden}.cus-editor-body{min-height:0;overflow:auto;padding:10px;flex:1 1 auto}.cus-editor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:stretch}.cus-editor-panel{min-width:0;border:1px solid #d5dfd9;border-radius:5px;overflow:hidden}.cus-editor-section{padding:9px 10px;background:#edf4ef;color:var(--pos-primary,#004535);font-weight:600}.cus-editor-modal .cus-editor-fields{display:grid;grid-template-columns:1fr;gap:11px;margin:0;padding:12px}.cus-editor-modal .cus-editor-fields label{font-size:13px;font-weight:500;min-width:0}.cus-editor-modal .cus-editor-fields input:not([type=checkbox]),.cus-editor-modal .cus-editor-fields .pos-dropdown{min-height:40px;padding:8px;border-radius:5px;min-width:0}.cus-editor-input{display:flex;gap:6px;align-items:stretch}.cus-editor-input>input{flex:1}.cus-editor-modal .cus-editor-key{padding:6px 9px;background:#edf8ef;color:var(--pos-primary,#004535);border-color:#cee3d4;display:grid;place-items:center}.cus-editor-modal .cus-check{display:flex;flex-direction:row;align-items:center;gap:8px}.cus-editor-modal .cus-check input{appearance:none;width:19px;height:19px;min-width:19px;padding:0;margin:0;border:1.5px solid #b8c9be;border-radius:50%;display:grid;place-items:center;cursor:pointer}.cus-editor-modal .cus-check input:checked{background:#25844b;border-color:#25844b}.cus-editor-modal .cus-check input:checked:after{content:"✓";font-size:13px;color:white;font-weight:700}.cus-editor-modal input:disabled{background:#f4f6f4;opacity:.65}.cus-editor-modal :is(input,button):focus-visible{outline:2px solid #25844b;outline-offset:2px}.cus-editor-credit{display:grid;gap:10px;border-top:1px solid #dce5df;padding-top:10px}.cus-editor-credit-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cus-editor-loyalty{display:grid;gap:6px;background:#eaf8ed;color:#004535;border:1px solid #d4e9da;border-radius:5px;padding:10px}.cus-editor-form>footer{display:grid;grid-template-columns:1fr 2fr;gap:8px;padding:10px;border-top:1px solid #dce5df;background:white;flex:none}.cus-editor-form>footer button{min-height:42px;border-radius:5px;font-weight:600}.cus-editor-form>footer .cus-primary{background:var(--pos-button,#ff9900);color:#172132;border-color:var(--pos-button,#ff9900)}.cus-editor-keyboard{flex:0 1 auto;min-height:0;max-height:48dvh;overflow:auto;padding:0 10px 8px}.cus-editor-keyboard .stk-panel{--stk-key-height:clamp(26px,3.5dvh,40px)}@media(max-width:600px){.cus-editor-grid{grid-template-columns:1fr}.cus-editor-modal .cus-editor-fields{padding:9px;gap:8px}.cus-editor-keyboard{max-height:38dvh}}
+
+/* Visual alignment with the approved supplier and purchase workspaces.
+   Preserve the existing customer tabs, loyalty card and all actions. */
+@media screen {
+  .cus-page .cus-list-panel{padding:9px;gap:7px}
+  .cus-page .cus-searchbar{align-items:stretch;gap:6px}
+  .cus-page .cus-searchbar :is(.cus-search,.cus-button,.cus-keyboard-toggle){height:40px;min-height:40px;border-radius:6px}
+  .cus-page .cus-search{background:#fff;border-color:#AAB9B3}
+  .cus-page .cus-searchbar .cus-keyboard-toggle{background:linear-gradient(#F2FCF6,#E0F3E6);border-color:#AFC8B9;color:var(--pos-primary,#004535)}
+  .cus-page .cus-searchbar .cus-button.cus-primary{background:linear-gradient(#FFD790,#FFA531)!important;border-color:#CF9A50!important;color:#422E0D!important}
+  .cus-page .cus-filterbar .cus-actions .cus-button{min-height:40px;background:var(--pos-ui-reference-neutral,linear-gradient(#FFF,#F0F3F5));border-color:#AAB9B3;border-radius:6px}
+  .cus-page .cus-filter-selects .pos-dropdown .MuiInputBase-root{min-height:40px;border-radius:7px;background:#fff}
+  .cus-page .cus-filter-selects .pos-dropdown .MuiSelect-icon{color:#172132}
+  .cus-page .cus-table-scroll th{padding:9px 7px;background:#E9EDF1}
+  .cus-page .cus-table-scroll td{padding:9px 7px}
+  .cus-page .cus-name small{display:inline;margin:0 0 0 8px;color:#52665b;font-size:var(--pos-ui-secondary,12px);font-weight:400;overflow-wrap:anywhere}
+  .cus-page .cus-type{padding:0;background:transparent;color:#172132;border-radius:0;font-weight:500}
+  .cus-page .cus-status.yes,.cus-page .cus-status.no{display:inline-flex;align-items:center;gap:5px;background:transparent;border:0;border-radius:0;padding:0;font-weight:600;white-space:normal}
+  .cus-page .cus-status.yes{color:#176239}
+  .cus-page .cus-status.no{color:#b6303c}
+  .cus-page .cus-status svg{font-size:16px;flex-shrink:0}
+  .cus-page .cus-balance-clear{color:#52665b}
+  .cus-page .cus-pagination{border-top:1px solid #E1E7E3;padding:7px 0 1px}
+  .cus-page .cus-pagination>label{display:inline-flex;align-items:center;gap:5px}
+  .cus-page .cus-pages button{display:grid;place-items:center;width:34px;height:34px;min-width:34px;padding:0;border-color:#AAB9B3;color:#172132}
+  .cus-page .cus-pagination .pos-dropdown,.cus-page .cus-pagination .pos-dropdown .MuiInputBase-root{height:34px!important;min-height:34px!important;max-height:34px!important;border-radius:7px}
+  .cus-page .cus-pagination .pos-dropdown .MuiSelect-select{height:100%!important;min-height:0!important;padding:0 26px 0 8px!important;box-sizing:border-box;display:flex;align-items:center}
+  .cus-page .cus-identity{margin:10px 10px 2px;padding:8px 9px;gap:8px;align-items:center;background:#E8F5EB;border:1px solid #D4E5DA;border-radius:6px;color:var(--pos-primary,#004535);flex-wrap:nowrap}
+  .cus-page .cus-avatar{width:23px;height:23px;background:transparent;color:var(--pos-primary,#004535);border-radius:0}
+  .cus-page .cus-avatar svg{font-size:21px}
+  .cus-page .cus-identity h3{font-size:var(--pos-ui-text,13px);margin:0 0 3px}
+  .cus-page .cus-identity small{color:var(--pos-primary,#004535);font-size:var(--pos-ui-secondary,12px);font-weight:600}
+  .cus-page .cus-detail-tabs{padding:8px 0 0;margin:0 10px;gap:5px;border:0;background:white}
+  .cus-page :is(.cus-detail-tabs,.cus-history-filters) button{border:1px solid #AEBDB6;border-radius:6px;min-height:38px;background:#fff;color:var(--pos-primary,#004535);box-shadow:none;line-height:1.35}
+  .cus-page :is(.cus-detail-tabs,.cus-history-filters) button.active{background:#E1F2E6;border-color:var(--pos-primary,#004535);color:var(--pos-primary,#004535)}
+  .cus-page .cus-detail-main{padding:10px 12px;border:0}
+  .cus-page .cus-facts{gap:8px;padding-bottom:8px;border-bottom:1px solid #DCE5DF}
+  .cus-page .cus-facts>div{grid-template-columns:20px minmax(100px,1fr) 5px minmax(0,1.2fr);gap:6px;font-size:var(--pos-ui-text,13px);line-height:1.4;color:#172132}
+  .cus-page .cus-facts>div b{font-weight:600}
+  .cus-page .cus-facts svg{font-size:17px}
+  .cus-page .loyalty-section-card .cus-empty{margin:4px 0;padding:10px 6px;color:#52665b;font-size:var(--pos-ui-text,13px)}
+  .cus-page .loyalty-section-card .loyalty-card-actions{gap:6px}
+  .cus-page .loyalty-section-card .loyalty-card-actions button,.cus-page .loyalty-section-card .loyalty-create-card{min-height:38px;border:1px solid #AFC8B9;border-radius:6px;background:linear-gradient(#F2FCF6,#E0F3E6);color:var(--pos-primary,#004535);font-weight:600;box-shadow:none}
+  .cus-page .loyalty-section-card .loyalty-create-card{margin:0}
+  .cus-page .loyalty-section-card .loyalty-card-actions button:disabled,.cus-page .loyalty-section-card .loyalty-create-card:disabled{opacity:.5;cursor:not-allowed}
+  .cus-page .cus-detail-actions,.cus-page .cus-history-head-actions{gap:6px}
+  .cus-page .cus-detail-actions button,.cus-page .cus-history-head-actions button{min-height:40px;border:1px solid #AFC8B9;border-radius:6px;background:linear-gradient(#F2FCF6,#E0F3E6);color:var(--pos-primary,#004535);box-shadow:none;line-height:1.35;font-weight:600;padding:6px 8px;gap:5px}
+  .cus-page .cus-detail-actions .cus-deactivate{background:#FFF3F3;color:#b6303c;border-color:#E7B9BF}
+  .cus-page .cus-detail-actions button svg{font-size:19px;flex-shrink:0}
+  @container(min-width:1051px){.cus-page .cus-detail-actions button{flex:1 1 0;min-width:0}}
+  @container(max-width:850px){.cus-page .cus-facts>div{grid-template-columns:18px minmax(95px,1fr) 5px minmax(0,1.15fr)}}
+}
+/* Match the supplier editor's visual treatment without changing form fields. */
+body .cus-editor-modal.MuiPaper-root>header{padding:8px 12px;min-height:48px}
+body .cus-editor-modal.MuiPaper-root>header>button{width:38px;height:38px;border-radius:6px}
+body .cus-editor-modal .cus-editor-panel{border-radius:7px}
+body .cus-editor-modal .cus-editor-section{border-bottom:1px solid #E1E7E3}
+body .cus-editor-modal .cus-editor-input input,body .cus-editor-modal .cus-editor-key{min-height:40px;border-radius:6px}
+body .cus-editor-modal .cus-editor-key{width:40px;flex:0 0 40px;border-color:#C2D7C9}
+body .cus-editor-modal .cus-editor-form>footer>.cus-save{display:flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(#2E985A,#237B49)!important;border:1px solid #237B49!important;color:white!important;font-weight:650}
+body .cus-editor-modal .cus-editor-form>footer>.cus-save:disabled{background:#DCECE1!important;border-color:#C6D9CF!important;color:#6D8977!important;cursor:not-allowed}
