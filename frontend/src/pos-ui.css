@@ -822,3 +822,50 @@ body :is(tbody td,[role="gridcell"],[role="cell"]) .MuiChip-root.MuiChip-colorSu
 body :is(tbody td,[role="gridcell"],[role="cell"]) .MuiChip-root.MuiChip-colorWarning:not(.MuiChip-clickable,.MuiChip-deletable) { color: #986012 !important; }
 body :is(tbody td,[role="gridcell"],[role="cell"]) .MuiChip-root.MuiChip-colorError:not(.MuiChip-clickable,.MuiChip-deletable) { color: #A83240 !important; }
 body :is(tbody td,[role="gridcell"],[role="cell"]) .MuiChip-root.MuiChip-colorInfo:not(.MuiChip-clickable,.MuiChip-deletable) { color: #315F98 !important; }
+
+/* Shared semantic table columns: text and identifiers start aligned, quantities
+   and money end aligned, and action/selection columns centered. Explicit column
+   metadata is independent of language and leaves merged/empty-state cells alone. */
+@media screen {
+body table[data-pos-columns] > :is(thead,tbody,tfoot) > tr > :is(th,td):not([colspan]) {
+  text-align: left !important;
+  padding-inline: clamp(5px, .5vw, 9px) !important;
+}
+body table[data-pos-columns][data-pos-right~="1"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(1):not([colspan]),
+body table[data-pos-columns][data-pos-right~="2"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(2):not([colspan]),
+body table[data-pos-columns][data-pos-right~="3"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(3):not([colspan]),
+body table[data-pos-columns][data-pos-right~="4"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(4):not([colspan]),
+body table[data-pos-columns][data-pos-right~="5"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(5):not([colspan]),
+body table[data-pos-columns][data-pos-right~="6"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(6):not([colspan]),
+body table[data-pos-columns][data-pos-right~="7"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(7):not([colspan]),
+body table[data-pos-columns][data-pos-right~="8"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(8):not([colspan]),
+body table[data-pos-columns][data-pos-right~="9"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(9):not([colspan]),
+body table[data-pos-columns][data-pos-right~="10"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(10):not([colspan]),
+body table[data-pos-columns][data-pos-right~="11"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(11):not([colspan]),
+body table[data-pos-columns][data-pos-right~="12"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(12):not([colspan]),
+body table[data-pos-columns][data-pos-right~="13"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(13):not([colspan]),
+body table[data-pos-columns][data-pos-right~="14"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(14):not([colspan]),
+body table[data-pos-columns][data-pos-right~="15"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(15):not([colspan]) {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+}
+body table[data-pos-columns][data-pos-center~="1"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(1):not([colspan]),
+body table[data-pos-columns][data-pos-center~="2"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(2):not([colspan]),
+body table[data-pos-columns][data-pos-center~="3"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(3):not([colspan]),
+body table[data-pos-columns][data-pos-center~="4"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(4):not([colspan]),
+body table[data-pos-columns][data-pos-center~="5"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(5):not([colspan]),
+body table[data-pos-columns][data-pos-center~="6"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(6):not([colspan]),
+body table[data-pos-columns][data-pos-center~="7"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(7):not([colspan]),
+body table[data-pos-columns][data-pos-center~="8"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(8):not([colspan]),
+body table[data-pos-columns][data-pos-center~="9"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(9):not([colspan]),
+body table[data-pos-columns][data-pos-center~="10"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(10):not([colspan]),
+body table[data-pos-columns][data-pos-center~="11"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(11):not([colspan]),
+body table[data-pos-columns][data-pos-center~="12"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(12):not([colspan]),
+body table[data-pos-columns][data-pos-center~="13"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(13):not([colspan]),
+body table[data-pos-columns][data-pos-center~="14"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(14):not([colspan]),
+body table[data-pos-columns][data-pos-center~="15"] > :is(thead,tbody,tfoot) > tr > :is(th,td):nth-child(15):not([colspan]) {
+  text-align: center !important;
+}
+body table[data-pos-columns][data-pos-dynamic] > :is(thead,tbody,tfoot) > tr > :is(th,td).rpt-number:not([colspan]) {text-align:right !important;font-variant-numeric:tabular-nums;}
+
+}

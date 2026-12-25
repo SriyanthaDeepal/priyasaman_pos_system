@@ -379,7 +379,7 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  const renderTables = (source:typeof visibleTables,screen=false) => source.map(table => <section className="rpt-document-section" key={table.title}>
    {(!screen||source.length>1)&&table.title !== reportTitle && <h3>{tr(table.title)}</h3>}
    {table.rows.length ? <div className="rpt-table-scroll rpt-live-table" tabIndex={0} aria-label={tr(table.title)}>
-     <table><thead><tr>{table.columns.map(([field,label,kind]) => <th className={kind === "money" || kind === "number" ? "rpt-number" : undefined}
+     <table data-pos-columns="" data-pos-dynamic=""><thead><tr>{table.columns.map(([field,label,kind]) => <th className={kind === "money" || kind === "number" ? "rpt-number" : undefined}
        key={field}>{tr(label)}</th>)}</tr></thead>
      <tbody>{(screen&&section!=="financial"?table.rows.slice(page*12,page*12+12):table.rows).map((row,index) => row.style === "section"
        ? <tr className="rpt-ledger-section" key={index}><th scope="rowgroup" colSpan={table.columns.length}>{tr(String(row.metric))}</th></tr>
@@ -490,7 +490,7 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
      <span className="rpt-note">{reportDates}</span>
    </div>
    <div className="rpt-table-scroll rpt-live-table" tabIndex={0} aria-label={tr("Audit Activity Log")}>
-     <table>
+     <table data-pos-columns="">
        <thead><tr>{["Date & Time","User","Module","Action","Reference","Risk"].map(label => <th key={label}>{tr(label)}</th>)}</tr></thead>
        <tbody>{visibleTables[0]?.rows.slice(page*12,page*12+12).map((row,index) => <tr key={index} className={selectedRow===index?"rpt-selected-row":undefined} onClick={()=>setSelectedRow(index)}>
          <td>{format(row.date,"time")}</td><td>{format(row.actor)}</td><td>{format(row.module,"label")}</td>

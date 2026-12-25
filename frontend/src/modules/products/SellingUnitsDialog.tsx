@@ -29,7 +29,7 @@ export default function SellingUnitsDialog({base,rows,language,onClose,onApply}:
     <div className="selling-units-base"><span>{t("Stock measurement unit","තොගය මනින ඒකකය")}</span><strong>{baseLabel}</strong></div>
     <p id="selling-units-description" className="selling-units-info">{t("Stock is deducted from the same stock balance whenever one of these units is sold.","මෙම ඒකකවලින් විකුණන විට අදාළ ප්‍රමාණය එකම තොගයෙන් අඩු වේ.")}</p>
     <div className="selling-units-scroll">
-     <table><thead><tr><th>{t("Selling unit","විකුණන ඒකකය")}</th><th>{t("Stock deducted","තොගයෙන් අඩුවන ප්‍රමාණය")} <small>({baseLabel})</small></th><th className="selling-units-price-heading">{t("Retail price (Rs.)","සිල්ලර මිල (රු.)")}</th><th/></tr></thead>
+     <table data-pos-columns="" data-pos-right="2 3" data-pos-center="4"><thead><tr><th>{t("Selling unit","විකුණන ඒකකය")}</th><th>{t("Stock deducted","තොගයෙන් අඩුවන ප්‍රමාණය")} <small>({baseLabel})</small></th><th className="selling-units-price-heading">{t("Retail price (Rs.)","සිල්ලර මිල (රු.)")}</th><th/></tr></thead>
       <tbody>{draft.length?draft.map((r,i)=><tr key={r.id??i}>
        <td><input aria-label={t("Unit name","ඒකක නම")} value={r.id?name(r.name):r.name} readOnly={!!r.id} onChange={e=>patch(i,{name:e.target.value})}/></td>
        <td><input aria-label={t("Stock deducted","තොගයෙන් අඩුවන ප්‍රමාණය")} type="number" min="0.000001" step="any" inputMode="decimal" value={Number.isFinite(r.conversion)?r.conversion:""} readOnly={!!r.id} onChange={e=>patch(i,{conversion:e.target.value===""?NaN:Number(e.target.value)})}/></td>

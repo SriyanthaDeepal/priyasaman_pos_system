@@ -1246,7 +1246,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
           </div>
           {retailPreviewEnabled&&loyaltyRules.enabled&&loyaltyMember&&<div className="loyalty-bill"><strong>{si?"ලකුණු":"Points"}: {loyaltyMember.points}</strong><span>{si?"බිල්පත්":"Bills"}: {loyaltyMember.version===loyaltyRules.version?loyaltyMember.bills:0}/{loyaltyRules.bills}</span><select aria-label={si?"ප්‍රතිලාභ":"Loyalty reward"} value={loyaltyChoice} onChange={e=>setLoyaltyChoice(e.target.value as typeof loyaltyChoice)}><option value="none">{si?"ප්‍රතිලාභ නැත":"No reward"}</option>{(loyaltyRules.mode==="points"||loyaltyRules.mode==="hybrid")&&<option value="points">{si?"ලකුණු භාවිතය":"Redeem points"}</option>}{availableRewards(loyaltyMember.customerId).length>0&&<option value="milestone">{si?"වට්ටම භාවිතය":"Redeem reward"}</option>}</select></div>}
           <div className={`pos-cart-table-wrap${cart.length === 0 ? " pos-cart-table-empty" : ""}`}>
-            <table className="pos-cart-table">
+            <table data-pos-columns="" data-pos-right="1 3 4 5" data-pos-center="6" className="pos-cart-table">
               <thead>
                 <tr>
                   <th>#</th>

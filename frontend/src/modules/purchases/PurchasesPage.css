@@ -2144,3 +2144,20 @@ body .pos-themed-root:not(.pos-theme-original) .pur-page[data-purchase-language]
 .pur-page[data-purchase-language] .pur-supplier-payment-modal .pur-receipt-actions>.pur-primary {flex:2;}
 .pur-page[data-purchase-language] .pur-credit-workspace .pur-bank-commitments {max-height:none;}
 @media(max-width:480px){.pur-page[data-purchase-language] .pur-supplier-payment-modal .pur-receipt-methods {grid-template-columns:repeat(2,minmax(0,1fr));}.pur-page[data-purchase-language] .pur-supplier-payment-modal .pur-receipt-tender,.pur-page[data-purchase-language] .pur-supplier-payment-modal .pur-receipt-payment-grid {grid-template-columns:minmax(0,1fr);}}
+
+/* Supplier settlement only: compact, continuous summary and stable tender columns. */
+.pur-page[data-purchase-language] .pur-supplier-payment-modal > header {padding:8px 12px;min-height:48px;}
+.pur-page[data-purchase-language] .pur-supplier-payment-modal > header > div {display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-width:0;}
+.pur-page[data-purchase-language] .pur-supplier-payment-modal > header h2 {margin:0;}
+.pur-page[data-purchase-language] .pur-supplier-payment-modal > header small {margin:0;overflow-wrap:anywhere;}
+.pur-page[data-purchase-language] .pur-supplier-payment-modal .pur-receipt-summary {grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;margin:4px 0 0;}
+.pur-page[data-purchase-language] .pur-supplier-payment-modal .pur-receipt-summary :is(dt,dd) {background:none;border-radius:0;padding:3px 0;line-height:1.4;}
+.pur-page[data-purchase-language] .pur-supplier-payment-modal .pur-receipt-coverage :is(.pur-receipt-payable-label,.pur-receipt-payable-value) {border-top:1px solid #dce5df;margin-top:2px;padding-top:8px;color:#986012;}
+.pur-page[data-purchase-language] .pur-supplier-payment-modal .pur-receipt-payable-value {font-size:clamp(14px,1.5vw,18px);text-align:right;}
+.pur-page[data-purchase-language] .pur-supplier-payment-modal .pur-receipt-payable-value.settled {color:#176239;}
+.pur-page[data-purchase-language] .pur-supplier-payment-modal .pur-receipt-grand {padding:8px 10px;gap:10px;}
+.pur-page[data-purchase-language] .pur-supplier-payment-modal .pur-receipt-payment-panel .pur-receipt-tender-list.is-mixed > .pur-receipt-tender {grid-template-columns:repeat(2,minmax(0,1fr));}
+.pur-page[data-purchase-language] .pur-supplier-payment-modal .pur-receipt-payment-panel .pur-receipt-tender-list.is-mixed > .pur-receipt-tender > label {min-width:0;}
+.pur-page[data-purchase-language] .pur-supplier-payment-modal .pur-receipt-payment-panel .pur-receipt-payment-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+.pur-page[data-purchase-language] .pur-supplier-payment-modal .pur-receipt-payment-grid > label:only-child {grid-column:1/-1;}
+@media(max-width:480px){.pur-page[data-purchase-language] .pur-supplier-payment-modal .pur-receipt-payment-panel .pur-receipt-tender-list.is-mixed > .pur-receipt-tender,.pur-page[data-purchase-language] .pur-supplier-payment-modal .pur-receipt-payment-panel .pur-receipt-payment-grid {grid-template-columns:minmax(0,1fr);}.pur-page[data-purchase-language] .pur-supplier-payment-modal > header > div {gap:2px 8px;}}
