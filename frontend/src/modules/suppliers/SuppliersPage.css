@@ -451,3 +451,11 @@ body .sup-editor form > footer > .sup-save{background:linear-gradient(#2E985A,#2
 body .sup-editor form > footer > .sup-save:not(:disabled):hover{background:linear-gradient(#278D51,#1B6F40);}
 body .sup-editor form > footer > .sup-save:disabled{background:#DCECE1;border-color:#C6D9CF;color:#6D8977;cursor:not-allowed;}
 @media(max-width:600px){body .sup-editor .sup-editor-body{padding:8px;}body .sup-editor .sup-editor-fields{gap:10px;padding:10px;}body .sup-editor form > footer{padding:8px;}.sup-page .sup-detail-heading{padding-inline:4px;}}
+
+/* Supplier history uses the shared POS dialog shell, with one close action. */
+.sup-history-dialog.MuiPaper-root{width:min(920px,calc(100vw - 24px));max-height:calc(100dvh - 24px);}
+.sup-history-dialog .sup-history-scroll{margin:0;padding:12px;max-height:calc(100dvh - 132px);overflow:auto;}
+.sup-history-dialog .sup-history-scroll table{min-width:540px;font-size:var(--pos-ui-text,13px);}
+.sup-history-dialog .sup-history-scroll th,.sup-history-dialog .sup-history-scroll td{padding:10px 8px;}
+.sup-history-dialog .sup-history-scroll th{background:#edf4ef;color:var(--pos-primary,#004535);}
+.sup-history-dialog .sup-history-scroll td:last-child{font-variant-numeric:tabular-nums;}
