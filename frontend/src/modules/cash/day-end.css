@@ -114,3 +114,47 @@
 }
 
 .day-end-approved-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}.day-end-approved-columns .day-end-section{border-radius:5px;padding:12px;display:flex;flex-direction:column;gap:8px}.day-end-approved-columns .day-end-section h3{background:transparent;border-bottom:1px solid #dce5df;padding:6px 0;margin:0;color:var(--pos-primary,#004535)}.day-end-approved-columns .day-end-section dl{margin:0}.day-end-net-sales{background:#d8f2df;color:#004535;border-radius:5px;padding:12px;display:flex;justify-content:space-between;gap:8px;align-items:center}.day-end-net-sales strong{font-size:20px}.day-end-expected{background:#e1f2e6;border-radius:5px;padding:8px}.day-end-transfer-note{font-size:12px;color:#62756a;margin-top:auto}.day-end .cash-dialog-title .pos-dialog-close{margin-left:auto}@media(max-width:650px){.day-end-approved-columns{grid-template-columns:1fr}}
+
+/* Screen-only refinement. The separate thermal receipt styles are unchanged. */
+body .cash-dialog.day-end .MuiDialog-paper { display:flex; flex-direction:column; overflow:hidden; max-height:calc(100dvh - 24px); }
+body .cash-dialog.day-end .MuiDialogContent-root {
+  flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain;
+  padding:12px!important; display:flex; flex-direction:column; gap:10px;
+  scrollbar-width:thin;
+}
+body .cash-dialog.day-end .MuiDialogContent-root > * { flex-shrink:0; }
+body .cash-dialog.day-end .day-end-toolbar { gap:8px; }
+body .cash-dialog.day-end .day-end-toolbar .cash-button { min-height:40px; border:1px solid #D5DFD9; border-radius:6px; color:#004535; background:white; }
+body .cash-dialog.day-end .day-end-status { background:#E7F3E9; border-radius:5px; color:#176239; padding:5px 8px; font-size:var(--pos-ui-label,12px); font-weight:650; line-height:1.4; }
+body .cash-dialog.day-end .day-end-preview-note { border:1px solid #DCE5DF; border-radius:5px; background:#F5F8F6; padding:7px 9px; margin:0; color:#53675D; font-size:var(--pos-ui-label,12px); line-height:1.5; }
+body .cash-dialog.day-end .day-end-section { border:1px solid #D5DFD9; border-radius:6px; padding:0 10px 8px; margin:0; min-width:0; }
+body .cash-dialog.day-end .day-end-section h3 {
+  background:#EDF4EF; color:#004535; border-radius:0; border-bottom:1px solid #E1E7E3;
+  font-size:calc(var(--pos-ui-text,13px) + 1px); font-weight:650; line-height:1.4;
+  padding:8px 10px; margin:0 -10px 4px;
+}
+body .cash-dialog.day-end .day-end-counter summary {
+  gap:8px; padding:7px 5px; font-size:var(--pos-ui-text,13px); align-items:center;
+}
+body .cash-dialog.day-end .day-end-counter summary > span { min-width:0; overflow-wrap:anywhere; }
+body .cash-dialog.day-end .day-end-counter summary small { font-size:var(--pos-ui-label,12px); color:#53675D; }
+body .cash-dialog.day-end .day-end-counter summary strong { line-height:1.4; font-weight:650; font-variant-numeric:tabular-nums; }
+body .cash-dialog.day-end .day-end-expected { padding:6px 7px; background:#D7EFDF; color:#004535; border-radius:5px; }
+body .cash-dialog.day-end .day-end-short { background:#FBEAEC; color:#A52D40; border-radius:5px; padding:6px; }
+body .cash-dialog.day-end .day-end-over { background:#FCF1DB; color:#946514; border-radius:5px; padding:6px; }
+body .cash-dialog.day-end .day-end-approved-columns { gap:10px; }
+body .cash-dialog.day-end .day-end-approved-columns .day-end-section { gap:7px; }
+body .cash-dialog.day-end .day-end-section dl > div,
+body .cash-dialog.day-end .day-end-movements > div { font-size:var(--pos-ui-text,13px); line-height:1.4; padding:6px 0; align-items:center; }
+body .cash-dialog.day-end .day-end-section dd { text-align:right; white-space:normal; overflow-wrap:anywhere; font-weight:650; font-variant-numeric:tabular-nums; }
+body .cash-dialog.day-end .day-end-net-sales { background:#D7EFDF; border-radius:5px; padding:8px 10px; min-height:42px; gap:8px; }
+body .cash-dialog.day-end .day-end-net-sales > span { font-size:var(--pos-ui-text,13px); font-weight:600; }
+body .cash-dialog.day-end .day-end-net-sales > strong { min-width:0; font-size:20px; }
+body .cash-dialog.day-end .day-end-transfer-note { color:#53675D; margin-top:auto; margin-bottom:2px; font-size:var(--pos-ui-label,12px); line-height:1.5; }
+body .cash-dialog.day-end .day-end-movements { margin:0 0 5px; background:#F4F7F5; }
+body .cash-dialog.day-end .day-end-footer { flex:0 0 auto; }
+body .cash-dialog.day-end .day-end-footer .cash-button > svg { font-size:19px; }
+body .cash-dialog.day-end .MuiAlert-root { margin:0; }
+
+body .cash-dialog.day-end .day-end-section .day-end-collected-heading { background:#E3F2E8; color:#176239; }
+body .cash-dialog.day-end .day-end-other-movements > h3 { background:#F4F1E8; color:#725019; }
