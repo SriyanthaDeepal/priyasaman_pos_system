@@ -1726,3 +1726,13 @@ body .pos-themed-root:not(.pos-theme-original) .pur-page[data-purchase-language]
   padding-block: 3px !important;
   line-height: 1.45;
 }
+
+/* Receiving returns only: accommodate an editable supplier return price. */
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-return-table table { min-width: 690px; }
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-return-table .pur-return-col-product { width: 23%; }
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-return-table .pur-return-col-qty { width: 22%; }
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-return-table .pur-return-col-reason { width: 20%; }
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-return-table .pur-return-col-price { width: 14%; }
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-return-table .pur-return-col-credit { width: 14%; }
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-return-table .pur-return-col-remove { width: 7%; }
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-return-table .pur-return-qty-field > input { height: 40px; min-height: 40px; font-weight: 650; }
