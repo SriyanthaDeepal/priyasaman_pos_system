@@ -82,10 +82,10 @@ export default function PurchaseDocuments({ document, NumberInput, accounts, t, 
       <div className="pur-supplier-payment-content" inert={locked}>
         {invoiceChoices.length > 1 && <label>{t("Supplier Invoice No.")}<PosDropdown value={invoiceId} onChange={event => setInvoiceId(event.target.value)}>{invoiceChoices.map(row => <option key={row.id} value={row.id}>{row.invoiceNumber}</option>)}</PosDropdown></label>}
         <section className="pur-supplier-payment-summary">
-          <div className="pur-receipt-grand"><span>{t("Available to Pay")}</span><strong><FinancialAmount value={money(remaining)}/></strong></div>
+          <div className="pur-receipt-grand"><span>{t("Amount Due")}</span><strong><FinancialAmount value={money(remaining)}/></strong></div>
           <dl className="pur-receipt-summary pur-receipt-coverage">
-            <dt>{t("Payment Allocated")}</dt><dd><FinancialAmount value={money(tenderTotal)}/></dd>
-            <dt className="pur-receipt-payable-label"><strong>{t("Remaining Supplier Payable")}</strong></dt><dd className={"pur-receipt-payable-value "+(remaining-tenderTotal>0?"due":"settled")}><strong><FinancialAmount value={money(Math.max(0,remaining-tenderTotal))}/></strong></dd>
+            <dt>{t("This Payment")}</dt><dd><FinancialAmount value={money(tenderTotal)}/></dd>
+            <dt className="pur-receipt-payable-label"><strong>{t("Balance After Payment")}</strong></dt><dd className={"pur-receipt-payable-value "+(remaining-tenderTotal>0?"due":"settled")}><strong><FinancialAmount value={money(Math.max(0,remaining-tenderTotal))}/></strong></dd>
           </dl>
           {tenderTotal>remaining && <p className="pur-receipt-error" role="alert">{t("Excess Payment")}: {money(tenderTotal-remaining)}</p>}
         </section>
