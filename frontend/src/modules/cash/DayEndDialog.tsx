@@ -67,7 +67,7 @@ const sinhala: Record<string, string> = {
   "Credit sales": "ණයට කළ විකුණුම්", "Customer debt repayments": "පාරිභෝගික ණය පියවීම්",
   "Other payments": "අනෙකුත් ගෙවීම්", "Total received": "මුළු ලැබීම්", "Total other payments": "මුළු අනෙකුත් ගෙවීම්",
   "Sales data unavailable": "විකුණුම් දත්ත නොමැත", "Collection data unavailable": "මුදල් ලැබීම් දත්ත නොමැත",
-  "Internal transfers": "ගිණුම් අතර මාරු කිරීම්", "Not included in other payments": "අනෙකුත් ගෙවීම්වලට ඇතුළත් නොවේ",
+  "Internal transfers": "ගිණුම් අතර මාරු කිරීම්",
   "Included in collections": "ලැබීම්වලට ඇතුළත්ය", "Other cash movements": "අනෙකුත් මුදල් ගනුදෙනු",
   Expenses: "වියදම්", "Supplier payments": "සැපයුම්කරු ගෙවීම්", "Owner withdrawals": "හිමිකරුගේ මුදල් ලබා ගැනීම්",
   Refunds: "මුදල් ආපසු ගෙවීම්", Transfers: "ගිණුම් අතර මාරු කිරීම්", Preview: "පෙරදසුන",
@@ -287,7 +287,7 @@ export default function DayEndDialog({ token, language, onClose }: {
             <section className="day-end-section day-end-report-card day-end-received-card">
               <h3>{t("Payment Collections")}</h3>
               <dl className="day-end-report-rows">{collectionMethods.map(method => <div key={method}><dt>{si ? t(method) : paymentNames[method] ?? method}</dt><dd><FinancialAmount value={collectionAmount(method)}/></dd></div>)}</dl>
-              <div className="day-end-credit-detail"><span>{t("Customer debt repayments")} <small>{t("Included in collections")}</small></span><strong><FinancialAmount value={salesAvailable ? money(financial!.creditCollections) : "—"}/></strong></div>
+              <div className="day-end-credit-detail"><span>{t("Customer debt repayments")}</span><strong><FinancialAmount value={salesAvailable ? money(financial!.creditCollections) : "—"}/></strong></div>
               <div className="day-end-report-total"><span>{t("Total received")}</span><strong><FinancialAmount value={totalReceived}/></strong></div>
             </section>
             <section className="day-end-section day-end-report-card day-end-paid-card">
@@ -296,7 +296,7 @@ export default function DayEndDialog({ token, language, onClose }: {
               <div className="day-end-report-total"><span>{t("Total other payments")}</span><strong><FinancialAmount value={totalOtherPayments}/></strong></div>
             </section>
           </div>
-          <section className="day-end-transfer-strip"><div><strong>{t("Internal transfers")}</strong><small>{t("Not included in other payments")}</small></div><strong><FinancialAmount value={payAvailable ? money(financial!.transfers) : "—"}/></strong></section>
+          <section className="day-end-transfer-strip"><div><strong>{t("Internal transfers")}</strong></div><strong><FinancialAmount value={payAvailable ? money(financial!.transfers) : "—"}/></strong></section>
         </div>
       </div>}
     </DialogContent>
