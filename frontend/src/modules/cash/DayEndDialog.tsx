@@ -68,7 +68,7 @@ const sinhala: Record<string, string> = {
   "Other payments": "අනෙකුත් ගෙවීම්", "Total received": "මුළු ලැබීම්", "Total other payments": "මුළු අනෙකුත් ගෙවීම්",
   "Sales data unavailable": "විකුණුම් දත්ත නොමැත", "Collection data unavailable": "මුදල් ලැබීම් දත්ත නොමැත",
   "Internal transfers": "ගිණුම් අතර මාරු කිරීම්",
-  "Included in collections": "ලැබීම්වලට ඇතුළත්ය", "Other cash movements": "අනෙකුත් මුදල් ගනුදෙනු",
+  "Other cash movements": "අනෙකුත් මුදල් ගනුදෙනු",
   Expenses: "වියදම්", "Supplier payments": "සැපයුම්කරු ගෙවීම්", "Owner withdrawals": "හිමිකරුගේ මුදල් ලබා ගැනීම්",
   Refunds: "මුදල් ආපසු ගෙවීම්", Transfers: "ගිණුම් අතර මාරු කිරීම්", Preview: "පෙරදසුන",
   Finalized: "අවසන් කළා", "Finalize day": "දිනය අවසන් කරන්න", "Confirm finalization": "දිනය අවසන් කිරීම තහවුරු කරන්න",
@@ -184,7 +184,7 @@ export default function DayEndDialog({ token, language, onClose }: {
     ] },
     { title: "Payment Collections", rows: [
       ...collectionMethods.map(method => [si ? t(method) : paymentNames[method] ?? method, collectionAmount(method)]),
-      [`${t("Customer debt repayments")} (${t("Included in collections")})`, salesAvailable ? money(financial!.creditCollections) : "—"],
+      [t("Customer debt repayments"), salesAvailable ? money(financial!.creditCollections) : "—"],
       [t("Total received"), totalReceived],
     ] },
     { title: "Other payments", rows: [...paidRows, [t("Total other payments"), totalOtherPayments]] },
@@ -196,6 +196,7 @@ export default function DayEndDialog({ token, language, onClose }: {
     [t("Counted"), cashValue(row.counted)],
     [t("Difference"), difference(row.variance)],
   ];
+  const emphasizedReceiptAmounts = new Set([t("Difference"), t("Net sales"), t("Total received"), t("Total other payments")]);
   const print = report && <article className="day-end-thermal" lang={si ? "si" : "en"}>
     <style>{`
       .day-end-thermal { padding: 0 3mm; color: #000; font: 11px/1.45 "Noto Sans Sinhala", "Nirmala UI", Arial, sans-serif; overflow-wrap: anywhere; }
@@ -208,6 +209,7 @@ export default function DayEndDialog({ token, language, onClose }: {
       .day-end-thermal .day-end-thermal-counter { padding-block: 4px; break-inside: avoid; }
       .day-end-thermal .day-end-thermal-row { display: flex; justify-content: space-between; gap: 6px; break-inside: avoid; }
       .day-end-thermal .day-end-thermal-row span:last-child { text-align: right; flex-shrink: 0; }
+      .day-end-thermal .day-end-thermal-emphasis { font-weight: 700; }
     `}</style>
     <header><BusinessDocumentHeader business={documentBusiness(report.businessName)} language={language} compact /><p>{t("Day-End Receipt")}</p></header>
     <div className="day-end-thermal-meta">
@@ -222,13 +224,13 @@ export default function DayEndDialog({ token, language, onClose }: {
       {selectedCounters.map(row => <div key={row.id} className="day-end-thermal-counter">
         <strong>{row.name}</strong> · {time(row.openedAt)}
         {counterValues(row).map(([name, amount]) => <p key={name} className="day-end-thermal-row">
-          <span>{name}</span><span>{amount}</span>
+          <span>{name}</span><span className={emphasizedReceiptAmounts.has(name) ? "day-end-thermal-emphasis" : undefined}>{amount}</span>
         </p>)}
       </div>)}
     </section>
     {sections.map(section => <section key={section.title}><h2>{t(section.title)}</h2>
       {section.rows.map(([name, amount]) => <p key={name} className="day-end-thermal-row">
-        <span>{name}</span><span>{amount}</span>
+        <span>{name}</span><span className={emphasizedReceiptAmounts.has(name) ? "day-end-thermal-emphasis" : undefined}>{amount}</span>
       </p>)}
     </section>)}
   </article>;
