@@ -1,362 +1,194 @@
-.day-end-toolbar,
-.day-end-toolbar label {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.65rem;
+/* Day-end screen layout. Thermal receipt is separately styled in DayEndDialog.tsx. */
+body .cash-dialog.day-end .MuiDialog-paper {
+  display:flex; flex-direction:column; min-height:0; overflow:hidden;
+  max-width:1120px; max-height:calc(100dvh - 24px);
 }
-
-.day-end-toolbar input {
-  font: inherit;
-  color: inherit;
-  padding: 0.45rem 0.6rem;
-  border: 1px solid #cbd9e6;
-  border-radius: 0.5rem;
-  background: white;
-}
-
-.day-end-status {
-  margin-inline-start: auto;
-  color: #076438;
-}
-
-.day-end-section {
-  min-width: 0;
-  padding: 0.75rem;
-  margin-block: 0.75rem;
-  border: 1px solid #d6e2e9;
-  border-radius: 0.75rem;
-}
-
-.day-end-section h3 {
-  color: #064d2d;
-  background: #eaf7ef;
-  padding: 0.6rem;
-  border-radius: 0.4rem;
-  margin: 0 0 0.4rem;
-  font-size: 1rem;
-}
-
-.day-end-counter {
-  border-bottom: 1px solid #e2e9ed;
-}
-
-.day-end-counter summary {
-  cursor: pointer;
-  display: grid;
-  grid-template-columns: minmax(8rem, 1.3fr) repeat(4, minmax(0, 1fr));
-  gap: 0.65rem;
-  padding: 0.7rem 0.4rem;
-  align-items: center;
-}
-
-.day-end-counter summary:hover,
-.day-end-counter summary:focus-visible {
-  background: #f1f8f4;
-}
-
-.day-end-counter small,
-.day-end-counter strong {
-  display: block;
-}
-
-.day-end-counter small {
-  color: #496078;
-}
-
-.day-end-counter .day-end-counter-name {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.day-end-counter[open] .day-end-counter-name svg { transform: rotate(180deg); }
-
-.day-end-short { color: #a32121; }
-.day-end-over { color: #076438; }
-
-.day-end-movements {
-  background: #f5f8fa;
-  padding: 0.65rem;
-  margin-bottom: 0.5rem;
-  border-radius: 0.4rem;
-}
-
-.day-end-sections {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-  gap: 0.7rem;
-}
-
-.day-end-sections .day-end-section,
-.day-end-section dl,
-.day-end-section dd {
-  margin: 0;
-}
-
-.day-end-section dl > div,
-.day-end-movements > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.6rem;
-  padding: 0.45rem 0;
-  border-bottom: 1px solid #e2e9ed;
-}
-
-.day-end-section dd { font-weight: 700; white-space: nowrap; }
-.day-end-footer { flex-wrap: wrap; row-gap: 0.5rem; }
-.day-end .MuiAlert-root { margin-top: 0.75rem; }
-
-@media (max-width: 650px) {
-  .day-end-counter summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .day-end-counter summary > span:first-child { grid-column: 1 / -1; }
-  .day-end-status { margin-inline-start: 0; }
-}
-
-.day-end-approved-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}.day-end-approved-columns .day-end-section{border-radius:5px;padding:12px;display:flex;flex-direction:column;gap:8px}.day-end-approved-columns .day-end-section h3{background:transparent;border-bottom:1px solid #dce5df;padding:6px 0;margin:0;color:var(--pos-primary,#004535)}.day-end-approved-columns .day-end-section dl{margin:0}.day-end-net-sales{background:#d8f2df;color:#004535;border-radius:5px;padding:12px;display:flex;justify-content:space-between;gap:8px;align-items:center}.day-end-net-sales strong{font-size:20px}.day-end-expected{background:#e1f2e6;border-radius:5px;padding:8px}.day-end-transfer-note{font-size:12px;color:#62756a;margin-top:auto}.day-end .cash-dialog-title .pos-dialog-close{margin-left:auto}@media(max-width:650px){.day-end-approved-columns{grid-template-columns:1fr}}
-
-/* Screen-only refinement. The separate thermal receipt styles are unchanged. */
-body .cash-dialog.day-end .MuiDialog-paper { display:flex; flex-direction:column; overflow:hidden; max-height:calc(100dvh - 24px); }
 body .cash-dialog.day-end .MuiDialogContent-root {
   flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain;
-  padding:12px!important; display:flex; flex-direction:column; gap:10px;
+  padding:12px!important; display:flex; flex-direction:column; gap:12px;
   scrollbar-width:thin;
 }
 body .cash-dialog.day-end .MuiDialogContent-root > * { flex-shrink:0; }
-body .cash-dialog.day-end .day-end-toolbar { gap:8px; }
-body .cash-dialog.day-end .day-end-toolbar .cash-button { min-height:40px; border:1px solid #D5DFD9; border-radius:6px; color:#004535; background:white; }
-body .cash-dialog.day-end .day-end-status { background:#E7F3E9; border-radius:5px; color:#176239; padding:5px 8px; font-size:var(--pos-ui-label,12px); font-weight:650; line-height:1.4; }
-body .cash-dialog.day-end .day-end-preview-note { border:1px solid #DCE5DF; border-radius:5px; background:#F5F8F6; padding:7px 9px; margin:0; color:#53675D; font-size:var(--pos-ui-label,12px); line-height:1.5; }
-body .cash-dialog.day-end .day-end-section { border:1px solid #D5DFD9; border-radius:6px; padding:0 10px 8px; margin:0; min-width:0; }
-body .cash-dialog.day-end .day-end-section h3 {
-  background:#EDF4EF; color:#004535; border-radius:0; border-bottom:1px solid #E1E7E3;
-  font-size:calc(var(--pos-ui-text,13px) + 1px); font-weight:650; line-height:1.4;
-  padding:8px 10px; margin:0 -10px 4px;
+body .cash-dialog.day-end .day-end-toolbar {
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px;
 }
-body .cash-dialog.day-end .day-end-counter summary {
-  gap:8px; padding:7px 5px; font-size:var(--pos-ui-text,13px); align-items:center;
+body .cash-dialog.day-end .day-end-toolbar .cash-button {
+  min-height:40px; border:1px solid #D5DFD9; border-radius:6px; color:#004535; background:white;
 }
-body .cash-dialog.day-end .day-end-counter summary > span { min-width:0; overflow-wrap:anywhere; }
-body .cash-dialog.day-end .day-end-counter summary small { font-size:var(--pos-ui-label,12px); color:#53675D; }
-body .cash-dialog.day-end .day-end-counter summary strong { line-height:1.4; font-weight:650; font-variant-numeric:tabular-nums; }
-body .cash-dialog.day-end .day-end-expected { padding:6px 7px; background:#D7EFDF; color:#004535; border-radius:5px; }
-body .cash-dialog.day-end .day-end-short { background:#FBEAEC; color:#A52D40; border-radius:5px; padding:6px; }
-body .cash-dialog.day-end .day-end-over { background:#FCF1DB; color:#946514; border-radius:5px; padding:6px; }
-body .cash-dialog.day-end .day-end-approved-columns { gap:10px; }
-body .cash-dialog.day-end .day-end-approved-columns .day-end-section { gap:7px; }
-body .cash-dialog.day-end .day-end-section dl > div,
-body .cash-dialog.day-end .day-end-movements > div { font-size:var(--pos-ui-text,13px); line-height:1.4; padding:6px 0; align-items:center; }
-body .cash-dialog.day-end .day-end-section dd { text-align:right; white-space:normal; overflow-wrap:anywhere; font-weight:650; font-variant-numeric:tabular-nums; }
-body .cash-dialog.day-end .day-end-net-sales { background:#D7EFDF; border-radius:5px; padding:8px 10px; min-height:42px; gap:8px; }
-body .cash-dialog.day-end .day-end-net-sales > span { font-size:var(--pos-ui-text,13px); font-weight:600; }
-body .cash-dialog.day-end .day-end-net-sales > strong { min-width:0; font-size:20px; }
-body .cash-dialog.day-end .day-end-transfer-note { color:#53675D; margin-top:auto; margin-bottom:2px; font-size:var(--pos-ui-label,12px); line-height:1.5; }
-body .cash-dialog.day-end .day-end-movements { margin:0 0 5px; background:#F4F7F5; }
-body .cash-dialog.day-end .day-end-footer { flex:0 0 auto; }
-body .cash-dialog.day-end .day-end-footer .cash-button > svg { font-size:19px; }
-body .cash-dialog.day-end .MuiAlert-root { margin:0; }
-
-body .cash-dialog.day-end .day-end-section .day-end-collected-heading { background:#E3F2E8; color:#176239; }
-body .cash-dialog.day-end .day-end-other-movements > h3 { background:#F4F1E8; color:#725019; }
-
-/* Day-end screen: aligned reconciliation figures and financial direction cues. */
+body .cash-dialog.day-end .day-end-toolbar-meta {
+  margin-inline-start:auto; display:flex; flex-wrap:wrap; align-items:center; gap:8px;
+  color:#004535; font-size:var(--pos-ui-text,13px);
+}
+body .cash-dialog.day-end .day-end-status {
+  background:#E7F3E9; border-radius:5px; color:#176239; padding:5px 8px;
+  font-size:var(--pos-ui-label,12px); font-weight:650; line-height:1.4;
+}
 body .cash-dialog.day-end .day-end-section {
-  border-radius:7px;
-  overflow:hidden;
+  min-width:0; margin:0; padding:0; border:1px solid #D5DFD9; border-radius:7px;
+  overflow:hidden; background:#fff;
 }
-body .cash-dialog.day-end .day-end-section h3 {
-  font-weight:700;
-  padding:9px 10px;
-  margin-bottom:5px;
+body .cash-dialog.day-end .day-end-section > h3 {
+  display:flex; align-items:center; min-height:40px; margin:0; padding:9px 12px;
+  background:#EAF2ED; color:#004535; border-radius:0; border-bottom:1px solid #DCE5DF;
+  font-size:calc(var(--pos-ui-text,13px) + 1px); font-weight:700; line-height:1.4;
 }
-body .cash-dialog.day-end .day-end-counter summary {
-  grid-template-columns:minmax(0,1.3fr) repeat(4,minmax(0,1fr));
-  align-items:stretch;
-  gap:6px;
-  padding:8px 0;
+body .cash-dialog.day-end .day-end-register-scroll { overflow-x:auto; scrollbar-width:thin; }
+body .cash-dialog.day-end .day-end-register-table {
+  width:100%; min-width:690px; table-layout:fixed; border-collapse:collapse;
+  text-align:left; font-size:var(--pos-ui-text,13px); line-height:1.45;
 }
-body .cash-dialog.day-end .day-end-counter summary > span:first-child {
-  display:flex;
-  flex-direction:column;
-  justify-content:center;
-  gap:4px;
-  padding:6px 7px;
+body .cash-dialog.day-end .day-end-col-register { width:23%; }
+body .cash-dialog.day-end .day-end-col-status { width:14%; }
+body .cash-dialog.day-end .day-end-register-table thead th {
+  background:#E9EDF1; color:#172132; font-weight:650; padding:8px 10px;
+  border-bottom:1px solid #D9E0E3; overflow-wrap:anywhere;
 }
-body .cash-dialog.day-end .day-end-counter summary > .day-end-counter-metric {
-  display:flex;
-  flex-direction:column;
-  justify-content:space-between;
-  gap:5px;
-  padding:8px;
-  text-align:right;
-}
-body .cash-dialog.day-end .day-end-counter-metric > small {
-  font-weight:600;
-  line-height:1.4;
-  color:#53675D;
-}
-body .cash-dialog.day-end .day-end-counter-metric > strong {
-  font-size:calc(var(--pos-ui-text,13px) + 2px);
-  font-weight:700;
-  line-height:1.35;
-}
-body .cash-dialog.day-end .day-end-counter-metric.day-end-count-status > strong {
-  font-size:var(--pos-ui-text,13px);
-  color:#176239;
-}
-body .cash-dialog.day-end .day-end-over { background:#E7F3E9; color:#176239; }
-body .cash-dialog.day-end .day-end-approved-columns .day-end-section { gap:8px; }
-body .cash-dialog.day-end .day-end-section dl > div {
-  gap:10px;
-  padding:7px 0;
-}
-body .cash-dialog.day-end .day-end-section dt {
-  min-width:0;
-  font-weight:500;
-  color:#172132;
+body .cash-dialog.day-end .day-end-register-table thead th:nth-child(2) { text-align:center; }
+body .cash-dialog.day-end .day-end-register-table thead th:nth-child(n+3) { text-align:right; }
+body .cash-dialog.day-end .day-end-register-row > :is(th,td) {
+  padding:10px; vertical-align:middle; border-bottom:1px solid #E3E8E5;
   overflow-wrap:anywhere;
 }
-body .cash-dialog.day-end .day-end-section dd {
-  min-width:0;
-  font-size:calc(var(--pos-ui-text,13px) + 1px);
-  font-weight:700;
+body .cash-dialog.day-end .day-end-register-table tbody:last-child .day-end-register-row:has(+ tr[hidden]) > :is(th,td) { border-bottom:0; }
+body .cash-dialog.day-end .day-end-register-row > th { padding:5px 7px; font-weight:400; }
+body .cash-dialog.day-end .day-end-register-row > td:nth-child(2) { text-align:center; }
+body .cash-dialog.day-end .day-end-register-toggle {
+  display:flex; align-items:center; gap:5px; width:100%; padding:6px 3px; border:0; border-radius:4px;
+  text-align:left; color:#172132; background:transparent; cursor:pointer; font:inherit;
 }
-body .cash-dialog.day-end .day-end-collected-heading + dl dd { color:#176239; }
-body .cash-dialog.day-end .day-end-other-movements .day-end-outgoing > dd { color:#A52D40; }
-body .cash-dialog.day-end .day-end-other-movements .day-end-neutral > dd { color:#172132; }
-body .cash-dialog.day-end .day-end-net-sales > strong { font-weight:700; text-align:right; }
-body .cash-dialog.day-end .day-end-transfer-note { padding-top:7px; }
-body .cash-dialog.day-end .day-end-footer > .cash-button {
-  flex:1 1 0;
-  min-width:0;
+body .cash-dialog.day-end .day-end-register-toggle:hover { background:#F0F5F1; }
+body .cash-dialog.day-end .day-end-register-toggle:focus-visible { outline:2px solid #25844B; outline-offset:1px; }
+body .cash-dialog.day-end .day-end-register-toggle > svg { flex:none; font-size:20px; color:#004535; }
+body .cash-dialog.day-end .day-end-register-toggle[aria-expanded="true"] > svg { transform:rotate(180deg); }
+body .cash-dialog.day-end .day-end-register-toggle > span { min-width:0; }
+body .cash-dialog.day-end .day-end-register-toggle strong { display:block; font-weight:700; color:#004535; }
+body .cash-dialog.day-end .day-end-register-toggle small { display:block; margin-top:3px; color:#53675D; font-size:var(--pos-ui-label,12px); font-weight:400; }
+body .cash-dialog.day-end .day-end-register-status {
+  display:inline-block; border-radius:5px; padding:4px 7px; font-weight:650;
+  font-size:var(--pos-ui-label,12px); line-height:1.4;
 }
-body .cash-dialog.day-end .cash-dialog-footer > :is(.day-end-print,.cash-primary):not(:disabled) {
-  background:linear-gradient(#F0FAF3,#E1F3E6)!important;
-  border-color:#A5C4AE!important;
-  color:#176239!important;
-  box-shadow:var(--pos-ui-reference-shadow,0 1px 2px #14203320);
+body .cash-dialog.day-end .day-end-register-status.is-open { background:#E4F3E9; color:#176239; }
+body .cash-dialog.day-end .day-end-register-status.is-closed { background:#EEF1EF; color:#53675D; }
+body .cash-dialog.day-end .day-end-register-money {
+  text-align:right; font-weight:700; font-size:calc(var(--pos-ui-text,13px) + 1px);
+  color:#172132; font-variant-numeric:tabular-nums;
 }
-body .cash-dialog.day-end .cash-dialog-footer > :is(.day-end-print,.cash-primary):not(:disabled):hover {
-  background:linear-gradient(#E9F7ED,#D3EBDD)!important;
-  border-color:#7FA88B!important;
-  color:#004535!important;
-}
-@media(max-width:650px) {
-  body .cash-dialog.day-end .day-end-counter summary {
-    grid-template-columns:repeat(2,minmax(0,1fr));
-  }
-}
-
-/* Compact reconciliation details and persistent finalization notices. */
-body .cash-dialog.day-end .MuiDialogContent-root {
-  gap:9px;
-}
-body .cash-dialog.day-end .day-end-reconciliation { padding-bottom:4px; }
-body .cash-dialog.day-end .day-end-counter:last-child { border-bottom:0; }
-body .cash-dialog.day-end .day-end-counter summary {
-  padding:5px 0;
-  gap:8px;
-}
-body .cash-dialog.day-end .day-end-counter summary > span:first-child {
-  gap:3px;
-}
-body .cash-dialog.day-end .day-end-counter summary > .day-end-counter-metric {
-  justify-content:space-between;
-  gap:3px;
-  padding:6px 8px;
-}
-body .cash-dialog.day-end .day-end-counter-metric > small {
-  font-weight:600;
-  color:#53675D;
-}
-body .cash-dialog.day-end .day-end-counter-metric.day-end-count-status > strong { color:#53675D; }
-body .cash-dialog.day-end .day-end-counter-metric.day-end-count-open > strong { color:#176239; }
+body .cash-dialog.day-end .day-end-register-expected { color:#004535; background:#E8F5EC; }
+body .cash-dialog.day-end .day-end-register-money.is-short { color:#A52D40; background:#FBEAEC; }
+body .cash-dialog.day-end .day-end-register-money.is-over { color:#176239; background:#E7F3E9; }
+body .cash-dialog.day-end .day-end-register-money > small { display:block; font-size:var(--pos-ui-label,12px); }
+body .cash-dialog.day-end .day-end-missing { color:#65766D; }
+body .cash-dialog.day-end .day-end-register-details[hidden] { display:none; }
+body .cash-dialog.day-end .day-end-register-details > td { padding:7px 10px; border-bottom:1px solid #DCE5DF; }
+body .cash-dialog.day-end .day-end-register-table tbody:last-child .day-end-register-details > td { border-bottom:0; }
 body .cash-dialog.day-end .day-end-movements-empty {
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  flex-wrap:wrap;
-  gap:6px 12px;
-  padding:7px 10px;
-  margin:0 0 5px;
-  border:1px solid #E1E7E3;
-  border-radius:5px;
-  background:#F5F8F6;
-  font-size:var(--pos-ui-text,13px);
-  line-height:1.4;
-  color:#53675D;
+  display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px 12px;
+  padding:7px 10px; border:1px solid #E1E7E3; border-radius:5px;
+  background:#F5F8F6; color:#53675D; font-size:var(--pos-ui-text,13px);
 }
-body .cash-dialog.day-end .day-end-movements-empty > strong {
-  font-weight:650;
-  color:#172132;
-}
-body .cash-dialog.day-end .day-end-movements {
-  padding:0 9px 3px;
-  border:1px solid #DCE5DF;
-  border-radius:5px;
-  background:#fff;
-  overflow:hidden;
-}
+body .cash-dialog.day-end .day-end-movements-empty > strong { color:#172132; font-weight:650; }
+body .cash-dialog.day-end .day-end-movements { border:1px solid #DCE5DF; border-radius:5px; overflow:hidden; }
 body .cash-dialog.day-end .day-end-movements-heading {
-  display:block;
-  margin:0 -9px;
-  padding:6px 9px;
-  border-bottom:1px solid #DCE5DF;
-  background:#F0F5F1;
-  color:#004535;
-  font-weight:650;
-  font-size:var(--pos-ui-text,13px);
+  display:block; padding:7px 10px; border-bottom:1px solid #DCE5DF;
+  background:#F0F5F1; color:#004535; font-weight:650;
 }
 body .cash-dialog.day-end .day-end-movement-line {
-  padding:6px 0;
-  gap:10px;
-  align-items:center;
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,180px); padding:7px 10px;
+  gap:10px; align-items:center; border-bottom:1px solid #E3E8E5;
 }
 body .cash-dialog.day-end .day-end-movement-line > span { min-width:0; overflow-wrap:anywhere; }
-body .cash-dialog.day-end .day-end-movement-line > strong {
-  min-width:0;
-  max-width:50%;
-  text-align:right;
-  font-weight:700;
-  font-variant-numeric:tabular-nums;
-}
+body .cash-dialog.day-end .day-end-movement-line > strong { min-width:0; text-align:right; font-weight:700; }
 body .cash-dialog.day-end .day-end-movement-line:last-child { border-bottom:0; }
-body .cash-dialog.day-end .day-end-approved-columns .day-end-section { gap:5px; }
-body .cash-dialog.day-end .day-end-approved-columns .day-end-section h3 {
-  padding:7px 10px;
-  margin-bottom:2px;
+
+/* Independent sales, collections and other payments, with aligned bottom totals. */
+body .cash-dialog.day-end .day-end-report-grid {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; align-items:stretch;
 }
-body .cash-dialog.day-end .day-end-approved-columns .day-end-section dl > div {
-  padding:6px 0;
+body .cash-dialog.day-end .day-end-report-card {
+  display:flex; flex-direction:column; gap:7px; padding:0 10px 10px;
 }
-body .cash-dialog.day-end .day-end-approved-columns .day-end-section dl > div:last-child { border-bottom:0; }
-body .cash-dialog.day-end .day-end-net-sales {
-  min-height:40px;
-  padding:7px 10px;
+body .cash-dialog.day-end .day-end-report-card > h3 { margin:0 -10px; }
+body .cash-dialog.day-end .day-end-sales-card > h3 { background:#EAF0F7; color:#2B587A; }
+body .cash-dialog.day-end .day-end-received-card > h3 { background:#E7F3E9; color:#176239; }
+body .cash-dialog.day-end .day-end-paid-card > h3 { background:#FBEAEC; color:#A52D40; }
+body .cash-dialog.day-end .day-end-report-rows { margin:0; min-width:0; }
+body .cash-dialog.day-end .day-end-report-rows > div {
+  display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); align-items:center;
+  padding:8px 0; gap:8px; border-bottom:1px solid #E3E8E5; font-size:var(--pos-ui-text,13px);
 }
-body .cash-dialog.day-end .day-end-transfer-note {
-  padding-top:4px;
-  margin-bottom:0;
+body .cash-dialog.day-end .day-end-report-rows dt {
+  min-width:0; color:#172132; line-height:1.45; font-weight:500; overflow-wrap:anywhere;
 }
+body .cash-dialog.day-end .day-end-report-rows dd,
+body .cash-dialog.day-end .day-end-credit-detail > strong {
+  margin:0; min-width:0; font-weight:700; line-height:1.4; text-align:right;
+  font-variant-numeric:tabular-nums; overflow-wrap:anywhere;
+}
+body .cash-dialog.day-end .day-end-received-card .day-end-report-rows dd { color:#176239; }
+body .cash-dialog.day-end .day-end-paid-card .day-end-report-rows dd { color:#A52D40; }
+body .cash-dialog.day-end .day-end-credit-detail {
+  display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); align-items:center;
+  gap:8px; padding:7px 0; color:#172132; font-size:var(--pos-ui-text,13px);
+}
+body .cash-dialog.day-end .day-end-credit-detail small {
+  display:block; color:#53675D; font-size:var(--pos-ui-label,12px); line-height:1.4; margin-top:2px;
+}
+body .cash-dialog.day-end .day-end-report-total {
+  margin-top:auto; padding:9px 10px; min-height:66px; border-radius:5px;
+  display:flex; flex-direction:column; justify-content:space-between; gap:4px;
+  background:#EAF0F7; color:#2B587A;
+}
+body .cash-dialog.day-end .day-end-report-total > span { font-size:var(--pos-ui-text,13px); font-weight:650; line-height:1.4; }
+body .cash-dialog.day-end .day-end-report-total > strong {
+  min-width:0; text-align:right; font-size:clamp(19px,1.75vw,24px); font-weight:700; line-height:1.3;
+}
+body .cash-dialog.day-end .day-end-received-card .day-end-report-total { background:#D7EFDF; color:#004535; }
+body .cash-dialog.day-end .day-end-paid-card .day-end-report-total { background:#FBEAEC; color:#A52D40; }
+body .cash-dialog.day-end .day-end-data-note,
+body .cash-dialog.day-end .day-end-empty {
+  margin:0; padding:7px 9px; border-radius:5px; background:#F4F6F5; color:#53675D;
+  font-size:var(--pos-ui-label,12px); line-height:1.45;
+}
+body .cash-dialog.day-end .day-end-reconciliation > .day-end-empty { margin:10px; }
+body .cash-dialog.day-end .day-end-transfer-strip {
+  display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); align-items:center;
+  gap:10px; padding:9px 12px; border:1px solid #D5DFD9; border-radius:6px; background:#F5F7F6;
+  color:#172132;
+}
+body .cash-dialog.day-end .day-end-transfer-strip > div > strong { font-weight:650; font-size:var(--pos-ui-text,13px); }
+body .cash-dialog.day-end .day-end-transfer-strip small { display:block; margin-top:3px; color:#53675D; font-size:var(--pos-ui-label,12px); }
+body .cash-dialog.day-end .day-end-transfer-strip > strong { min-width:0; text-align:right; font-size:calc(var(--pos-ui-text,13px) + 2px); font-weight:700; }
 body .cash-dialog.day-end .day-end-action-notices {
-  flex:0 0 auto;
-  display:flex;
-  flex-direction:column;
-  gap:5px;
-  padding:0 12px 8px;
+  flex:0 0 auto; display:flex; flex-direction:column; gap:5px; padding:0 12px 8px;
 }
+body .cash-dialog.day-end .MuiAlert-root { margin:0; }
 body .cash-dialog.day-end .day-end-action-notices .MuiAlert-root {
-  padding:3px 10px;
-  border-radius:5px;
-  align-items:center;
-  font-size:var(--pos-ui-label,12px);
-  line-height:1.45;
+  padding:3px 10px; border-radius:5px; align-items:center;
+  font-size:var(--pos-ui-label,12px); line-height:1.45;
 }
 body .cash-dialog.day-end .day-end-action-notices .MuiAlert-message { padding:4px 0; }
 body .cash-dialog.day-end .day-end-action-notices .MuiAlert-icon { padding:3px 0; font-size:20px; }
+body .cash-dialog.day-end .day-end-footer { flex:0 0 auto; }
+body .cash-dialog.day-end .day-end-footer > .cash-button {
+  flex:1 1 0; min-width:0; min-height:42px;
+}
+body .cash-dialog.day-end .day-end-footer .cash-button > svg { font-size:19px; }
+body .cash-dialog.day-end .cash-dialog-footer > :is(.day-end-print,.cash-primary):not(:disabled) {
+  background:linear-gradient(#F0FAF3,#E1F3E6)!important; border-color:#A5C4AE!important;
+  color:#176239!important; box-shadow:var(--pos-ui-reference-shadow,0 1px 2px #14203320);
+}
+body .cash-dialog.day-end .cash-dialog-footer > :is(.day-end-print,.cash-primary):not(:disabled):hover {
+  background:linear-gradient(#E9F7ED,#D3EBDD)!important; border-color:#7FA88B!important; color:#004535!important;
+}
+@media(max-width:850px) {
+  body .cash-dialog.day-end .day-end-report-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  body .cash-dialog.day-end .day-end-paid-card { grid-column:1/-1; }
+}
+@media(max-width:580px) {
+  body .cash-dialog.day-end .day-end-report-grid { grid-template-columns:1fr; }
+  body .cash-dialog.day-end .day-end-toolbar-meta { margin-inline-start:0; }
+  body .cash-dialog.day-end .day-end-report-total { min-height:54px; }
+}
 @media(max-height:560px) {
-  body .cash-dialog.day-end .day-end-action-notices {
-    max-height:24dvh;
-    overflow:auto;
-  }
+  body .cash-dialog.day-end .day-end-action-notices { max-height:24dvh; overflow:auto; }
 }

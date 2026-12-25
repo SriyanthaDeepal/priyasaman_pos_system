@@ -35,13 +35,16 @@ const sinhala: Record<string, string> = {
   "Day-End Receipt": "දින අවසාන බිල්පත",
   "Business date": "ව්‍යාපාර දිනය",
   "Drawer reconciliation": "මුදල් ලාච්චු සැසඳීම",
-  Counter: "මුදල් කවුළුව", Opening: "ආරම්භක මුදල", Expected: "අපේක්ෂිත මුදල",
+  Counter: "මුදල් ලාච්චුව", Status: "තත්ත්වය", Closed: "වසා ඇත", "Not counted": "ගණන් කර නැත", Opening: "ආරම්භක මුදල", Expected: "අපේක්ෂිත මුදල",
   Counted: "ගණන් කළ මුදල", Difference: "වෙනස", Short: "හිඟය", Over: "අතිරික්තය",
   Open: "විවෘතයි", "Closed after this day": "මෙම දිනයෙන් පසු වැසුවා",
   "Session activity": "සැසියේ ගනුදෙනු", "No drawer sessions": "මුදල් ලාච්චු සැසි නැත",
   "No movements": "මුදල් ගනුදෙනු නැත", "Net sales": "ශුද්ධ විකුණුම්",
   "Completed bills": "අවසන් කළ බිල්පත්", "New customer credit": "නව පාරිභෝගික ණය",
   Sales: "විකුණුම්", "Money collected": "ලැබුණු මුදල්", "Credit bill payments": "ණය බිල්පත් ගෙවීම්",
+  "Other payments": "අනෙකුත් ගෙවීම්", "Total received": "මුළු ලැබීම්", "Total other payments": "මුළු අනෙකුත් ගෙවීම්",
+  "Sales data unavailable": "විකුණුම් දත්ත නොමැත", "Collection data unavailable": "මුදල් ලැබීම් දත්ත නොමැත",
+  "Internal transfers": "ගිණුම් අතර මාරු කිරීම්", "Not included in other payments": "අනෙකුත් ගෙවීම්වලට ඇතුළත් නොවේ",
   "Included in collections": "ලැබීම්වලට ඇතුළත්ය", "Other cash movements": "අනෙකුත් මුදල් ගනුදෙනු",
   Expenses: "වියදම්", "Supplier payments": "සැපයුම්කරු ගෙවීම්", "Owner withdrawals": "හිමිකරුගේ මුදල් ලබා ගැනීම්",
   Refunds: "මුදල් ආපසු ගෙවීම්", Transfers: "ගිණුම් අතර මාරු කිරීම්", Preview: "පෙරදසුන",
@@ -70,6 +73,7 @@ export default function DayEndDialog({ token, language, onClose }: {
   const [receiptOpen, setReceiptOpen] = useState(false);
   const [printError, setPrintError] = useState("");
   const [revision, setRevision] = useState(0);
+  const [expandedCounters, setExpandedCounters] = useState<string[]>([]);
   const savingRef = useRef(false);
   const si = language === "SI";
   const t = (key: string) => si ? sinhala[key] ?? key : key;
@@ -179,8 +183,11 @@ export default function DayEndDialog({ token, language, onClose }: {
     </section>)}
   </article>;
   const openRegisters = report?.counters.some(row => row.stillOpen);
+  const totalReceived = report ? report.collected.reduce((sum, row) => sum + Number(row.amount), 0) : 0;
+  const totalOtherPayments = report ? [report.expenses, report.supplierPayments, report.withdrawals, report.refunds].reduce((sum, amount) => sum + Number(amount), 0) : 0;
+  const toggleCounter = (id: string) => setExpandedCounters(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id]);
 
-  return <><Dialog open fullWidth maxWidth="md" scroll="paper" className="cash-dialog day-end"
+  return <><Dialog open fullWidth maxWidth="lg" scroll="paper" className="cash-dialog day-end"
     onClose={saving ? undefined : onClose} aria-labelledby={heading}>
     <DialogTitle id={heading} className="cash-dialog-title">
       <ReceiptLongOutlined /><span>{t("Day-End Summary")}</span>
@@ -190,38 +197,86 @@ export default function DayEndDialog({ token, language, onClose }: {
       <div className="day-end-toolbar">
         <PosDateTimeFilter language={language} mode="single" max={result?.today} disabled={saving||loading} value={{period:"custom",start:date||result?.today||"",end:date||result?.today||"",from:"",to:""}} onChange={v=>{if(v.start===(date||result?.today))return;setError("");setConfirming(false);setLoading(true);setResult(undefined);setDate(v.start)}}/>
         <button className="cash-button" onClick={refresh} disabled={loading || saving}>{t("Refresh")}</button>
-        {report && <strong className="day-end-status">
-          {report.branchName} · {result?.finalizedAt ? `${t("Finalized")} · ${time(result.finalizedAt)}` : t("Preview")}
-        </strong>}
+        {report && ((!retailPreviewEnabled && report.branchName) || result?.finalizedAt) && <div className="day-end-toolbar-meta">
+          {!retailPreviewEnabled && report.branchName && <strong>{report.branchName}</strong>}
+          {result?.finalizedAt && <span className="day-end-status">{t("Finalized")} · {time(result.finalizedAt)}</span>}
+        </div>}
       </div>
       {loading && <p role="status">{t("Loading")}…</p>}
       {error && <Alert severity="error">{error}</Alert>}
-      {report && <>{retailPreviewEnabled&&<p className="day-end-preview-note">{si?"පෙරදසුනේ මුදල් ගනුදෙනු පමණි. විකුණුම් දත්ත සම්බන්ධ කර නැත.":"Preview cash operations only. Sales and payment-method totals are not connected."}</p>}
+      {report && <>
         <section className="day-end-section day-end-reconciliation">
           <h3>{t("Drawer reconciliation")}</h3>
-          {!report.counters.length && <p>{t("No drawer sessions")}</p>}
-          {report.counters.map(row => <details key={row.id} className="day-end-counter">
-            <summary>
-              <span><strong className="day-end-counter-name"><ExpandMore fontSize="small" aria-hidden="true" />{row.name}</strong>
-                <small>{row.terminal === row.name ? "" : `${row.terminal} · `}{time(row.openedAt)}</small></span>
-              {counterValues(row).map(([name, amount], index) => <span key={name}
-                className={`day-end-counter-metric${index===1?" day-end-expected":index===2&&row.counted===null?row.stillOpen?" day-end-count-status day-end-count-open":" day-end-count-status":index===3&&row.variance!==null&&Number(row.variance)!==0?Number(row.variance)<0?" day-end-short":" day-end-over":""}`}>
-                <small>{name}</small><strong>{amount}</strong>
-              </span>)}
-            </summary>
-            {row.movements.length ? <div className="day-end-movements">
-              <strong className="day-end-movements-heading">{t("Session activity")}</strong>
-              {row.movements.map(movement => <div key={movement.id} className="day-end-movement-line">
-                <span>{time(movement.time)} · {t(movement.type)} #{movement.reference}</span>
-                <strong><FinancialAmount value={String(money(movement.amount))}/></strong>
-              </div>)}
-            </div> : <div className="day-end-movements-empty">
-              <strong>{t("Session activity")}</strong>
-              <span>{t("No movements")}</span>
+          {!report.counters.length ? <p className="day-end-empty">{t("No drawer sessions")}</p> :
+            <div className="day-end-register-scroll">
+              <table className="day-end-register-table">
+                <colgroup><col className="day-end-col-register"/><col className="day-end-col-status"/><col/><col/><col/><col/></colgroup>
+                <thead><tr>
+                  {[t("Counter"),t("Status"),t("Opening"),t("Expected"),t("Counted"),t("Difference")].map(name => <th scope="col" key={name}>{name}</th>)}
+                </tr></thead>
+                {report.counters.map(row => {
+                  const expanded = expandedCounters.includes(row.id);
+                  const variance = row.variance === null ? null : Number(row.variance);
+                  const detailsId = `${heading}-counter-${row.id}`;
+                  return <tbody key={row.id}>
+                    <tr className="day-end-register-row">
+                      <th scope="row">
+                        <button type="button" className="day-end-register-toggle" aria-expanded={expanded} aria-controls={detailsId} onClick={() => toggleCounter(row.id)}>
+                          <ExpandMore aria-hidden="true"/><span><strong>{row.name}</strong><small>{row.terminal === row.name ? "" : `${row.terminal} · `}{time(row.openedAt)}</small></span>
+                        </button>
+                      </th>
+                      <td><span className={`day-end-register-status ${row.stillOpen ? "is-open" : "is-closed"}`}>{t(row.stillOpen ? "Open" : row.counted === null ? "Closed after this day" : "Closed")}</span></td>
+                      <td className="day-end-register-money"><FinancialAmount value={money(row.opening)}/></td>
+                      <td className="day-end-register-money day-end-register-expected"><FinancialAmount value={money(row.expected)}/></td>
+                      <td className="day-end-register-money">{row.counted === null ? <span className="day-end-missing" title={t("Not counted")} aria-label={t("Not counted")}>—</span> : <FinancialAmount value={money(row.counted)}/>}</td>
+                      <td className={`day-end-register-money ${variance === null ? "day-end-missing" : variance < 0 ? "is-short" : variance > 0 ? "is-over" : ""}`}>
+                        {variance === null ? "—" : <>{variance !== 0 && <small>{t(variance < 0 ? "Short" : "Over")}</small>}<FinancialAmount value={money(String(Math.abs(variance)))}/></>}
+                      </td>
+                    </tr>
+                    <tr id={detailsId} hidden={!expanded} className="day-end-register-details"><td colSpan={6}>
+                      {row.movements.length ? <div className="day-end-movements">
+                        <strong className="day-end-movements-heading">{t("Session activity")}</strong>
+                        {row.movements.map(movement => <div key={movement.id} className="day-end-movement-line">
+                          <span>{time(movement.time)} · {t(movement.type)} #{movement.reference}</span>
+                          <strong><FinancialAmount value={money(movement.amount)}/></strong>
+                        </div>)}
+                      </div> : <div className="day-end-movements-empty"><strong>{t("Session activity")}</strong><span>{t("No movements")}</span></div>}
+                    </td></tr>
+                  </tbody>;
+                })}
+              </table>
             </div>}
-          </details>)}
         </section>
-        <div className="day-end-approved-columns"><section className="day-end-section"><h3>{t("Sales")}</h3><dl>{sections[0].rows.slice(1).map(([name,amount])=><div key={name}><dt>{name}</dt><dd>{retailPreviewEnabled?"—":amount}</dd></div>)}</dl><div className="day-end-net-sales"><span>{t("Net sales")}</span><strong><FinancialAmount value={String(retailPreviewEnabled?"—":money(report.netSales))}/></strong></div><h3 className="day-end-collected-heading">{t("Money collected")}</h3><dl>{retailPreviewEnabled?<div><dt>{t("No payments")}</dt><dd>—</dd></div>:sections[1].rows.map(([name,amount])=><div key={name}><dt>{name}</dt><dd>{amount}</dd></div>)}</dl></section><section className="day-end-section day-end-other-movements"><h3>{t("Other cash movements")}</h3><dl>{sections[2].rows.map(([name,amount])=><div key={name} className={name===t("Transfers")?"day-end-neutral":"day-end-outgoing"}><dt>{name}</dt><dd>{amount}</dd></div>)}</dl><p className="day-end-transfer-note">{si?"ගිණුම් අතර මාරු කිරීම් ව්‍යාපාරික වියදම් නොවේ.":"Internal transfers are not business expenses."}</p></section></div>
+        <div className="day-end-report-grid">
+          <section className="day-end-section day-end-report-card day-end-sales-card">
+            <h3>{t("Sales")}</h3>
+            {retailPreviewEnabled && <p className="day-end-data-note">{t("Sales data unavailable")}</p>}
+            <dl className="day-end-report-rows">
+              <div><dt>{t("Completed bills")}</dt><dd>{retailPreviewEnabled ? "—" : report.completedBills}</dd></div>
+              <div><dt>{t("New customer credit")}</dt><dd>{retailPreviewEnabled ? "—" : money(report.creditSales)}</dd></div>
+            </dl>
+            <div className="day-end-report-total"><span>{t("Net sales")}</span><strong><FinancialAmount value={retailPreviewEnabled ? "—" : money(report.netSales)}/></strong></div>
+          </section>
+          <section className="day-end-section day-end-report-card day-end-received-card">
+            <h3>{t("Money collected")}</h3>
+            {retailPreviewEnabled ? <p className="day-end-data-note">{t("Collection data unavailable")}</p> : <>
+              {report.collected.length ? <dl className="day-end-report-rows">
+                {report.collected.map(row => <div key={row.method}><dt>{si ? t(row.method) : paymentNames[row.method] ?? row.method}</dt><dd>{money(row.amount)}</dd></div>)}
+              </dl> : <p className="day-end-empty">{t("No payments")}</p>}
+              <div className="day-end-credit-detail"><span>{t("Credit bill payments")} <small>{t("Included in collections")}</small></span><strong>{money(report.creditCollections)}</strong></div>
+            </>}
+            <div className="day-end-report-total"><span>{t("Total received")}</span><strong><FinancialAmount value={retailPreviewEnabled ? "—" : money(String(totalReceived))}/></strong></div>
+          </section>
+          <section className="day-end-section day-end-report-card day-end-paid-card">
+            <h3>{t("Other payments")}</h3>
+            <dl className="day-end-report-rows">{sections[2].rows.slice(0,4).map(([name,amount]) => <div key={name}><dt>{name}</dt><dd>{amount}</dd></div>)}</dl>
+            <div className="day-end-report-total"><span>{t("Total other payments")}</span><strong><FinancialAmount value={money(String(totalOtherPayments))}/></strong></div>
+          </section>
+        </div>
+        <section className="day-end-transfer-strip">
+          <div><strong>{t("Internal transfers")}</strong><small>{t("Not included in other payments")}</small></div>
+          <strong><FinancialAmount value={money(report.transfers)}/></strong>
+        </section>
       </>}
     </DialogContent>
     {report && ((!result?.finalizedAt && openRegisters) || confirming) && <div className="day-end-action-notices">
