@@ -38,6 +38,7 @@ import {
 } from './auth.js';
 import { moveInventory } from './inventory.js';
 import { ListQuery, setRetailPrice } from './catalog.js';
+import { setReceiptWholesalePrice } from './product-pricing-config.js';
 import { money, postJournal, RetailPosting } from './posting.js';
 
 const quantityPattern = /^\d{1,13}(\.\d{1,6})?$/;
@@ -65,6 +66,7 @@ class ReceiptItem {
   @Matches(quantityPattern) unitCost: string;
   @IsOptional() @IsUUID() priceListId?: string;
   @IsOptional() @Matches(/^\d{1,15}(\.\d{1,4})?$/) sellingPrice?: string;
+  @IsOptional() @Matches(/^\d{1,15}(\.\d{1,4})?$/) wholesalePrice?: string;
   @IsOptional() @IsString() @Length(1, 80) batchNumber?: string;
   @IsOptional()
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
@@ -269,6 +271,7 @@ export class RetailPurchases {
             rejectedQuantity,
             unitCost,
             sellingPrice,
+            wholesalePrice,
             priceListId,
             batchNumber,
             expiryDate,
@@ -278,6 +281,7 @@ export class RetailPurchases {
             rejectedQuantity,
             unitCost,
             sellingPrice: sellingPrice ?? null,
+            ...(wholesalePrice != null ? { wholesalePrice } : {}),
             priceListId: priceListId ?? null,
             batchNumber: batchNumber ?? null,
             expiryDate: expiryDate ?? null,
@@ -308,6 +312,7 @@ export class RetailPurchases {
           },
         });
         let total = money(0);
+        const wholesaleUpdates = new Map<string, number>();
         for (const item of [...input.items].sort((a, b) =>
           a.orderItemId.localeCompare(b.orderItemId),
         )) {
@@ -389,6 +394,19 @@ export class RetailPurchases {
               item.priceListId,
               item.sellingPrice,
             );
+          }
+          if (item.wholesalePrice != null) {
+            const price = Number(item.wholesalePrice);
+            if (accepted.lte(0) || !line.conversion.eq(1)) {
+              throw new BadRequestException('Wholesale price changes require accepted stock in the base unit');
+            }
+            if (wholesaleUpdates.has(line.variantId) && wholesaleUpdates.get(line.variantId) !== price) {
+              throw new BadRequestException('Conflicting wholesale prices for the same product variant');
+            }
+            if (!wholesaleUpdates.has(line.variantId)) {
+              await setReceiptWholesalePrice(tx, identity, line.variantId, price);
+              wholesaleUpdates.set(line.variantId, price);
+            }
           }
           await tx.receiptItem.create({
             data: {

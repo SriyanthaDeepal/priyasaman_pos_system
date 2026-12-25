@@ -17,6 +17,17 @@ function validate(body:unknown){
  return {type:r.type,enabled:r.enabled,repeat:r.repeat,scheduled:r.scheduled,condition:String(r.condition),priceScope:String(r.priceScope),minimum:Number(r.minimum),reward:Number(r.reward),scope:String(r.scope),from:r.scheduled?String(r.from):'',to:r.scheduled?String(r.to):''};
  });return {wholesale:wholesale===null?null:Number(wholesale),rules};
 }
+export async function setReceiptWholesalePrice(tx:Prisma.TransactionClient,i:RetailIdentity,id:string,wholesale:number){
+ await requireTenantPermission(tx,i,'products.manage');
+ if(!await tx.variant.findFirst({where:{id,businessId:i.businessId}}))throw new NotFoundException('Product variant unavailable');
+ const existing=await tx.promotion.findUnique({where:{id}});
+ if(existing&&(existing.businessId!==i.businessId||existing.name!==marker))throw new BadRequestException('Pricing record unavailable');
+ const config=validate({wholesale,rules:existing?object(existing.rules).rules:[]});
+ const rules=config as Prisma.InputJsonValue;
+ if(existing)await tx.promotion.update({where:{id},data:{rules}});
+ else await tx.promotion.create({data:{id,businessId:i.businessId,name:marker,startsAt:new Date('1970-01-01'),endsAt:new Date('9999-12-31'),rules}});
+ await tx.auditLog.create({data:{businessId:i.businessId,userId:i.userId,action:'product.pricing.configure',details:{id,source:'goods-receipt'}}});
+}
 @Controller('api/v1/product-pricing-config')
 @UseGuards(RetailAuthGuard)
 export class ProductPricingConfigController{

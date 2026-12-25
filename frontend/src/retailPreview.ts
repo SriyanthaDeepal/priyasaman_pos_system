@@ -189,7 +189,7 @@ function sampleSuppliers(){
 let purchaseState: PurchaseOrder[] | undefined;
 const previewPurchaseOrders = (): PurchaseOrder[] => (purchaseState ??= samplePurchases());
 const purchaseAttempts=new Map<string,{signature:string;result:unknown}>();
-type PreviewReceiptBody={items:{orderItemId:string;quantity:string;rejectedQuantity:string;unitCost:string;sellingPrice?:string}[]};
+type PreviewReceiptBody={items:{orderItemId:string;quantity:string;rejectedQuantity:string;unitCost:string;sellingPrice?:string;wholesalePrice?:string}[]};
 type PreviewInvoiceBody={existingReturns?:{receiptItemId:string;quantity:number;reason:string}[];supplierId:string;invoiceNumber:string;dueDate:string;receiptItemIds:string[];tax:string;discount:string};
 type PreviewPaymentBody={invoiceId:string;tenders:{method:string;accountId:string;amount:string;cheque?:{number:string;date:string}}[]};
 export function previewPurchaseWrite(path:string,body:unknown,key?:string):{result:unknown}|{error:string}|undefined {
@@ -217,13 +217,26 @@ export function previewPurchaseWrite(path:string,body:unknown,key?:string):{resu
   if(!order||!input?.items?.length)return fail("Invalid preview receipt.");
   const entries:{line:PurchaseOrder["purchaseOrderItem_orderId_list"][number];receipt:PurchaseReceiptItem}[]=[];
   const seen=new Set<string>();
+  const wholesaleUpdates=new Map<string,number>();
+  const catalog=previewCatalogueItems();
+  const products=previewProductRows();
   for(const item of input.items){
    const line=order.purchaseOrderItem_orderId_list.find(l=>l.id===item.orderItemId);
    const q=Number(item.quantity),r=Number(item.rejectedQuantity),c=Number(item.unitCost);
    const remaining=line?Number(line.quantity)-line.receiptItem_orderItemId_list.reduce((n,x)=>n+Number(x.quantity)-Number(x.rejectedQuantity),0):0;
    if(!line||seen.has(line.id)||![q,r,c].every(Number.isFinite)||q<=0||q>remaining||r<0||r>q||c<0)return fail("Invalid preview receipt quantity or cost.");
+   if(item.wholesalePrice!=null){
+    const price=Number(item.wholesalePrice),product=catalog.find(p=>p.id===line.productUnitId);
+    if(q<=r||!product||Number(product.conversion)!==1||!Number.isFinite(price)||price<=0||price>1e12||!products.some(p=>p.id===product.sku))return fail("Invalid preview wholesale price.");
+    if(wholesaleUpdates.has(product.sku)&&wholesaleUpdates.get(product.sku)!==price)return fail("Conflicting wholesale prices for the same product.");
+    wholesaleUpdates.set(product.sku,price);
+   }
    seen.add(line.id);
    entries.push({line,receipt:{id:id(),quantity:item.quantity,rejectedQuantity:item.rejectedQuantity,unitCost:item.unitCost,sellingPrice:item.sellingPrice,purchaseReturnItem_receiptItemId_list:[],receiptMatch_receiptItemId_list:[]}});
+  }
+  if(wholesaleUpdates.size){
+   try{localStorage.setItem(previewProductsKey,JSON.stringify(products.map(p=>wholesaleUpdates.has(p.id)?{...p,wholesale:wholesaleUpdates.get(p.id)!}:p)));}
+   catch{return fail("Unable to save preview wholesale price.");}
   }
   for(const e of entries)e.line.receiptItem_orderItemId_list.push(e.receipt);
   result={receiptItem_receiptId_list:entries.map(e=>e.receipt)};

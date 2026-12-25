@@ -1617,15 +1617,16 @@ body .pos-themed-root:not(.pos-theme-original) .pur-page[data-purchase-language]
   font-weight: 750 !important; font-variant-numeric: tabular-nums;
 }
 
-/* Receive Items: reserve a column for the existing wholesale price, without
-   changing the overall panel width or any other purchase table. */
-.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table { min-width: 730px; }
+/* Receive Items: allocate equal widths to the three price inputs and total. */
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table { min-width: 730px; table-layout: fixed; }
 .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table th:nth-child(1),
-.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table th:nth-child(2) { width: 6%; }
-.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table th:nth-child(3) { width: 20%; }
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table th:nth-child(2) { width: 6.5%; }
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table th:nth-child(3) { width: 17%; }
 .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table th:nth-child(4) { width: 8%; }
-.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table th:nth-child(n+5) { width: 12%; }
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table th:nth-child(5) { width: 12%; }
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table th:nth-child(n+6) { width: 12.5%; }
 .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table th:nth-child(8) { text-align: center; }
-.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table .pur-receipt-wholesale {
-  text-align: right; font-variant-numeric: tabular-nums;
-}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table td:nth-child(n+5):nth-child(-n+8) input[type="number"] { width: 100%; min-width: 0; }
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table .pur-receipt-wholesale { text-align: center; font-variant-numeric: tabular-nums; }
+
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table .pur-receipt-wholesale input[aria-invalid="true"] { border-color: #B6303C; outline: 1px solid #B6303C; outline-offset: -1px; }
