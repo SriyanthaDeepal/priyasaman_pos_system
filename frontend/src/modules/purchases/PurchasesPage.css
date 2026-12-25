@@ -2044,7 +2044,7 @@ body .pos-themed-root:not(.pos-theme-original) .pur-page[data-purchase-language]
 
 /* Cheque management: shared dashboard filters and compact, responsive detail actions. */
 .pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-filters {
-  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+  display: flex; justify-content: flex-start; align-items: center; flex-wrap: wrap; gap: 8px;
 }
 .pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-filters .pur-dashboard-filter {
   max-width: min(100%, 42%);
