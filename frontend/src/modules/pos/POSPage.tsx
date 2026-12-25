@@ -1,4 +1,4 @@
-import {getLoyaltyRules,getMember,findLoyaltyCard,loyaltyOffer,completeLoyalty,availableRewards} from "../loyalty/loyaltyPreview";
+import {getLoyaltyRules,getMember,findLoyaltyCard,loyaltyOffer,completeLoyalty,availableRewards,loyaltyMethods,type LoyaltyChoice} from "../loyalty/loyaltyPreview";
 import "../loyalty/loyalty.css";
 import SinglishSuggestions from "../../components/common/SinglishSuggestions";
 import FinancialAmount from "../../components/common/FinancialAmount";
@@ -454,7 +454,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
   const [heldListState, setHeldListState] = useState<{ loading: boolean; error?: string }>({ loading: true });
   const [heldBillId, setHeldBillId] = useState<string>();
   const [selectedCustomer, setSelectedCustomer] = useState<CustomerChoice>();
-  const [loyaltyChoice,setLoyaltyChoice]=useState<"none"|"points"|"milestone">("none");
+  const [loyaltyChoice,setLoyaltyChoice]=useState<LoyaltyChoice>("none");
   useEffect(()=>setLoyaltyChoice("none"),[selectedCustomer?.id]);
   const [customerDirectory, setCustomerDirectory] = useState<{ rows: CustomerChoice[]; error?: string }>();
   useEffect(() => {
@@ -693,7 +693,9 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
   );
 
   const loyaltyRules=getLoyaltyRules();
+  const loyaltyPolicy=loyaltyMethods(loyaltyRules);
   const loyaltyMember=retailPreviewEnabled&&selectedCustomer?getMember(selectedCustomer.id):undefined;
+  const loyaltyRewards=loyaltyMember?availableRewards(loyaltyMember.customerId):[];
   const loyalty=loyaltyOffer(retailPreviewEnabled?selectedCustomer?.id??"":"",Math.max(0,subtotal-baseDiscount),baseDiscount,loyaltyChoice);
   const discount=roundMoney(baseDiscount+loyalty.discount);
   const taxableAmount = Math.max(
@@ -1244,7 +1246,17 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
             <PersonAddAlt1 fontSize="small" aria-hidden="true" /><span title={t(customer)}>{t(customer)}</span>
             <small className="pos-bill-summary-reference" title={billReference}>{heldBillId || !liveCheckout || retailPreviewEnabled ? `${t("Bill No:")} ${billReference}` : billReference}</small>
           </div>
-          {retailPreviewEnabled&&loyaltyRules.enabled&&loyaltyMember&&<div className="loyalty-bill"><strong>{si?"ලකුණු":"Points"}: {loyaltyMember.points}</strong><span>{si?"බිල්පත්":"Bills"}: {loyaltyMember.version===loyaltyRules.version?loyaltyMember.bills:0}/{loyaltyRules.bills}</span><select aria-label={si?"ප්‍රතිලාභ":"Loyalty reward"} value={loyaltyChoice} onChange={e=>setLoyaltyChoice(e.target.value as typeof loyaltyChoice)}><option value="none">{si?"ප්‍රතිලාභ නැත":"No reward"}</option>{(loyaltyRules.mode==="points"||loyaltyRules.mode==="hybrid")&&<option value="points">{si?"ලකුණු භාවිතය":"Redeem points"}</option>}{availableRewards(loyaltyMember.customerId).length>0&&<option value="milestone">{si?"වට්ටම භාවිතය":"Redeem reward"}</option>}</select></div>}
+          {retailPreviewEnabled&&loyaltyRules.enabled&&loyaltyMember&&<div className="loyalty-bill">
+            {loyaltyPolicy.points&&<strong>{si?"ලකුණු":"Points"}: {loyaltyMember.points}</strong>}
+            {loyaltyPolicy.bills&&<span>{si?"බිල්පත්":"Bills"}: {loyaltyMember.version===loyaltyRules.version&&!loyaltyRules.repeat&&loyaltyMember.billCycles>0?(si?"සම්පූර්ණයි":"Completed"):(loyaltyMember.version===loyaltyRules.version?loyaltyMember.bills:0)+"/"+loyaltyRules.bills}</span>}
+            {loyaltyPolicy.spending&&<span>{si?"වියදම":"Spending"}: {loyaltyMember.version===loyaltyRules.version&&!loyaltyRules.repeat&&loyaltyMember.spendingCycles>0?(si?"සම්පූර්ණයි":"Completed"):formatMoney(loyaltyMember.version===loyaltyRules.version?loyaltyMember.spending:0)+" / "+formatMoney(loyaltyRules.target)}</span>}
+            <select aria-label={si?"ප්‍රතිලාභ":"Loyalty reward"} value={loyaltyChoice} onChange={e=>setLoyaltyChoice(e.target.value as LoyaltyChoice)}>
+              <option value="none">{si?"ප්‍රතිලාභ නැත":"No reward"}</option>
+              {loyaltyPolicy.points&&<option value="points">{si?"ලකුණු භාවිතය":"Redeem points"}</option>}
+              {loyaltyRewards.some(r=>r.source==="bills")&&<option value="bill-milestone">{si?"බිල්පත් ප්‍රතිලාභය භාවිතය":"Redeem bill reward"}</option>}
+              {loyaltyRewards.some(r=>r.source==="spending")&&<option value="spending-milestone">{si?"වියදම් ප්‍රතිලාභය භාවිතය":"Redeem spending reward"}</option>}
+            </select>
+          </div>}
           <div className={`pos-cart-table-wrap${cart.length === 0 ? " pos-cart-table-empty" : ""}`}>
             <table data-pos-columns="" data-pos-numeric="1 3 4 5" data-pos-center="6" className="pos-cart-table">
               <thead>

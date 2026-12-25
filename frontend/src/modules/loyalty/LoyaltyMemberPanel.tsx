@@ -1,36 +1,36 @@
 import {useRef,useState} from "react";
 import BarcodeDisplay from "../../components/common/BarcodeDisplay";
-import {getMember,issueCard,replaceCard,getLoyaltyRules,availableRewards} from "./loyaltyPreview";
+import {getMember,issueCard,replaceCard,getLoyaltyRules,availableRewards,loyaltyMethods} from "./loyaltyPreview";
 import type {POSBranding} from "../settings/posBranding";
 import {brandingIconComponents} from "../../layouts/MainLayout/Sidebar";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import "./loyalty.css";
 export default function LoyaltyMemberPanel({id,name,active,language,branding,businessLogo,onChange,section}:{section:"card"|"rules"|"history";id:string;name:string;active:boolean;language:"EN"|"SI";branding:POSBranding;businessLogo?:string;onChange:()=>void}){
-const [confirm,setConfirm]=useState(false);const [failedLogo,setFailedLogo]=useState("");const cardRef=useRef<HTMLDivElement>(null);const m=getMember(id);const rules=getLoyaltyRules();const t=(en:string,si:string)=>language==="SI"?si:en;const BrandIcon=brandingIconComponents[branding.icon];const current=m?.version===rules.version;const bills=current?m?.bills??0:0;const spending=current?m?.spending??0:0;const currency=(v:number)=>(language==="SI"?"රු. ":"Rs. ")+v.toLocaleString("en-LK",{minimumFractionDigits:2,maximumFractionDigits:2});
+const [confirm,setConfirm]=useState(false);const [failedLogo,setFailedLogo]=useState("");const cardRef=useRef<HTMLDivElement>(null);const m=getMember(id);const rules=getLoyaltyRules();const methods=loyaltyMethods(rules);const t=(en:string,si:string)=>language==="SI"?si:en;const BrandIcon=brandingIconComponents[branding.icon];const current=m?.version===rules.version;const bills=current?m?.bills??0:0;const spending=current?m?.spending??0:0;const currency=(v:number)=>(language==="SI"?"රු. ":"Rs. ")+v.toLocaleString("en-LK",{minimumFractionDigits:2,maximumFractionDigits:2});
 const printCard=()=>{if(!cardRef.current)return;window.print();};
 return <section className={"loyalty-member loyalty-member-refined loyalty-section-"+section}>{m?<>{section==="rules"&&<div className="loyalty-detail-card loyalty-benefits">
   <div className="loyalty-benefit-status">
     <div className="loyalty-line"><span>{t("Membership","සාමාජිකත්වය")}</span><strong className={active?"loyalty-state-active":"loyalty-state-inactive"}>{active?t("Active","සක්‍රීය"):t("Inactive","අක්‍රීය")}</strong></div>
     <div className="loyalty-line"><span>{t("Loyalty program","ප්‍රතිලාභ වැඩසටහන")}</span><strong className={rules.enabled?"loyalty-state-active":"loyalty-state-inactive"}>{rules.enabled?t("Active","සක්‍රීය"):t("Inactive","අක්‍රීය")}</strong></div>
   </div>
-  {rules.mode!=="points"&&<div className="loyalty-benefit-progress">
+  {([...(methods.bills?["bills" as const]:[]),...(methods.spending?["spending" as const]:[])]).map(source=><div className="loyalty-benefit-progress" key={source}>
     <div className="loyalty-benefit-reward">
-      <span>{t("Milestone reward","ඉලක්ක ප්‍රතිලාභය")}</span>
+      <span>{source==="spending"?t("Spending reward","වියදම් ප්‍රතිලාභය"):t("Bill-count reward","බිල්පත් ගණනේ ප්‍රතිලාභය")}</span>
       <strong>{rules.reward==="percent"?rules.percent+"%":currency(rules.fixed)} {t("discount","වට්ටම")}</strong>
     </div>
-    {(!rules.repeat&&current&&m.cycles>0)?<div className="loyalty-benefit-completed">{t("Reward milestone completed","ප්‍රතිලාභ ඉලක්කය සම්පූර්ණයි")}</div>:<>
+    {(!rules.repeat&&current&&(source==="spending"?m.spendingCycles:m.billCycles)>0)?<div className="loyalty-benefit-completed">{t("Reward milestone completed","ප්‍රතිලාභ ඉලක්කය සම්පූර්ණයි")}</div>:<>
       <div className="loyalty-line loyalty-progress-count">
-        <span>{rules.mode==="spending"?t("Qualifying spending","සුදුසුකම් ලැබූ වියදම"):t("Qualifying bills","සුදුසුකම් ලැබූ බිල්පත්")}</span>
-        <strong>{rules.mode==="spending"?currency(spending)+" / "+currency(rules.target):bills+" / "+rules.bills}</strong>
+        <span>{source==="spending"?t("Qualifying spending","සුදුසුකම් ලැබූ වියදම"):t("Qualifying bills","සුදුසුකම් ලැබූ බිල්පත්")}</span>
+        <strong>{source==="spending"?currency(spending)+" / "+currency(rules.target):bills+" / "+rules.bills}</strong>
       </div>
-      <progress aria-label={rules.mode==="spending"?t("Spending progress","වියදම් ප්‍රගතිය"):t("Bill progress","බිල්පත් ප්‍රගතිය")} value={rules.mode==="spending"?Math.min(spending,rules.target):Math.min(bills,rules.bills)} max={rules.mode==="spending"?rules.target:rules.bills}/>
-      <small>{rules.mode==="spending"
+      <progress aria-label={source==="spending"?t("Spending progress","වියදම් ප්‍රගතිය"):t("Bill progress","බිල්පත් ප්‍රගතිය")} value={source==="spending"?Math.min(spending,rules.target):Math.min(bills,rules.bills)} max={source==="spending"?rules.target:rules.bills}/>
+      <small>{source==="spending"
         ?t(currency(Math.max(0,rules.target-spending))+" more to qualify", "තවත් "+currency(Math.max(0,rules.target-spending))+" ක් අවශ්‍යයි")
         :t(Math.max(0,rules.bills-bills)+" more qualifying bills needed", "තවත් සුදුසුකම් ලබන බිල්පත් "+Math.max(0,rules.bills-bills)+" ක් අවශ්‍යයි")}</small>
     </>}
-  </div>}
+  </div>)}
   <div className="loyalty-benefit-counts">
-    {(rules.mode==="points"||rules.mode==="hybrid"||m.points>0)&&<div className="loyalty-benefit-count"><span>{t("Points balance","ලකුණු ශේෂය")}</span><strong>{m.points}</strong></div>}
+    {(methods.points||m.points>0)&&<div className="loyalty-benefit-count"><span>{t("Points balance","ලකුණු ශේෂය")}</span><strong>{m.points}</strong></div>}
     <div className="loyalty-benefit-count"><span>{rules.enabled&&active?t("Available rewards","ලබාගත හැකි ප්‍රතිලාභ"):t("Unused, valid rewards","භාවිත නොකළ වලංගු ප්‍රතිලාභ")}</span><strong>{availableRewards(id).length}</strong></div>
   </div>
   {!rules.enabled&&<small className="loyalty-benefit-paused">{t("Earning and redemption are paused while the program is inactive.","ප්‍රතිලාභ වැඩසටහන අක්‍රීය බැවින් ප්‍රතිලාභ ඉපයීම හා භාවිතය තාවකාලිකව නවතා ඇත.")}</small>}
@@ -38,8 +38,8 @@ return <section className={"loyalty-member loyalty-member-refined loyalty-sectio
     <h4>{t("Qualifying conditions","ප්‍රතිලාභ කොන්දේසි")}</h4>
     <div className="loyalty-line"><span>{t("Minimum bill amount","අවම බිල්පත් මුදල")}</span><strong>{currency(rules.minimum)}</strong></div>
     <div className="loyalty-line"><span>{t("Maximum discount","උපරිම වට්ටම")}</span><strong>{currency(rules.cap)}</strong></div>
-    {rules.mode!=="points"&&<div className="loyalty-line"><span>{t("Reward validity","වලංගු කාලය")}</span><strong>{rules.validDays} {t("days","දින")}</strong></div>}
-    {(rules.mode==="points"||rules.mode==="hybrid")&&<>
+    {(methods.bills||methods.spending)&&<div className="loyalty-line"><span>{t("Reward validity","වලංගු කාලය")}</span><strong>{rules.validDays} {t("days","දින")}</strong></div>}
+    {methods.points&&<>
       <div className="loyalty-line"><span>{t("Points earned","ලැබෙන ලකුණු")}</span><strong>{t(rules.points+" per "+currency(rules.spend),currency(rules.spend)+" කට ලකුණු "+rules.points)}</strong></div>
       <div className="loyalty-line"><span>{t("Points redemption","ලකුණු භාවිතය")}</span><strong>{rules.redeemPoints} = {currency(rules.redeemValue)}</strong></div>
     </>}

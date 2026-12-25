@@ -49,3 +49,9 @@
 .loyalty-activity-list .loyalty-line{padding:9px 0;border-bottom:1px solid #E1E7E3;align-items:baseline}
 .loyalty-activity-list time{color:#52665B;font-size:var(--pos-ui-secondary,12px);white-space:nowrap}
 .loyalty-activity-empty{margin:0;padding:10px 0;color:#52665b;font-size:var(--pos-ui-text,13px)}
+
+.loyalty-settings .loyalty-hybrid-options{min-width:0;margin:0;padding:10px;border:1px solid #D5DFD9;border-radius:6px;display:flex;flex-wrap:wrap;gap:8px 16px}
+.loyalty-settings .loyalty-hybrid-options legend{padding:0 4px;color:var(--pos-primary,#004535);font-weight:600}
+.loyalty-settings .loyalty-hybrid-option{display:flex;align-items:center;gap:7px;flex:1 1 140px}
+.loyalty-settings .loyalty-hybrid-option input{width:18px;height:18px;accent-color:var(--pos-primary,#004535);flex:none}
+.loyalty-settings .loyalty-hybrid-options small{flex:1 1 100%;color:#b6303c}
