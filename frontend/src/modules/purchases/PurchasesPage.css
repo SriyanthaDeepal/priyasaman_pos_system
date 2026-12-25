@@ -1985,10 +1985,28 @@ body .pos-themed-root:not(.pos-theme-original) .pur-page[data-purchase-language]
 }
 .pur-page[data-purchase-language] .pur-content .pur-order-detail-items th:first-child,
 .pur-page[data-purchase-language] .pur-content .pur-order-detail-items td:first-child {
-  width: 32%; min-width: 90px;
+  width: 30%; min-width: 80px;
 }
 .pur-page[data-purchase-language] .pur-content .pur-order-detail-items td {
-  padding: 7px 4px; vertical-align: middle;
+  padding: 6px 4px; vertical-align: middle;
+}
+.pur-page[data-purchase-language] .pur-content .pur-order-detail-items .pur-order-product-name {
+  font-weight: 600; overflow-wrap: anywhere;
+}
+.pur-page[data-purchase-language] .pur-content .pur-order-detail-items .pur-order-item-qty {
+  font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.pur-page[data-purchase-language] .pur-content .pur-order-detail-items .pur-order-qty-unit {
+  display: inline; font-size: var(--pos-ui-secondary,11px); font-weight: 400; color: #52665B;
+}
+.pur-page[data-purchase-language] .pur-content .pur-order-detail-items .pur-order-item-received {
+  font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.pur-page[data-purchase-language] .pur-content .pur-order-detail-items .pur-order-received-complete { color: #216E39; }
+.pur-page[data-purchase-language] .pur-content .pur-order-detail-items .pur-order-received-partial { color: #986012; }
+.pur-page[data-purchase-language] .pur-content .pur-order-detail-items .pur-order-received-none { color: #64748B; }
+.pur-page[data-purchase-language] .pur-content .pur-order-detail-items td.pur-order-unit-price {
+  font-weight: 400;
 }
 .pur-page[data-purchase-language] .pur-content .pur-order-financial-summary {
   flex: 0 0 auto; margin: 0; padding-top: 6px; gap: 4px;
