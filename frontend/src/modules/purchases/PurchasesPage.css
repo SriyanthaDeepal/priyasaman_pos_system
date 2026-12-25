@@ -1919,3 +1919,45 @@ body .pos-themed-root:not(.pos-theme-original) .pur-page[data-purchase-language]
 
 .pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table td:last-child { padding-inline: 3px; }
 .pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table tr:focus-visible { outline-color: #B6303C; }
+
+/* Purchase toolbar: reuse the dashboard's leading-icon control treatment. */
+.pur-page[data-purchase-language] .pur-content .pur-dashboard-filter {
+  position: relative; display: flex; align-items: center;
+  min-width: 0; max-width: 100%; flex: 0 1 auto;
+  height: var(--pur-control);
+}
+.pur-page[data-purchase-language] .pur-content .pur-dashboard-filter > .pur-filter-icon {
+  position: absolute; left: 10px; z-index: 1; pointer-events: none;
+  font-size: 19px; color: var(--pos-primary,#004535);
+}
+.pur-page[data-purchase-language] .pur-content .pur-dashboard-filter .pos-dropdown {
+  width: 100%; min-width: 0;
+}
+.pur-page[data-purchase-language] .pur-content .pur-dashboard-filter .MuiInputBase-root {
+  border-radius: 7px; background: #fff; color: #142B42;
+  font-family: inherit; font-weight: 600;
+}
+.pur-page[data-purchase-language] .pur-content .pur-dashboard-filter .MuiSelect-select {
+  padding: 0 30px 0 36px !important;
+  min-height: 0 !important; height: 100% !important;
+  line-height: 1.4; font-size: inherit;
+}
+.pur-page[data-purchase-language] .pur-content .pur-dashboard-filter .MuiSelect-icon,
+.pur-page[data-purchase-language] .pur-content .pur-page-size-dropdown .MuiSelect-icon {
+  color: #172132;
+}
+.pur-page[data-purchase-language] .pur-content .pur-dashboard-filter .pos-dropdown[data-keyboard-input="true"] .MuiInputBase-root:focus-within .MuiOutlinedInput-notchedOutline {
+  border-color: var(--pos-primary,#004535); border-width: 2px;
+}
+/* Compact only the pagination select, not the toolbar or modal controls. */
+.pur-page[data-purchase-language] .pur-content .pur-pagination .pur-page-size-dropdown,
+.pur-page[data-purchase-language] .pur-content .pur-pagination .pur-page-size-dropdown > .MuiInputBase-root {
+  min-height: 34px !important; height: 34px !important; max-height: 34px !important;
+}
+.pur-page[data-purchase-language] .pur-content .pur-pagination .pur-page-size-dropdown .MuiSelect-select {
+  min-height: 0 !important; height: 100% !important;
+  padding: 0 28px 0 9px !important; line-height: 1.4;
+}
+.pur-page[data-purchase-language] .pur-content .pur-pagination > label {
+  display: inline-flex; align-items: center; gap: 6px;
+}
