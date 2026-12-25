@@ -635,7 +635,7 @@ export default function PurchasesPage({ token, productData, onNotice, onStockCha
   const chequeState=(c:typeof cheques[number])=>c.status==="PENDING"?(dateStatus(c.chequeDate)==="Overdue"?"Paid":dateStatus(c.chequeDate)):c.status==="CLEARED"?"Paid":c.status==="RETURNED"?"Returned":c.status;
   const chequeAssumed=(c:typeof cheques[number])=>chequeState(c)==="Paid"&&c.status==="PENDING";
   const chequeStatusLabel=(c:typeof cheques[number])=>chequeAssumed(c)?t("Paid"):c.status==="CLEARED"?t("Cleared"):chequeText(chequeState(c));
-  const chequeBadgeValue=(c:typeof cheques[number])=>chequeAssumed(c)?"Awaiting Clearance":chequeState(c);
+  const chequeBadgeValue=(c:typeof cheques[number])=>chequeState(c);
   const chequeFilterLabel=(value:string)=>t(({all:"All Cheques",pending:"Pending Cheques",Upcoming:"Upcoming Cheques","Due Today":"Cheques Due Today",Paid:"Cleared / Assumed Cheques",Returned:"Returned Cheques"} as Record<string,string>)[value]??value);
   const pendingCheques=cheques.filter(c=>c.status==="PENDING");
   const chequeAmount=pendingCheques.reduce((sum,c)=>sum+c.amount,0);
