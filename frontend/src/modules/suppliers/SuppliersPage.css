@@ -408,3 +408,46 @@
 .sup-page .sup-bottom-actions .sup-button{min-height:40px;}
 .sup-page .sup-period-filter{align-self:flex-start;}
 @container(max-width:850px){.sup-page .sup-content{gap:10px;}.sup-page .sup-filterbar{gap:6px;}.sup-page .sup-facts > div{grid-template-columns:18px minmax(95px,1fr) minmax(0,1.15fr);}}
+
+/* Final supplier polish: match the products/purchases/sales reference controls. */
+.sup-page .sup-searchbar{align-items:stretch;}
+.sup-page .sup-searchbar .sup-search,.sup-page .sup-searchbar .sup-button{height:40px;min-height:40px;}
+.sup-page .sup-searchbar .sup-button.sup-key{background:linear-gradient(#F2FCF6,#E0F3E6);border-color:#AFC8B9;color:var(--pos-primary,#004535);}
+.sup-page .sup-searchbar .sup-button.sup-primary{background:linear-gradient(#FFD790,#FFA531) !important;border-color:#CF9A50 !important;color:#422E0D !important;}
+.sup-page .sup-filterbar .sup-header-actions .sup-button{background:var(--pos-ui-reference-neutral,linear-gradient(#FFF,#F0F3F5));border-color:#AAB9B3;}
+.sup-page .sup-filterbar .sup-dashboard-filter .pos-dropdown{min-height:40px;}
+.sup-page .sup-pagination{border-top:1px solid #E1E7E3;padding:7px 0 1px;}
+.sup-page .sup-pagination>label{display:inline-flex;align-items:center;gap:5px;}
+.sup-page .sup-pagination .pos-dropdown,.sup-page .sup-pagination .pos-dropdown .MuiInputBase-root{height:34px !important;min-height:34px !important;max-height:34px !important;}
+.sup-page .sup-pagination .pos-dropdown .MuiSelect-select{height:100% !important;min-height:0 !important;padding:0 26px 0 8px !important;box-sizing:border-box;display:flex;align-items:center;}
+.sup-page .sup-pages button{display:grid;place-items:center;width:34px;height:34px;min-width:34px;padding:0;border:1px solid #AAB9B3;border-radius:50%;background:white;color:#172132;}
+.sup-page .sup-pages button:disabled{opacity:.3;}
+.sup-page .sup-page-dots{display:flex;align-items:center;justify-content:center;gap:6px;min-width:14px;}
+.sup-page .sup-page-dot{display:block;width:7px;height:7px;border-radius:50%;background:#BFC9C5;}
+.sup-page .sup-page-dot.active{width:9px;height:9px;background:var(--pos-primary,#17603A);}
+.sup-page .sup-detail-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 10px 8px;margin:0 9px;border-bottom:1px solid #E1E7E3;}
+.sup-page .sup-detail-heading h2{display:flex;align-items:center;gap:7px;margin:0;font-size:var(--pos-ui-section-title,16px);font-weight:650;color:#172132;line-height:1.4;}
+.sup-page .sup-detail-heading h2 svg{font-size:20px;color:var(--pos-primary,#004535);flex-shrink:0;}
+.sup-page .sup-identity{margin:8px 10px 2px;padding:8px 9px;gap:7px;align-items:center;background:#E8F5EB;border:1px solid #D4E5DA;border-radius:6px;color:var(--pos-primary,#004535);}
+.sup-page .sup-identity>svg{font-size:19px;flex-shrink:0;}
+.sup-page .sup-identity>div{justify-content:space-between;align-items:center;gap:5px 10px;}
+.sup-page .sup-identity h3{font-size:var(--pos-ui-text,13px);}
+.sup-page .sup-identity small{font-size:var(--pos-ui-secondary,12px);font-weight:650;color:var(--pos-primary,#004535);}
+.sup-page .sup-detail-tabs{gap:5px;}
+.sup-page .sup-bottom-actions .sup-button{background:linear-gradient(#F2FCF6,#E0F3E6);border-color:#AFC8B9;}
+/* Only submission uses green; the new-supplier command stays orange. */
+body .sup-editor.MuiPaper-root > header{padding:8px 12px;min-height:48px;}
+body .sup-editor.MuiPaper-root > header > button{display:grid;place-items:center;width:38px;height:38px;padding:0;border-radius:6px;}
+body .sup-editor .sup-editor-body{padding:12px;}
+body .sup-editor .sup-editor-grid section{border-radius:7px;}
+body .sup-editor .sup-editor-grid h3{padding:9px 11px;border-bottom:1px solid #E1E7E3;}
+body .sup-editor .sup-editor-fields{gap:13px;padding:12px;}
+body .sup-editor .sup-editor-fields label{gap:5px;}
+body .sup-editor .sup-editor-input input,body .sup-editor .sup-editor-input button{height:40px;min-height:40px;border-radius:6px;}
+body .sup-editor .sup-editor-input button{width:40px;flex:0 0 40px;border-color:#C2D7C9;}
+body .sup-editor form > footer{gap:8px;padding:10px 12px;}
+body .sup-editor form > footer > button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;}
+body .sup-editor form > footer > .sup-save{background:linear-gradient(#2E985A,#237B49);border:1px solid #237B49;color:white;font-weight:650;}
+body .sup-editor form > footer > .sup-save:not(:disabled):hover{background:linear-gradient(#278D51,#1B6F40);}
+body .sup-editor form > footer > .sup-save:disabled{background:#DCECE1;border-color:#C6D9CF;color:#6D8977;cursor:not-allowed;}
+@media(max-width:600px){body .sup-editor .sup-editor-body{padding:8px;}body .sup-editor .sup-editor-fields{gap:10px;padding:10px;}body .sup-editor form > footer{padding:8px;}.sup-page .sup-detail-heading{padding-inline:4px;}}
