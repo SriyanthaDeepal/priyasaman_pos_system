@@ -55,3 +55,12 @@
 .loyalty-settings .loyalty-hybrid-option{display:flex;align-items:center;gap:7px;flex:1 1 140px}
 .loyalty-settings .loyalty-hybrid-option input{width:18px;height:18px;accent-color:var(--pos-primary,#004535);flex:none}
 .loyalty-settings .loyalty-hybrid-options small{flex:1 1 100%;color:#b6303c}
+
+/* Visible progress track at zero, and the same empty-state alignment in both histories. */
+.loyalty-benefits .loyalty-progress-track{height:10px;min-height:10px;width:100%;overflow:hidden;border:1px solid #B6D2BF;border-radius:5px;background:#D5E6DA;box-sizing:border-box}
+.loyalty-benefits .loyalty-progress-track>span{display:block;height:100%;background:var(--pos-primary,#25844B);border-radius:4px}
+.cus-page .loyalty-section-history{padding:0;gap:0}
+.cus-page .loyalty-section-history .loyalty-activity-list{padding:0;gap:0}
+.loyalty-activity-empty{padding:20px 6px;text-align:center;color:#60718A;margin:0}
+.cus-history-modal .loyalty-section-history{padding:8px 12px;margin:0}
+.cus-history-modal .loyalty-section-history .loyalty-activity-list{padding:0;gap:0;border:0}
