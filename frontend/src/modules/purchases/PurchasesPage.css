@@ -1881,3 +1881,41 @@ body .pos-themed-root:not(.pos-theme-original) .pur-page[data-purchase-language]
 .pur-page[data-purchase-language] .pur-new-modal .pur-new-card .pos-dropdown .MuiSelect-select {
   height: 100% !important; min-height: 0 !important; padding-block: 3px !important; line-height: 1.45;
 }
+
+/* Purchase order row selection is independent of the entered quantities. */
+.pur-page[data-purchase-language] .pur-new-modal .pur-request-list .pur-request-line {
+  cursor: pointer;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-request-list .pur-request-line.pur-order-product-selected {
+  background: #E8F5EB;
+  box-shadow: inset 3px 0 #25844B;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table tbody tr { cursor: pointer; }
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table tr.pur-order-return-selected td {
+  background: #FBEAEC;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table tr.pur-order-return-selected td:first-child {
+  box-shadow: inset 3px 0 #B6303C;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-request-list .pur-request-line:focus-visible,
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table tr:focus-visible {
+  outline: 1px solid var(--pos-primary,#17603A); outline-offset: -1px;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table .pur-order-return-product { width: 27%; }
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table .pur-order-return-date { width: 19%; }
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table .pur-order-return-qty { width: 24%; }
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table .pur-order-return-reason { width: 23%; }
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table .pur-order-return-action { width: 7%; }
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table table { min-width: 600px; }
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table td:last-child {
+  text-align: center;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table .pur-remove-item {
+  display: inline-grid; place-items: center; width: 40px; max-width: 100%; height: 40px;
+  padding: 0; border: 1px solid #E7B9BD; border-radius: 6px;
+  background: var(--pos-ui-reference-danger,linear-gradient(#FFF8F8,#FBEAEC)); color: #B6303C;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table .pur-remove-item svg { font-size: 21px; }
+
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table td:last-child { padding-inline: 3px; }
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table tr:focus-visible { outline-color: #B6303C; }
