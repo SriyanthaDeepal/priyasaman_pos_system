@@ -13,7 +13,7 @@ export type PurchaseInvoice = {
   supplierInvoiceItem_invoiceId_list: { receiptMatch_invoiceItemId_list: { receiptItem: { id: string; purchaseReturnItem_receiptItemId_list: ReturnCredit[] } }[] }[];
 };
 export type PurchaseReceiptItem = {
-  id: string; quantity: string; rejectedQuantity: string; unitCost: string; sellingPrice?: string | null;
+  id: string; quantity: string; rejectedQuantity: string; unitCost: string; sellingPrice?: string | null; expiryDate?: string | null;
   purchaseReturnItem_receiptItemId_list: ReturnCredit[];
   receiptMatch_receiptItemId_list: { invoiceItem: { invoice: PurchaseInvoice } }[];
 };

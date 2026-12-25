@@ -1736,3 +1736,148 @@ body .pos-themed-root:not(.pos-theme-original) .pur-page[data-purchase-language]
 .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-return-table .pur-return-col-credit { width: 14%; }
 .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-return-table .pur-return-col-remove { width: 7%; }
 .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-return-table .pur-return-qty-field > input { height: 40px; min-height: 40px; font-weight: 650; }
+
+/* New Purchase Order: same receiving controls, without prices or credits in
+   the planned-return table. Expiry suggestions remain unselected at zero. */
+.pur-page[data-purchase-language] .pur-overlay:has(.pur-new-modal) {
+  padding: clamp(4px,1vmin,12px);
+}
+.pur-page[data-purchase-language] .pur-overlay .pur-new-modal {
+  width: 100%; max-width: 100%; height: 100%; max-height: 100%; min-height: 0;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-return-tabs {
+  gap: 5px; padding: 5px; background: #fff; border-bottom: 1px solid #E1E6E8;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-return-tabs button {
+  min-height: 38px; padding: 6px 8px; border: 1px solid #CFD9D4;
+  border-radius: 5px; background: #F7F9F8; box-shadow: none;
+  font-size: var(--pos-ui-control,13px); line-height: 1.4; font-weight: 650;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-return-tabs .pur-purchase-tab.active {
+  color: #17603A; background: #E3F7E9; border-color: #25844B;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-return-tabs .pur-return-tab.active {
+  color: #A52C39; background: #FBE4E6; border-color: #B6303C;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-new-toolbar {
+  background: #fff; min-height: 38px; font-size: var(--pos-ui-text,13px);
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-request-head,
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table th {
+  background: #E9EDF0; color: #182632;
+  font-size: var(--pos-ui-label,12px); line-height: 1.4; vertical-align: middle;
+  font-weight: 650; overflow-wrap: normal;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table table {
+  table-layout: fixed; width: 100%; min-width: 560px;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-product { width: 30%; }
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-date { width: 20%; }
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-qty { width: 25%; }
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-reason { width: 25%; }
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table tbody td {
+  padding: 8px; vertical-align: top; line-height: 1.45; border-bottom: 1px solid #E1E6E8;
+  font-size: var(--pos-ui-text,13px); background: #fff; font-variant-numeric: tabular-nums;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table tr.pur-order-return-selected td {
+  background: #FFF3F4;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table tr.pur-return-invalid td {
+  background: #FBEAEC;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-cell {
+  min-height: 40px; display: flex; flex-direction: column; justify-content: center;
+  min-width: 0; overflow-wrap: anywhere;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-expired-date { color: #A52F40; font-weight: 650; }
+.pur-page[data-purchase-language] .pur-new-modal .pur-near-expiry-date { color: #93600F; font-weight: 650; }
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table .pur-return-qty-control {
+  height: 40px; min-height: 40px; display: flex; align-items: center; gap: 4px;
+  padding: 0 7px; min-width: 0; border: 1px solid #B8C5CE; border-radius: 6px; background: #fff;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table .pur-return-qty-control:focus-within {
+  border-color: var(--pos-primary,#17603A); outline: 1px solid var(--pos-primary,#17603A); outline-offset: -1px;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table .pur-return-qty-control.invalid {
+  border-color: #B6303C; outline: 1px solid #B6303C; outline-offset: -1px; background: #FFF7F7;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table .pur-return-qty-control > input[type="number"] {
+  flex: 1 1 0; min-width: 0; width: 0; height: 100%; min-height: 0; padding: 0; margin: 0;
+  border: 0 !important; outline: 0 !important; background: transparent !important; box-shadow: none !important;
+  font-weight: 700; appearance: textfield; -moz-appearance: textfield;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table .pur-return-qty-control > input::-webkit-inner-spin-button,
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table .pur-return-qty-control > input::-webkit-outer-spin-button {
+  -webkit-appearance: none; margin: 0;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table .pur-return-limit {
+  flex: 0 1 auto; max-width: 65%; min-width: 0; text-align: right; color: #65736B;
+  font-size: var(--pos-ui-secondary,11px); font-weight: 500; line-height: 1.2; overflow-wrap: anywhere;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-reason-select,
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-reason-select .MuiInputBase-root,
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-reason-select .MuiSelect-select {
+  height: 40px !important; min-height: 40px !important; max-height: 40px !important;
+  box-sizing: border-box; border-radius: 6px;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-reason-select .MuiSelect-select {
+  padding-block: 4px !important; display: flex; align-items: center; line-height: 1.4;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-request-line > label input,
+.pur-page[data-purchase-language] .pur-new-modal .pur-new-card input:not([type=checkbox]) {
+  border: 1px solid #B8C5CE; border-radius: 6px; min-height: 40px; padding: 7px 9px;
+  font-size: calc(var(--pos-ui-control,13px) + 1px); line-height: 1.45;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-request-line > label input { font-weight: 650; }
+.pur-page[data-purchase-language] .pur-new-modal .pur-request-line > label input:focus,
+.pur-page[data-purchase-language] .pur-new-modal .pur-new-card input:not([type=checkbox]):focus {
+  border-color: var(--pos-primary,#17603A); outline: 1px solid var(--pos-primary,#17603A); outline-offset: -1px;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-new-actions > button {
+  min-height: 42px; border-radius: 7px; border: 1px solid #788B9C; color: #182632;
+  background: var(--pos-ui-reference-neutral,linear-gradient(#fff,#F0F3F5)); font-size: var(--pos-ui-control,13px); font-weight: 650;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-new-actions > button.pur-primary {
+  background: linear-gradient(#FFDA91,#F2AA43); color: #513300; border-color: #C9984B;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-new-side {
+  display: grid; grid-template-rows: minmax(0,1fr) auto; min-height: 0;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-new-side-scroll,
+.pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table,
+.pur-page[data-purchase-language] .pur-new-modal .pur-entry-main > .pur-request-list {
+  scrollbar-width: thin; scrollbar-color: #B6C7BD transparent;
+}
+@media (max-width: 1050px), (max-height: 480px) {
+  .pur-page[data-purchase-language] .pur-new-modal .pur-modal-body {
+    display: block; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin;
+  }
+  .pur-page[data-purchase-language] .pur-new-modal .pur-new-layout {
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  .pur-page[data-purchase-language] .pur-new-modal .pur-entry-main {
+    flex: 0 0 auto; min-height: 0; overflow: visible;
+  }
+  .pur-page[data-purchase-language] .pur-new-modal .pur-entry-main > .pur-request-list,
+  .pur-page[data-purchase-language] .pur-new-modal .pur-order-return-table {
+    flex: 0 0 auto; min-height: 100px; max-height: clamp(100px,34dvh,360px); overflow: auto;
+  }
+  .pur-page[data-purchase-language] .pur-new-modal .pur-new-side {
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  .pur-page[data-purchase-language] .pur-new-modal .pur-new-side-scroll { flex: none; overflow: visible; }
+  .pur-page[data-purchase-language] .pur-new-modal .pur-new-actions { position: sticky; bottom: 0; z-index: 2; padding-block: 5px; }
+}
+
+.pur-page[data-purchase-language] .pur-new-modal .pur-new-card .pur-form-grid {
+  --pur-new-control-height: clamp(36px,4.6dvh,40px);
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-new-card input:not([type=checkbox]),
+.pur-page[data-purchase-language] .pur-new-modal .pur-new-card .pos-dropdown,
+.pur-page[data-purchase-language] .pur-new-modal .pur-new-card .pos-dropdown .MuiInputBase-root {
+  height: var(--pur-new-control-height) !important; min-height: var(--pur-new-control-height) !important;
+  max-height: var(--pur-new-control-height) !important; box-sizing: border-box;
+}
+.pur-page[data-purchase-language] .pur-new-modal .pur-new-card .pos-dropdown .MuiSelect-select {
+  height: 100% !important; min-height: 0 !important; padding-block: 3px !important; line-height: 1.45;
+}
