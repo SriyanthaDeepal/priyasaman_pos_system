@@ -441,3 +441,57 @@ body .cash-dialog .cash-detail-line { padding:8px 0; font-size:var(--pos-ui-text
 }
 
 .cash-workspace .cash-workspace-ops .cash-quick:not(:disabled):hover { border-color:var(--cash-action-edge,#ADBCB3); }
+
+/* Shared Cash In / Cash Out / Fund Transfer layout: keep other amount fields unchanged. */
+body .cash-approved-dialog .cash-transfer-amount {
+  align-self:center;
+  width:min(100%,320px);
+  max-width:100%;
+  gap:5px;
+  margin:2px 0 4px;
+}
+body .cash-approved-dialog .cash-transfer-amount > span {
+  text-align:center;
+  font-size:var(--pos-ui-text,13px);
+  font-weight:650;
+}
+body .cash-approved-dialog .cash-transfer-amount > input {
+  width:100%;
+  min-height:46px;
+  padding:7px 10px;
+  text-align:center;
+  font-size:clamp(18px,2vw,22px);
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+  line-height:1.3;
+  border-radius:6px;
+  color:#172132;
+}
+body .cash-approved-dialog .cash-transfer-amount > input::placeholder {
+  color:#65766D;
+  font-weight:600;
+  opacity:1;
+}
+body .cash-approved-dialog .cash-approved-transfer {
+  align-items:stretch;
+}
+body .cash-approved-dialog .cash-transfer-card {
+  min-width:0;
+  align-self:stretch;
+}
+body .cash-approved-dialog .cash-transfer-card .MuiSelect-select,
+body .cash-approved-dialog .cash-transfer-card .cash-locked-account > strong {
+  font-weight:600;
+}
+body .cash-approved-dialog .cash-transfer-card .cash-approved-plain > span,
+body .cash-approved-dialog .cash-transfer-card .cash-approved-total > span {
+  font-weight:600;
+}
+body .cash-approved-dialog .cash-transfer-card :is(.cash-approved-plain,.cash-approved-total) > strong {
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+}
+body .cash-approved-dialog .cash-transfer-arrow > svg {
+  font-size:27px;
+  color:var(--pos-primary,#004535);
+}
