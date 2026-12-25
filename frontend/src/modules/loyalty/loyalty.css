@@ -22,3 +22,30 @@
 .cus-page .loyalty-section-card>.loyalty-create-card{flex:0 0 auto;min-height:38px}
 }
 @media print{.cus-page .loyalty-section-card .loyalty-card-viewport{display:contents;overflow:visible;container-type:normal}}
+
+/* Customer loyalty: status, target progress, balance and terms are distinct. */
+.cus-page .loyalty-section-rules{padding:10px 12px;gap:0}
+.cus-page .loyalty-section-rules .loyalty-benefits{border:0;padding:0;gap:10px;line-height:1.4;font-size:var(--pos-ui-text,13px)}
+.loyalty-benefits .loyalty-benefit-status{display:grid;gap:7px;padding-bottom:8px;border-bottom:1px solid #DCE5DF}
+.loyalty-benefits .loyalty-line{align-items:baseline;gap:8px}
+.loyalty-benefits .loyalty-line strong{font-weight:650;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.loyalty-benefits .loyalty-state-active{color:#176239}
+.loyalty-benefits .loyalty-state-inactive{color:#946514}
+.loyalty-benefits .loyalty-benefit-progress{display:grid;gap:8px;padding:11px;border:1px solid #C4DDCC;border-radius:6px;background:#E8F5EB;color:var(--pos-primary,#004535)}
+.loyalty-benefit-reward{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.loyalty-benefit-reward strong{font-size:clamp(15px,1.4cqw,19px);font-weight:700;overflow-wrap:anywhere}
+.loyalty-benefits .loyalty-progress-count strong{font-size:var(--pos-ui-text,13px)}
+.loyalty-benefits .loyalty-benefit-progress small{color:#385F4D}
+.loyalty-benefits .loyalty-benefit-progress progress{height:9px;background:#D1E6D6}
+.loyalty-benefit-progress progress::-webkit-progress-bar{background:#D1E6D6}
+.loyalty-benefit-completed{font-weight:600;color:#176239}
+.loyalty-benefit-counts{display:flex;gap:8px;flex-wrap:wrap}
+.loyalty-benefit-count{display:flex;flex:1 1 130px;min-width:0;align-items:center;justify-content:space-between;gap:8px;padding:10px;border:1px solid #D5DFD9;border-radius:6px;background:#fff;color:var(--pos-primary,#004535)}
+.loyalty-benefit-count strong{font-size:20px;line-height:1.2;font-variant-numeric:tabular-nums}
+.loyalty-benefit-paused{display:block;padding:8px;border-radius:5px;background:#FFF4DF;color:#795510}
+.loyalty-benefit-conditions{display:grid;gap:7px;padding-top:8px;border-top:1px solid #DCE5DF}
+.loyalty-benefit-conditions h4{font-size:inherit;font-weight:650;margin:0;color:var(--pos-primary,#004535)}
+.cus-page .loyalty-section-history .loyalty-activity-list{padding:2px 8px;gap:0;border:0}
+.loyalty-activity-list .loyalty-line{padding:9px 0;border-bottom:1px solid #E1E7E3;align-items:baseline}
+.loyalty-activity-list time{color:#52665B;font-size:var(--pos-ui-secondary,12px);white-space:nowrap}
+.loyalty-activity-empty{margin:0;padding:10px 0;color:#52665b;font-size:var(--pos-ui-text,13px)}
