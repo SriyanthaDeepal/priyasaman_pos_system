@@ -1,16 +1,17 @@
-import { useState } from "react";
-import { CheckCircleOutlined, Close } from "@mui/icons-material";
+import { useEffect, useState, type ComponentType } from "react";
+import { AccountBalanceOutlined, ArrowBack, CheckCircle, CheckCircleOutlined, Close, DescriptionOutlined, PaymentsOutlined, SwapHorizOutlined } from "@mui/icons-material";
+import FinancialAmount from "../../components/common/FinancialAmount";
 import PosDropdown from "../../components/common/PosDropdown";
 import { accepted, invoiceAmounts, invoiceReceiptOpen, returnable, type PurchaseAccount, type PurchaseInvoice, type PurchaseReceiptItem } from "./purchaseApi";
 
 export type ReceiptChoice = { receipt: PurchaseReceiptItem; name: string };
-export type PurchaseDocument = { kind: "invoice" | "payment" | "return"; supplierId: string; title: string; receipts: ReceiptChoice[]; invoices: PurchaseInvoice[]; dueDate: string };
+export type PurchaseDocument = { kind: "invoice" | "payment" | "return"; supplierId: string; title: string; supplierName?: string; receipts: ReceiptChoice[]; invoices: PurchaseInvoice[]; dueDate: string };
 const numberText = (n: number, digits = 4) => n.toFixed(digits).replace(/\.?0+$/, "");
 const tenderMethods = [{ id: "CASH", label: "Cash" }, { id: "BANK_TRANSFER", label: "Bank Transfer" }, { id: "CHEQUE", label: "Cheque" }] as const;
 type TenderMethod = typeof tenderMethods[number]["id"];
 
-export default function PurchaseDocuments({ document, accounts, t, money, busy, retry, error, onClose, onPost }: {
-  document: PurchaseDocument; accounts: PurchaseAccount[]; t: (key: string) => string; money: (amount: number) => string;
+export default function PurchaseDocuments({ document, NumberInput, accounts, t, money, busy, retry, error, onClose, onPost }: {
+  document: PurchaseDocument; NumberInput: ComponentType<{ label: string; value: number; min?: number; max?: number; step: string; onChange: (value: number) => void }>; accounts: PurchaseAccount[]; t: (key: string) => string; money: (amount: number) => string;
   busy: boolean; retry: boolean; error: string; onClose: () => void; onPost: (path: string, body: object) => Promise<boolean>;
 }) {
   const invoiceChoices = document.invoices.filter(invoice => invoiceAmounts(invoice).payable > 0);
@@ -55,16 +56,58 @@ export default function PurchaseDocuments({ document, accounts, t, money, busy, 
 
   const submit = async () => {
     const [path, body] = document.kind === "invoice" ? ["/purchases/invoices", { supplierId: document.supplierId, invoiceNumber: invoiceNumber.trim(), dueDate, receiptItemIds: receiptIds, tax: numberText(tax), discount: numberText(discount) }]
-      : document.kind === "payment" ? ["/payments/suppliers", { invoiceId, tenders: activeTenders.map(row => ({ method: row.id, accountId: row.accountId, amount: numberText(row.amount), reference: reference.trim() || undefined, ...(row.id === "CHEQUE" && { cheque: { number: chequeNumber.trim(), date: chequeDate } }) })) }]
+      : document.kind === "payment" ? ["/payments/suppliers", { invoiceId, tenders: activeTenders.map(row => ({ method: row.id, accountId: row.accountId, amount: numberText(row.amount), reference: method === "CASH" ? undefined : reference.trim() || undefined, ...(row.id === "CHEQUE" && { cheque: { number: chequeNumber.trim(), date: chequeDate } }) })) }]
       : ["/purchases/returns", { receiptItemId: returnId, quantity: numberText(quantity, 6), ...(usesCreditNote && { creditNote: { number: creditNote.trim(), line: creditLine.trim(), netCredit: numberText(netCredit), taxCredit: numberText(taxCredit) } }) }];
     if (await onPost(path, body)) onClose();
   };
   const locked = busy || retry;
   const title = document.kind === "invoice" ? "Supplier Invoice" : document.kind === "payment" ? "Supplier Payment" : "Return to Supplier";
+  useEffect(() => {
+    if (document.kind !== "payment") return;
+    const handler = (event: KeyboardEvent) => {
+      if (event.key === "F10" && !event.repeat && !event.defaultPrevented && !busy && (retry || valid)) {
+        event.preventDefault();
+        void submit();
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  });
+
+  // Reuse the receipt numeric input, payment controls and visual classes.
+  // The original receive-items flow and supplier-payment submission stay separate.
+  if (document.kind === "payment") return <div className="pur-overlay"><div className="pur-modal pur-receipt-modal pur-supplier-payment-modal" role="dialog" aria-modal="true" aria-label={t(title)}>
+    <header><div><h2>{t(title)}</h2><small>{document.supplierName ?? document.title}</small></div><button aria-label={t("Close")} disabled={locked} onClick={onClose}><Close/></button></header>
+    <div className="pur-modal-body">
+      <div className="pur-supplier-payment-content" inert={locked}>
+        {invoiceChoices.length > 1 && <label>{t("Supplier Invoice No.")}<PosDropdown value={invoiceId} onChange={event => setInvoiceId(event.target.value)}>{invoiceChoices.map(row => <option key={row.id} value={row.id}>{row.invoiceNumber}</option>)}</PosDropdown></label>}
+        <section className="pur-supplier-payment-summary">
+          <div className="pur-receipt-grand"><span>{t("Available to Pay")}</span><strong><FinancialAmount value={money(remaining)}/></strong></div>
+          <dl className="pur-receipt-summary pur-receipt-coverage">
+            <dt>{t("Payment Allocated")}</dt><dd><FinancialAmount value={money(tenderTotal)}/></dd>
+            <dt className="pur-receipt-payable-label"><strong>{t("Remaining Supplier Payable")}</strong></dt><dd className={"pur-receipt-payable-value "+(remaining-tenderTotal>0?"due":"settled")}><strong><FinancialAmount value={money(Math.max(0,remaining-tenderTotal))}/></strong></dd>
+          </dl>
+          {tenderTotal>remaining && <p className="pur-receipt-error" role="alert">{t("Excess Payment")}: {money(tenderTotal-remaining)}</p>}
+        </section>
+        <section className="pur-receipt-payment-panel">
+          <h3 className="pur-receipt-method-heading"><PaymentsOutlined/>{t("Payment Method")}</h3>
+          <div className="pur-receipt-methods">{([{id:"CASH",label:"Cash",Icon:PaymentsOutlined},{id:"CHEQUE",label:"Cheque",Icon:DescriptionOutlined},{id:"BANK_TRANSFER",label:"Bank Transfer",Icon:AccountBalanceOutlined},{id:"HYBRID",label:"Mixed Payment",Icon:SwapHorizOutlined}] as const).map(({id,label,Icon})=><button type="button" key={id} aria-pressed={method===id} disabled={remaining<=0} className={method===id?"selected":""} onClick={()=>setMethod(id)}><Icon aria-hidden="true"/><span className="pur-method-label">{t(label)}</span>{method===id&&<span className="pur-method-tick" aria-hidden="true"><CheckCircle/></span>}</button>)}</div>
+          <div className="pur-receipt-tender-list">{tenderLines.map(row=><div className={"pur-receipt-tender"+(row.amount>0?" has-account":"")} key={row.id}>
+            <label>{t(row.label)} {t("Amount (Rs.)")}<NumberInput label={t(row.label)+" "+t("Amount (Rs.)")} min={0} max={remaining} step="0.01" value={row.amount} onChange={amount=>setTenderDrafts(previous=>({...previous,[row.id]:{...previous[row.id],amount}}))}/></label>
+            {row.amount>0 && <label>{t("Payment Account")}<PosDropdown value={row.accountId} onChange={event=>{const accountId=event.target.value;setTenderDrafts(previous=>({...previous,[row.id]:{...previous[row.id],accountId}}));}}><option value="">—</option>{row.availableAccounts.map(account=><option key={account.id} value={account.id}>{account.name}</option>)}</PosDropdown></label>}
+          </div>)}</div>
+          {usesCheque && <div className="pur-receipt-payment-grid"><label>{t("Cheque Number")}<input maxLength={100} value={chequeNumber} onChange={event=>setChequeNumber(event.target.value)}/></label><label>{t("Cheque Date")}<input type="date" value={chequeDate} onChange={event=>setChequeDate(event.target.value)}/></label></div>}
+          {method!=="CASH" && <div className="pur-receipt-payment-grid"><label>{t("Reference")}<input maxLength={100} value={reference} onChange={event=>setReference(event.target.value)}/></label></div>}
+        </section>
+      </div>
+      {error && <p className="pur-receipt-error" role="alert">{error}</p>}
+    </div>
+    <footer className="pur-receipt-actions"><button disabled={locked} onClick={onClose}><ArrowBack/>{t("Back")}</button><button className="pur-primary" disabled={busy||(!retry&&!valid)} onClick={()=>void submit()}><CheckCircleOutlined/>{t(retry?"Retry Posting":"Save (F10)")}</button></footer>
+  </div></div>;
   return <div className="pur-overlay"><div className="pur-modal pur-payment-modal" role="dialog" aria-modal="true" aria-label={t(title)}>
     <header><div><small>{document.title}</small><h2>{t(title)}</h2></div><button aria-label={t("Close")} disabled={locked} onClick={onClose}><Close/></button></header>
     <div className="pur-modal-body">
-      <div className={document.kind==="payment"?"pur-document-payment-layout":"pur-form-grid"} inert={locked}>{document.kind==="payment"&&<section className="pur-detail-panel"><strong>{document.title}</strong><span>{invoice?.invoiceNumber}</span><dl className="pur-details"><dt>{t("Total Bill")}</dt><dd>{money(Number(invoice?.total??0))}</dd><dt>{t("Previously Paid")}</dt><dd>{money(invoice?invoiceAmounts(invoice).paid:0)}</dd><dt>{t("Pending Cheques")}</dt><dd>{money(invoice?invoiceAmounts(invoice).pending:0)}</dd></dl><div className="pur-totals"><div className="pur-grand">{t("Available to Pay")}<strong>{money(remaining)}</strong></div></div></section>}<div className={document.kind==="payment"?"pur-form-grid":"pur-document-form-contents"}>
+      <div className="pur-form-grid" inert={locked}><div className="pur-document-form-contents">
         {document.kind === "invoice" ? <>
           <label>{t("Supplier Invoice No.")}<input value={invoiceNumber} maxLength={100} onChange={event => setInvoiceNumber(event.target.value)} /></label>
           <label>{t("Due Date")}<input type="date" value={dueDate} onChange={event => setDueDate(event.target.value)} /></label>
@@ -75,19 +118,6 @@ export default function PurchaseDocuments({ document, accounts, t, money, busy, 
             <span>{name} · {accepted(receipt)} × {money(Number(receipt.unitCost))}</span>
           </label>)}</div>
           <strong>{t("Total Bill")} · {money(Math.max(0, invoiceSubtotal + tax - discount))}</strong>
-        </> : document.kind === "payment" ? <>
-          <label>{t("Supplier Invoice No.")}<PosDropdown value={invoiceId} onChange={event => setInvoiceId(event.target.value)}>{invoiceChoices.map(row => <option key={row.id} value={row.id}>{row.invoiceNumber}</option>)}</PosDropdown></label>
-          <label>{t("Payment Method")}<PosDropdown value={method} onChange={event => setMethod(event.target.value as TenderMethod | "HYBRID")}>{tenderMethods.map(row => <option key={row.id} value={row.id}>{t(row.label)}</option>)}<option value="HYBRID">{t("Hybrid")}</option></PosDropdown></label>
-          {tenderLines.map(row => <div className="pur-tender-row" key={row.id}>
-            <label>{t(row.label)} · {t("Amount (Rs.)")}<input type="number" min="0" max={remaining} step="0.01" value={row.amount} onChange={event => { const amount = Number(event.target.value); setTenderDrafts(previous => ({ ...previous, [row.id]: { ...previous[row.id], amount } })); }} /></label>
-            <label>{t("Payment Account")}<PosDropdown value={row.accountId} onChange={event => { const accountId = event.target.value; setTenderDrafts(previous => ({ ...previous, [row.id]: { ...previous[row.id], accountId } })); }}><option value="">—</option>{row.availableAccounts.map(account => <option key={account.id} value={account.id}>{account.name}</option>)}</PosDropdown></label>
-          </div>)}
-          <label>{t("Reference")}<input value={reference} maxLength={100} onChange={event => setReference(event.target.value)} /></label>
-          {usesCheque && <>
-            <label>{t("Cheque Number")}<input value={chequeNumber} maxLength={100} onChange={event => setChequeNumber(event.target.value)} /></label>
-            <label>{t("Cheque Date")}<input type="date" value={chequeDate} onChange={event => setChequeDate(event.target.value)} /></label>
-          </>}
-          <strong>{t("Remaining Balance")} · {money(Math.max(0,remaining-tenderTotal))}</strong>
         </> : <>
           <label>{t("Received Item")}<PosDropdown value={returnId} onChange={event => { setReturnId(event.target.value); setQuantity(0); setCreditNote(""); setCreditLine(""); setNetCredit(0); setTaxCredit(0); }}>
             {receiptChoices.map(({ receipt: row, name }) => <option key={row.id} value={row.id}>{name} · {returnable(row)} · {row.id.slice(0, 8)}</option>)}

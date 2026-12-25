@@ -2130,3 +2130,17 @@ body .pos-themed-root:not(.pos-theme-original) .pur-page[data-purchase-language]
   .pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-filters .pur-dashboard-filter { max-width:100%; }
   .pur-page[data-purchase-view="cheques"][data-purchase-language] .pur-cheque-right > .pur-cheque-details { min-height: 220px; flex: 1 1 auto; }
 }
+
+/* Supplier settlement uses the existing receipt payment styling in a content-sized dialog. */
+.pur-page[data-purchase-language] .pur-supplier-payment-modal.pur-receipt-modal {width:min(780px,calc(100vw - 24px));height:auto;max-height:calc(100dvh - 24px);min-height:0;}
+.pur-page[data-purchase-language] .pur-supplier-payment-modal.pur-receipt-modal .pur-modal-body {display:block;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding:10px;}
+.pur-supplier-payment-content {display:grid;gap:8px;min-width:0;}
+.pur-supplier-payment-summary {border:1px solid var(--pos-border,#d9e3dc);border-radius:8px;padding:8px;min-width:0;}
+.pur-page[data-purchase-language] .pur-supplier-payment-modal .pur-receipt-grand {margin:0 0 6px;}
+.pur-page[data-purchase-language] .pur-supplier-payment-modal .pur-receipt-methods {grid-template-columns:repeat(4,minmax(0,1fr));}
+.pur-page[data-purchase-language] .pur-supplier-payment-modal .pur-receipt-methods>button {grid-column:span 1;min-width:0;}
+.pur-page[data-purchase-language] .pur-supplier-payment-modal .pur-receipt-actions {flex:0 0 auto;display:flex;gap:8px;padding:8px 10px;}
+.pur-page[data-purchase-language] .pur-supplier-payment-modal .pur-receipt-actions>button:first-child {flex:1;}
+.pur-page[data-purchase-language] .pur-supplier-payment-modal .pur-receipt-actions>.pur-primary {flex:2;}
+.pur-page[data-purchase-language] .pur-credit-workspace .pur-bank-commitments {max-height:none;}
+@media(max-width:480px){.pur-page[data-purchase-language] .pur-supplier-payment-modal .pur-receipt-methods {grid-template-columns:repeat(2,minmax(0,1fr));}.pur-page[data-purchase-language] .pur-supplier-payment-modal .pur-receipt-tender,.pur-page[data-purchase-language] .pur-supplier-payment-modal .pur-receipt-payment-grid {grid-template-columns:minmax(0,1fr);}}
