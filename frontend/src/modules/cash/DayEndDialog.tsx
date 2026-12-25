@@ -5,7 +5,7 @@ import BusinessDocumentHeader from "../../components/common/BusinessDocumentHead
 import { documentBusiness } from "../settings/businessProfile";
 import { useEffect, useId, useRef, useState } from "react";
 import { Alert, Dialog, DialogActions, DialogContent, DialogTitle, Paper } from "@mui/material";
-import { CheckCircleOutline, ExpandMore, PrintOutlined, ReceiptLongOutlined, PointOfSaleOutlined } from "@mui/icons-material";
+import { CheckCircleOutlined, ExpandMore, PrintOutlined, ReceiptLongOutlined, PointOfSaleOutlined } from "@mui/icons-material";
 import ReceiptPrintDialog from "../../components/common/PrintButton/ReceiptPrintDialog";
 import { requestMessage, retailRequest } from "../../retailApi";
 import "./day-end.css";
@@ -256,7 +256,7 @@ export default function DayEndDialog({ token, language, onClose }: {
     <DialogTitle id={heading} className="cash-dialog-title day-end-title">
       <ReceiptLongOutlined/><span>{t("Day-End Summary")}</span>
       {report && !retailPreviewEnabled && <small className="day-end-branch">{report.branchName}</small>}
-      {result?.finalizedAt && <span className="day-end-status"><CheckCircleOutline fontSize="small"/>{t("Finalized")} · {time(result.finalizedAt)}</span>}
+      {result?.finalizedAt && <span className="day-end-status"><CheckCircleOutlined fontSize="small"/>{t("Finalized")} · {time(result.finalizedAt)}</span>}
       <div className="day-end-title-date"><PosDateTimeFilter language={language} mode="single" max={result?.today} disabled={saving||loading||confirming} value={{period:"custom",start:date||result?.today||"",end:date||result?.today||"",from:"",to:""}} onChange={v=>{if(v.start===(date||result?.today))return;setError("");setConfirming(false);setLoading(true);setResult(undefined);setSelectedTerminalId("");setDate(v.start)}}/></div>
       <PosDialogCloseButton label={t("Close")} onClick={onClose} disabled={saving}/>
     </DialogTitle>
