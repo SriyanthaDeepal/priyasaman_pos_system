@@ -1616,3 +1616,16 @@ body .pos-themed-root:not(.pos-theme-original) .pur-page[data-purchase-language]
 .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-invoice input.pur-receipt-invoice-number {
   font-weight: 750 !important; font-variant-numeric: tabular-nums;
 }
+
+/* Receive Items: reserve a column for the existing wholesale price, without
+   changing the overall panel width or any other purchase table. */
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table { min-width: 730px; }
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table th:nth-child(1),
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table th:nth-child(2) { width: 6%; }
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table th:nth-child(3) { width: 20%; }
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table th:nth-child(4) { width: 8%; }
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table th:nth-child(n+5) { width: 12%; }
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table th:nth-child(8) { text-align: center; }
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table .pur-receipt-wholesale {
+  text-align: right; font-variant-numeric: tabular-nums;
+}
