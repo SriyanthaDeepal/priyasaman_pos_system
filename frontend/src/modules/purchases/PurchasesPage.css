@@ -1630,3 +1630,91 @@ body .pos-themed-root:not(.pos-theme-original) .pur-page[data-purchase-language]
 .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table .pur-receipt-wholesale { text-align: center; font-variant-numeric: tabular-nums; }
 
 .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table .pur-receipt-wholesale input[aria-invalid="true"] { border-color: #B6303C; outline: 1px solid #B6303C; outline-offset: -1px; }
+
+/* Receiving workspace: fit the available viewport, keeping every field reachable.
+   Only overflow content scrolls; the desktop footer stays outside the scroll area. */
+.pur-page[data-purchase-language] .pur-overlay:has(.pur-receipt-modal) {
+  padding: clamp(4px, 1vmin, 12px);
+}
+.pur-page[data-purchase-language] .pur-overlay .pur-receipt-modal {
+  width: 100%; max-width: 100%; height: 100%; max-height: 100%; min-height: 0;
+  box-sizing: border-box;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-layout {
+  grid-template-columns: minmax(0,1.4fr) minmax(0,1fr);
+  grid-template-rows: minmax(0,1fr); min-width: 0; min-height: 0;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-side-wrap {
+  display: grid; grid-template-rows: minmax(0,1fr) auto; min-height: 0;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-side {
+  overflow-y: auto; overflow-x: hidden; min-height: 0; min-width: 0;
+  scrollbar-width: thin; scrollbar-color: #B6C7BD transparent;
+  scroll-padding-bottom: 12px;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-side::-webkit-scrollbar,
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table-wrap::-webkit-scrollbar {
+  display: block; width: 6px; height: 6px;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table-wrap,
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-return-table {
+  scrollbar-width: thin; scrollbar-color: #B6C7BD transparent;
+}
+.pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel .pur-receipt-date-grid input {
+  min-width: 0; box-sizing: border-box;
+}
+@container (min-width: 540px) {
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel .pur-receipt-date-grid.has-three-fields {
+    grid-template-columns: repeat(3,minmax(0,1fr));
+  }
+}
+@media (min-width: 1201px) and (max-width: 1500px) {
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-layout {
+    grid-template-columns: minmax(730px,1.25fr) minmax(0,1fr);
+  }
+}
+@media (max-height: 840px) {
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel {
+    padding: 6px 8px;
+  }
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel .pur-receipt-tender-list,
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel .pur-receipt-date-grid {
+    gap: 4px; margin-top: 3px;
+  }
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel input:not([type=checkbox]),
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-payment-panel .pos-dropdown {
+    height: 34px; min-height: 34px; padding-block: 3px;
+  }
+}
+@media (max-width: 1200px), (max-height: 480px) {
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-modal-body {
+    display: block; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin;
+    scrollbar-color: #B6C7BD transparent; scroll-padding-bottom: 12px;
+  }
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-modal-body::-webkit-scrollbar {
+    display: block; width: 6px;
+  }
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-layout {
+    display: flex; flex-direction: column; height: auto; min-height: 0; overflow: visible;
+  }
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-items-panel,
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-side-wrap {
+    flex: 0 0 auto; min-height: 0; overflow: visible;
+  }
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-side-wrap {
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-table-wrap,
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-return-table {
+    flex: 0 0 auto; min-height: 100px; max-height: clamp(100px,34dvh,360px); overflow: auto;
+  }
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-return-content {
+    flex: 0 0 auto;
+  }
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-side {
+    flex: 0 0 auto; overflow: visible;
+  }
+  .pur-page[data-purchase-language] .pur-receipt-modal .pur-receipt-actions {
+    position: sticky; bottom: 0; z-index: 2; padding-block: 5px;
+  }
+}

@@ -504,7 +504,7 @@ export default function PurchasesPage({ token, productData, onNotice, onStockCha
   const receiptInvalidBill=![receiptBill.discount,receiptBill.tax].every(n=>Number.isFinite(n)&&n>=0)||receiptBill.discount>receiptCost;
   const receiptNeedsInvoice=receiptTotal>0 || Boolean(receiptBill.number.trim());
   const receiptOutstanding=Math.max(0,receiptNet-receiptCovered);
-  const receiptRequiresDueDate=receiptNeedsInvoice&&receiptOutstanding>0;
+  const receiptRequiresDueDate=receiptNeedsInvoice&&receiptOutstanding>0&&(receiptPaymentMethod==="CREDIT"||(receiptPaymentMethod==="HYBRID"&&receiptCovered>0));
   const receiptInvalidPayment=receiptMethods.some(m=>!Number.isFinite(m.amount)||m.amount<0||(m.amount>0&&!m.accountId))||(chequeNow>0&&(!receiptCheque.number.trim()||!receiptCheque.date));
   const receiptCanSave=!busy&&!savingReceipt&&(retry||((Boolean(receiptProgress)||receiptHasItems)&&!receiptInvalidLines&&!receiptInvalidBill&&!receiptOverpay&&!receiptInvalidPayment&&(!receiptNeedsInvoice||(receiptTotal>0&&(!receiptRequiresDueDate||Boolean(receiptBill.dueDate))))));
   useEffect(()=>{if(!receiving||!receiptCanSave||returnKeyboard||returnPopup||scannerOpen)return;const handler=(e:KeyboardEvent)=>{if(e.key==="F10"&&!e.repeat&&!e.defaultPrevented){e.preventDefault();void saveReceipt()}};window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler)});
@@ -544,7 +544,7 @@ export default function PurchasesPage({ token, productData, onNotice, onStockCha
     if (receiptNeedsInvoice && !progress.invoiceId) {
       // A receipt item UUID provides a stable unique reference across retries.
       const invoiceNumber = supplierInvoiceNumber || `INT-${progress.receiptIds[0]}`;
-      const invoice = await post<{ id: string; total: string }>("/purchases/invoices", { supplierId: selected.source.supplierId, invoiceNumber, dueDate: receiptBill.dueDate || demoPurchaseDate(selected.source.supplier.paymentTerms),
+      const invoice = await post<{ id: string; total: string }>("/purchases/invoices", { supplierId: selected.source.supplierId, invoiceNumber, dueDate: (receiptRequiresDueDate ? receiptBill.dueDate : "") || demoPurchaseDate(selected.source.supplier.paymentTerms),
         receiptItemIds: progress.receiptIds, tax: decimalText(receiptBill.tax, 4), discount: decimalText(receiptBill.discount, 4), ...(retailPreviewEnabled&&receiveReturns.some(r=>r.quantity>0)?{existingReturns:receiveReturns.filter(r=>r.quantity>0)}:{}) });
       if (!invoice) return;
       progress = { ...progress, invoiceId: invoice.id, invoiceTotal: Number(invoice.total), appliedReturnCredit:returnCredit };
@@ -785,12 +785,12 @@ export default function PurchasesPage({ token, productData, onNotice, onStockCha
                   </PosDropdown></label>}
                 </div>)}
                 </div>
-                {chequeNow > 0 && <div className="pur-receipt-payment-grid">
-                  <label>{t("Cheque Number")}<input maxLength={100} value={receiptCheque.number} onChange={e=>setReceiptCheque(old=>({...old,number:e.target.value}))}/></label>
-                  <label>{t("Cheque Date")}<input type="date" value={receiptCheque.date} onChange={e=>setReceiptCheque(old=>({...old,date:e.target.value}))}/></label>
-                </div>}
-                {receiptRequiresDueDate && <div className="pur-receipt-payment-grid">
-                  <label>{t("Due Date")}<input type="date" required disabled={Boolean(receiptProgress?.invoiceId)} value={receiptBill.dueDate} onChange={e=>setReceiptBill(old=>({...old,dueDate:e.target.value}))}/></label>
+                {(chequeNow > 0 || receiptRequiresDueDate) && <div className={"pur-receipt-payment-grid pur-receipt-date-grid"+(chequeNow>0&&receiptRequiresDueDate?" has-three-fields":"")}>
+                  {chequeNow > 0 && <>
+                    <label>{t("Cheque Number")}<input maxLength={100} value={receiptCheque.number} onChange={e=>setReceiptCheque(old=>({...old,number:e.target.value}))}/></label>
+                    <label>{t("Cheque Date")}<input type="date" value={receiptCheque.date} onChange={e=>setReceiptCheque(old=>({...old,date:e.target.value}))}/></label>
+                  </>}
+                  {receiptRequiresDueDate && <label>{t("Due Date")}<input type="date" required disabled={Boolean(receiptProgress?.invoiceId)} value={receiptBill.dueDate} onChange={e=>setReceiptBill(old=>({...old,dueDate:e.target.value}))}/></label>}
                 </div>}
               </section>
             </aside><div className="pur-receipt-actions"><button disabled={busy||retry||savingReceipt} onClick={()=>setReceiving(false)}><ArrowBack/>{t("Back")}</button><button className="pur-primary" disabled={!receiptCanSave} onClick={()=>void saveReceipt()}><CheckCircleOutlined/>{t(retry?"Retry Posting":"Save (F10)")}</button></div></div>
