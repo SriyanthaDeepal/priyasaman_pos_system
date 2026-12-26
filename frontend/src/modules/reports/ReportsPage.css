@@ -366,16 +366,35 @@
 .rpt-page.rpt-refined .rpt-refined-workspace{border:0;padding:0;gap:12px}
 .rpt-page.rpt-refined .rpt-refined-toolbar :is(.rpt-control,.rpt-primary,.print-button,.sales-date-trigger){height:40px;min-height:40px;border:1px solid #D5DFD9;border-radius:6px!important;background:#fff;box-shadow:none;color:#172132}
 .rpt-page.rpt-refined .rpt-refined-toolbar .rpt-primary{background:#F0F8F2;border-color:#BBDDC5;color:#17603A}
+/* Match the Dashboard KPI treatment: standalone coloured icon, dark text,
+   subdued pastel gradient and its neutral outline. Summary cards are read-only. */
 .rpt-page.rpt-refined .rpt-summary-strip{border:0;padding:0;gap:10px}
-.rpt-page.rpt-refined .rpt-summary-strip>div{flex:1 1 130px;min-width:0;border:1px solid var(--metric-edge);border-radius:6px;background:var(--metric-bg);padding:9px 12px;gap:5px}
-.rpt-metric-green{--metric-bg:#E2F3E7;--metric-edge:#BBDDC5;--metric-ink:#17603A}
-.rpt-metric-blue{--metric-bg:#E4EEF9;--metric-edge:#C3D8EB;--metric-ink:#285D8A}
-.rpt-metric-purple{--metric-bg:#EEE8F7;--metric-edge:#D8CCE9;--metric-ink:#65508B}
-.rpt-metric-amber{--metric-bg:#FFF1DB;--metric-edge:#ECD5AF;--metric-ink:#8B5C17}
-.rpt-metric-teal{--metric-bg:#DFF2EF;--metric-edge:#BEDFD7;--metric-ink:#246C63}
-.rpt-page.rpt-refined .rpt-summary-strip .rpt-metric-label{display:flex;align-items:center;gap:5px;color:var(--metric-ink);font-size:12px;font-weight:650;overflow-wrap:anywhere}
-.rpt-metric-label svg{font-size:17px;flex:none}
-.rpt-page.rpt-refined .rpt-summary-strip strong{color:var(--metric-ink);font-size:clamp(18px,1.65cqw,26px);font-weight:650;line-height:1.25}
+.rpt-page.rpt-refined .rpt-summary-strip>div{display:flex;flex:1 1 130px;flex-direction:column;justify-content:center;align-items:stretch;min-width:0;min-height:86px;border:1px solid transparent;border-radius:7px;background:linear-gradient(125deg,var(--metric-soft),var(--metric-bg));box-shadow:inset 0 0 0 1px #768895,0 1px 2px #14203312;padding:9px 12px;gap:7px;color:var(--pos-ui-ink,#142033)}
+.rpt-metric-green{--metric-soft:#F7FEF9;--metric-bg:#E3FAEB;--metric-ink:#008E35}
+.rpt-metric-blue{--metric-soft:#F8FCFF;--metric-bg:#E5F0FF;--metric-ink:#1683D5}
+.rpt-metric-purple{--metric-soft:#FCF9FE;--metric-bg:#F1E6FF;--metric-ink:#8B34DC}
+.rpt-metric-amber{--metric-soft:#FEFDF9;--metric-bg:#FFF2DF;--metric-ink:#E98A11}
+.rpt-metric-teal{--metric-soft:#F7FFFD;--metric-bg:#E5FFFB;--metric-ink:#16817C}
+.rpt-metric-rose{--metric-soft:#FFFAFC;--metric-bg:#FFF1F6;--metric-ink:#D32E68}
+.rpt-page.rpt-refined .rpt-summary-strip .rpt-metric-label{display:flex;align-items:center;gap:7px;min-width:0;color:var(--pos-ui-ink,#142033);font-size:clamp(11px,calc(.9cqw + 1px),12px);font-weight:650;line-height:1.5;overflow-wrap:anywhere}
+.rpt-page.rpt-refined .rpt-summary-strip .rpt-metric-label svg{font-size:19px;flex:none;color:var(--metric-ink)}
+.rpt-page.rpt-refined .rpt-summary-strip strong{color:var(--pos-ui-ink,#142033);font-size:clamp(17px,calc(1.5cqw + 1px),25px);font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.rpt-page.rpt-refined .rpt-summary-strip strong.negative{color:#A3394B}
+@media(min-height:700px){
+ @container (min-width:1101px){
+  .rpt-page.rpt-refined .rpt-summary-strip>div{padding:10px 14px;gap:7px}
+ }
+}
+@media(min-height:820px){
+ @container (min-width:1250px){
+  .rpt-page.rpt-refined .rpt-summary-strip{gap:12px}
+  .rpt-page.rpt-refined .rpt-summary-strip>div{padding:14px 16px;gap:8px}
+  .rpt-page.rpt-refined .rpt-summary-strip .rpt-metric-label{gap:8px}
+ }
+}
+@media(forced-colors:active){
+ .rpt-page.rpt-refined .rpt-summary-strip>div{border-color:CanvasText;box-shadow:none}
+}
 .rpt-overview-charts{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:12px;flex:1 1 auto;min-height:340px}
 .rpt-page.rpt-refined .rpt-overview-charts>.rpt-card{display:flex;flex-direction:column;min-width:0;padding:0;border-radius:6px;border-color:#CDDCD2;grid-column:auto}
 .rpt-page.rpt-refined .rpt-overview-charts>.rpt-category-overview{border-color:#C8DFDA}
@@ -453,17 +472,9 @@
 .rpt-page.rpt-refined .rpt-sales-scopes{display:flex;align-items:center;gap:8px;flex:1 1 460px;min-width:0}
 .rpt-page.rpt-refined .rpt-sales-toolbar .rpt-toolbar-spacer{display:none}
 
-/* The entire KPI is clickable, but must not inherit generic white button chrome. */
-.rpt-metric-rose{--metric-bg:#FBECEF;--metric-edge:#E8C9D0;--metric-ink:#A3394B}
-.rpt-page.rpt-refined .rpt-owner-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;flex:none}
-.rpt-page.rpt-refined .rpt-owner-metrics>div{padding:0;min-width:0;min-height:86px;overflow:visible;background:var(--metric-bg);border:1px solid var(--metric-edge);border-radius:7px}
-.rpt-page.rpt-refined .rpt-owner-metrics .rpt-metric-open{width:100%;height:100%;min-width:0;min-height:84px;display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:7px;text-align:left;background:var(--metric-bg);border:0;border-radius:6px;color:var(--metric-ink);padding:9px 12px;font:inherit;cursor:pointer;box-shadow:none;filter:none}
-.rpt-page.rpt-refined .rpt-owner-metrics .rpt-metric-label{min-width:0;line-height:1.45;font-size:13px}
-.rpt-page.rpt-refined .rpt-owner-metrics .rpt-metric-arrow{margin-left:auto;width:15px;height:15px;flex:none}
-.rpt-page.rpt-refined .rpt-owner-metrics strong{font-size:clamp(19px,1.65cqw,30px);line-height:1.22;overflow-wrap:anywhere}
-.rpt-page.rpt-refined .rpt-owner-metrics .rpt-metric-open:hover{background:var(--metric-bg);box-shadow:inset 0 0 0 1px var(--metric-edge)}
-.rpt-page.rpt-refined .rpt-owner-metrics .rpt-metric-open:focus-visible{outline:2px solid var(--metric-ink);outline-offset:-3px}
-
+/* Five equally weighted, passive owner KPIs. */
+.rpt-page.rpt-refined .rpt-owner-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));flex:none}
+.rpt-page.rpt-refined .rpt-owner-metrics[hidden]{display:none}
 /* Finance spans both rows; the four analytical panels share the other two columns.
    Intrinsic row sizing keeps every heading and complete row visible. On short
    screens the report body scrolls, not the contents of individual cards. */
@@ -484,12 +495,10 @@
  flex:0 0 auto;display:flex;align-items:center;gap:8px;width:100%;min-width:0;min-height:42px;height:auto;
  margin:0;padding:8px 12px;background:var(--owner-panel-bg);color:var(--owner-panel-ink);
  border:0;border-bottom:1px solid var(--owner-panel-edge);border-radius:6px 6px 0 0;
- font:inherit;font-size:14px;font-weight:650;line-height:1.45;text-align:left;cursor:pointer;box-shadow:none;filter:none;
+ font:inherit;font-size:14px;font-weight:650;line-height:1.45;text-align:left;box-shadow:none;
 }
 .rpt-owner-heading>svg{width:19px;height:19px;flex:none}
 .rpt-owner-heading>span{flex:1;min-width:0;overflow-wrap:anywhere}
-.rpt-owner-heading>.rpt-heading-arrow{width:15px;height:15px}
-.rpt-page.rpt-refined .rpt-owner-panel>.rpt-owner-heading:hover{background:var(--owner-panel-bg);color:var(--owner-panel-ink);box-shadow:inset 0 0 0 1px var(--owner-panel-edge)}
 .rpt-page.rpt-refined .rpt-owner-panel button:focus-visible{outline:2px solid var(--owner-panel-ink);outline-offset:-2px}
 .rpt-owner-panel-body{display:flex;flex:1 1 auto;flex-direction:column;min-width:0;gap:9px;padding:10px 12px}
 .rpt-owner-financial{display:flex;flex-direction:column;gap:12px}
@@ -506,9 +515,8 @@
 .rpt-owner-financial>div+div .rpt-owner-lines>div.subtotal{background:#DFF2EF;color:#246C63}
 .rpt-owner-financial>div+div .rpt-owner-lines>div.subtotal strong{color:#246C63}
 .rpt-owner-lines>div.gross-profit{font-weight:650}
-.rpt-page.rpt-refined .rpt-owner-compare-strip{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin-top:auto;padding:10px 0 0;border:0;border-top:1px solid #DCE5DF;border-radius:0;background:#fff;color:#345849;text-align:left;font:inherit;font-size:12px;cursor:pointer;box-shadow:none}
-.rpt-owner-compare-heading{display:flex;align-items:center;justify-content:space-between;gap:7px;font-size:13px;font-weight:650}
-.rpt-owner-compare-heading svg{width:15px;height:15px;flex:none}
+.rpt-page.rpt-refined .rpt-owner-compare-strip{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin-top:auto;padding:10px 0 0;border:0;border-top:1px solid #DCE5DF;border-radius:0;background:#fff;color:#345849;text-align:left;font:inherit;font-size:12px;box-shadow:none}
+.rpt-owner-compare-heading{display:flex;align-items:center;justify-content:space-between;gap:7px;font-size:13px;font-weight:650;margin:0}
 .rpt-owner-compare-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .rpt-owner-compare-values>span{display:flex;flex-direction:column;gap:3px;padding:7px 9px;background:#F2F5F3;border-radius:5px;min-width:0;line-height:1.4}
 .rpt-owner-compare-values>span+span{background:#E2F3E7;color:#155B3E}
@@ -523,7 +531,8 @@
 .rpt-owner-grid .rpt-overview-donut>div{padding:4px;gap:2px}
 .rpt-owner-grid .rpt-overview-donut strong{font-size:clamp(11px,1.05cqw,16px);overflow-wrap:anywhere}
 .rpt-owner-grid .rpt-overview-donut small{font-size:11px}
-.rpt-owner-grid .rpt-overview-legend{width:100%;max-width:100%;min-width:0;align-self:center}
+.rpt-owner-grid .rpt-overview-legend{width:100%;max-width:100%;min-width:0;align-self:center;max-height:180px;overflow:auto;scrollbar-width:thin}
+.rpt-owner-grid .rpt-overview-legend:focus-visible{outline:2px solid var(--pos-primary,#004535);outline-offset:2px}
 .rpt-owner-grid .rpt-overview-legend>div{grid-template-columns:9px minmax(0,1fr) max-content max-content;align-items:center;gap:6px;padding:6px 0;font-size:12px}
 .rpt-owner-grid .rpt-overview-legend>div>span{min-width:0;overflow-wrap:anywhere}
 .rpt-owner-grid .rpt-overview-legend strong{font-size:12px;white-space:nowrap}
@@ -576,9 +585,6 @@
  margin:12px;border:1px solid #D5DFD9;border-radius:var(--pos-ui-radius,7px);font-family:var(--pos-ui-font,inherit);
  color:var(--pos-ui-ink,#172132);display:flex;flex-direction:column;background:#fff;overflow:hidden;
 }
-.rpt-detail-dialog .rpt-detail-paper.rpt-detail-summary{width:min(760px,calc(100vw - 24px))}
-.rpt-detail-dialog .rpt-detail-paper.rpt-detail-finance{width:min(960px,calc(100vw - 24px))}
-.rpt-detail-dialog .rpt-detail-paper.rpt-detail-category-list{width:min(820px,calc(100vw - 24px))}
 .rpt-detail-dialog .rpt-detail-paper>.rpt-detail-title{display:flex;flex:none;align-items:center;gap:8px;background:var(--pos-ui-header,#E0EDE5);color:var(--pos-primary,#004535);border-bottom:1px solid #D5DFD9;padding:8px 12px;font-size:var(--pos-ui-title,17px);font-weight:650;line-height:1.4;min-height:48px}
 .rpt-detail-title>svg{width:21px;height:21px;flex:none}
 .rpt-detail-close{display:grid;place-items:center;width:34px;height:34px;border:1px solid #D5DFD9;border-radius:6px;background:#fff;color:var(--pos-primary,#004535);margin-left:auto;cursor:pointer;flex:none}
@@ -628,35 +634,8 @@
 .rpt-detail-dialog .rpt-detail-actions>.MuiButton-root.Mui-disabled{opacity:.5;box-shadow:none;cursor:default}
 .rpt-detail-dialog button:focus-visible{outline:2px solid var(--pos-primary,#004535);outline-offset:2px}
 
-/* Analysis layouts use the same connected headings and total strips as day-end. */
-.rpt-detail-analysis{display:flex;flex-direction:column;gap:10px;flex:none}
-.rpt-detail-analysis-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch}
-.rpt-detail-summary-card{display:flex;flex-direction:column;border:1px solid #D5DFD9;border-radius:6px;overflow:hidden;min-width:0;background:#fff}
-.rpt-detail-summary-card h3{display:flex;align-items:center;gap:7px;min-height:36px;margin:0;padding:7px 10px;background:#E5F1E8;border-bottom:1px solid #D5DFD9;color:#155B3E;font-size:var(--pos-ui-subsection-title,14px);font-weight:650}
-.rpt-detail-summary-card h3 svg{width:18px;height:18px;flex:none}
-.rpt-detail-summary-lines{display:flex;flex-direction:column;padding:4px 10px;flex:1}
-.rpt-detail-summary-lines>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid #E4EAE6;line-height:1.45}
-.rpt-detail-summary-lines>div:last-child{border-bottom:0}
-.rpt-detail-summary-lines>div>span{min-width:0;overflow-wrap:anywhere}
-.rpt-detail-summary-lines strong{white-space:nowrap;font-variant-numeric:tabular-nums;color:#172132;font-weight:650}
-.rpt-detail-summary-lines strong.deduction{color:#A3394B}
-.rpt-detail-summary-lines>div.subtotal{background:#EFF6F1;color:#155B3E;font-weight:650;padding:8px 6px;border-radius:4px}
-.rpt-detail-summary-lines>div.subtotal strong{color:#155B3E}
-.rpt-detail-total{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:6px;background:#E4F2E8;border:1px solid #BDD9C5;color:#004535;font-weight:650;line-height:1.4;min-width:0;flex:none}
-.rpt-detail-total>span{min-width:0;overflow-wrap:anywhere}
-.rpt-detail-total strong{font-size:clamp(18px,1.6vw,24px);font-variant-numeric:tabular-nums;white-space:nowrap}
-.rpt-detail-total-teal{background:#DFF2EF;border-color:#BEDFD7;color:#246C63}
-.rpt-detail-total-blue{background:#E5EFFA;border-color:#C3D8EB;color:#285D8A}
-.rpt-detail-total-rose{background:#FBECEF;border-color:#E8C9D0;color:#A3394B}
-.rpt-detail-total-amber{background:#FFF1DB;border-color:#ECD5AF;color:#80571C}
-.rpt-detail-period{display:flex;flex-direction:column;gap:4px;padding:12px;background:#F2F5F3;border:1px solid #D5DFD9;border-radius:6px;min-width:0}
-.rpt-detail-period.current{background:#E2F3E7;color:#155B3E;border-color:#C5DCCB}
-.rpt-detail-period h3{font-size:var(--pos-ui-subsection-title,14px);margin:0;font-weight:650}
-.rpt-detail-period small{font-size:var(--pos-ui-label,12px);color:#52675B;overflow-wrap:anywhere}
-.rpt-detail-period strong{font-size:clamp(19px,1.6vw,25px);font-variant-numeric:tabular-nums;margin-top:5px;overflow-wrap:anywhere}
 @media(max-width:650px){
  .rpt-detail-dialog .rpt-detail-paper{width:calc(100vw - 16px);margin:8px;max-height:calc(100dvh - 16px)}
- .rpt-detail-analysis-grid{grid-template-columns:minmax(0,1fr)}
  .rpt-detail-pagination{grid-template-columns:1fr auto;gap:6px}
  .rpt-detail-pagination>label{grid-column:1/-1;justify-content:flex-end}
  .rpt-detail-dialog .rpt-detail-paper>.rpt-detail-actions{flex-wrap:wrap;gap:6px}
