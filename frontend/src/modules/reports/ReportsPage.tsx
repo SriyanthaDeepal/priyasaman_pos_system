@@ -461,19 +461,38 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
    if(!detailOpen||section==="financial"||detailPageSize!=="auto")return;
    const el=detailArea.current,paper=el?.closest(".rpt-detail-paper");
    if(!el||!paper)return;
+   // Fixed-height product dialogs have a real, flex-sized table viewport.
+   // Keep the tallest measured row at this width so wrapped names cannot
+   // cause Auto to oscillate between two page sizes.
+   let measuredWidth=0,tallestRow=0;
    const measure=()=>{
      const header=el.querySelector("thead")?.getBoundingClientRect().height??40;
-     const row=el.querySelector("tbody tr")?.getBoundingClientRect().height??42;
-     const maxHeight=Math.min(window.innerHeight*.84,780,window.innerHeight-24);
-     const chrome=Math.max(0,paper.getBoundingClientRect().height-el.getBoundingClientRect().height);
-     const n=Math.max(1,Math.min(50,Math.floor((maxHeight-chrome-header-4)/Math.max(1,row))));
+     let row=el.querySelector("tbody tr")?.getBoundingClientRect().height??42;
+     let availableHeight:number;
+     if(productRankingDetail){
+       const width=el.getBoundingClientRect().width;
+       if(width<=0||el.clientHeight<=0)return;
+       if(Math.abs(width-measuredWidth)>1){measuredWidth=width;tallestRow=0;}
+       const renderedRows=Array.from(el.querySelectorAll("tbody tr"));
+       const maxRow=Math.max(0,...renderedRows.map(r=>r.getBoundingClientRect().height));
+       tallestRow=Math.max(tallestRow,maxRow);
+       row=tallestRow||42;
+       availableHeight=el.clientHeight;
+     }else{
+       const maxHeight=Math.min(window.innerHeight*.84,780,window.innerHeight-24);
+       const chrome=Math.max(0,paper.getBoundingClientRect().height-el.getBoundingClientRect().height);
+       availableHeight=maxHeight-chrome;
+     }
+     const n=Math.max(1,Math.min(50,Math.floor((availableHeight-header-4)/Math.max(1,row))));
      setDetailRows(old=>old===n?old:n);
    };
    measure();
    const observer=new ResizeObserver(measure);observer.observe(paper);observer.observe(el);
+   const table=el.querySelector("table");
+   if(productRankingDetail&&table)observer.observe(table);
    window.addEventListener("resize",measure);
    return ()=>{observer.disconnect();window.removeEventListener("resize",measure);};
- },[detailOpen,section,detailPageSize,reportChoice,statement,query,rankByProfit,data]);
+ },[detailOpen,section,detailPageSize,reportChoice,statement,query,rankByProfit,data,productRankingDetail]);
  const currentPage=Math.min(page,pageCount-1);
  useEffect(()=>{if(page!==currentPage){setPage(currentPage);setSelectedRow(-1)}},[page,currentPage]);
  const isProfitLoss = section === "financial" && statement === statements[0];
