@@ -50,6 +50,8 @@ export function reportTables(data: ReportData, section: string, statement: strin
           {metric:"Net Profit",value:summary.netProfit},{metric:"Outstanding Sales Credit",value:summary.outstanding??null},
         ] : []),
         table("Sales Receipts Before Refunds", [["method","Payment Method","label"],["amount","Amount","money"]], summary?.payments),
+        table("Outstanding Sales Credit",valueColumns,summary?[line("Outstanding Sales Credit",summary.outstanding??null)]:[]),
+        table("Discounts & Returns",valueColumns,summary?[line("Discount",summary.discount??null),line("Returns",summary.refunds??null),line("Discounts & Returns",summary.discount!=null&&summary.refunds!=null?Number(summary.discount)+Number(summary.refunds):null)]:[]),
         table("Sales Comparison", [["metric","Description","label"],["amount","Net Sales","money"]], summary?[{metric:"Previous Range",amount:data.priorSales??null},{metric:"Current Range",amount:summary.netSales}]:[]),
         table("Sales Summary", [
           ["sales", "Net Sales", "money"], ["profit", "Gross Profit", "money"],
