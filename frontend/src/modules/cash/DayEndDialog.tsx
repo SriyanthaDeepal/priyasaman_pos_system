@@ -279,14 +279,16 @@ export default function DayEndDialog({ token, language, onClose }: {
           <div className="day-end-terminal-list">{terminalButton()}{terminals.map(terminalButton)}</div>
         </section>
         <div className="day-end-detail-pane" aria-live="polite">
-          <div className="day-end-identity"><strong><PointOfSaleOutlined fontSize="small"/>{selectedName}</strong>
-            <span>{selectedTerminal ? t(terminalStatus(selectedCounters, selectedTerminal)) : `${terminals.length} · ${t("POS terminals")}`}</span>
-          </div>
-          <div className="day-end-reconcile-strip" aria-label={t("Drawer reconciliation")}>
-            {([["Opening", balances.opening],["Expected", balances.expected],["Counted", balances.counted],["Difference", balances.variance]] as const).map(([label,value]) => <div key={label} className={label==="Expected"?"expected":label==="Difference"&&value!==null&&Number(value)!==0?Number(value)<0?"short":"over":""}>
-              <span>{t(label)}</span><strong><FinancialAmount value={label==="Difference"?difference(value):cashValue(value)}/></strong>
-            </div>)}
-          </div>
+          <section className="day-end-section day-end-reconcile-card" aria-label={t("Drawer reconciliation")}>
+            <div className="day-end-identity"><strong><PointOfSaleOutlined fontSize="small"/>{selectedName}</strong>
+              <span>{selectedTerminal ? t(terminalStatus(selectedCounters, selectedTerminal)) : `${terminals.length} · ${t("POS terminals")}`}</span>
+            </div>
+            <div className="day-end-reconcile-strip">
+              {([["Opening", balances.opening],["Expected", balances.expected],["Counted", balances.counted],["Difference", balances.variance]] as const).map(([label,value]) => <div key={label} className={label==="Expected"?"expected":label==="Difference"&&value!==null&&Number(value)!==0?Number(value)<0?"short":"over":""}>
+                <span>{t(label)}</span><strong><FinancialAmount value={label==="Difference"?difference(value):cashValue(value)}/></strong>
+              </div>)}
+            </div>
+          </section>
           <div className="day-end-sales-strip" aria-label={t("Sales Summary")}>
             <div><span>{t("Completed bills")}</span><strong>{salesAvailable ? financial!.completedBills : "—"}</strong></div>
             <div><span>{t("Credit sales")}</span><strong><FinancialAmount value={salesAvailable ? money(financial!.creditSales) : "—"}/></strong></div>
