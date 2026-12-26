@@ -51,6 +51,7 @@ export default function CashExpensesPage({language, token}:{language:"EN"|"SI"; 
  const [snapshot,setStore]=useState<Store>(),[action,setAction]=useState<Action|null>(null),[amount,setAmount]=useState(""),[notes,setNotes]=useState(""),[category,setCategory]=useState(""),[source,setSource]=useState("Cash Register"),[error,setError]=useState(""),[filter,setFilter]=useState("All"),[search,setSearch]=useState("");
  const [section,setSection]=useState<"Overview"|"Expenses"|"Transactions"|"Bank Accounts">("Overview");
  const [dayEndOpen,setDayEndOpen]=useState(false);
+ const [bankNumbers,setBankNumbers]=useState<{token:string;revision:number;values:Map<string,string>}|null>(null);
  const [bankEdit,setBankEdit]=useState<BankForm|null>(null),[bankError,setBankError]=useState(""),[destination,setDestination]=useState("");
  const [bankSelectedId,setBankSelectedId]=useState(""),[bankPageSize,setBankPageSize]=useState("auto"),[bankAutoRows,setBankAutoRows]=useState(10);
  const bankTableRef=useRef<HTMLDivElement>(null);
@@ -90,7 +91,17 @@ export default function CashExpensesPage({language, token}:{language:"EN"|"SI"; 
  const startBankAdd=()=>{setBankEdit({bankId:"",bank:"",holder:"",name:"",number:"",branch:"",kind:"Current",active:true});setBankError("");};
  const startBankEdit=()=>{if(selectedBank){setBankSelectedId(selectedBank.bankId);setBankEdit({...selectedBank});setBankError("");}};
  const cancelBankEdit=()=>{setBankEdit(null);setBankError("");};
- const maskedBankNumber=(number:string)=>number?"•••• "+number.slice(-4):"—";
+ const displayBankNumber=(bank:BankForm)=>section==="Bank Accounts"&&bankNumbers?.token===token&&bankNumbers.revision===revision&&bankNumbers.values.has(bank.bankId)
+   ? bankNumbers.values.get(bank.bankId)! : bank.number?"•••• "+bank.number.slice(-4):"—";
+ useEffect(()=>{
+   setBankNumbers(null);
+   if(section!=="Bank Accounts")return;
+   let active=true;
+   void retailRequest<{id:string;accountNumber:string}[]>("/bank-accounts/numbers",token)
+     .then(rows=>{if(active)setBankNumbers({token,revision,values:new Map(rows.map(row=>[row.id,row.accountNumber]))});})
+     .catch(()=>{/* Unauthorized or unavailable: retain the masked account number. */});
+   return ()=>{active=false;};
+ },[token,revision,section]);
  useEffect(()=>{
    if(!snapshot||!previousBankIds.current)return;
    const created=snapshot.banks.find(bank=>!previousBankIds.current!.has(bank.bankId));
@@ -387,7 +398,7 @@ export default function CashExpensesPage({language, token}:{language:"EN"|"SI"; 
     <table data-pos-columns="" data-pos-numeric="6" aria-label={t("Bank Accounts")}>
      <thead><tr>{["Bank Name","Account Name","Account Number","Branch","Account Type","Bank Balance","Status"].map(n=><th key={n}>{t(n)}</th>)}</tr></thead>
      <tbody>{bankRows.map(b=><tr key={b.bankId} data-bank-row="" tabIndex={bankEdit||bankBusy?-1:0} className={selectedBank?.bankId===b.bankId&&(!bankEdit||!!bankEdit.bankId)?"selected":""} aria-selected={selectedBank?.bankId===b.bankId&&(!bankEdit||!!bankEdit.bankId)} onClick={()=>selectBank(b.bankId)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectBank(b.bankId);}}}>
-      <td>{b.bank}</td><td><strong>{b.name}</strong></td><td>{maskedBankNumber(b.number)}</td><td>{b.branch||"—"}</td><td>{b.kind?t(b.kind):"—"}</td><td><strong className="cash-bank-balance"><FinancialAmount value={money(bankBalance(b))}/></strong></td><td><span className={"cash-status "+(b.active?"open":"unassigned")}>{b.active?<CheckCircleOutlined/>:<ErrorOutlined/>}{t(b.active?"Active":"Inactive")}</span></td>
+      <td>{b.bank}</td><td><strong>{b.name}</strong></td><td>{displayBankNumber(b)}</td><td>{b.branch||"—"}</td><td>{b.kind?t(b.kind):"—"}</td><td><strong className="cash-bank-balance"><FinancialAmount value={money(bankBalance(b))}/></strong></td><td><span className={"cash-status "+(b.active?"open":"unassigned")}>{b.active?<CheckCircleOutlined/>:<ErrorOutlined/>}{t(b.active?"Active":"Inactive")}</span></td>
      </tr>)}{!store.banks.length&&<tr><td colSpan={7} className="cash-bank-no-records">{t("No bank accounts")}</td></tr>}</tbody>
     </table>
    </div>
@@ -396,14 +407,14 @@ export default function CashExpensesPage({language, token}:{language:"EN"|"SI"; 
   <section className="cash-bank-editor" aria-label={t("Bank Account Details")}>
    {bankEdit?<><div className="cash-bank-editor-heading"><AccountBalanceOutlined aria-hidden="true"/>{t(bankEdit.bankId?"Edit Bank Account":"Add Account")}</div>
     <div className="cash-bank-editor-body">
-     {(["bank","name","holder","number","branch"] as const).map(k=>{const masked=k==="number"&&!!bankEdit.bankId;return <label className="cash-permanent-field" key={k}><span>{t(({bank:"Bank Name",name:"Account Name",holder:"Account Holder",number:"Account Number",branch:"Branch"})[k])}{k==="branch"||masked?"":" *"}</span><input value={masked?maskedBankNumber(bankEdit.number):bankEdit[k]} readOnly={masked} disabled={bankBusy} onChange={e=>{if(!masked)setBankEdit({...bankEdit,[k]:e.target.value});}} inputMode={k==="number"&&!masked?"numeric":"text"}/></label>})}
+     {(["bank","name","holder","number","branch"] as const).map(k=>{const masked=k==="number"&&!!bankEdit.bankId;return <label className="cash-permanent-field" key={k}><span>{t(({bank:"Bank Name",name:"Account Name",holder:"Account Holder",number:"Account Number",branch:"Branch"})[k])}{k==="branch"||masked?"":" *"}</span><input value={masked?displayBankNumber(bankEdit):bankEdit[k]} readOnly={masked} disabled={bankBusy} onChange={e=>{if(!masked)setBankEdit({...bankEdit,[k]:e.target.value});}} inputMode={k==="number"&&!masked?"numeric":"text"}/></label>})}
      <div className="cash-dropdown-field"><span>{t("Account Type")}</span><PosDropdown aria-label={t("Account Type")} value={bankEdit.kind} disabled={bankBusy} onChange={e=>setBankEdit({...bankEdit,kind:e.target.value})}><option value="">—</option>{Array.from(new Set(["Current","Savings",...(bankEdit.kind?[bankEdit.kind]:[])])).map(k=><option key={k} value={k}>{t(k)}</option>)}</PosDropdown></div>
      <div className="cash-dropdown-field"><span>{t("Status")}</span><PosDropdown aria-label={t("Status")} value={bankEdit.active?"Active":"Inactive"} disabled={bankBusy} onChange={e=>setBankEdit({...bankEdit,active:e.target.value==="Active"})}><option value="Active">{t("Active")}</option><option value="Inactive">{t("Inactive")}</option></PosDropdown></div>
      {bankError&&<Alert severity="warning">{t(bankError)}</Alert>}
     </div><div className="cash-bank-editor-footer"><button className="cash-button" disabled={bankBusy} onClick={cancelBankEdit}>{t("Cancel")}</button><button className="cash-button cash-bank-save" disabled={bankBusy} onClick={()=>void saveBank()}>{t("Save Account")}</button></div>
-   </>:selectedBank?<><div className="cash-bank-identity"><AccountBalanceOutlined aria-hidden="true"/><div><strong>{selectedBank.name}</strong><small>{maskedBankNumber(selectedBank.number)}</small></div><span className={"cash-status "+(selectedBank.active?"open":"unassigned")}>{selectedBank.active?<CheckCircleOutlined/>:<ErrorOutlined/>}{t(selectedBank.active?"Active":"Inactive")}</span></div>
+   </>:selectedBank?<><div className="cash-bank-identity"><AccountBalanceOutlined aria-hidden="true"/><div><strong>{selectedBank.name}</strong><small>{displayBankNumber(selectedBank)}</small></div><span className={"cash-status "+(selectedBank.active?"open":"unassigned")}>{selectedBank.active?<CheckCircleOutlined/>:<ErrorOutlined/>}{t(selectedBank.active?"Active":"Inactive")}</span></div>
     <div className="cash-bank-editor-body"><div className="cash-workspace-highlight cash-bank-selected-balance"><small>{t("Account Balance")}</small><FitCashAmount value={money(bankBalance(selectedBank))}/></div>
-     <div className="cash-bank-detail-lines">{[["Bank Name",selectedBank.bank],["Account Holder",selectedBank.holder],["Account Number",maskedBankNumber(selectedBank.number)],["Branch",selectedBank.branch],["Account Type",t(selectedBank.kind)]].map(([label,value])=><div className="cash-detail-line" key={label}><span>{t(label)}</span><strong>{value||"—"}</strong></div>)}</div>
+     <div className="cash-bank-detail-lines">{[["Bank Name",selectedBank.bank],["Account Holder",selectedBank.holder],["Account Number",displayBankNumber(selectedBank)],["Branch",selectedBank.branch],["Account Type",t(selectedBank.kind)]].map(([label,value])=><div className="cash-detail-line" key={label}><span>{t(label)}</span><strong>{value||"—"}</strong></div>)}</div>
     </div><div className="cash-bank-editor-footer"><button className="cash-button cash-bank-save" onClick={startBankEdit} disabled={bankBusy}><EditOutlined aria-hidden="true"/>{t("Edit")}</button></div>
    </>:<div className="cash-bank-empty"><AccountBalanceOutlined aria-hidden="true"/><strong>{t("No bank accounts")}</strong></div>}
   </section>

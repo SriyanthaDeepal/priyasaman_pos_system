@@ -16,8 +16,8 @@ export function validMerchantQr(value: unknown): value is string {
   return width >= 100 && width === height && width <= 2048;
 }
 
-// Only the designated receiving account is decrypted, with the same
-// authenticated-encryption format used when the administrator created it.
+// Decrypt only within an authorized bank-management or designated receiving-account flow.
+// Uses the same authenticated-encryption format as account creation.
 export function decryptReceivingNumber(encrypted: string, businessId: string, key = process.env.POS_BANK_ENCRYPTION_KEY) {
   if (!key || !/^[0-9a-f]{64}$/i.test(key)) return null;
   const [version, iv, tag, ciphertext, ...rest] = encrypted.split('.');

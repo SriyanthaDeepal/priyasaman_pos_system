@@ -4,6 +4,7 @@ import {
   ConflictException,
   Controller,
   Get,
+  Header,
   Injectable,
   NotFoundException,
   Param,
@@ -43,6 +44,8 @@ import {
   retailValidation,
   type RetailIdentity,
 } from './auth.js';
+
+import { decryptReceivingNumber } from './mobile-payments.js';
 
 class LocationDto {
   @IsString() @Matches(/^[A-Za-z0-9_-]{1,40}$/) code: string;
@@ -495,6 +498,26 @@ export class RetailConfiguration {
     });
   }
 
+  bankAccountNumbers(identity: RetailIdentity) {
+    const { businessId, branchId, userId } = identity;
+    return this.db.transaction(async (tx) => {
+      await requireTenantPermission(tx, { businessId, userId }, 'settings.manage');
+      const { currency } = await tx.business.findUniqueOrThrow({
+        where: { id: businessId }, select: { currency: true },
+      });
+      const banks = await tx.bankAccount.findMany({
+        where: { businessId, account: { businessId, currency, accountType: 'BANK',
+          OR: [{ branchId }, { branchId: null }], ledgerAccount: { code: '1130' } } },
+        select: { id: true, encryptedNumber: true, lastFour: true },
+      });
+      return banks.flatMap(bank => {
+        const accountNumber = decryptReceivingNumber(bank.encryptedNumber, businessId);
+        return accountNumber && accountNumber.slice(-4) === bank.lastFour
+          ? [{ id: bank.id, accountNumber }] : [];
+      });
+    });
+  }
+
   bank(
     identity: RetailIdentity,
     { name, bankName, holder, accountNumber, bankBranch, accountType, active }: BankDto,
@@ -763,6 +786,12 @@ export class RetailConfigurationController {
   @Post('cash-registers')
   register(@Identity() identity: RetailIdentity, @Body() input: RegisterDto) {
     return this.config.register(identity, input);
+  }
+
+  @Get('bank-accounts/numbers')
+  @Header('Cache-Control', 'private, no-store')
+  bankAccountNumbers(@Identity() identity: RetailIdentity) {
+    return this.config.bankAccountNumbers(identity);
   }
 
   @Post('bank-accounts')

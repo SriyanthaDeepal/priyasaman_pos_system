@@ -345,6 +345,7 @@ export function previewResponse(path: string): unknown {
   if(route==="/dashboard/scoped-alerts")return fixtures["/dashboard/alerts"];
   if(route==="/reports/details"||route==="/reports/summary")return previewReportResponse(route,new URLSearchParams(path.split("?")[1]??""));
   if(route==="/day-end")return previewDayEnd(new URLSearchParams(path.split("?")[1]??"").get("date"));
+  if(route==="/bank-accounts/numbers")return Array.from(previewBankNumbers,([id,accountNumber])=>({id,accountNumber}));
   if(route==="/cash-registers/dashboard")return structuredClone(previewCashDashboard());
   if(route==="/cash-registers")return [{id:"preview-register",name:"POS-01",cashSession_registerId_list:previewCashSessions.filter(s=>!s.closedAt).map(s=>({id:s.id}))}];
   if(route==="/purchases/orders")return structuredClone(previewPurchaseOrders());
@@ -441,7 +442,9 @@ previewPostMovement("preview-transfer-in","FUND_TRANSFER","1","preview-reserve",
 const previewCashOwners=[{id:"preview-owner",name:"Business Owner",familyMember_ownerId_list:[{id:"preview-family",name:"Business Family"}]}];
 const previewCashAccounts=[{id:"preview-reserve",name:"Business Cash",active:true,accountType:"CASH",bankAccount_accountId_list:[]},...purchaseAccounts.filter(a=>a.type==="bank").map((a,i)=>({id:a.id,name:a.name,active:true,accountType:"BANK",bankAccount_accountId_list:[{id:"preview-bank-"+i,bankName:i?"People's Bank":"BOC",holder:"Preview business",lastFour:i?"6789":"4521",bankBranch:"",accountType:"Current"}]}))];
 function previewCashDashboard(){return {accounts:previewCashAccounts,balances:Object.entries(previewCashBalances).map(([accountId,n])=>({accountId,_sum:{amountDelta:(n/100).toFixed(2)}})),registers:[previewCashRegister],sessions:previewCashSessions,entries:previewCashEntries,categories:previewCashCategories,owners:previewCashOwners};}
-/* Bank account changes in UI preview are in-memory only; no full account numbers are retained. */
+// Synthetic account numbers for UI preview; not real receiving accounts.
+// New numbers remain in session memory only, separate from the cash dashboard.
+const previewBankNumbers=new Map<string,string>([["preview-bank-0","000000004521"],["preview-bank-1","000000006789"]]);
 export function previewBankWrite(path:string,body:unknown,method?:string):{result:unknown}|{error:string}|undefined{
  const edit=path.match(/^\/bank-accounts\/([^/]+)$/);
  const create=path==="/bank-accounts"&&(!method||method==="POST");
@@ -456,6 +459,7 @@ export function previewBankWrite(path:string,body:unknown,method?:string):{resul
    const accountId="preview-bank-account-"+crypto.randomUUID(),bankId="preview-bank-"+crypto.randomUUID();
    const bank={id:bankId,bankName,holder,lastFour:number.slice(-4),bankBranch,accountType};
    previewCashAccounts.push({id:accountId,name,active:input.active,accountType:"BANK",bankAccount_accountId_list:[bank]});
+   previewBankNumbers.set(bankId,number);
    previewCashBalances[accountId]=0;
    return {result:bank};
  }
