@@ -1008,3 +1008,67 @@ body .cash-page.cash-workspace .cash-bank-editor-footer > .cash-bank-save:disabl
  .cash-workspace .cash-bank-list .cash-bank-pagination { grid-template-columns:1fr; justify-items:center; }
  .cash-workspace .cash-bank-list .cash-page-size { justify-self:center; }
 }
+
+/* New expense: compact, integrated form matching the approved two-column dialog. */
+body .cash-expense-dialog .MuiDialog-paper {
+  width:min(840px,calc(100% - 24px)); max-width:840px; border-radius:7px;
+}
+body .cash-expense-dialog .cash-approved-form { gap:10px; align-items:stretch; }
+body .cash-expense-dialog .cash-approved-form > .cash-final-panel,
+body .cash-expense-dialog .cash-approved-form > .cash-final-panel:first-child {
+  border:1px solid #D5DFD9; border-radius:7px; gap:10px; padding:0; min-width:0;
+}
+body .cash-expense-dialog .cash-form-heading {
+  background:#EAF3ED; color:#004535; font-weight:700; padding:9px 12px;
+}
+body .cash-expense-dialog :is(.cash-permanent-field,.cash-dropdown-field) > span {
+  font-weight:650; font-size:var(--pos-ui-text,13px);
+}
+body .cash-expense-dialog .cash-dropdown-field :is(.MuiSelect-select,select) { font-weight:600; }
+body .cash-expense-dialog .cash-approved-form .cash-permanent-field textarea {
+  min-height:64px; height:64px; padding:9px 10px;
+}
+body .cash-expense-dialog .cash-dropdown-field .cash-balance-preview {
+  padding:9px 0; margin-top:2px; color:#004535;
+}
+body .cash-expense-dialog .cash-balance-preview > span { font-weight:650; }
+body .cash-expense-dialog .cash-balance-preview > strong {
+  font-weight:700; text-align:right; font-variant-numeric:tabular-nums;
+}
+body .cash-expense-dialog .cash-approved-form .cash-expense-amount {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,52%); align-items:center; gap:8px;
+  padding-block:2px;
+}
+body .cash-expense-dialog .cash-expense-amount > input {
+  width:100%; min-width:0; height:46px; min-height:46px; padding:7px 10px;
+  text-align:right; font-size:clamp(18px,2vw,23px); font-weight:700;
+  line-height:1.3; font-variant-numeric:tabular-nums; color:#172132;
+}
+body .cash-expense-dialog .cash-expense-amount > input::placeholder {
+  color:#65766D; font-weight:600; opacity:1;
+}
+body .cash-expense-dialog .cash-expense-amount > input:focus::placeholder { opacity:0; }
+body .cash-expense-dialog .cash-approved-total {
+  min-height:52px; grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); margin-top:auto;
+}
+body .cash-expense-dialog .cash-approved-total > span { font-weight:650; }
+body .cash-expense-dialog .cash-approved-total > strong { font-variant-numeric:tabular-nums; text-align:right; }
+body .cash-expense-dialog .cash-dialog-footer { justify-content:flex-end; gap:8px; }
+body .cash-expense-dialog .cash-dialog-footer > .cash-button {
+  flex:0 1 215px; min-width:0; max-width:215px; min-height:42px; font-weight:650;
+}
+body .cash-expense-dialog .cash-dialog-footer > .cash-primary:not(:disabled) {
+  background:linear-gradient(#F0FAF3,#E1F3E6)!important;
+  border-color:#A5C4AE!important; color:#176239!important;
+}
+body .cash-expense-dialog .cash-dialog-footer > .cash-primary:not(:disabled):hover {
+  background:linear-gradient(#E9F7ED,#D3EBDD)!important;
+  border-color:#7FA88B!important; color:#004535!important;
+}
+body .cash-expense-dialog .cash-dialog-footer > .cash-primary:disabled {
+  background:#F1F5F2!important; border-color:#D5DFD9!important; color:#718478!important;
+}
+@media(max-width:620px) {
+  body .cash-expense-dialog .cash-approved-form { grid-template-columns:minmax(0,1fr); }
+  body .cash-expense-dialog .cash-dialog-footer > .cash-button { flex:1 1 0; max-width:none; }
+}
