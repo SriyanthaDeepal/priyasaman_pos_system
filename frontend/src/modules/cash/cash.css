@@ -942,22 +942,28 @@ body .cash-withdrawal-dialog .cash-approved-total > strong { font-variant-numeri
   border-top-color:#D5DFD9;
 }
 
-/* Transactions follow the same summary / single-row filter / ledger hierarchy as Sales. */
-.cash-workspace .cash-transaction-kpis { flex:none; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
-.cash-workspace .cash-transaction-kpis > div { min-height:68px; padding:9px 11px; }
-.cash-workspace .cash-transaction-kpis > .green { background:linear-gradient(115deg,#F0F8F2,#E5F3E9); }
-.cash-workspace .cash-transaction-kpis > .red { background:linear-gradient(115deg,#FDF6F6,#FBEAEC); }
-.cash-workspace .cash-transaction-kpis > .blue { background:linear-gradient(115deg,#F3F8FE,#EAF1FA); }
-.cash-workspace .cash-transaction-kpis small { display:flex; align-items:center; gap:7px; font-weight:700; }
-.cash-workspace .cash-transaction-kpis small svg { font-size:18px; flex-shrink:0; }
-.cash-workspace .cash-transaction-kpis > .green small { color:#176239; }
-.cash-workspace .cash-transaction-kpis > .red small { color:#A52D40; }
-.cash-workspace .cash-transaction-kpis > .blue small { color:#2B587A; }
-.cash-workspace .cash-transaction-kpis .cash-fit-amount strong { font-size:clamp(18px,1.8cqw,27px); font-weight:700; }
+/* Compact totals match the expense indicator and leave the ledger as much space as possible. */
+.cash-workspace .cash-workspace-nav .cash-transaction-totals {
+  display:flex; align-items:center; justify-content:flex-end; flex:0 1 auto;
+  gap:6px; min-width:0; max-width:100%; flex-wrap:wrap;
+}
+.cash-workspace .cash-transaction-total { gap:8px; flex:0 1 auto; min-width:0; }
+.cash-workspace .cash-transaction-total span { white-space:nowrap; }
+.cash-workspace .cash-transaction-total strong { white-space:nowrap; }
+.cash-workspace .cash-transaction-total.green { background:#E8F4EC; border-color:#A7C5B1; color:#176239; }
+.cash-workspace .cash-transaction-total.blue { background:#EAF1FA; border-color:#A9BED3; color:#2B587A; }
+.cash-workspace .cash-transaction-total.red { background:#FBEAEC; border-color:#D8B4BA; color:#A52D40; }
+@container(max-width:1100px) {
+  .cash-workspace .cash-workspace-nav .cash-transaction-totals { flex:1 1 100%; justify-content:flex-start; }
+  .cash-workspace .cash-transaction-total { flex:1 1 auto; justify-content:space-between; }
+}
+@container(max-width:600px) {
+  .cash-workspace .cash-transaction-total { flex:1 1 100%; }
+}
+/* Keep consistent two-line rows, without wasting a whole row on extra vertical padding. */
+.cash-workspace .cash-inline-history .cash-ledger-table tbody tr[tabindex] td { padding-block:7px; }
+.cash-workspace .cash-inline-history .cash-ledger-table .cash-time { margin-top:3px; }
 .cash-workspace .cash-transaction-history .cash-filters { margin:0; align-items:center; }
 .cash-workspace .cash-transaction-history .cash-ledger-type-filter { flex-basis:250px; }
 .cash-workspace .cash-transaction-history .cash-ledger-account-filter { flex-basis:210px; }
 .cash-workspace .cash-transaction-history .cash-ledger-export { flex:none; }
-@container(max-width:600px) {
- .cash-workspace .cash-transaction-kpis { grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr)); }
-}
