@@ -4,6 +4,7 @@ type Option = { id: string; name: string };
 export type Entry = {
   id: string; session: string; date: string; type: string; description: string;
   source: string; cents: number; expected?: number; transferId?: string; reference?: string;
+  expenseCategoryId?: string; expenseCategoryName?: string;
 };
 
 export const drawer = "Cash Register";
@@ -29,7 +30,7 @@ type Dashboard = {
     id: string; sessionId: string | null; accountId: string; createdAt: string; amountDelta: string;
     document: {
       id: string; number: string; documentType: string;
-      expense_documentId_list: { description: string }[];
+      expense_documentId_list: { description: string; categoryId?: string; category?: { name: string } }[];
       ownerDrawing_documentId_list: { reason: string }[];
     };
   }[];
@@ -67,6 +68,8 @@ export async function loadCashDashboard(token: string) {
       cents: cents(row.amountDelta), source: row.sessionId ? drawer : row.accountId,
       reference: `${document.documentType}-${document.number.padStart(5, "0")}`,
       description: document.expense_documentId_list[0]?.description ?? document.ownerDrawing_documentId_list[0]?.reason ?? type,
+      expenseCategoryId: document.expense_documentId_list[0]?.categoryId,
+      expenseCategoryName: document.expense_documentId_list[0]?.category?.name ?? data.categories.find(category => category.id === document.expense_documentId_list[0]?.categoryId)?.name,
       transferId: document.documentType === "FUND_TRANSFER" ? document.id : undefined,
     };
   });

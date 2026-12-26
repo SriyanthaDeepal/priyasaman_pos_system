@@ -177,7 +177,10 @@ export class RetailCash {
                 id: true,
                 number: true,
                 documentType: true,
-                expense_documentId_list: { select: { description: true } },
+                expense_documentId_list: {
+                  where: { businessId },
+                  select: { description: true, categoryId: true, category: { select: { name: true } } },
+                },
                 ownerDrawing_documentId_list: { select: { reason: true } },
               },
             },

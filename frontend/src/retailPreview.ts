@@ -380,12 +380,34 @@ export function previewResponse(path: string): unknown {
 
 /* Isolated, session-only financial preview; never sends live requests. */
 type PreviewCashSession={id:string;registerId:string;openedAt:string;closedAt:string|null;openingAmount:string;cashCount_sessionId_list:{id:string;createdAt:string;counted:string;expected:string;countType:string}[]};
-type PreviewCashEntry={id:string;sessionId:string|null;accountId:string;createdAt:string;amountDelta:string;document:{id:string;number:string;documentType:string;expense_documentId_list:{description:string}[];ownerDrawing_documentId_list:{reason:string}[]}};
+type PreviewCashEntry={id:string;sessionId:string|null;accountId:string;createdAt:string;amountDelta:string;document:{id:string;number:string;documentType:string;expense_documentId_list:{description:string;categoryId?:string;category?:{name:string}}[];ownerDrawing_documentId_list:{reason:string}[]}};
 const previewCashRegister={id:"preview-register",name:"POS-01",accountId:"preview-purchase-cash"};
 const previewCashSessions:PreviewCashSession[]=[{id:"preview-register-session",registerId:previewCashRegister.id,openedAt:new Date().toISOString(),closedAt:null,openingAmount:"5000",cashCount_sessionId_list:[]}];
 const previewCashEntries:PreviewCashEntry[]=[];
 const previewCashBalances:Record<string,number>={"preview-reserve":2500000,"preview-purchase-boc":6400000,"preview-purchase-pb":5000000,"preview-purchase-cash":500000};
 const previewCashCategories=previewExpenseCategories;
+// Seed only the isolated preview ledger; the real API never receives these records.
+const sampleExpenses = [
+ {name:"Electricity",description:"Shop electricity bill",amount:3250,account:"preview-purchase-boc"},
+ {name:"Internet",description:"Monthly internet bill",amount:1500,account:"preview-purchase-pb"},
+ {name:"Fuel",description:"Delivery vehicle fuel",amount:1800,account:"preview-reserve"},
+ {name:"Receipt paper",description:"Thermal receipt rolls",amount:450,account:"preview-reserve"},
+ {name:"Cleaning supplies",description:"Shop cleaning supplies",amount:650,account:"preview-reserve"},
+ {name:"Staff meals",description:"Staff refreshments",amount:350,account:"preview-purchase-cash"},
+ {name:"Stationery",description:"Office stationery",amount:280,account:"preview-reserve"},
+ {name:"Delivery charges",description:"Local goods delivery",amount:900,account:"preview-purchase-boc"},
+];
+const previewExpenseNow = Date.now();
+const previewExpenseDayStart = new Date(previewDay()+"T00:00:00+05:30").getTime();
+sampleExpenses.forEach((expense,index)=>{
+ const category=previewCashCategories.find(c=>c.name===expense.name);
+ if(!category)return;
+ const isDrawer=expense.account===previewCashRegister.accountId;
+ const createdAt=new Date(isDrawer?previewExpenseNow:Math.max(previewExpenseDayStart,previewExpenseNow-(sampleExpenses.length-index)*16*60_000)).toISOString();
+ const id="preview-expense-"+String(index+1);
+ previewCashEntries.push({id,sessionId:isDrawer?previewCashSessions[0].id:null,accountId:expense.account,createdAt,amountDelta:(-expense.amount).toFixed(2),document:{id:id+"-doc",number:String(index+1),documentType:"EXPENSE",expense_documentId_list:[{description:expense.description,categoryId:category.id,category:{name:category.name}}],ownerDrawing_documentId_list:[]}});
+ previewCashBalances[expense.account]-=expense.amount*100;
+});
 const previewCashOwners=[{id:"preview-owner",name:"Business Owner",familyMember_ownerId_list:[{id:"preview-family",name:"Business Family"}]}];
 const previewCashAccounts=[{id:"preview-reserve",name:"Business Cash",active:true,accountType:"CASH",bankAccount_accountId_list:[]},...purchaseAccounts.filter(a=>a.type==="bank").map((a,i)=>({id:a.id,name:a.name,active:true,accountType:"BANK",bankAccount_accountId_list:[{id:"preview-bank-"+i,bankName:i?"People's Bank":"BOC",holder:"Preview business",lastFour:i?"6789":"4521",bankBranch:"",accountType:"Current"}]}))];
 function previewCashDashboard(){return {accounts:previewCashAccounts,balances:Object.entries(previewCashBalances).map(([accountId,n])=>({accountId,_sum:{amountDelta:(n/100).toFixed(2)}})),registers:[previewCashRegister],sessions:previewCashSessions,entries:previewCashEntries,categories:previewCashCategories,owners:previewCashOwners};}
@@ -420,7 +442,7 @@ export function previewCashWrite(path:string,body:unknown,key?:string):{result:u
  if(path==="/fund-transfers"&&(!Object.hasOwn(previewCashBalances,target)||target===source))return fail("Select different accounts");
  if(path==="/expenses"&&!previewCashCategories.some(c=>c.id===x.categoryId))return fail("Select an expense category.");
  if(path==="/owner-drawings/cash"&&(!x.reason?.trim()||x.ownerId!=="preview-owner"))return fail("Select an owner and enter a reason.");
- const doc={id:id(),number:String(previewCashEntries.length+1),documentType:path==="/expenses"?"EXPENSE":path==="/owner-drawings/cash"?"OWNER_DRAWING":"FUND_TRANSFER",expense_documentId_list:path==="/expenses"?[{description:x.description??"Expense"}]:[],ownerDrawing_documentId_list:path==="/owner-drawings/cash"?[{reason:x.reason??""}]:[]};
+ const doc={id:id(),number:String(previewCashEntries.length+1),documentType:path==="/expenses"?"EXPENSE":path==="/owner-drawings/cash"?"OWNER_DRAWING":"FUND_TRANSFER",expense_documentId_list:path==="/expenses"?[{description:x.description??"Expense",categoryId:x.categoryId,category:{name:previewCashCategories.find(c=>c.id===x.categoryId)!.name}}]:[],ownerDrawing_documentId_list:path==="/owner-drawings/cash"?[{reason:x.reason??""}]:[]};
  const post=(accountId:string,delta:number)=>{previewCashBalances[accountId]+=delta;previewCashEntries.push({id:id(),sessionId:accountId===registerAccount?active?.id??null:null,accountId,createdAt:now,amountDelta:(delta/100).toFixed(2),document:doc});};
  post(source,-n);if(path==="/fund-transfers")post(target,n);return ok(doc);
 }

@@ -830,3 +830,27 @@ body .cash-withdrawal-dialog .cash-withdrawal-amount > input::placeholder {
 }
 body .cash-withdrawal-dialog .cash-approved-total > span { font-weight:650; }
 body .cash-withdrawal-dialog .cash-approved-total > strong { font-variant-numeric:tabular-nums; }
+
+/* Expense ledger: match the sales/inventory KPI and table treatment. */
+.cash-workspace .cash-expense-kpis { flex:none; gap:10px; }
+.cash-workspace .cash-expense-kpis > div { min-height:68px; padding:9px 11px; }
+.cash-workspace .cash-expense-kpis > .red { background:linear-gradient(115deg,#FDF6F6,#FBEAEC); border-color:#D8B4BA; }
+.cash-workspace .cash-expense-kpis > .blue { background:linear-gradient(115deg,#F3F8FE,#EAF1FA); border-color:#A9BED3; }
+.cash-workspace .cash-expense-kpis small { display:flex; align-items:center; gap:7px; font-weight:700; }
+.cash-workspace .cash-expense-kpis small svg { font-size:18px; color:#A52D40; }
+.cash-workspace .cash-expense-kpis > .blue small svg { color:#2B587A; }
+.cash-workspace .cash-expense-kpis .cash-fit-amount strong { font-size:clamp(20px,1.8cqw,27px); font-weight:700; }
+.cash-workspace .cash-expense-history .cash-filters { margin:0; align-items:center; }
+.cash-workspace .cash-expense-history .cash-filters > .pos-dropdown { flex:0 1 210px; }
+.cash-workspace .cash-expense-history .cash-filters > .cash-expense-selector { flex:0 1 250px; }
+.cash-workspace .cash-expense-history .cash-expense-export { flex:none; min-height:40px; }
+.cash-workspace .cash-expense-history .cash-table td { padding:9px 8px; }
+.cash-workspace .cash-expense-history .cash-expense-category { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.cash-workspace .cash-expense-history .cash-expense-category strong { font-weight:650; color:#004535; }
+.cash-workspace .cash-expense-history .cash-expense-category small { color:#53675D; font-size:var(--pos-ui-label,12px); }
+.cash-workspace .cash-expense-history .cash-expense-empty { text-align:center!important; padding:52px 12px!important; color:#53675D; border:0; }
+.cash-workspace .cash-expense-history .cash-expense-empty > div { display:flex; flex-direction:column; align-items:center; gap:8px; }
+.cash-workspace .cash-expense-history .cash-expense-empty svg { color:#176239; font-size:32px; }
+@media(max-width:700px) {
+  .cash-workspace .cash-expense-history .cash-filters > .pos-dropdown { flex:1 1 160px; }
+}
