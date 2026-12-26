@@ -37,7 +37,7 @@ type Dashboard = {
 };
 
 const types: Record<string, string> = {
-  SALE: "Sale", SALES_RETURN: "Sales Return", SALE_CANCEL: "Sale Cancellation",
+  SALE: "Sale", SALES_RETURN: "Sales Return", SALE_RETURN: "Sales Return", SALE_CANCEL: "Sale Cancellation",
   EXCHANGE: "Exchange",
   EXPENSE: "Expense", OWNER_DRAWING: "Cash Withdrawal", FUND_TRANSFER: "Fund Transfer",
   CASH_CLOSE: "Cash Adjustment",

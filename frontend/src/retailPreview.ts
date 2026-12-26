@@ -382,7 +382,8 @@ export function previewResponse(path: string): unknown {
 type PreviewCashSession={id:string;registerId:string;openedAt:string;closedAt:string|null;openingAmount:string;cashCount_sessionId_list:{id:string;createdAt:string;counted:string;expected:string;countType:string}[]};
 type PreviewCashEntry={id:string;sessionId:string|null;accountId:string;createdAt:string;amountDelta:string;document:{id:string;number:string;documentType:string;expense_documentId_list:{description:string;categoryId?:string;category?:{name:string}}[];ownerDrawing_documentId_list:{reason:string}[]}};
 const previewCashRegister={id:"preview-register",name:"POS-01",accountId:"preview-purchase-cash"};
-const previewCashSessions:PreviewCashSession[]=[{id:"preview-register-session",registerId:previewCashRegister.id,openedAt:new Date().toISOString(),closedAt:null,openingAmount:"5000",cashCount_sessionId_list:[]}];
+const previewCashOpenedAt=new Date(Math.min(Date.now(),new Date(previewDay()+"T08:00:00+05:30").getTime())).toISOString();
+const previewCashSessions:PreviewCashSession[]=[{id:"preview-register-session",registerId:previewCashRegister.id,openedAt:previewCashOpenedAt,closedAt:null,openingAmount:"5000",cashCount_sessionId_list:[]}];
 const previewCashEntries:PreviewCashEntry[]=[];
 const previewCashBalances:Record<string,number>={"preview-reserve":2500000,"preview-purchase-boc":6400000,"preview-purchase-pb":5000000,"preview-purchase-cash":500000};
 const previewCashCategories=previewExpenseCategories;
@@ -408,6 +409,35 @@ sampleExpenses.forEach((expense,index)=>{
  previewCashEntries.push({id,sessionId:isDrawer?previewCashSessions[0].id:null,accountId:expense.account,createdAt,amountDelta:(-expense.amount).toFixed(2),document:{id:id+"-doc",number:String(index+1),documentType:"EXPENSE",expense_documentId_list:[{description:expense.description,categoryId:category.id,category:{name:category.name}}],ownerDrawing_documentId_list:[]}});
  previewCashBalances[expense.account]-=expense.amount*100;
 });
+// Preview actual payment legs instead of credit or voucher sale totals.
+const previewPostMovement=(id:string,documentType:string,number:string,accountId:string,amount:number,createdAt:string,documentId=id,reason="")=>{
+ const sessionId=accountId===previewCashRegister.accountId?previewCashSessions[0].id:null;
+ const stamp=new Date(Math.min(previewExpenseNow,Math.max(sessionId?Date.parse(previewCashOpenedAt):previewExpenseDayStart,Date.parse(createdAt)))).toISOString();
+ previewCashEntries.push({id,sessionId,accountId,createdAt:stamp,amountDelta:amount.toFixed(2),document:{id:documentId,number,documentType,expense_documentId_list:[],ownerDrawing_documentId_list:documentType==="OWNER_DRAWING"?[{reason}]:[]}});
+ previewCashBalances[accountId]+=Math.round(amount*100);
+};
+for(const sale of sampleSales()){
+ const lines=sale.salePayment_saleId_list.flatMap(payment=>payment.payment.paymentLine_paymentId_list);
+ const reversal=sale.salesReturn_saleId_list[0];
+ lines.forEach((line,index)=>{
+   if(!["CASH","CARD","MOBILE","BANK_TRANSFER","CHEQUE"].includes(line.method))return;
+   const amount=Number(line.amount);
+   if(!(amount>0))return;
+   const accountId=line.method==="CASH"?previewCashRegister.accountId:"preview-purchase-boc";
+   previewPostMovement(sale.id+"-pay-"+index,"SALE",sale.document.number,accountId,amount,sale.document.createdAt);
+   if(reversal){
+     const type=reversal.document.documentType==="SALE_CANCEL"?"SALE_CANCEL":"SALES_RETURN";
+     previewPostMovement(reversal.id+"-pay-"+index,type,sale.document.number,accountId,-amount,sale.document.createdAt);
+   }
+ });
+}
+const sampleMovementTime=(minutes:number)=>new Date(Math.max(previewExpenseDayStart,previewExpenseNow-minutes*60_000)).toISOString();
+previewPostMovement("preview-payment-customer","PAYMENT","1","preview-purchase-boc",2000,sampleMovementTime(12));
+previewPostMovement("preview-payment-supplier","PAYMENT","2","preview-purchase-boc",-3000,sampleMovementTime(25));
+previewPostMovement("preview-owner-withdrawal","OWNER_DRAWING","1","preview-reserve",-2000,sampleMovementTime(40),"preview-owner-withdrawal","Owner withdrawals");
+const previewTransferTime=sampleMovementTime(4);
+previewPostMovement("preview-transfer-out","FUND_TRANSFER","1",previewCashRegister.accountId,-5000,previewTransferTime,"preview-transfer-document");
+previewPostMovement("preview-transfer-in","FUND_TRANSFER","1","preview-reserve",5000,previewTransferTime,"preview-transfer-document");
 const previewCashOwners=[{id:"preview-owner",name:"Business Owner",familyMember_ownerId_list:[{id:"preview-family",name:"Business Family"}]}];
 const previewCashAccounts=[{id:"preview-reserve",name:"Business Cash",active:true,accountType:"CASH",bankAccount_accountId_list:[]},...purchaseAccounts.filter(a=>a.type==="bank").map((a,i)=>({id:a.id,name:a.name,active:true,accountType:"BANK",bankAccount_accountId_list:[{id:"preview-bank-"+i,bankName:i?"People's Bank":"BOC",holder:"Preview business",lastFour:i?"6789":"4521",bankBranch:"",accountType:"Current"}]}))];
 function previewCashDashboard(){return {accounts:previewCashAccounts,balances:Object.entries(previewCashBalances).map(([accountId,n])=>({accountId,_sum:{amountDelta:(n/100).toFixed(2)}})),registers:[previewCashRegister],sessions:previewCashSessions,entries:previewCashEntries,categories:previewCashCategories,owners:previewCashOwners};}
@@ -460,7 +490,7 @@ function previewDayEnd(date:string|null){
  return {id:s.id,registerId:previewCashRegister.id,terminalId:terminal.id,name:previewCashRegister.name,terminal:previewCashRegister.name,openedAt:s.openedAt,stillOpen:!close,opening:s.openingAmount,expected:close?.expected??cash(expected),counted:close?.counted??null,variance:close?cash(Math.round((Number(close.counted)-Number(close.expected))*100)):null,movements:movements.filter(e=>day(e.createdAt)===selected).map(e=>({id:e.id,time:e.createdAt,type:e.document.documentType,reference:e.document.number,amount:e.amountDelta}))};
  });
  const emptyFinancial={completedBills:0,netSales:"0",creditSales:"0",creditCollections:"0",collected:[],expenses:"0",supplierPayments:"0",withdrawals:"0",refunds:"0",transfers:"0",activityCount:0};
- const financial={...emptyFinancial,expenses:cash(sum("EXPENSE")),supplierPayments:cash(sum("PAYMENT")),withdrawals:cash(sum("OWNER_DRAWING")),transfers:cash(sum("FUND_TRANSFER")),activityCount:entries.length};
+ const financial={...emptyFinancial,expenses:cash(sum("EXPENSE")),supplierPayments:cash(sum("PAYMENT")),withdrawals:cash(sum("OWNER_DRAWING")),refunds:cash(sum("SALES_RETURN")+sum("SALE_CANCEL")),transfers:cash(sum("FUND_TRANSFER")),activityCount:entries.length};
  // Additional idle terminals are illustrative in the isolated UI preview only;
  // they have no simulated transactions or register sessions.
  const terminals=[{...terminal,financial},...["POS-02","POS-03"].map(code=>({id:"preview-day-end-"+code,code,name:code,active:true,financial:emptyFinancial}))];
