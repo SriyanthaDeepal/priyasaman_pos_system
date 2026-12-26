@@ -931,3 +931,13 @@ body .cash-withdrawal-dialog .cash-approved-total > strong { font-variant-numeri
   .cash-workspace .cash-pagination { grid-template-columns:1fr; justify-items:center; }
   .cash-workspace .cash-page-size { justify-self:center; }
 }
+
+/* Let the ledger and its footer share one divider, without an empty gap. */
+.cash-workspace .cash-inline-history { --cash-ledger-gap:9px; gap:var(--cash-ledger-gap); }
+.cash-workspace .cash-inline-history > .cash-ledger-table {
+  border-bottom:0; border-radius:6px 6px 0 0;
+}
+.cash-workspace .cash-inline-history > .cash-pagination {
+  margin-top:calc(-1 * var(--cash-ledger-gap));
+  border-top-color:#D5DFD9;
+}
