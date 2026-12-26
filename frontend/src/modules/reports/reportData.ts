@@ -8,12 +8,19 @@ type Details = {
   timezone: string;
   today: string;
   range: { from: string | null; to: string };
+  priorSales?: string | null;
   priorRange?: { from: string; to: string } | null;
   tables: Record<string, Row[]>;
 };
 
 export type Summary = {
   netSales: string;
+  grossSales?: string;
+  discount?: string;
+  refunds?: string;
+  otherExpenses?: string;
+  outstanding?: string;
+  payments?: {method:string;amount:string}[];
   transactionCount: number;
   averageSaleValue: string;
   grossProfit: string;
@@ -30,7 +37,10 @@ export type Summary = {
   trialBalance: Row[];
 };
 
-export async function loadReport(token: string, section: string, period: string, from: string, to: string,timeFrom="",timeTo="") {
+export type SalesScopes={businesses:{id:string;name:string;currency:string;branches:{id:string;name:string;terminals:{id:string;code:string;name:string}[]}[]}[];currentBusiness:string;currentBranch:string};
+export type SalesScope={business:string;branch:string;terminal:string};
+export async function loadSalesScopes(token:string){return retailRequest<SalesScopes>("/reports/sales-scopes",token);}
+export async function loadReport(token: string, section: string, period: string, from: string, to: string,timeFrom="",timeTo="",scope?:SalesScope) {
   const query = new URLSearchParams({ section, period });
   if (period === "custom") {
     query.set("from", from);
@@ -38,9 +48,13 @@ export async function loadReport(token: string, section: string, period: string,
   }
   if(timeFrom)query.set("timeFrom",timeFrom);
   if(timeTo)query.set("timeTo",timeTo);
+  if(section==="sales"){
+    if(scope){query.set("business",scope.business);query.set("branch",scope.branch);query.set("terminal",scope.terminal);}
+    return retailRequest<Details & {summary:Summary}>(`/reports/sales-overview?${query}`,token);
+  }
   const details = await retailRequest<Details>(`/reports/details?${query}`, token);
   let summary: Summary | undefined;
-  if (section === "sales" || section === "financial") {
+  if (section === "financial") {
     const range = new URLSearchParams({ to: details.range.to });
     if (details.range.from) range.set("from", details.range.from);
     if(timeFrom)range.set("timeFrom",timeFrom);

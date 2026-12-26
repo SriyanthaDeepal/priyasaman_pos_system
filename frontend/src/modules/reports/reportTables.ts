@@ -42,11 +42,22 @@ export function reportTables(data: ReportData, section: string, statement: strin
   switch (section) {
     case "sales":
       return [
+        table("Sales & Profit Analysis", [["metric","Description","label"],["value","Amount","money"]], summary ? [
+          {metric:"Gross Sales",value:summary.grossSales??null},{metric:"Discount",value:summary.discount??null},
+          {metric:"Returns",value:summary.refunds??null},{metric:"Net Sales",value:summary.netSales},
+          {metric:"Sales Revenue (excl. tax)",value:summary.salesRevenue},{metric:"Cost of Goods Sold",value:summary.costOfGoodsSold},
+          {metric:"Gross Profit",value:summary.grossProfit},{metric:"Other Expenses",value:summary.otherExpenses??null},
+          {metric:"Net Profit",value:summary.netProfit},{metric:"Outstanding Sales Credit",value:summary.outstanding??null},
+        ] : []),
+        table("Sales Receipts Before Refunds", [["method","Payment Method","label"],["amount","Amount","money"]], summary?.payments),
+        table("Sales Comparison", [["metric","Description","label"],["amount","Net Sales","money"]], summary?[{metric:"Previous Range",amount:data.priorSales??null},{metric:"Current Range",amount:summary.netSales}]:[]),
         table("Sales Summary", [
           ["sales", "Net Sales", "money"], ["profit", "Gross Profit", "money"],
           ["count", "Total Invoices", "number"], ["average", "Average Bill", "money"],
         ], summary ? [{ sales: summary.netSales, profit: summary.grossProfit, count: summary.transactionCount, average: summary.averageSaleValue }] : []),
-        table("Top Selling Products", [["product", "Product"], ["unit", "Unit"], ["quantity", "Net Quantity Sold", "number"], ["total", "Net Sales", "money"]], tables.products),
+        table("Top Selling Products", [["product", "Product"], ["unit", "Unit"], ["quantity", "Net Quantity Sold", "number"], ["total", "Net Sales", "money"], ["profit", "Gross Profit", "money"]], tables.products),
+        table("Least Selling Products", [["product","Product"],["unit","Unit"],["quantity","Net Quantity Sold","number"],["total","Net Sales","money"],["profit","Gross Profit","money"]], (tables.products??[]).filter(row=>Number(row.total)>0).sort((a,b)=>Number(a.total)-Number(b.total))),
+        table("Non-moving Products", [["product","Product"],["unit","Unit"],["quantity","Available","number"]], tables.nonMoving),
         table("Sales by Category", [["name", "Category"], ["sales", "Net Sales", "money"]], summary?.categorySales.map(row => ({...row, name:row.name ?? "Uncategorized"}))),
         table("Daily Sales", [["date", "Date"], ["transactions", "Total Invoices", "number"], ["sales", "Net Sales", "money"]], summary?.salesTrend),
       ];

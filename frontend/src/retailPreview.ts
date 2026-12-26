@@ -121,7 +121,8 @@ const sampleSales = () => {
   return cases.map((entry,index) => {
     const id = "preview-sale-"+(index+1);
     const day=previewDay();
-    const item={id:id+"-item",nameSnapshot:"Sugar",quantity:String(entry.total/250),conversion:"1",variantId:"sugar",unitPrice:"250",total:String(entry.total)};
+    const product=index===3?{name:"Coconut Oil · 1 L",price:1000,variantId:"preview-coconut-oil",unit:"L",conversion:"1"}:index===4?{name:"Coconut Oil · ½ bottle",price:300,variantId:"preview-coconut-oil",unit:"Bottle",conversion:"0.5"}:index===5?{name:"Coconut Oil · ¼ bottle",price:150,variantId:"preview-coconut-oil",unit:"Bottle",conversion:"0.25"}:{name:"Sugar",price:250,variantId:"sugar",unit:"kg",conversion:"1"};
+    const item={id:id+"-item",nameSnapshot:product.name,quantity:String(entry.total/product.price),conversion:product.conversion,variantId:product.variantId,unitPrice:String(product.price),total:String(entry.total),productUnit:{unit:{code:product.unit,name:product.unit}}};
     const line=(method:string,amount:number,tendered?:number)=>({method,amount:String(amount),tendered:tendered===undefined?null:String(tendered),change:tendered===undefined?null:String(tendered-amount)});
     const lines=entry.method==="MIXED" ? [line("CASH",entry.paid-200),line("CARD",200)] : entry.paid ? [line(entry.method,entry.paid,entry.tendered)] : [];
     return {id,warehouseId:warehouse.id,subtotal:String(entry.total),discount:"0",tax:"0",total:String(entry.total),outstanding:String(entry.method==="EXCHANGE"||entry.returnType?0:entry.total-entry.paid),notes:entry.notes??null,
@@ -343,6 +344,8 @@ export function previewResponse(path: string): unknown {
   if(route==="/dashboard/scopes")return {businesses:[{id:"preview-business",name:"Priyasaman Traders",nameSi:"ප්‍රියසමන් ට්‍රේඩර්ස්",currency:"LKR",branches:[{id:branch.id,name:branch.name,nameSi:"ප්‍රධාන ශාඛාව"}]}],currentBusiness:"preview-business",currentBranch:branch.id};
   if(route==="/dashboard/scoped-summary")return previewReportResponse("/reports/summary",new URLSearchParams(path.split("?")[1]??""));
   if(route==="/dashboard/scoped-alerts")return fixtures["/dashboard/alerts"];
+  if(route==="/reports/sales-scopes")return {businesses:[{id:"preview-business",name:"Priyasaman Traders",currency:"LKR",branches:[{id:branch.id,name:branch.name,terminals:[terminal,{id:"preview-day-end-POS-02",code:"POS-02",name:"POS-02"},{id:"preview-day-end-POS-03",code:"POS-03",name:"POS-03"}]}]}],currentBusiness:"preview-business",currentBranch:branch.id};
+  if(route==="/reports/sales-overview")return previewReportResponse(route,new URLSearchParams(path.split("?")[1]??""));
   if(route==="/reports/details"||route==="/reports/summary")return previewReportResponse(route,new URLSearchParams(path.split("?")[1]??""));
   if(route==="/day-end")return previewDayEnd(new URLSearchParams(path.split("?")[1]??"").get("date"));
   if(route==="/bank-accounts/numbers")return Array.from(previewBankNumbers,([id,accountNumber])=>({id,accountNumber}));
@@ -534,12 +537,28 @@ function previewReportResponse(route:string,q:URLSearchParams){
  const inRange=(day:string)=>(!from||day>=from)&&day<=to;
  const timeFrom=q.get("timeFrom"),timeTo=q.get("timeTo");
  const inTime=(stamp:string)=>{const time=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Colombo",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(stamp));return (!timeFrom||time>=timeFrom)&&(!timeTo||time<=timeTo)};
- const sales=sampleSales().filter(row=>inRange(row.document.businessDate)&&inTime(row.document.createdAt)&&!row.salesReturn_saleId_list.length);
+ const terminalMatches=route!=="/reports/sales-overview"||!q.get("terminal")||q.get("terminal")==="all"||q.get("terminal")===terminal.id;
+ const allSales=sampleSales().filter(row=>terminalMatches&&inRange(row.document.businessDate)&&inTime(row.document.createdAt));
+ const sales=allSales.filter(row=>!row.salesReturn_saleId_list.length);
  const netSales=sales.reduce((n,row)=>n+Number(row.total),0),money=(v:number)=>v.toFixed(2);
  const saleDays=[...new Set(sales.map(x=>x.document.businessDate))].map(date=>({date,sales:money(sales.filter(x=>x.document.businessDate===date).reduce((n,x)=>n+Number(x.total),0)),transactions:sales.filter(x=>x.document.businessDate===date).length}));
  const hourKey=(stamp:string)=>new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Colombo",hour:"2-digit",hourCycle:"h23"}).format(new Date(stamp));
  const hourlyTrend=from===to?[...new Set(sales.map(x=>hourKey(x.document.createdAt)))].map(hour=>{const bucket=sales.filter(x=>hourKey(x.document.createdAt)===hour);return {hour:to+"T"+hour+":00:00",sales:money(bucket.reduce((n,x)=>n+Number(x.total),0)),transactions:bucket.length,profit:""};}):[];
  if(route==="/reports/summary")return {...summary,hourlyTrend,netSales:money(netSales),transactionCount:sales.length,averageSaleValue:money(sales.length?netSales/sales.length:0),salesRevenue:money(netSales),grossProfit:"",salesTrend:saleDays,categorySales:sales.length?[{name:"Groceries",sales:money(netSales)}]:[],revenue:"",expenses:"",costOfGoodsSold:"",netProfit:"",balanceSheet:{assets:"",liabilities:"",equity:"",earnings:""},trialBalance:[]};
+ if(route==="/reports/sales-overview"){
+   const refunds=allSales.flatMap(x=>x.salesReturn_saleId_list).reduce((n,x)=>n+Number(x.total),0);
+   const payments=new Map<string,number>();
+   for(const sale of allSales)for(const payment of sale.salePayment_saleId_list)for(const line of payment.payment.paymentLine_paymentId_list)payments.set(line.method,(payments.get(line.method)??0)+Number(line.amount));
+   const grouped=new Map<string,{product:string;unit:string;quantity:number;total:number}>();
+   for(const sale of sales)for(const item of sale.saleItem_saleId_list){const key=item.nameSnapshot;const row=grouped.get(key)??{product:key,unit:item.productUnit.unit.name,quantity:0,total:0};row.quantity+=Number(item.quantity);row.total+=Number(item.total);grouped.set(key,row);}
+   const productRows=[...grouped.values()].sort((a,b)=>b.total-a.total).map(row=>({...row,total:money(row.total),profit:null}));
+   const soldVariants=new Set(allSales.flatMap(s=>s.saleItem_saleId_list.map(i=>i.variantId)));
+   const nonMoving=previewProductRows().filter(p=>p.active!==false&&p.stock>0&&!soldVariants.has(p.variantId??"")).map(p=>({product:[p.name,p.variantName].filter(Boolean).join(" "),unit:p.unit,quantity:p.stock,total:"0"}));
+   const priorRange=from?(()=>{const start=Date.parse(from),end=Date.parse(to),span=end-start+86400000;return {from:new Date(start-span).toISOString().slice(0,10),to:new Date(end-span).toISOString().slice(0,10)};})():null;
+   const priorSales=priorRange?money(sampleSales().filter(s=>terminalMatches&&s.document.businessDate>=priorRange.from&&s.document.businessDate<=priorRange.to&&inTime(s.document.createdAt)&&!s.salesReturn_saleId_list.length).reduce((n,s)=>n+Number(s.total),0)):null;
+   return {businessName:"Priyasaman Traders",branchName:branch.name,currency:"LKR",timezone:"Asia/Colombo",today,range:{from,to},priorRange,priorSales,
+     tables:{products:productRows,nonMoving},summary:{...summary,netSales:money(netSales),grossSales:money(netSales+refunds),discount:"0",refunds:money(refunds),transactionCount:sales.length,averageSaleValue:money(sales.length?netSales/sales.length:0),salesRevenue:money(netSales),grossProfit:"",netProfit:"",otherExpenses:"",costOfGoodsSold:"",outstanding:money(sales.reduce((n,x)=>n+Number(x.outstanding),0)),payments:[...payments].map(([method,amount])=>({method,amount:money(amount)})),salesTrend:saleDays,categorySales:sales.length?[{name:"Groceries",sales:money(netSales)}]:[]}};
+ }
  const orders=previewPurchaseOrders().filter(o=>inRange(o.document.businessDate)&&inTime(o.document.createdAt));
  const invoices=[...new Map(orders.flatMap(o=>o.purchaseOrderItem_orderId_list.flatMap(l=>l.receiptItem_orderItemId_list.flatMap(r=>r.receiptMatch_receiptItemId_list.map(m=>[m.invoiceItem.invoice.id,{invoice:m.invoiceItem.invoice,order:o}] as const))))).values()];
  const stock=previewProductRows().map(x=>({product:[x.name,x.variantName].filter(Boolean).join(" "),sku:x.id,warehouse:warehouse.name,unit:x.unit,quantity:x.stock,reserved:0,available:x.stock,reorder:x.reorder,cost:x.buy||null,value:x.buy?x.buy*x.stock:null}));

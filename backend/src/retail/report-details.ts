@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Controller,
+  ForbiddenException,
   Get,
   Injectable,
   Query,
@@ -83,6 +84,12 @@ function reportDates(today: Date, query: ReportQuery) {
   }
 }
 
+class SalesOverviewQuery extends ReportQuery {
+  @IsOptional() @Matches(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i) business?: string;
+  @IsOptional() @Matches(/^(all|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i) branch?: string;
+  @IsOptional() @Matches(/^(all|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i) terminal?: string;
+}
+
 type Row = Record<string, string | number | null>;
 type Rows = Record<string, Row[]>;
 type ReportRange = ReturnType<typeof reportDates>;
@@ -116,6 +123,120 @@ function precedingPeriod(range: ReportRange, period: string) {
 @Injectable()
 export class RetailReportDetails {
   constructor(private readonly db: DatabaseService) {}
+
+  salesScopes(identity: RetailIdentity) {
+    return this.db.transaction(async tx => {
+      const branches = await tx.branch.findMany({
+        where: {business:{membership_businessId_list:{some:{userId:identity.userId,active:true}}}},
+        select:{id:true,name:true,businessId:true,business:{select:{id:true,displayName:true,currency:true}},
+          terminal_branchId_list:{select:{id:true,code:true,name:true},orderBy:{code:'asc'}}},
+        orderBy:{name:'asc'},
+      });
+      const businesses = new Map<string,{id:string;name:string;currency:string;branches:{id:string;name:string;terminals:{id:string;code:string;name:string}[]}[]}>();
+      for(const branch of branches){
+        if(!await hasTenantPermission(tx,{userId:identity.userId,businessId:branch.businessId,branchId:branch.id},'reports.read'))continue;
+        const group=businesses.get(branch.businessId)??{id:branch.businessId,name:branch.business.displayName,currency:branch.business.currency,branches:[]};
+        group.branches.push({id:branch.id,name:branch.name,terminals:branch.terminal_branchId_list});
+        businesses.set(group.id,group);
+      }
+      return {businesses:[...businesses.values()],currentBusiness:identity.businessId,currentBranch:identity.branchId};
+    });
+  }
+
+  async salesOverview(identity: RetailIdentity, query: SalesOverviewQuery) {
+    if(query.section!=='sales')throw new BadRequestException('Sales report required');
+    if(query.timeFrom&&query.timeTo&&query.timeFrom>query.timeTo)throw new BadRequestException('Invalid time range');
+    const scopes=await this.salesScopes(identity);
+    const businessId=query.business??identity.businessId;
+    const business=scopes.businesses.find(b=>b.id===businessId);
+    const branch=query.branch??(businessId===identity.businessId?identity.branchId:'all');
+    const branches=business?.branches.filter(b=>branch==='all'||b.id===branch)??[];
+    const terminal=query.terminal??'all';
+    if(!business||!branches.length||
+      (terminal!=='all'&&!branches.some(b=>b.terminals.some(t=>t.id===terminal))))throw new ForbiddenException('Permission denied');
+    return this.db.transaction(async tx=>{
+      for(const b of branches)await requireTenantPermission(tx,{businessId,userId:identity.userId,branchId:b.id},'reports.read');
+      const {timezone,currency}=await tx.business.findUniqueOrThrow({where:{id:businessId},select:{timezone:true,currency:true}});
+      const today=businessDate(timezone,new Date()),range=reportDates(today,query),priorRange=precedingPeriod(range,query.period);
+      const ids=Prisma.join(branches.map(b=>Prisma.sql`${b.id}::uuid`));
+      const scope=(r:ReportRange)=>Prisma.sql`d.business_id=${businessId}::uuid AND d.branch_id IN (${ids}) AND d.status='POSTED'
+        AND (${terminal==='all'?null:terminal}::uuid IS NULL OR d.terminal_id=${terminal==='all'?null:terminal}::uuid)
+        AND (${r.from}::date IS NULL OR d.business_date>=${r.from}::date) AND d.business_date<=${r.to}::date
+        AND (${query.timeFrom??null}::text IS NULL OR to_char(d.created_at AT TIME ZONE ${timezone},'HH24:MI')>=${query.timeFrom??null})
+        AND (${query.timeTo??null}::text IS NULL OR to_char(d.created_at AT TIME ZONE ${timezone},'HH24:MI')<=${query.timeTo??null})`;
+      const activity=(r:ReportRange)=>Prisma.sql`
+        SELECT d.business_date, s.total AS amount, 1 AS invoices, s.discount AS discount, 0::numeric AS refunds
+          FROM sales.sales s JOIN core.business_documents d ON d.id=s.document_id AND d.business_id=s.business_id WHERE ${scope(r)}
+        UNION ALL SELECT d.business_date,-r.total,0,0,r.total
+          FROM returns.sales_returns r JOIN core.business_documents d ON d.id=r.document_id AND d.business_id=r.business_id WHERE ${scope(r)}`;
+      const items=Prisma.sql`
+        SELECT i.variant_id,i.product_unit_id,i.name_snapshot,i.quantity,i.total,i.tax,i.total_cost AS cost,false AS unknown_tax
+          FROM sales.sale_items i JOIN sales.sales s ON s.id=i.sale_id AND s.business_id=i.business_id
+          JOIN core.business_documents d ON d.id=s.document_id AND d.business_id=s.business_id WHERE ${scope(range)}
+        UNION ALL SELECT i.variant_id,i.product_unit_id,i.name_snapshot,-ri.quantity,-ri.refund,0,
+          CASE WHEN ri.disposition='RESTOCK' THEN -ri.cost ELSE 0 END, i.tax<>0
+          FROM returns.return_items ri JOIN returns.sales_returns r ON r.id=ri.return_id AND r.business_id=ri.business_id
+          JOIN sales.sale_items i ON i.id=ri.sale_item_id AND i.business_id=ri.business_id
+          JOIN core.business_documents d ON d.id=r.document_id AND d.business_id=r.business_id WHERE ${scope(range)}`;
+      const [totals,prior,ledger,products,nonMoving,categorySales,payments,credit,days]=await Promise.all([
+        tx.$queryRaw<{netSales:string;discount:string;refunds:string;transactionCount:number;grossSales:string}[]>`
+          SELECT coalesce(sum(amount),0)::text AS "netSales",coalesce(sum(discount),0)::text AS discount,
+            coalesce(sum(refunds),0)::text AS refunds,coalesce(sum(invoices),0)::int AS "transactionCount",
+            coalesce(sum(amount+refunds+discount),0)::text AS "grossSales" FROM (${activity(range)}) a`,
+        priorRange?tx.$queryRaw<{sales:string}[]>`SELECT coalesce(sum(amount),0)::text AS sales FROM (${activity(priorRange)}) a`:Promise.resolve([]),
+        tx.$queryRaw<{revenue:string;salesRevenue:string;costOfGoodsSold:string;expenses:string}[]>`
+          SELECT coalesce(sum(l.credit-l.debit) FILTER(WHERE a.account_type='REVENUE'),0)::text AS revenue,
+            coalesce(sum(l.credit-l.debit) FILTER(WHERE a.code IN ('4100','4110','4120')),0)::text AS "salesRevenue",
+            coalesce(sum(l.debit-l.credit) FILTER(WHERE a.code='5000'),0)::text AS "costOfGoodsSold",
+            coalesce(sum(l.debit-l.credit) FILTER(WHERE a.account_type='EXPENSE'),0)::text AS expenses
+          FROM accounting.journal_lines l JOIN accounting.journal_entrys e ON e.id=l.entry_id AND e.business_id=l.business_id AND e.status='POSTED'
+          JOIN accounting.ledger_accounts a ON a.id=l.account_id AND a.business_id=l.business_id
+          JOIN core.business_documents d ON d.id=e.document_id AND d.business_id=e.business_id WHERE ${scope(range)}`,
+        tx.$queryRaw<Row[]>`WITH sold AS (${items})
+          SELECT max(s.name_snapshot) AS product,u.name AS unit,sum(s.quantity)::text AS quantity,sum(s.total)::text AS total,
+            CASE WHEN bool_or(s.unknown_tax) THEN NULL ELSE sum(s.total-s.tax-s.cost)::text END AS profit
+          FROM sold s JOIN catalog.product_units pu ON pu.id=s.product_unit_id AND pu.business_id=${businessId}::uuid
+          JOIN catalog.units u ON u.id=pu.unit_id AND u.business_id=pu.business_id
+          GROUP BY s.variant_id,s.product_unit_id,u.name HAVING sum(s.quantity)<>0 OR sum(s.total)<>0
+          ORDER BY sum(s.total) DESC,max(s.name_snapshot),s.variant_id,s.product_unit_id`,
+        tx.$queryRaw<Row[]>`WITH sold AS (${items}), available AS (
+          SELECT b.variant_id,sum(b.quantity-b.reserved) AS quantity FROM inventory.stock_balances b
+          JOIN core.warehouses w ON w.id=b.warehouse_id AND w.business_id=b.business_id
+          WHERE b.business_id=${businessId}::uuid AND w.branch_id IN (${ids}) GROUP BY b.variant_id HAVING sum(b.quantity-b.reserved)>0
+        ) SELECT p.name||CASE WHEN v.display_name IS NULL OR v.display_name=p.name THEN '' ELSE ' · '||v.display_name END AS product,
+          u.name AS unit,available.quantity::text AS quantity,'0' AS total FROM available
+          JOIN catalog.variants v ON v.id=available.variant_id AND v.business_id=${businessId}::uuid AND v.active
+          JOIN catalog.products p ON p.id=v.product_id AND p.business_id=v.business_id AND p.active
+          JOIN catalog.units u ON u.id=v.base_unit_id AND u.business_id=v.business_id
+          WHERE NOT EXISTS(SELECT 1 FROM sold WHERE sold.variant_id=v.id) ORDER BY p.name,v.id`,
+        tx.$queryRaw<{name:string|null;sales:string}[]>`WITH sold AS (${items})
+          SELECT c.name,sum(s.total)::text AS sales FROM sold s JOIN catalog.variants v ON v.id=s.variant_id AND v.business_id=${businessId}::uuid
+          JOIN catalog.products p ON p.id=v.product_id AND p.business_id=v.business_id
+          LEFT JOIN catalog.categorys c ON c.id=p.category_id AND c.business_id=p.business_id
+          GROUP BY c.id,c.name HAVING sum(s.total)<>0 ORDER BY sum(s.total) DESC,c.id`,
+        tx.$queryRaw<{method:string;amount:string}[]>`SELECT l.method,sum(l.amount)::text AS amount FROM sales.sales s
+          JOIN core.business_documents d ON d.id=s.document_id AND d.business_id=s.business_id
+          JOIN sales.sale_payments sp ON sp.sale_id=s.id AND sp.business_id=s.business_id
+          JOIN finance.payments p ON p.id=sp.payment_id AND p.business_id=sp.business_id AND p.status='COMPLETED' AND p.direction='IN'
+          JOIN finance.payment_lines l ON l.payment_id=p.id AND l.business_id=p.business_id AND l.status='COMPLETED'
+          WHERE ${scope(range)} GROUP BY l.method ORDER BY sum(l.amount) DESC,l.method`,
+        tx.$queryRaw<{outstanding:string}[]>`SELECT coalesce(sum((${saleOutstanding})::numeric),0)::text AS outstanding
+          FROM sales.sales s JOIN core.business_documents d ON d.id=s.document_id AND d.business_id=s.business_id
+          ${saleBalanceJoins} WHERE ${scope(range)}`,
+        tx.$queryRaw<{date:string;sales:string;transactions:number}[]>`SELECT business_date::text AS date,sum(amount)::text AS sales,sum(invoices)::int AS transactions
+          FROM (${activity(range)}) a GROUP BY business_date ORDER BY business_date`,
+      ]);
+      const t=totals[0],l=ledger[0],net=money(t.netSales),grossProfit=money(l.salesRevenue).minus(l.costOfGoodsSold);
+      return {
+        businessName:business.name,branchName:branches.map(b=>b.name).join(', '),currency,timezone,today:today.toISOString().slice(0,10),
+        range,priorRange,priorSales:prior[0]?.sales??null,
+        tables:{products,nonMoving},
+        summary:{...t,...l,grossProfit:grossProfit.toString(),netProfit:money(l.revenue).minus(l.expenses).toString(),
+          otherExpenses:money(l.expenses).minus(l.costOfGoodsSold).toString(),outstanding:credit[0].outstanding,
+          averageSaleValue:t.transactionCount?net.div(t.transactionCount).toString():'0',salesTrend:days,categorySales,payments},
+      };
+    });
+  }
 
   read(identity: RetailIdentity, query: ReportQuery) {
     const { businessId, branchId } = identity;
@@ -577,6 +698,16 @@ export class RetailReportDetails {
 @UsePipes(retailValidation)
 export class RetailReportDetailsController {
   constructor(private readonly reports: RetailReportDetails) {}
+
+  @Get('sales-scopes')
+  salesScopes(@Identity() identity: RetailIdentity) {
+    return this.reports.salesScopes(identity);
+  }
+
+  @Get('sales-overview')
+  salesOverview(@Identity() identity: RetailIdentity,@Query() query: SalesOverviewQuery) {
+    return this.reports.salesOverview(identity, query);
+  }
 
   @Get('details')
   read(@Identity() identity: RetailIdentity, @Query() query: ReportQuery) {
