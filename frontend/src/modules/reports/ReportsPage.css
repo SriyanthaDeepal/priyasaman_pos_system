@@ -644,10 +644,12 @@
 }
 
 /* Product ranking reports share the inventory table's compact quantity/unit
-   treatment, with content-sized dialogs and a connected table footer. */
-.rpt-detail-dialog .rpt-detail-paper.rpt-detail-product{width:min(960px,calc(100vw - 24px))}
+   treatment, with a stable-height dialog and a connected table footer. */
+.rpt-detail-dialog .rpt-detail-paper.rpt-detail-product{width:min(960px,calc(100vw - 24px));height:75dvh;max-height:calc(100dvh - 24px);box-sizing:border-box}
 .rpt-detail-dialog .rpt-detail-paper.rpt-detail-nonmoving{width:min(780px,calc(100vw - 24px))}
-.rpt-detail-product .rpt-detail-content{gap:10px;padding:0 12px 12px}
+.rpt-detail-product .rpt-detail-content{gap:10px;padding:0 12px 12px;flex:1 1 0;min-height:0}
+.rpt-detail-product .rpt-detail-table-shell{flex:1 1 0;min-height:120px}
+.rpt-detail-product .rpt-detail-table-area{flex:1 1 0;min-height:0;overflow:auto}
 .rpt-detail-product .rpt-detail-context{margin:0 -12px;border:0;border-bottom:1px solid #DCE5DF;border-radius:0;padding:8px 12px;background:#F4F8F5}
 .rpt-detail-product .rpt-detail-context>span:first-child{font-weight:550}
 .rpt-detail-product .rpt-detail-context>span:last-child{font-variant-numeric:tabular-nums}
@@ -675,4 +677,12 @@
  .rpt-detail-dialog .rpt-detail-paper.rpt-detail-product{width:calc(100vw - 16px)}
  .rpt-detail-product .rpt-detail-tools>.pos-dropdown{flex:1 1 145px}
  .rpt-detail-dialog .rpt-detail-product .rpt-detail-actions>.rpt-detail-action,.rpt-detail-dialog .rpt-detail-product .rpt-detail-actions>.MuiButton-root{flex:1 1 110px}
+}
+
+/* On short screens leave enough room for filters and the connected footer. */
+@media(max-height:600px){
+ .rpt-detail-dialog .rpt-detail-paper.rpt-detail-product{height:calc(100dvh - 24px)}
+}
+@media(max-width:650px) and (max-height:600px){
+ .rpt-detail-dialog .rpt-detail-paper.rpt-detail-product{height:calc(100dvh - 16px);max-height:calc(100dvh - 16px)}
 }
