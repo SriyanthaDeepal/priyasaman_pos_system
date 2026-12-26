@@ -441,6 +441,32 @@ previewPostMovement("preview-transfer-in","FUND_TRANSFER","1","preview-reserve",
 const previewCashOwners=[{id:"preview-owner",name:"Business Owner",familyMember_ownerId_list:[{id:"preview-family",name:"Business Family"}]}];
 const previewCashAccounts=[{id:"preview-reserve",name:"Business Cash",active:true,accountType:"CASH",bankAccount_accountId_list:[]},...purchaseAccounts.filter(a=>a.type==="bank").map((a,i)=>({id:a.id,name:a.name,active:true,accountType:"BANK",bankAccount_accountId_list:[{id:"preview-bank-"+i,bankName:i?"People's Bank":"BOC",holder:"Preview business",lastFour:i?"6789":"4521",bankBranch:"",accountType:"Current"}]}))];
 function previewCashDashboard(){return {accounts:previewCashAccounts,balances:Object.entries(previewCashBalances).map(([accountId,n])=>({accountId,_sum:{amountDelta:(n/100).toFixed(2)}})),registers:[previewCashRegister],sessions:previewCashSessions,entries:previewCashEntries,categories:previewCashCategories,owners:previewCashOwners};}
+/* Bank account changes in UI preview are in-memory only; no full account numbers are retained. */
+export function previewBankWrite(path:string,body:unknown,method?:string):{result:unknown}|{error:string}|undefined{
+ const edit=path.match(/^\/bank-accounts\/([^/]+)$/);
+ const create=path==="/bank-accounts"&&(!method||method==="POST");
+ if(!create&&!(edit&&method==="PATCH"))return undefined;
+ const input=(body??{}) as Record<string,unknown>;
+ const field=(name:string)=>typeof input[name]==="string"?(input[name] as string).trim():"";
+ const name=field("name"),bankName=field("bankName"),holder=field("holder"),bankBranch=field("bankBranch"),accountType=field("accountType");
+ if(!name||!bankName||!holder||typeof input.active!=="boolean")return {error:"Complete account details"};
+ if(create){
+   const number=field("accountNumber");
+   if(!/^\d{4,40}$/.test(number))return {error:"Complete account details"};
+   const accountId="preview-bank-account-"+crypto.randomUUID(),bankId="preview-bank-"+crypto.randomUUID();
+   const bank={id:bankId,bankName,holder,lastFour:number.slice(-4),bankBranch,accountType};
+   previewCashAccounts.push({id:accountId,name,active:input.active,accountType:"BANK",bankAccount_accountId_list:[bank]});
+   previewCashBalances[accountId]=0;
+   return {result:bank};
+ }
+ const account=previewCashAccounts.find(row=>row.bankAccount_accountId_list.some(bank=>bank.id===edit?.[1]));
+ const bank=account?.bankAccount_accountId_list.find(bank=>bank.id===edit?.[1]);
+ if(!account||!bank)return {error:"Bank account not found"};
+ Object.assign(account,{name,active:input.active});
+ Object.assign(bank,{bankName,holder,bankBranch,accountType});
+ return {result:{...bank}};
+}
+
 const previewCashKeys=new Map<string,unknown>();
 export function previewCashWrite(path:string,body:unknown,key?:string):{result:unknown}|{error:string}|undefined{
  const sessionRoute=path.match(/^\/cash-registers\/sessions\/([^/]+)\/(count|close)$/);

@@ -967,3 +967,44 @@ body .cash-withdrawal-dialog .cash-approved-total > strong { font-variant-numeri
 .cash-workspace .cash-transaction-history .cash-ledger-type-filter { flex-basis:250px; }
 .cash-workspace .cash-transaction-history .cash-ledger-account-filter { flex-basis:210px; }
 .cash-workspace .cash-transaction-history .cash-ledger-export { flex:none; }
+
+/* Bank workspace: compact global total, selected account details and explicit add/edit state. */
+.cash-workspace .cash-bank-total { background:#E5F3E9; color:#004535; border-color:#A7C5B1; }
+.cash-workspace .cash-bank-header-actions { justify-content:flex-end; }
+.cash-workspace .cash-bank-workspace .cash-bank-grid { grid-template-columns:minmax(0,2fr) minmax(300px,1fr); align-items:stretch; }
+.cash-workspace .cash-bank-list { display:flex; flex-direction:column; min-width:0; min-height:0; border:1px solid #D5DFD9; border-radius:6px; overflow:hidden; background:#fff; container-type:inline-size; }
+.cash-workspace .cash-bank-list .cash-bank-table { border:0; border-radius:0; min-height:0; flex:1 1 0; scrollbar-width:thin; }
+.cash-workspace .cash-bank-table th,.cash-workspace .cash-bank-table td { white-space:nowrap; }
+.cash-workspace .cash-bank-table tbody tr[data-bank-row] td { padding-block:9px; }
+.cash-workspace .cash-bank-table tbody tr[aria-selected="true"] td { background:#E7F3E9; }
+.cash-workspace .cash-bank-table tbody tr[aria-selected="true"] td:first-child { border-left-color:#25844B; }
+.cash-workspace .cash-bank-table tr[tabindex="-1"] { cursor:default; }
+.cash-workspace .cash-bank-table .cash-bank-no-records { text-align:center; padding:22px 12px; color:#65766D; }
+.cash-workspace .cash-bank-pagination { padding:8px 9px; flex:none; }
+.cash-workspace .cash-bank-identity,.cash-workspace .cash-bank-editor-heading { display:flex; align-items:center; gap:9px; padding:10px; background:#E5F1E9; border-radius:5px; color:var(--pos-primary,#004535); font-weight:700; flex:none; min-width:0; }
+.cash-workspace .cash-bank-identity>svg,.cash-workspace .cash-bank-editor-heading>svg { font-size:23px; flex-shrink:0; }
+.cash-workspace .cash-bank-identity>div { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; overflow-wrap:anywhere; }
+.cash-workspace .cash-bank-identity>div strong { font-size:calc(var(--pos-ui-text,13px) + 1px); }
+.cash-workspace .cash-bank-identity>div small { font-size:var(--pos-ui-label,12px); font-weight:500; color:#53675D; }
+.cash-workspace .cash-bank-identity .cash-status { flex:none; }
+.cash-workspace .cash-bank-selected-balance { margin:0; font-weight:650; }
+.cash-workspace .cash-bank-selected-balance small { font-weight:700; }
+.cash-workspace .cash-bank-detail-lines .cash-detail-line { align-items:center; padding:11px 2px; font-size:var(--pos-ui-text,13px); }
+.cash-workspace .cash-bank-detail-lines .cash-detail-line span { color:#53675D; }
+.cash-workspace .cash-bank-detail-lines .cash-detail-line strong { color:#172132; font-weight:650; }
+.cash-workspace .cash-bank-editor-body .cash-permanent-field input,.cash-workspace .cash-bank-editor-body .MuiSelect-select { font-weight:600; }
+.cash-workspace .cash-bank-editor-body input[readonly] { background:#F4F7F5; color:#53675D; }
+body .cash-page.cash-workspace .cash-bank-editor-footer > .cash-button { flex:1 1 0; min-height:40px; }
+body .cash-page.cash-workspace .cash-bank-editor-footer > .cash-bank-save { background:linear-gradient(180deg,#F0FAF3,#DFF2E5); border:1px solid #ABC5B5; color:#004535; }
+body .cash-page.cash-workspace .cash-bank-editor-footer > .cash-bank-save:not(:disabled):hover { background:#D7EDDF; }
+body .cash-page.cash-workspace .cash-bank-editor-footer > .cash-bank-save:disabled { opacity:.5; cursor:not-allowed; }
+.cash-workspace .cash-bank-empty { display:flex; flex:1; flex-direction:column; justify-content:center; align-items:center; gap:8px; }
+.cash-workspace .cash-bank-empty svg { font-size:28px; color:#65766D; }
+@container(max-width:850px) {
+ .cash-workspace .cash-bank-workspace .cash-bank-grid { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto; }
+ .cash-workspace .cash-bank-list .cash-bank-table { flex:0 0 auto; height:clamp(180px,40dvh,480px); }
+}
+@container(max-width:650px) {
+ .cash-workspace .cash-bank-list .cash-bank-pagination { grid-template-columns:1fr; justify-items:center; }
+ .cash-workspace .cash-bank-list .cash-page-size { justify-self:center; }
+}
