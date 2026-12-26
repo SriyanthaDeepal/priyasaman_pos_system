@@ -1,6 +1,7 @@
 
 import { useMemo, useState } from "react";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
+import PosPageNavigation from "../../common/PosPageNavigation";
 
 import {
   Box,
@@ -45,6 +46,14 @@ interface DataTableProps<T> {
 }
 
 type SortDirection = "asc" | "desc";
+
+function TablePageActions({count,page,rowsPerPage,onPageChange}:{
+  count:number;page:number;rowsPerPage:number;
+  onPageChange:(event:MouseEvent<HTMLButtonElement>|null,page:number)=>void;
+}){
+  const pages=rowsPerPage>0?Math.max(1,Math.ceil(count/rowsPerPage)):1;
+  return <PosPageNavigation page={page} pageCount={pages} onChange={next=>onPageChange(null,next)}/>;
+}
 
 function DataTable<T>({
   columns,
@@ -237,6 +246,7 @@ function DataTable<T>({
 
       <TablePagination
         component="div"
+        ActionsComponent={TablePageActions}
         count={rows.length}
         page={currentPage}
         rowsPerPage={rowsPerPage}

@@ -1,3 +1,4 @@
+import PosPageNavigation from "../../components/common/PosPageNavigation";
 import FinancialAmount from "../../components/common/FinancialAmount";
 import PosDateTimeFilter,{dateBounds} from "../../components/common/PosDateTimeFilter";
 import {retailPreviewEnabled} from "../../retailPreview";
@@ -360,6 +361,9 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  const chosenTables=section==="financial"||reportChoice==="Overview"?visibleTables:visibleTables.filter(table=>table.title===reportChoice);
  const salesOverview=section==="sales"&&reportChoice==="Overview";
  const screenTables=salesOverview?[]:chosenTables;
+ const pageCount=Math.max(1,Math.ceil(Math.max(0,...screenTables.map(t=>t.rows.length))/12));
+ const currentPage=Math.min(page,pageCount-1);
+ useEffect(()=>{if(page!==currentPage){setPage(currentPage);setSelectedRow(-1)}},[page,currentPage]);
  const isProfitLoss = section === "financial" && statement === statements[0];
  const asOf = section === "financial" && (statement === statements[1] || statement === statements[3] || statement === statements[4]);
  const timeCaption=effectiveFrom||effectiveTo?" · "+(effectiveFrom||"00:00")+" – "+(effectiveTo||"23:59"):"";
@@ -381,7 +385,7 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
    {table.rows.length ? <div className="rpt-table-scroll rpt-live-table" tabIndex={0} aria-label={tr(table.title)}>
      <table data-pos-columns="" data-pos-dynamic=""><thead><tr>{table.columns.map(([field,label,kind]) => <th className={kind === "money" || kind === "number" ? "rpt-number" : undefined}
        key={field}>{tr(label)}</th>)}</tr></thead>
-     <tbody>{(screen&&section!=="financial"?table.rows.slice(page*12,page*12+12):table.rows).map((row,index) => row.style === "section"
+     <tbody>{(screen&&section!=="financial"?table.rows.slice(currentPage*12,currentPage*12+12):table.rows).map((row,index) => row.style === "section"
        ? <tr className="rpt-ledger-section" key={index}><th scope="rowgroup" colSpan={table.columns.length}>{tr(String(row.metric))}</th></tr>
        : <tr className={row.style === "total" ? "rpt-ledger-total" : screen&&selectedRow===index?"rpt-selected-row":undefined} key={index} onClick={screen?()=>setSelectedRow(index):undefined}>{table.columns.map(([field,,kind]) => <td
          className={kind === "money" || kind === "number" ? "rpt-number" : undefined} key={field}>{format(row[field],kind)}</td>)}</tr>)}</tbody></table>
@@ -492,7 +496,7 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
    <div className="rpt-table-scroll rpt-live-table" tabIndex={0} aria-label={tr("Audit Activity Log")}>
      <table data-pos-columns="">
        <thead><tr>{["Date & Time","User","Module","Action","Reference","Risk"].map(label => <th key={label}>{tr(label)}</th>)}</tr></thead>
-       <tbody>{visibleTables[0]?.rows.slice(page*12,page*12+12).map((row,index) => <tr key={index} className={selectedRow===index?"rpt-selected-row":undefined} onClick={()=>setSelectedRow(index)}>
+       <tbody>{visibleTables[0]?.rows.slice(currentPage*12,currentPage*12+12).map((row,index) => <tr key={index} className={selectedRow===index?"rpt-selected-row":undefined} onClick={()=>setSelectedRow(index)}>
          <td>{format(row.date,"time")}</td><td>{format(row.actor)}</td><td>{format(row.module,"label")}</td>
          <td>{row.details && row.details !== "—" ? <details className="rpt-audit-event" name={auditDetailsGroup}>
            <summary>{format(row.action,"label")}</summary>
@@ -512,7 +516,7 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  </article>;
  const choices=section==="financial"?statements:reportChoices[tabs.indexOf(tab)];
  const rowCount=screenTables.reduce((n,t)=>n+t.rows.length,0);
- const pageCount=Math.max(1,Math.ceil(Math.max(0,...screenTables.map(t=>t.rows.length))/12));
+
  return <div className="rpt-page rpt-refined">
  <nav className="rpt-tabs" aria-label={tr("Report types")}>{tabs.map((name,i)=>{const Icon=tabIcons[i];return <button key={name} className={tab===name?"active":""} aria-pressed={tab===name} onClick={()=>{setTab(name);setTimeFrom("");setTimeTo("");setReportChoice(reportChoices[i][0]??"Overview");setQuery("");setAuditModule("");setAuditRisk("");setPage(0);setSelectedRow(-1)}}><Icon/>{tr(name)}</button>})}</nav>
  <div className="rpt-refined-workspace">
@@ -529,7 +533,7 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  <main className="rpt-refined-body">
  {salesOverview?summary&&<div className="rpt-overview-charts"><SalesTrend rows={chartRows} hourly={hourly} title={tr(hourly?"Hourly Sales":"Daily Sales")} language={language} empty={tr(hourly&&!hourlyAvailable?"Hourly data unavailable":"No records for this report.")} money={money}/><CategoryDonut rows={summary.categorySales??[]} title={tr("Sales by Category")} empty={tr("No records for this report.")} money={money} tr={tr} language={language}/></div>:section==="audit"?auditTable:reportDocument}
  </main>
- {!salesOverview&&<footer className="rpt-refined-footer"><span>{rowCount} {language==="SI"?"වාර්තා":"records"}</span>{section!=="financial"&&pageCount>1&&<div><button className="rpt-control" disabled={page===0} onClick={()=>{setPage(v=>v-1);setSelectedRow(-1)}}>‹</button><span>{page+1} / {pageCount}</span><button className="rpt-control" disabled={page+1>=pageCount} onClick={()=>{setPage(v=>v+1);setSelectedRow(-1)}}>›</button></div>}</footer>}</>:<main className="rpt-refined-body">{reportStatus}</main>}
+ {!salesOverview&&<footer className="rpt-refined-footer"><span>{rowCount} {language==="SI"?"වාර්තා":"records"}</span>{section!=="financial"&&pageCount>1&&<PosPageNavigation language={language} page={currentPage} pageCount={pageCount} onChange={n=>{setPage(n);setSelectedRow(-1)}}/>}</footer>}</>:<main className="rpt-refined-body">{reportStatus}</main>}
  </div></div>;
 }
 
