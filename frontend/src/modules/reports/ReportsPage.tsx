@@ -8,7 +8,7 @@ import PosDropdown from "../../components/common/PosDropdown";
 import PrintButton from "../../components/common/PrintButton/PrintButton";
 import { matchesSinglish } from "../pos/singlishSearch";
 import { useEffect, useId, useState, type ReactNode } from "react";
-import { ShoppingCartOutlined, InventoryOutlined, LocalShippingOutlined, PeopleOutlined, BusinessOutlined, DescriptionOutlined, VerifiedUserOutlined, RefreshOutlined, DownloadOutlined, PaidOutlined, TrendingUpOutlined, PercentOutlined, ReceiptLongOutlined, AssessmentOutlined, LocalOfferOutlined, InboxOutlined, InfoOutlined } from "@mui/icons-material";
+import { ShoppingCartOutlined, InventoryOutlined, LocalShippingOutlined, PeopleOutlined, BusinessOutlined, DescriptionOutlined, VerifiedUserOutlined, RefreshOutlined, DownloadOutlined, PaidOutlined, TrendingUpOutlined, PercentOutlined, ReceiptLongOutlined, AssessmentOutlined, LocalOfferOutlined, InboxOutlined, InfoOutlined, StorefrontOutlined, PointOfSaleOutlined, TrendingDownOutlined, AccountBalanceWalletOutlined, CalculateOutlined, UndoOutlined } from "@mui/icons-material";
 import { requestMessage } from "../../retailApi";
 import { loadReport, loadSalesScopes, type SalesScopes, type SalesScope, type ReportData, type Summary, type Row } from "./reportData";
 import { reportTables } from "./reportTables";
@@ -23,6 +23,18 @@ const reportChoices:string[][]=[["Overview","Daily Sales","Top Selling Products"
 const sectionKeys = ["sales", "inventory", "purchases", "customers", "suppliers", "financial", "audit"] as const;
 const statements = ["Profit & Loss Statement", "Balance Sheet", "Cash Flow Statement", "Trial Balance", "Receivables & Payables Aging"];
 const reportLabels: Record<string,string> = {
+  "Discount": "වට්ටම්",
+  "Returns": "ආපසු භාර ගැනීම්",
+  "Sales Difference": "විකුණුම් වෙනස",
+  "Sales Payments": "විකුණුම් ගෙවීම්",
+  "Payment Total Before Refunds": "ආපසු ගෙවීම්වලට පෙර ගෙවීම් එකතුව",
+  "Growth unavailable: no positive prior sales": "පෙර විකුණුම් ධන අගයක් නොමැති නිසා වර්ධන ප්‍රතිශතය ලබාගත නොහැක.",
+  "No additional low-selling products": "වෙනත් අඩු විකුණුම් ඇති භාණ්ඩ නැත.",
+  "Bottle": "බෝතල්",
+  "bottle": "බෝතල්",
+  "kg": "කිලෝ",
+  "Kg": "කිලෝ",
+  "L": "ලීටර්",
 "Least Selling Products":"අඩුවෙන් අලෙවි වූ භාණ්ඩ",
 "Non-moving Products":"විකුණුම් නොවූ භාණ්ඩ",
 "Net Profit":"ශුද්ධ ලාභය",
@@ -510,7 +522,7 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  const growth=summary&&data?.priorSales!=null&&Number(data.priorSales)>0?(Number(summary.netSales)/Number(data.priorSales)-1)*100:null;
  const growthText=growth==null?"—":(growth>=0?"+":"")+growth.toFixed(2)+"%";
  const sum = (table: string, field: string) => data?.tables[table]?.reduce((total, row) => total + Number(row[field] ?? 0), 0) ?? 0;
- if(salesOverview&&summary){cards.push(["Net Profit",ownerAmount(summary.netProfit)],["Sales Growth",growthText],["Other Expenses",ownerAmount(summary.otherExpenses)],["Outstanding Sales Credit",ownerAmount(summary.outstanding)],["Discounts & Returns",summary.discount!=null&&summary.refunds!=null?money(Number(summary.discount)+Number(summary.refunds)):"—"]);} else if (section === "sales" && summary) {
+ if(salesOverview&&summary){cards.push(["Net Sales",ownerAmount(summary.netSales)],["Net Profit",ownerAmount(summary.netProfit)],["Sales Growth",growthText],["Outstanding Sales Credit",ownerAmount(summary.outstanding)],["Discounts & Returns",summary.discount!=null&&summary.refunds!=null?money(Number(summary.discount)+Number(summary.refunds)):"—"]);} else if (section === "sales" && summary) {
    cards.push(["Net Sales Revenue",money(Number(summary.netSales))], ["Gross Profit",retailPreviewEnabled?"—":money(Number(summary.grossProfit))],
      ["Profit Margin", !retailPreviewEnabled&&Number(summary.salesRevenue) ? (Number(summary.grossProfit) / Number(summary.salesRevenue) * 100).toFixed(1) + "%" : "—"],
      ["Total Invoices",String(summary.transactionCount)], ["Average Bill",money(Number(summary.averageSaleValue))]);
@@ -580,12 +592,12 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  return <div className="rpt-page rpt-refined">
  <nav className="rpt-tabs" aria-label={tr("Report types")}>{tabs.map((name,i)=>{const Icon=tabIcons[i];return <button key={name} className={tab===name?"active":""} aria-pressed={tab===name} onClick={()=>{setTab(name);setTimeFrom("");setTimeTo("");setReportChoice(reportChoices[i][0]??"Overview");setQuery("");setAuditModule("");setAuditRisk("");setPage(0);setSelectedRow(-1)}}><Icon/>{tr(name)}</button>})}</nav>
  <div className="rpt-refined-workspace">
- <header className={"rpt-refined-toolbar "+(section==="audit"?"rpt-audit-toolbar":"")}>
- {section!=="audit"&&<PosDropdown aria-label={tr("Report Type")} value={section==="financial"?statement:reportChoice} onChange={e=>{setTimeFrom("");setTimeTo("");if(section==="financial")setStatement(e.target.value);else setReportChoice(e.target.value);setQuery("");setPage(0);setSelectedRow(-1)}}>{choices.map(n=><option key={n} value={n}>{tr(n)}</option>)}</PosDropdown>}
+ <header className={"rpt-refined-toolbar "+(section==="audit"?"rpt-audit-toolbar":section==="sales"?"rpt-sales-toolbar":"")}>
+ {section!=="audit"&&<div className="rpt-scope-filter"><AssessmentOutlined className="rpt-scope-icon" aria-hidden="true"/><PosDropdown dashboardMenu menuFontSize={language==="SI"?14:13} aria-label={tr("Report Type")} value={section==="financial"?statement:reportChoice} onChange={e=>{setTimeFrom("");setTimeTo("");if(section==="financial")setStatement(e.target.value);else setReportChoice(e.target.value);setQuery("");setPage(0);setSelectedRow(-1)}}>{choices.map(n=><option key={n} value={n}>{tr(n)}</option>)}</PosDropdown></div>}
  {section==="sales"&&<div className="rpt-sales-scopes">
-    <PosDropdown aria-label={tr("Business")} value={selectedScope?.business??""} disabled={!scopes} onChange={e=>setSalesScope({business:e.target.value,branch:"all",terminal:"all"})}>{!selectedScope&&<option value="">—</option>}{scopes?.businesses.map(b=><option key={b.id} value={b.id}>{tr(b.name)}</option>)}</PosDropdown>
-    <PosDropdown aria-label={tr("Branch")} value={selectedScope?.branch??"all"} disabled={!selectedBusiness} onChange={e=>selectedScope&&setSalesScope({...selectedScope,branch:e.target.value,terminal:"all"})}><option value="all">{tr("All Branches")}</option>{scopeBranches.map(b=><option key={b.id} value={b.id}>{tr(b.name)}</option>)}</PosDropdown>
-    <PosDropdown aria-label={tr("Terminal")} value={selectedScope?.terminal??"all"} disabled={!selectedBusiness} onChange={e=>selectedScope&&setSalesScope({...selectedScope,terminal:e.target.value})}><option value="all">{tr("All Terminals")}</option>{scopeTerminals.map(t=><option key={t.id} value={t.id}>{selectedScope?.branch==="all"&&scopeBranches.length>1?t.branchName+" · ":""}{t.code}</option>)}</PosDropdown>
+    <div className="rpt-scope-filter"><BusinessOutlined className="rpt-scope-icon" aria-hidden="true"/><PosDropdown dashboardMenu menuFontSize={language==="SI"?14:13} aria-label={tr("Business")} value={selectedScope?.business??""} disabled={!scopes} onChange={e=>setSalesScope({business:e.target.value,branch:"all",terminal:"all"})}>{!selectedScope&&<option value="">—</option>}{scopes?.businesses.map(b=><option key={b.id} value={b.id}>{tr(b.name)}</option>)}</PosDropdown></div>
+    <div className="rpt-scope-filter"><StorefrontOutlined className="rpt-scope-icon" aria-hidden="true"/><PosDropdown dashboardMenu menuFontSize={language==="SI"?14:13} aria-label={tr("Branch")} value={selectedScope?.branch??"all"} disabled={!selectedBusiness} onChange={e=>selectedScope&&setSalesScope({...selectedScope,branch:e.target.value,terminal:"all"})}><option value="all">{tr("All Branches")}</option>{scopeBranches.map(b=><option key={b.id} value={b.id}>{tr(b.name)}</option>)}</PosDropdown></div>
+    <div className="rpt-scope-filter"><PointOfSaleOutlined className="rpt-scope-icon" aria-hidden="true"/><PosDropdown dashboardMenu menuFontSize={language==="SI"?14:13} aria-label={tr("Terminal")} value={selectedScope?.terminal??"all"} disabled={!selectedBusiness} onChange={e=>selectedScope&&setSalesScope({...selectedScope,terminal:e.target.value})}><option value="all">{tr("All Terminals")}</option>{scopeTerminals.map(t=><option key={t.id} value={t.id}>{selectedScope?.branch==="all"&&scopeBranches.length>1?t.branchName+" · ":""}{t.code}</option>)}</PosDropdown></div>
   </div>}{showSearch&&searchReport}
  <div className="rpt-toolbar-spacer"/>
  <PosDateTimeFilter language={language} mode={supportsTime?"datetime":"date"} resetPeriod="today" value={{period,...dateBounds(period,customFrom,customTo),from:effectiveFrom,to:effectiveTo}} onChange={v=>{setPeriod(v.period as Period);setCustomFrom(v.start);setCustomTo(v.end);setTimeFrom(v.from);setTimeTo(v.to);setPage(0);setSelectedRow(-1)}}/>
@@ -593,38 +605,44 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  {data&&!(retailPreviewEnabled&&section==="financial")&&<PrintButton content={printContent} documentTitle={reportTitle+" "+data.range.to} paperSize="A4" showPaperMenu={false} label={tr("Print")} onError={error=>onNotice(error.message)}/>}
  <button className="rpt-primary" disabled={!data||retailPreviewEnabled&&section==="financial"} onClick={exportCsv}><DownloadOutlined/>{tr("⇩ Export").replace("⇩ ","")}</button>
  </header>
- {data?<><section className={"rpt-summary-strip"+(salesOverview?" rpt-owner-metrics":"")} hidden={!cards.length}>{cards.map(([name,value],index)=>{const tone=salesOverview?["green","teal","amber","blue","rose"][index]:section==="sales"?["green","blue","teal","purple","amber"][index]:["green","blue","purple","amber","teal"][index%5];const Icon=section==="sales"?[PaidOutlined,TrendingUpOutlined,PercentOutlined,ReceiptLongOutlined,ReceiptLongOutlined][index]:[AssessmentOutlined,ReceiptLongOutlined,InventoryOutlined,DescriptionOutlined,PeopleOutlined][index%5];return <div key={name} className={"rpt-metric-"+tone}><span className="rpt-metric-label"><Icon aria-hidden="true"/>{tr(name)}</span><strong><FinancialAmount value={value}/></strong></div>})}</section>
- <main className="rpt-refined-body">
- {salesOverview?summary&&<OwnerSalesOverview data={data} summary={summary} tr={tr} money={money} language={language} growthText={growthText} openReport={choice=>{setReportChoice(choice);setQuery("");setPage(0);setSelectedRow(-1)}}/>:section==="audit"?auditTable:reportDocument}
+ {data?<><section className={"rpt-summary-strip"+(salesOverview?" rpt-owner-metrics":"")} hidden={!cards.length}>{cards.map(([name,value],index)=>{const tone=salesOverview?["green","teal","amber","blue","rose"][index]:section==="sales"?["green","blue","teal","purple","amber"][index]:["green","blue","purple","amber","teal"][index%5];const Icon=salesOverview?[PaidOutlined,AccountBalanceWalletOutlined,TrendingUpOutlined,ReceiptLongOutlined,UndoOutlined][index]:section==="sales"?[PaidOutlined,TrendingUpOutlined,PercentOutlined,ReceiptLongOutlined,ReceiptLongOutlined][index]:[AssessmentOutlined,ReceiptLongOutlined,InventoryOutlined,DescriptionOutlined,PeopleOutlined][index%5];return <div key={name} className={"rpt-metric-"+tone}><span className="rpt-metric-label"><Icon aria-hidden="true"/>{tr(name)}</span><strong title={value==="—"?tr(name==="Sales Growth"?(data.priorRange?"Growth unavailable: no positive prior sales":"No comparable prior period"):"Unavailable"):undefined}><FinancialAmount value={value}/></strong></div>})}</section>
+ <main className={"rpt-refined-body"+(salesOverview?" rpt-owner-body":"")}>
+ {salesOverview?summary&&<OwnerSalesOverview data={data} summary={summary} tr={tr} money={money} language={language} openReport={choice=>{setReportChoice(choice);setQuery("");setPage(0);setSelectedRow(-1)}}/>:section==="audit"?auditTable:reportDocument}
  </main>
  {!salesOverview&&<footer className="rpt-refined-footer"><span>{rowCount} {language==="SI"?"වාර්තා":"records"}</span>{section!=="financial"&&pageCount>1&&<PosPageNavigation language={language} page={currentPage} pageCount={pageCount} onChange={n=>{setPage(n);setSelectedRow(-1)}}/>}</footer>}</>:<main className="rpt-refined-body">{reportStatus}</main>}
  </div></div>;
 }
 
-function OwnerSalesOverview({data,summary,tr,money,language,growthText,openReport}:{data:ReportData;summary:Summary;tr:(s:string)=>string;money:(v:number)=>string;language:"EN"|"SI";growthText:string;openReport:(choice:string)=>void}){
+function OwnerSalesOverview({data,summary,tr,money,language,openReport}:{data:ReportData;summary:Summary;tr:(s:string)=>string;money:(v:number)=>string;language:"EN"|"SI";openReport:(choice:string)=>void}){
  const [rank,setRank]=useState<"sales"|"profit">("sales");
  const [slow,setSlow]=useState<"low"|"none">("low");
  const amount=(v:unknown)=>v!=null&&v!==""&&Number.isFinite(Number(v))?money(Number(v)):"—";
  const products=data.tables.products??[],nonMoving=data.tables.nonMoving??[];
  const available=products.filter(row=>row.total!=null&&Number(row.total)>0);
- const top=[...available].filter(row=>rank==="sales"||row.profit!=null&&row.profit!=="").sort((a,b)=>Number(rank==="sales"?b.total:b.profit)-Number(rank==="sales"?a.total:a.profit)).slice(0,5);
- const bottom=slow==="none"?nonMoving.slice(0,5):[...available].sort((a,b)=>Number(a.total)-Number(b.total)).slice(0,5);
+ // Keep revenue rankings distinct in the overview; complete rankings remain in their reports.
+  const revenueOrder=[...available].sort((a,b)=>Number(b.total)-Number(a.total));
+  const count=Math.min(3,Math.max(1,Math.floor(revenueOrder.length/2)));
+  const top=rank==="sales"?revenueOrder.slice(0,count):[...available].filter(row=>row.profit!=null&&row.profit!==""&&Number.isFinite(Number(row.profit))).sort((a,b)=>Number(b.profit)-Number(a.profit)).slice(0,3);
+  const bottom=slow==="none"?nonMoving.slice(0,3):revenueOrder.slice(count).reverse().slice(0,count);
+  const revenueMax=available.reduce((maximum,row)=>Math.max(maximum,Number(row.total)),1);
  const payments=summary.payments??[],settled=payments.reduce((n,p)=>n+Number(p.amount),0);
  const palette=["#80B99B","#86AECF","#80BFBB","#E3BD77","#AA9DCB","#D99CA7"];
- const panel=(title:string,body:ReactNode,footer?:ReactNode)=> <section className="rpt-owner-panel"><h2>{tr(title)}</h2><div className="rpt-owner-panel-body">{body}</div>{footer&&<footer>{footer}</footer>}</section>;
+ const panel=(title:string,Icon:typeof AssessmentOutlined,body:ReactNode,footer?:ReactNode)=> <section className="rpt-owner-panel"><h2><Icon aria-hidden="true"/>{tr(title)}</h2><div className="rpt-owner-panel-body">{body}</div>{footer&&<footer>{footer}</footer>}</section>;
  const list=(rows:Row[],key:"total"|"profit",isSlow=false,stock=false)=>{
-   const max=Math.max(1,...rows.map(r=>Math.abs(Number(r[key]??0))));
-   return rows.length?<div className="rpt-owner-ranking">{rows.map((r,i)=><div key={i}><div><strong>{tr(String(r.product))}</strong><b><FinancialAmount value={stock?String(r.quantity)+" "+tr(String(r.unit)):amount(r[key])}/></b></div>{!stock&&<div className="rpt-owner-bar" aria-hidden="true"><span style={{width:Math.min(100,Math.abs(Number(r[key]??0))/max*100)+"%",background:isSlow||Number(r[key])<0?"#D6949C":"#80B99B"}}/></div>}<small>{stock?tr("Current Available Stock"):String(r.quantity)+" "+tr(String(r.unit))}</small></div>)}</div>:<ReportEmpty message={tr(rank==="profit"&&!isSlow&&available.length?"Unavailable":"No records for this report.")}/>;
+   const max=key==="total"?revenueMax:Math.max(1,...rows.map(r=>Math.abs(Number(r[key]??0))));
+   return rows.length?<div className="rpt-owner-ranking">{rows.map((r,i)=><div key={i}><div><strong>{tr(String(r.product))}</strong><b><FinancialAmount value={stock?String(r.quantity)+" "+tr(String(r.unit)):amount(r[key])}/></b></div>{!stock&&<div className="rpt-owner-bar" aria-hidden="true"><span style={{width:Math.min(100,Math.abs(Number(r[key]??0))/max*100)+"%",background:isSlow||Number(r[key])<0?"#D6949C":"#80B99B"}}/></div>}<small>{stock?tr("Current Available Stock"):String(r.quantity)+" "+tr(String(r.unit))}</small></div>)}</div>:<ReportEmpty message={tr(rank==="profit"&&!isSlow&&available.length?"Unavailable":isSlow&&!stock&&available.length?"No additional low-selling products":"No records for this report.")}/>;
  };
  const financial:[string,unknown][]=[["Gross Sales",summary.grossSales],["Discount",summary.discount],["Returns",summary.refunds],["Net Sales",summary.netSales],["Sales Revenue (excl. tax)",summary.salesRevenue],["Cost of Goods Sold",summary.costOfGoodsSold],["Gross Profit",summary.grossProfit],["Other Expenses",summary.otherExpenses]];
- const compare=[{label:"Previous Range",value:data.priorSales},{label:"Current Range",value:summary.netSales}];
- const maxCompare=Math.max(1,...compare.map(x=>Math.abs(Number(x.value??0))));
+ const compare=[{label:"Previous Range",value:data.priorSales,range:data.priorRange},{label:"Current Range",value:summary.netSales,range:data.range}];
+  const dateLabel=(range:ReportData["range"]|null|undefined)=>range?(range.from&&range.from!==range.to?range.from+" – "+range.to:range.from??("≤ "+range.to)):"";
+  const difference=data.priorSales!=null&&data.priorSales!==""&&Number.isFinite(Number(data.priorSales))&&summary.netSales!=null&&summary.netSales!==""&&Number.isFinite(Number(summary.netSales))?Number(summary.netSales)-Number(data.priorSales):null;
+ const maxCompare=Math.max(1,...compare.map(x=>Number.isFinite(Number(x.value))?Math.abs(Number(x.value??0)):0));
  return <div className="rpt-owner-grid">
- {panel("Sales & Profit Analysis",<div className="rpt-owner-lines">{financial.map(([name,value])=><div key={name} className={name==="Net Sales"||name==="Gross Profit"?"subtotal":""}><span>{tr(name)}</span><strong><FinancialAmount value={amount(value)}/></strong></div>)}</div>,<div className="rpt-owner-total"><span>{tr("Net Profit")}</span><strong><FinancialAmount value={amount(summary.netProfit)}/></strong></div>)}
- {panel("Sales Receipts Before Refunds",payments.length?<><div className="rpt-payment-stack" aria-label={tr("Sale Receipts")}>{payments.map((p,i)=><span key={p.method} style={{flex:Math.max(0,Number(p.amount)),background:palette[i%palette.length]}}/>)}</div><div className="rpt-owner-lines">{payments.map((p,i)=><div key={p.method}><span><i style={{background:palette[i%palette.length]}}/>{tr(p.method)}</span><strong><FinancialAmount value={amount(p.amount)}/></strong></div>)}</div></>:<ReportEmpty message={tr(summary.payments?"No records for this report.":"Unavailable")}/>,<div className="rpt-owner-total"><span>{tr("Direct Settlements")}</span><strong><FinancialAmount value={summary.payments?money(settled):"—"}/></strong></div>)}
- {panel("Sales Comparison",<div className="rpt-owner-comparison">{compare.map((row,i)=><div key={row.label}><div><span>{tr(row.label)}</span><strong><FinancialAmount value={amount(row.value)}/></strong></div><div className="rpt-owner-bar"><span style={{width:row.value==null?"0%":Math.abs(Number(row.value))/maxCompare*100+"%",background:Number(row.value)<0?"#D6949C":i===0?"#A6BECF":"#80B99B"}}/></div></div>)}</div>,<div className="rpt-owner-total"><span>{tr("Sales Growth")}</span><strong>{growthText}</strong></div>)}
- {panel("Top Selling Products",<><div className="rpt-owner-switch"><button aria-pressed={rank==="sales"} onClick={()=>setRank("sales")}>{tr("Revenue")}</button><button aria-pressed={rank==="profit"} onClick={()=>setRank("profit")}>{tr("Profit")}</button></div>{list(top,rank==="sales"?"total":"profit")}</>,<button className="rpt-owner-link" onClick={()=>openReport("Top Selling Products")}>{tr("View report")} →</button>)}
- {panel("Least Selling Products",<><div className="rpt-owner-switch"><button aria-pressed={slow==="low"} onClick={()=>setSlow("low")}>{tr("Low sales")}</button><button aria-pressed={slow==="none"} onClick={()=>setSlow("none")}>{tr("No sales")}</button></div>{list(bottom,"total",true,slow==="none")}</>,<button className="rpt-owner-link" onClick={()=>openReport(slow==="none"?"Non-moving Products":"Least Selling Products")}>{tr("View report")} →</button>)}
+ {panel("Sales & Profit Analysis",CalculateOutlined,<div className="rpt-owner-lines">{financial.map(([name,value])=><div key={name} className={name==="Net Sales"||name==="Gross Profit"?"subtotal":""}><span>{tr(name)}</span><strong><FinancialAmount value={amount(value)}/></strong></div>)}</div>)}
+ {panel("Sales Payments",AccountBalanceWalletOutlined,payments.length?<><div className="rpt-payment-stack" aria-label={tr("Sale Receipts")}>{payments.map((p,i)=><span key={p.method} style={{flex:Math.max(0,Number(p.amount)),background:palette[i%palette.length]}}/>)}</div><div className="rpt-owner-lines">{payments.map((p,i)=><div key={p.method}><span><i style={{background:palette[i%palette.length]}}/>{tr(p.method)}</span><strong><FinancialAmount value={amount(p.amount)}/></strong></div>)}</div></>:<ReportEmpty message={tr(summary.payments?"No records for this report.":"Unavailable")}/>,<div className="rpt-owner-total"><span>{tr("Payment Total Before Refunds")}</span><strong><FinancialAmount value={summary.payments?money(settled):"—"}/></strong></div>)}
+ {panel("Sales Comparison",AssessmentOutlined,<div className="rpt-owner-comparison">{compare.map((row,i)=><div key={row.label}><div><span>{tr(row.label)}<small className="rpt-owner-date">{dateLabel(row.range)}</small></span><strong><FinancialAmount value={amount(row.value)}/></strong></div><div className="rpt-owner-bar"><span style={{width:row.value==null?"0%":Math.abs(Number(row.value))/maxCompare*100+"%",background:Number(row.value)<0?"#D6949C":i===0?"#A6BECF":"#80B99B"}}/></div></div>)}{(data.priorSales==null||data.priorSales===""||Number(data.priorSales)<=0)&&<small className="rpt-owner-date">{tr(data.priorRange?"Growth unavailable: no positive prior sales":"No comparable prior period")}</small>}</div>,<div className="rpt-owner-total"><span>{tr("Sales Difference")}</span><strong><FinancialAmount value={amount(difference)}/></strong></div>)}
+ {panel("Top Selling Products",TrendingUpOutlined,<><div className="rpt-owner-switch"><button aria-pressed={rank==="sales"} onClick={()=>setRank("sales")}>{tr("Revenue")}</button><button aria-pressed={rank==="profit"} onClick={()=>setRank("profit")}>{tr("Profit")}</button></div>{list(top,rank==="sales"?"total":"profit")}</>,<button className="rpt-owner-link" onClick={()=>openReport("Top Selling Products")}>{tr("View report")} →</button>)}
+ {panel("Least Selling Products",TrendingDownOutlined,<><div className="rpt-owner-switch"><button aria-pressed={slow==="low"} onClick={()=>setSlow("low")}>{tr("Low sales")}</button><button aria-pressed={slow==="none"} onClick={()=>setSlow("none")}>{tr("No sales")}</button></div>{list(bottom,"total",true,slow==="none")}</>,<button className="rpt-owner-link" onClick={()=>openReport(slow==="none"?"Non-moving Products":"Least Selling Products")}>{tr("View report")} →</button>)}
  <CategoryDonut rows={summary.categorySales??[]} title={tr("Sales by Category")} empty={tr("No records for this report.")} money={money} tr={tr} language={language}/>
  </div>;
 }
@@ -639,7 +657,7 @@ function CategoryDonut({rows,title,empty,money,tr,language}:{rows:Summary["categ
  let offset=0;
  const stops=shown.map((row,i)=>{const start=offset;offset+=total>0?row.value/total*100:0;return palette[i%palette.length]+" "+start+"% "+offset+"%"});
  return <section className="rpt-card rpt-category-overview"><div className="rpt-chart-heading"><h2><LocalOfferOutlined aria-hidden="true"/>{title}</h2></div>
- {!values.length?<ReportEmpty message={empty}/>:<div className="rpt-category-overview-body">
+ {!values.length?<ReportEmpty message={empty}/>:<div className={"rpt-category-overview-body"+(shown.length===1?" rpt-category-single":"")}>
  {!signed&&total>0?<div className="rpt-overview-donut" role="img" aria-label={title+": "+shown.map(row=>row.name+" "+(row.value/total*100).toFixed(1)+"%").join(", ")} style={{background:"conic-gradient("+stops.join(",")+")"}}><div><small>{tr("Net Sales")}</small><strong><FinancialAmount value={money(total)}/></strong></div></div>:<p className="rpt-category-note">{language==="SI"?"ඍණ ශුද්ධ විකුණුම් ඇති නිසා කාණ්ඩ අගයන් පහත දැක්වේ.":"Signed category totals are listed below because negative sales cannot be shown accurately in a pie chart."}</p>}
  <div className="rpt-overview-legend">{shown.map((row,i)=><div key={i}><i style={{background:signed?(row.value<0?"#b42318":"#80B99B"):palette[i%palette.length]}}/><span>{row.name}</span><strong><FinancialAmount value={money(row.value)}/></strong><small>{!signed&&total>0?(row.value/total*100).toFixed(1)+"%":"—"}</small></div>)}</div></div>}</section>;
 }
