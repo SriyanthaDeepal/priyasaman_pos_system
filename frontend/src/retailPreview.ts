@@ -344,6 +344,12 @@ export function previewResponse(path: string): unknown {
   if(route==="/dashboard/scopes")return {businesses:[{id:"preview-business",name:"Priyasaman Traders",nameSi:"ප්‍රියසමන් ට්‍රේඩර්ස්",currency:"LKR",branches:[{id:branch.id,name:branch.name,nameSi:"ප්‍රධාන ශාඛාව"}]}],currentBusiness:"preview-business",currentBranch:branch.id};
   if(route==="/dashboard/scoped-summary")return previewReportResponse("/reports/summary",new URLSearchParams(path.split("?")[1]??""));
   if(route==="/dashboard/scoped-alerts")return fixtures["/dashboard/alerts"];
+  if(route==="/reports/inventory-scopes")return {businesses:[{id:"preview-business",name:"Priyasaman Traders",currency:"LKR",branches:[{id:branch.id,name:branch.name,warehouses:[{id:warehouse.id,name:warehouse.name}]}]}],currentBusiness:"preview-business",currentBranch:branch.id};
+  if(route==="/reports/inventory-overview"){
+    const q=new URLSearchParams(path.split("?")[1]??"");
+    if((q.get("business")??"preview-business")!=="preview-business"||!["all",branch.id].includes(q.get("branch")??branch.id)||!["all",warehouse.id].includes(q.get("warehouse")??"all"))throw new Error("Permission denied");
+    return {...previewReportResponse(route,q),warehouseName:q.get("warehouse")===warehouse.id?warehouse.name:null,expiryTracked:null};
+  }
   if(route==="/reports/sales-scopes")return {businesses:[{id:"preview-business",name:"Priyasaman Traders",currency:"LKR",branches:[{id:branch.id,name:branch.name,terminals:[terminal,{id:"preview-day-end-POS-02",code:"POS-02",name:"POS-02"},{id:"preview-day-end-POS-03",code:"POS-03",name:"POS-03"}]}]}],currentBusiness:"preview-business",currentBranch:branch.id};
   if(route==="/reports/sales-overview")return previewReportResponse(route,new URLSearchParams(path.split("?")[1]??""));
   if(route==="/reports/details"||route==="/reports/summary")return previewReportResponse(route,new URLSearchParams(path.split("?")[1]??""));
@@ -561,7 +567,7 @@ function previewReportResponse(route:string,q:URLSearchParams){
  }
  const orders=previewPurchaseOrders().filter(o=>inRange(o.document.businessDate)&&inTime(o.document.createdAt));
  const invoices=[...new Map(orders.flatMap(o=>o.purchaseOrderItem_orderId_list.flatMap(l=>l.receiptItem_orderItemId_list.flatMap(r=>r.receiptMatch_receiptItemId_list.map(m=>[m.invoiceItem.invoice.id,{invoice:m.invoiceItem.invoice,order:o}] as const))))).values()];
- const stock=previewProductRows().map(x=>({product:[x.name,x.variantName].filter(Boolean).join(" "),sku:x.id,warehouse:warehouse.name,unit:x.unit,quantity:x.stock,reserved:0,available:x.stock,reorder:x.reorder,cost:x.buy||null,value:x.buy?x.buy*x.stock:null}));
+ const stock=previewProductRows().map(x=>({product:[x.name,x.variantName].filter(Boolean).join(" "),sku:x.id,warehouseId:warehouse.id,warehouse:warehouse.name,unit:x.unit,quantity:x.stock,reserved:0,available:x.stock,reorder:x.reorder,cost:x.buy||null,value:x.buy?x.buy*x.stock:null}));
  const customers=previewCustomers.map(c=>{const own=sales.filter(x=>x.customer?.id===c.id);return {contact:c.name,count:own.length,total:money(own.reduce((n,x)=>n+Number(x.total),0))}});
  const suppliers=sampleSuppliers();
  const audit=previewCashEntries.filter(e=>inRange(e.createdAt.slice(0,10))&&inTime(e.createdAt)).map(e=>({date:e.createdAt,actor:previewSession.fullName,terminal:terminal.code,action:e.document.documentType,reference:e.document.number,details:e.document.expense_documentId_list[0]?.description??e.document.ownerDrawing_documentId_list[0]?.reason??e.document.documentType}));
