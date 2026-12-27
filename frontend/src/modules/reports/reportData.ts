@@ -44,6 +44,13 @@ export type Summary = {
 
 export type SalesScopes={businesses:{id:string;name:string;currency:string;branches:{id:string;name:string;terminals:{id:string;code:string;name:string}[]}[]}[];currentBusiness:string;currentBranch:string};
 export type SalesScope={business:string;branch:string;terminal:string};
+export type ComparisonMode="monthly"|"yearly"|"business"|"branch"|"terminal";
+export type SalesComparison={mode:ComparisonMode;currency:string;range:{from:string;to:string};points:{label:string;value:string}[];excludedBusinesses:number};
+export async function loadSalesComparison(token:string,mode:ComparisonMode,from:string,to:string,scope:SalesScope){
+  const query=new URLSearchParams({section:"sales",period:"custom",mode,from,to,business:scope.business,branch:scope.branch,terminal:scope.terminal});
+  return retailRequest<SalesComparison>(`/reports/sales-comparison?${query}`,token);
+}
+
 export type InventoryScopes={businesses:{id:string;name:string;currency:string;branches:{id:string;name:string;warehouses:{id:string;name:string}[]}[]}[];currentBusiness:string;currentBranch:string};
 export type PurchaseScopes={businesses:{id:string;name:string;currency:string;branches:{id:string;name:string}[]}[];currentBusiness:string;currentBranch:string};
 export type PurchaseScope={business:string;branch:string};
@@ -80,4 +87,5 @@ export async function loadReport(token: string, section: string, period: string,
 }
 
 export type ReportData = Awaited<ReturnType<typeof loadReport>>;
+
 

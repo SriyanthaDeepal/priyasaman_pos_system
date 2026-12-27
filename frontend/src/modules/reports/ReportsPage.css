@@ -876,7 +876,6 @@
 .rpt-sales-page .rpt-inventory-pagination{margin:0 10px 10px;border:1px solid #D5DFD9;border-top:0;border-radius:0 0 6px 6px}
 .rpt-sales-analytics .rpt-analytics-grid{grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;align-items:stretch}
 .rpt-sales-analytics .rpt-analytics-panel{grid-column:span 4;min-height:0}
-.rpt-sales-analytics .rpt-analytics-panel:nth-child(n+4):nth-child(-n+7){grid-column:span 3}
 .rpt-sales-analytics .rpt-analytics-panel h2{padding:8px 10px}
 .rpt-sales-analytics .rpt-analytics-chart{align-items:flex-start;padding:9px 11px;gap:10px}
 .rpt-sales-analytics .rpt-analytics-pie{align-items:center}
@@ -890,7 +889,7 @@
 .rpt-analytics-date{display:block;font-weight:400;color:#52675B;font-size:11px;line-height:1.4}
 @container(max-width:1300px){
  .rpt-sales-analytics .rpt-analytics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
- .rpt-sales-analytics .rpt-analytics-panel,.rpt-sales-analytics .rpt-analytics-panel:nth-child(n+4):nth-child(-n+7){grid-column:auto}
+ .rpt-sales-analytics .rpt-analytics-panel{grid-column:auto}
 }
 @container(max-width:740px){
  .rpt-sales-analytics .rpt-analytics-grid{grid-template-columns:minmax(0,1fr)}
@@ -900,3 +899,33 @@
 
 .rpt-sales-page .rpt-ranking-positive,.rpt-sales-page .rpt-ranking-positive .pos-financial-amount{color:var(--pos-primary,#004535)}
 .rpt-sales-page .rpt-ranking-negative,.rpt-sales-page .rpt-ranking-negative .pos-financial-amount{color:#A33B50;font-weight:650}
+
+
+/* Sales analytics: three overview panels, then one wide comparison and loyalty. */
+.rpt-sales-analytics .rpt-analytics-panel:nth-child(4){grid-column:span 8}
+.rpt-sales-analytics .rpt-analytics-panel:nth-child(5){grid-column:span 4}
+.rpt-sales-comparison .rpt-comparison-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 10px 0;min-width:0}
+.rpt-sales-comparison .rpt-comparison-tabs{flex:1 1 480px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;min-width:0}
+.rpt-sales-comparison .rpt-comparison-tabs>button{justify-content:center;min-height:36px;white-space:normal;min-width:0;padding:4px 7px}
+.rpt-sales-comparison .rpt-comparison-controls>.pos-date-filter{flex:none;min-width:0}
+.rpt-sales-comparison .rpt-comparison-controls .sales-date-trigger{min-height:36px}
+.rpt-sales-comparison .rpt-comparison-context{font-size:var(--pos-ui-label,12px);line-height:1.45}
+.rpt-comparison-columns{overflow-x:auto;min-width:0;flex:1 1 auto;padding:10px 10px 12px;scrollbar-width:thin}
+.rpt-comparison-column-series{display:grid;align-items:stretch;gap:5px;min-width:100%;width:max-content}
+.rpt-comparison-column{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;font-size:var(--pos-ui-label,12px);text-align:center}
+.rpt-comparison-plot{height:120px;width:100%;display:flex;flex-direction:column;justify-content:flex-end;background:repeating-linear-gradient(to top,#e5ebe7 0 1px,transparent 1px 25%);min-width:0}
+.rpt-comparison-positive,.rpt-comparison-negative{width:100%;display:flex;justify-content:center;box-sizing:border-box;min-height:0}
+.rpt-comparison-positive{align-items:flex-end;border-bottom:1px solid #a6b5ad}
+.rpt-comparison-negative{align-items:flex-start}
+.rpt-comparison-positive span,.rpt-comparison-negative span{display:block;width:min(60%,46px);min-height:1px;border-radius:3px 3px 0 0;background:#75ad90}
+.rpt-comparison-negative span{background:#c67580;border-radius:0 0 3px 3px}
+.rpt-comparison-label{line-height:1.4;font-weight:500}
+.rpt-comparison-column strong{color:var(--pos-primary,#004535);font-size:var(--pos-ui-label,12px);font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere}
+@container(max-width:1300px){
+ .rpt-sales-analytics .rpt-analytics-panel:nth-child(4){grid-column:1/-1}
+ .rpt-sales-analytics .rpt-analytics-panel:nth-child(5){grid-column:auto}
+}
+@container(max-width:740px){
+ .rpt-sales-analytics .rpt-analytics-panel:nth-child(4),.rpt-sales-analytics .rpt-analytics-panel:nth-child(5){grid-column:auto}
+ .rpt-sales-comparison .rpt-comparison-tabs{grid-template-columns:repeat(3,minmax(0,1fr));flex-basis:100%}
+}

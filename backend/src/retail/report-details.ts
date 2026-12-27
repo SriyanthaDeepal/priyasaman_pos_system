@@ -90,6 +90,11 @@ class SalesOverviewQuery extends ReportQuery {
   @IsOptional() @Matches(/^(all|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i) terminal?: string;
 }
 
+const comparisonModes=['monthly','yearly','business','branch','terminal'] as const;
+class SalesComparisonQuery extends SalesOverviewQuery {
+  @IsIn(comparisonModes) mode: (typeof comparisonModes)[number];
+}
+
 class PurchaseOverviewQuery extends ReportQuery {
   @IsOptional() @Matches(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i) business?: string;
   @IsOptional() @Matches(/^(all|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i) branch?: string;
@@ -151,6 +156,65 @@ export class RetailReportDetails {
         businesses.set(group.id,group);
       }
       return {businesses:[...businesses.values()],currentBusiness:identity.businessId,currentBranch:identity.branchId};
+    });
+  }
+
+  async salesComparison(identity: RetailIdentity, query: SalesComparisonQuery) {
+    if(query.section!=='sales'||query.period!=='custom')throw new BadRequestException('A bounded sales comparison period is required');
+    const scopes=await this.salesScopes(identity);
+    const selected=scopes.businesses.find(b=>b.id===(query.business??identity.businessId));
+    if(!selected)throw new ForbiddenException('Permission denied');
+    const branch=query.branch??(selected.id===identity.businessId?identity.branchId:'all'),terminal=query.terminal??'all';
+    const selectedBranches=selected.branches.filter(b=>branch==='all'||b.id===branch);
+    if(!selectedBranches.length||(terminal!=='all'&&!selectedBranches.some(b=>b.terminals.some(t=>t.id===terminal))))throw new ForbiddenException('Permission denied');
+    const temporal=query.mode==='monthly'||query.mode==='yearly';
+    return this.db.transaction(async tx=>{
+      const {timezone,currency}=await tx.business.findUniqueOrThrow({where:{id:selected.id},select:{timezone:true,currency:true}});
+      const range=reportDates(businessDate(timezone,new Date()),query);
+      if(!range.from)throw new BadRequestException('Select a bounded comparison period');
+      const duration=Date.parse(range.to)-Date.parse(range.from);
+      if(duration>366*86400000*(query.mode==='monthly'?2:10))throw new BadRequestException('Comparison period is too long');
+      const compareBusinesses=query.mode==='business'?scopes.businesses.filter(b=>b.currency===currency):[selected];
+      const excludedBusinesses=query.mode==='business'?scopes.businesses.length-compareBusinesses.length:0;
+      const points:{label:string;value:string}[]=[];
+      for(const business of compareBusinesses){
+        const branches=query.mode==='business'||query.mode==='branch'?business.branches:selectedBranches;
+        for(const b of branches)await requireTenantPermission(tx,{businessId:business.id,userId:identity.userId,branchId:b.id},'reports.read');
+        const ids=Prisma.join(branches.map(b=>Prisma.sql`${b.id}::uuid`));
+        const onlyTerminal=temporal&&terminal!=='all'?terminal:null;
+        const scope=Prisma.sql`d.business_id=${business.id}::uuid AND d.branch_id IN (${ids}) AND d.status='POSTED'
+          AND d.business_date>=${range.from}::date AND d.business_date<=${range.to}::date
+          AND (${onlyTerminal}::uuid IS NULL OR d.terminal_id=${onlyTerminal}::uuid)`;
+        const activity=Prisma.sql`SELECT d.business_date,d.branch_id,d.terminal_id,s.total AS amount FROM sales.sales s
+          JOIN core.business_documents d ON d.id=s.document_id AND d.business_id=s.business_id WHERE ${scope}
+          UNION ALL SELECT d.business_date,d.branch_id,d.terminal_id,-r.total FROM returns.sales_returns r
+          JOIN core.business_documents d ON d.id=r.document_id AND d.business_id=r.business_id WHERE ${scope}`;
+        if(temporal){
+          const grain=query.mode==='monthly'?'month':'year',format=query.mode==='monthly'?'YYYY-MM':'YYYY',step=query.mode==='monthly'?'1 month':'1 year';
+          const rows=await tx.$queryRaw<{label:string;value:string}[]>`WITH grouped AS (
+            SELECT date_trunc(${grain}::text,business_date::timestamp) AS bucket,sum(amount) AS total FROM (${activity}) a GROUP BY 1
+          ) SELECT to_char(period.bucket,${format}::text) AS label,coalesce(g.total,0)::text AS value
+          FROM generate_series(date_trunc(${grain}::text,${range.from}::date::timestamp),date_trunc(${grain}::text,${range.to}::date::timestamp),${step}::interval) period(bucket)
+          LEFT JOIN grouped g ON g.bucket=period.bucket ORDER BY period.bucket`;
+          points.push(...rows);
+        }else if(query.mode==='business'){
+          const rows=await tx.$queryRaw<{value:string}[]>`SELECT coalesce(sum(amount),0)::text AS value FROM (${activity}) a`;
+          points.push({label:business.name,value:rows[0].value});
+        }else if(query.mode==='branch'){
+          const rows=await tx.$queryRaw<{id:string;value:string}[]>`SELECT branch_id::text AS id,sum(amount)::text AS value FROM (${activity}) a GROUP BY branch_id`;
+          const totals=new Map(rows.map(r=>[r.id,r.value]));
+          points.push(...branches.map(b=>({label:b.name,value:totals.get(b.id)??'0'})));
+        }else{
+          const rows=await tx.$queryRaw<{id:string|null;value:string}[]>`SELECT terminal_id::text AS id,sum(amount)::text AS value FROM (${activity}) a GROUP BY terminal_id`;
+          const totals=new Map(rows.map(r=>[r.id,r.value]));
+          const terminals=branches.flatMap(b=>b.terminals.map(t=>({id:t.id,label:branches.length>1?b.name+' · '+t.code:t.code})));
+          points.push(...terminals.map(t=>({label:t.label,value:totals.get(t.id)??'0'})));
+          const unassigned=rows.filter(r=>!terminals.some(t=>t.id===r.id));
+          if(unassigned.length)points.push({label:'Unassigned terminal',value:unassigned.reduce((sum,r)=>sum.plus(money(r.value)),money(0)).toString()});
+        }
+      }
+      if(!temporal)points.sort((a,b)=>money(b.value).comparedTo(money(a.value)));
+      return {mode:query.mode,currency,range,points,excludedBusinesses};
     });
   }
 
@@ -945,6 +1009,11 @@ export class RetailReportDetailsController {
     return this.reports.salesOverview(identity, query);
   }
 
+  @Get('sales-comparison')
+  salesComparison(@Identity() identity: RetailIdentity,@Query() query: SalesComparisonQuery) {
+    return this.reports.salesComparison(identity,query);
+  }
+
   @Get('inventory-scopes')
   inventoryScopes(@Identity() identity:RetailIdentity) {
     return this.reports.inventoryScopes(identity);
@@ -970,4 +1039,5 @@ export class RetailReportDetailsController {
     return this.reports.read(identity, query);
   }
 }
+
 

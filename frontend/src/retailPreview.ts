@@ -366,6 +366,7 @@ export function previewResponse(path: string): unknown {
     return {...previewReportResponse(route,q),warehouseName:q.get("warehouse")===warehouse.id?warehouse.name:null,expiryTracked:null};
   }
   if(route==="/reports/sales-scopes")return {businesses:[{id:"preview-business",name:"Priyasaman Traders",currency:"LKR",branches:[{id:branch.id,name:branch.name,terminals:[terminal,{id:"preview-day-end-POS-02",code:"POS-02",name:"POS-02"},{id:"preview-day-end-POS-03",code:"POS-03",name:"POS-03"}]}]}],currentBusiness:"preview-business",currentBranch:branch.id};
+  if(route==="/reports/sales-comparison")return previewSalesComparison(new URLSearchParams(path.split("?")[1]??""));
   if(route==="/reports/sales-overview")return previewReportResponse(route,new URLSearchParams(path.split("?")[1]??""));
   if(route==="/reports/details"||route==="/reports/summary")return previewReportResponse(route,new URLSearchParams(path.split("?")[1]??""));
   if(route==="/day-end")return previewDayEnd(new URLSearchParams(path.split("?")[1]??"").get("date"));
@@ -551,6 +552,25 @@ function previewDayEnd(date:string|null){
  return {today,finalizedAt:null,canFinalize:false,report:{date:selected,timezone:"Asia/Colombo",currency:"LKR",businessName:"Priyasaman Super Mart",branchName:"Preview",counters,terminals,...financial}};
 }
 
+function previewSalesComparison(q:URLSearchParams){
+ const mode=q.get("mode")??"monthly",from=q.get("from")??previewDay(),to=q.get("to")??previewDay();
+ const temporal=mode==="monthly"||mode==="yearly",terminalMatches=!q.get("terminal")||q.get("terminal")==="all"||q.get("terminal")===terminal.id;
+ const rows=sampleSales().filter(x=>x.document.businessDate>=from&&x.document.businessDate<=to&&!x.salesReturn_saleId_list.length&&(!temporal||terminalMatches));
+ const total=rows.reduce((n,x)=>n+Number(x.total),0);
+ const points:{label:string;value:string}[]=[];
+ if(temporal){
+   const start=new Date(from.slice(0,mode==="monthly"?7:4)+(mode==="monthly"?"-01":"-01-01")+"T00:00:00Z");
+   const end=Date.parse(to+"T00:00:00Z"),prefix=mode==="monthly"?7:4;
+   for(let i=0;i<121&&start.getTime()<=end;i++){
+     const label=start.toISOString().slice(0,prefix);
+     points.push({label,value:rows.filter(x=>x.document.businessDate.startsWith(label)).reduce((n,x)=>n+Number(x.total),0).toFixed(2)});
+     if(mode==="monthly")start.setUTCMonth(start.getUTCMonth()+1);else start.setUTCFullYear(start.getUTCFullYear()+1);
+   }
+ }else if(mode==="business"){points.push({label:"Priyasaman Traders",value:total.toFixed(2)});}
+ else if(mode==="branch"){points.push({label:branch.name,value:total.toFixed(2)});}
+ else {points.push({label:terminal.code,value:total.toFixed(2)},{label:"POS-02",value:"0.00"},{label:"POS-03",value:"0.00"});}
+ return {mode,currency:"LKR",range:{from,to},points,excludedBusinesses:0};
+}
 function previewReportResponse(route:string,q:URLSearchParams){
  const today=previewDay(),period=q.get("period")??"custom";
  const from=period==="all"?null:period==="today"?today:period==="month"?today.slice(0,7)+"-01":period==="week"?purchaseDay(-((new Date(today+"T12:00:00+05:30").getDay()+6)%7)):period==="last"?(()=>{const d=new Date(today+"T12:00:00Z");d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-1);return d.toISOString().slice(0,10)})():q.get("from");
@@ -609,4 +629,5 @@ function previewReportResponse(route:string,q:URLSearchParams){
  const audit=previewCashEntries.filter(e=>inRange(e.createdAt.slice(0,10))&&inTime(e.createdAt)).map(e=>({date:e.createdAt,actor:previewSession.fullName,terminal:terminal.code,action:e.document.documentType,reference:e.document.number,details:e.document.expense_documentId_list[0]?.description??e.document.ownerDrawing_documentId_list[0]?.reason??e.document.documentType}));
  return {businessName:"Priyasaman Traders",branchName:branch.name,currency:"LKR",timezone:"Asia/Colombo",today,range:{from,to},priorRange:null,tables:{products:sales.length?[{product:"Sugar",unit:"kg",quantity:sales.reduce((n,x)=>n+Number(x.saleItem_saleId_list[0].quantity),0),total:money(netSales)}]:[],stock,movements:[],orders:orders.map(o=>({date:o.document.businessDate,reference:o.document.number,supplier:o.supplier.name,warehouse:warehouse.name,expected:o.expectedDate})),receipts:[],invoices:invoices.map(({invoice,order})=>({date:order.document.businessDate,reference:invoice.invoiceNumber,supplier:order.supplier.name,due:invoice.dueDate,tax:invoice.tax,total:invoice.total})),returns:[],activity:q.get("section")==="suppliers"?suppliers.map(x=>({contact:x.name,count:invoices.filter(v=>v.order.supplierId===x.id).length,total:money(invoices.filter(v=>v.order.supplierId===x.id).reduce((n,v)=>n+Number(v.invoice.total),0))})):customers,ledger:[],audit,profitLoss:[],cash:[],receivables:[],payables:[]}};
 }
+
 
