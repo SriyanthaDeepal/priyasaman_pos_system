@@ -5,6 +5,7 @@ type Details = {
   businessName: string;
   branchName: string;
   warehouseName?: string | null;
+  multipleBranches?: boolean;
   expiryTracked?: boolean | null;
   currency: string;
   timezone: string;
@@ -42,10 +43,13 @@ export type Summary = {
 export type SalesScopes={businesses:{id:string;name:string;currency:string;branches:{id:string;name:string;terminals:{id:string;code:string;name:string}[]}[]}[];currentBusiness:string;currentBranch:string};
 export type SalesScope={business:string;branch:string;terminal:string};
 export type InventoryScopes={businesses:{id:string;name:string;currency:string;branches:{id:string;name:string;warehouses:{id:string;name:string}[]}[]}[];currentBusiness:string;currentBranch:string};
+export type PurchaseScopes={businesses:{id:string;name:string;currency:string;branches:{id:string;name:string}[]}[];currentBusiness:string;currentBranch:string};
+export type PurchaseScope={business:string;branch:string};
+export async function loadPurchaseScopes(token:string){return retailRequest<PurchaseScopes>("/reports/purchase-scopes",token);}
 export type InventoryScope={business:string;branch:string;warehouse:string};
 export async function loadInventoryScopes(token:string){return retailRequest<InventoryScopes>("/reports/inventory-scopes",token);}
 export async function loadSalesScopes(token:string){return retailRequest<SalesScopes>("/reports/sales-scopes",token);}
-export async function loadReport(token: string, section: string, period: string, from: string, to: string,timeFrom="",timeTo="",scope?:SalesScope,inventoryScope?:InventoryScope) {
+export async function loadReport(token: string, section: string, period: string, from: string, to: string,timeFrom="",timeTo="",scope?:SalesScope,inventoryScope?:InventoryScope,purchaseScope?:PurchaseScope) {
   const query = new URLSearchParams({ section, period });
   if (period === "custom") {
     query.set("from", from);
@@ -60,7 +64,8 @@ export async function loadReport(token: string, section: string, period: string,
   if(section==="inventory"&&inventoryScope){
     query.set("business",inventoryScope.business);query.set("branch",inventoryScope.branch);query.set("warehouse",inventoryScope.warehouse);
   }
-  const details = await retailRequest<Details>(`/reports/${section==="inventory"&&inventoryScope?"inventory-overview":"details"}?${query}`, token);
+  if(section==="purchases"&&purchaseScope){query.set("business",purchaseScope.business);query.set("branch",purchaseScope.branch);}
+  const details = await retailRequest<Details>(`/reports/${section==="inventory"&&inventoryScope?"inventory-overview":section==="purchases"&&purchaseScope?"purchase-overview":"details"}?${query}`, token);
   let summary: Summary | undefined;
   if (section === "financial") {
     const range = new URLSearchParams({ to: details.range.to });
