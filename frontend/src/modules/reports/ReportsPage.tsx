@@ -51,15 +51,19 @@ const reportLabels: Record<string,string> = {
 "Profit Breakdown":"ලාභ විස්තර",
 "Member Performance":"සාමාජික ක්‍රියාකාරීත්වය",
 "Loyalty Rewards":"පාරිභෝගික ප්‍රතිලාභ",
-"Highest Revenue Category":"වැඩිම විකුණුම් ආදායම සහිත කාණ්ඩය",
-"Categories with Positive Net Sales":"ධන ශුද්ධ විකුණුම් සහිත කාණ්ඩ",
-"Highest Sales":"වැඩිම විකුණුම්",
-"Lowest Sales":"අඩුම විකුණුම්",
 "Total Compared Sales":"සංසන්දිත විකුණුම් එකතුව",
 "Member Sales Contribution":"සාමාජික විකුණුම් දායකත්වය",
-"Bill Count Rewards":"බිල්පත් ගණන අනුව ප්‍රතිලාභ",
-"Cumulative Spending Rewards":"සමුච්චිත වියදම අනුව ප්‍රතිලාභ",
-"Rewards Redeemed":"භාවිත කළ ප්‍රතිලාභ",
+"Previous Period Net Sales":"පෙර කාල සීමාවේ ශුද්ධ විකුණුම්",
+"Growth requires a positive previous-period sales total":"වර්ධනය ගණනය කිරීමට පෙර කාල සීමාවේ ශුද්ධ විකුණුම් ධන විය යුතුය",
+"Profit uses posted ledger amounts in the selected scope; unallocated expenses may be excluded":"තෝරාගත් පරාසයේ සටහන් කළ ගිණුම් අගයන් මත ලාභය ගණනය වේ; වෙන් නොකළ වියදම් ඇතුළත් නොවිය හැක",
+"Category Sales Total":"කාණ්ඩ විකුණුම් එකතුව",
+"Category amounts use item-line sales and returns; invoice totals may differ":"කාණ්ඩ අගයන් භාණ්ඩ පේළිවල විකුණුම් හා ආපසු භාර ගැනීම් මත ගණනය වේ; බිල්පත් එකතුව වෙනස් විය හැක",
+"Credit Collection":"ණය අයකර ගැනීම",
+"Open Credit Invoices":"ණය ශේෂ ඇති බිල්පත්",
+"Overdue Credit":"ගෙවීම ප්‍රමාද වූ ණය",
+"Credit Without Due Date":"ගෙවීමේ දිනයක් නොමැති ණය",
+"Preview due dates are unavailable. Credit is not included in payment receipts.":"පෙරදසුනෙහි ණය ගෙවීමේ දින නොමැත. ගෙවීම් ලැබීම්වලට ණය ඇතුළත් නොවේ.",
+"Receipts are before refunds. Credit shows current unpaid balances for selected-period invoices; overdue as of":"ලැබීම්වලින් ආපසු ගෙවීම් අඩු කර නැත. තෝරාගත් කාලයේ බිල්පත්වල වර්තමාන නොගෙවූ ශේෂ; ප්‍රමාද ණය ගණනය කළ දිනය",
 "Sales & Profit Analysis":"විකුණුම් හා ලාභ විශ්ලේෂණය",
 "Sales Receipts Before Refunds":"ආපසු ගෙවීම්වලට පෙර විකුණුම් ලැබීම්",
 "Direct Settlements":"සෘජු ගෙවීම් එකතුව",
@@ -773,7 +777,7 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
    {retailPreviewEnabled&&<p>{tr("Preview records — not live accounting records")}</p>}
    {!analytics&&section==="sales"&&reportChoice==="Outstanding Sales Credit"&&<p>{tr("Current unpaid balances for invoices in selected period")} · {data.today}</p>}
    {!analytics&&section==="sales"&&reportChoice==="Non-moving Products"&&<p>{tr("Current available stock without recorded sales in selected period")} · {data.today}</p>}
-   {analyticsModel?<>{analyticsModel.note&&<p>{tr(analyticsModel.note)}{(analyticsModel.note==="Stock balances as of"||analyticsModel.note==="Current invoice aging as of")?" "+data.today:""}</p>}<section><h3>{tr("Analytics")}</h3><table><thead><tr><th>{tr("Metric")}</th><th>{tr("Value")}</th></tr></thead><tbody>{analyticsModel.metrics.map(m=><tr key={m.label}><td>{tr(m.label)}</td><td>{analyticsValue(m.value,m.unit,money,tr,m.notApplicable)}</td></tr>)}</tbody></table></section>{analyticsModel.charts.map(chart=><section key={chart.title}><h3>{tr(chart.title)}</h3>{chart.context&&<p>{chart.context}</p>}{chart.note&&<p>{tr(chart.note)}{chart.note==="Current invoice aging as of"?" "+data.today:""}</p>}{!chart.points?.length&&!!chart.related?.length&&<p>{tr(chart.status==="loading"?"Loading report…":chart.status==="error"?chart.error??"Unavailable":chart.points===null?"Unavailable":"No records for this report.")}</p>}{(chart.points?.length||chart.related?.length)?<table><tbody>{[...(chart.points??[]),...(chart.related??[])].map((point,i)=><tr key={i}><td>{tr(point.label)}{point.detail?" · "+point.detail:""}</td><td>{analyticsValue(point.value,point.unit??chart.unit,money,tr)}</td></tr>)}</tbody></table>:<p>{tr(chart.status==="loading"?"Loading report…":chart.points===null?"Unavailable":"No records for this report.")}</p>}</section>)}</>:renderTables(chosenTables)}
+   {analyticsModel?<>{analyticsModel.note&&<p>{tr(analyticsModel.note)}{(analyticsModel.note==="Stock balances as of"||analyticsModel.note==="Current invoice aging as of")?" "+data.today:""}</p>}{!!analyticsModel.metrics.length&&<section><h3>{tr("Analytics")}</h3><table><thead><tr><th>{tr("Metric")}</th><th>{tr("Value")}</th></tr></thead><tbody>{analyticsModel.metrics.map(m=><tr key={m.label}><td>{tr(m.label)}</td><td>{analyticsValue(m.value,m.unit,money,tr,m.notApplicable)}</td></tr>)}</tbody></table></section>}{analyticsModel.charts.map(chart=><section key={chart.title}><h3>{tr(chart.title)}</h3>{chart.context&&<p>{chart.context}</p>}{chart.note&&<p>{tr(chart.note)}{(chart.note==="Current invoice aging as of"||chart.note==="Receipts are before refunds. Credit shows current unpaid balances for selected-period invoices; overdue as of")?" "+data.today:""}</p>}{!chart.points?.length&&(!!chart.related?.length||!!chart.total)&&<p>{tr(chart.status==="loading"?"Loading report…":chart.status==="error"?chart.error??"Unavailable":chart.points===null?"Unavailable":"No records for this report.")}</p>}{(chart.points?.length||chart.related?.length||chart.total)?<table><tbody>{[...(chart.total?[chart.total]:[]),...(chart.points??[]),...(chart.related??[])].map((point,i)=><tr key={i}><td>{tr(point.label)}{point.detail?" · "+point.detail:""}</td><td>{analyticsValue(point.value,point.unit??chart.unit,money,tr)}</td></tr>)}</tbody></table>:<p>{tr(chart.status==="loading"?"Loading report…":chart.status==="error"?chart.error??"Unavailable":chart.points===null?"Unavailable":"No records for this report.")}</p>}</section>)}</>:renderTables(chosenTables)}
  </article>;
  const exportCsv = () => {
    if (!data) return;
@@ -786,7 +790,7 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
      ...(!analytics&&section==="sales"&&reportChoice==="Outstanding Sales Credit"?[[tr("Current unpaid balances for invoices in selected period"),data.today]]:[]),
      ...(!analytics&&section==="sales"&&reportChoice==="Non-moving Products"?[[tr("Current available stock without recorded sales in selected period"),data.today]]:[]),
      ...(!analytics&&section === "financial" && statement === statements[4] ? [[tr("Current invoice aging as of"), data.today]] : []),
-     ...(analyticsModel?[[tr("Metric"),tr("Value"),tr("Unit")],...(analyticsModel.note?[[tr(analyticsModel.note),(analyticsModel.note==="Stock balances as of"||analyticsModel.note==="Current invoice aging as of")?data.today:""]]:[]),...analyticsModel.metrics.map(m=>[tr(m.label),m.notApplicable?tr("Not applicable"):m.value??"",m.unit==="money"?data.currency:m.unit==="percent"?"%":tr("Count")]),...analyticsModel.charts.flatMap(chart=>[[],[tr(chart.title)],...(chart.context?[[chart.context]]:[]),...(chart.note?[[tr(chart.note),chart.note==="Current invoice aging as of"?data.today:""]]:[]),...(!chart.points?.length&&chart.related?.length?[[tr(chart.status==="loading"?"Loading report…":chart.status==="error"?chart.error??"Unavailable":chart.points===null?"Unavailable":"No records for this report.")]]:[]),...((chart.points?.length||chart.related?.length)?[...(chart.points??[]),...(chart.related??[])].map(point=>[tr(point.label)+(point.detail?" · "+point.detail:""),point.value??"",(point.unit??chart.unit)==="money"?data.currency:(point.unit??chart.unit)==="percent"?"%":tr("Count")]):[[tr(chart.status==="loading"?"Loading report…":chart.points===null?"Unavailable":"No records for this report.")]])])]:chosenTables.flatMap(table => [
+     ...(analyticsModel?[...(analyticsModel.metrics.length?[[tr("Metric"),tr("Value"),tr("Unit")]]:[]),...(analyticsModel.note?[[tr(analyticsModel.note),(analyticsModel.note==="Stock balances as of"||analyticsModel.note==="Current invoice aging as of")?data.today:""]]:[]),...analyticsModel.metrics.map(m=>[tr(m.label),m.notApplicable?tr("Not applicable"):m.value??"",m.unit==="money"?data.currency:m.unit==="percent"?"%":tr("Count")]),...analyticsModel.charts.flatMap(chart=>[[],[tr(chart.title)],...(chart.context?[[chart.context]]:[]),...(chart.note?[[tr(chart.note),(chart.note==="Current invoice aging as of"||chart.note==="Receipts are before refunds. Credit shows current unpaid balances for selected-period invoices; overdue as of")?data.today:""]]:[]),...(!chart.points?.length&&(chart.related?.length||chart.total)?[[tr(chart.status==="loading"?"Loading report…":chart.status==="error"?chart.error??"Unavailable":chart.points===null?"Unavailable":"No records for this report.")]]:[]),...((chart.points?.length||chart.related?.length||chart.total)?[...(chart.total?[chart.total]:[]),...(chart.points??[]),...(chart.related??[])].map(point=>[tr(point.label)+(point.detail?" · "+point.detail:""),point.value??"",(point.unit??chart.unit)==="money"?data.currency:(point.unit??chart.unit)==="percent"?"%":tr("Count")]):[[tr(chart.status==="loading"?"Loading report…":chart.status==="error"?chart.error??"Unavailable":chart.points===null?"Unavailable":"No records for this report.")]])])]:chosenTables.flatMap(table => [
        [], [tr(table.title)], table.columns.map(([,label]) => tr(label)),
        ...table.rows.map(row => table.columns.map(([field,,kind]) => {
          const value = row[field];
@@ -908,6 +912,7 @@ function ReportEmpty({message,information=false}:{message:string;information?:bo
  const Icon=information?InfoOutlined:InboxOutlined;
  return <div className="rpt-empty-state" role="status"><Icon aria-hidden="true"/><span>{message}</span></div>;
 }
+
 
 
 

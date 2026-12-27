@@ -7,7 +7,7 @@ import {AssessmentOutlined, TrendingUpOutlined, InfoOutlined, PaidOutlined, Acco
 export type AnalyticsUnit="money"|"count"|"percent"|"decimal";
 export type AnalyticsMetric={label:string;value:number|null;unit:AnalyticsUnit;notApplicable?:boolean};
 export type AnalyticsPoint={label:string;value:number|null;unit?:AnalyticsUnit;detail?:string};
-export type AnalyticsChart={title:string;kind:"bar"|"pie"|"summary"|"column";unit:AnalyticsUnit;points:AnalyticsPoint[]|null;related?:AnalyticsPoint[];note?:string;context?:string;status?:"loading"|"error";error?:string};
+export type AnalyticsChart={title:string;kind:"bar"|"pie"|"summary"|"column";unit:AnalyticsUnit;points:AnalyticsPoint[]|null;total?:AnalyticsPoint;related?:AnalyticsPoint[];note?:string;context?:string;status?:"loading"|"error";error?:string};
 export type AnalyticsModel={metrics:AnalyticsMetric[];charts:AnalyticsChart[];note?:string};
 const finite=(v:unknown):number|null=>v==null||v===""||!Number.isFinite(Number(v))?null:Number(v);
 const sum=(rows:Row[]|undefined,key:string):number|null=>!rows||rows.some(r=>finite(r[key])===null)?null:rows.reduce((n,r)=>n+Number(r[key]),0);
@@ -35,43 +35,60 @@ export function createAnalytics(data:ReportData,section:string,auditRows:Row[],p
  const c=(title:string,kind:AnalyticsChart["kind"],unit:AnalyticsUnit,points:AnalyticsPoint[]|null,note?:string)=>charts.push({title,kind,unit,points,note});
  const top=(p:AnalyticsPoint[]|null,n=6)=>p?.slice(0,n)??null;
  if(section==="sales"){
+   // Each sales KPI belongs to exactly one topic. No shared sales metric strip.
    const prior=finite(data.priorSales),net=finite(s?.netSales),discount=finite(s?.discount),refunds=finite(s?.refunds);
-   m("Net Sales",net);m("Net Profit",s?.netProfit);m("Sales Growth",prior!==null&&prior>0&&net!==null?(net/prior-1)*100:null,"percent");m("Outstanding Sales Credit",s?.outstanding);m("Discounts & Returns",discount!==null&&refunds!==null?discount+refunds:null);
-   const gross=finite(s?.grossSales),revenue=finite(s?.salesRevenue),grossProfit=finite(s?.grossProfit),netProfit=finite(s?.netProfit);
-   const stat=(label:string,value:unknown,unit:AnalyticsUnit):AnalyticsPoint=>({label,value:finite(value),unit});
+   const gross=finite(s?.grossSales),revenue=preview?null:finite(s?.salesRevenue),totalRevenue=preview?null:finite(s?.revenue);
+   const grossProfit=preview?null:finite(s?.grossProfit),netProfit=preview?null:finite(s?.netProfit);
+   const stat=(label:string,value:unknown,unit:AnalyticsUnit="money"):AnalyticsPoint=>({label,value:finite(value),unit});
    const ratio=(n:number|null,d:number|null)=>n!==null&&d!==null&&d>0?n/d*100:null;
-   const extremes=(rows:AnalyticsPoint[]|null,high:string,low?:string):AnalyticsPoint[]=>{
-     const complete=rows?.length&&rows.every(r=>r.value!==null)?rows:null;
-     const sorted=complete?[...complete].sort((a,b)=>Number(b.value)-Number(a.value)):[];
-     const first=sorted[0],last=sorted[sorted.length-1];
-     return [{label:high,value:first?.value??null,detail:first?.label,unit:"money"},...(low?[{label:low,value:last?.value??null,detail:last?.label,unit:"money" as const}]:[])];
-   };
-   c("Sales & Profit Analysis","summary","money",points([["Gross Sales",gross],["Discount",discount],["Returns",refunds],["Net Sales",net],["Sales Revenue (excl. tax)",revenue],["Cost of Goods Sold",s?.costOfGoodsSold],["Gross Profit",grossProfit],["Other Expenses",s?.otherExpenses],["Net Profit",netProfit]]),netProfit===null?"Profit data unavailable — ledger not reconciled":undefined);
-   charts[charts.length-1].related=[stat("Gross Profit Margin",ratio(grossProfit,revenue),"percent"),stat("Net Profit Margin",ratio(netProfit,revenue),"percent"),stat("Discount Rate",ratio(discount,gross),"percent"),stat("Return Rate",ratio(refunds,gross),"percent")];
-   const categories=s?.categorySales?.map(r=>({label:r.name??"Uncategorized",value:finite(r.sales)}))??null;
-   const categoryComplete=categories?.every(r=>r.value!==null)??false;
-   const positiveCategories=categoryComplete?categories?.filter(r=>Number(r.value)>0)??[]:null;
-   charts.push({title:"Sales by Category",kind:"pie",unit:"money",points:categories,related:[
-     ...extremes(positiveCategories,"Highest Revenue Category"),
-     stat("Categories with Positive Net Sales",positiveCategories?.length,"count")
-   ]});
-   const payments=s?.payments?.map(r=>({label:r.method,value:finite(r.amount)}))??null;
-   charts.push({title:"Sales Receipts Before Refunds",kind:"pie",unit:"money",points:payments,related:[
-     stat("Payment Total Before Refunds",payments&&payments.every(r=>r.value!==null)?payments.reduce((n,r)=>n+Number(r.value),0):null,"money"),
-     stat("Outstanding Sales Credit",s?.outstanding,"money"),stat("Returns",refunds,"money")
-   ]});
+   const completeTotal=(rows:AnalyticsPoint[]|null)=>rows&&rows.every(r=>r.value!==null)?rows.reduce((n,r)=>n+Number(r.value),0):null;
+   const previousDetail=data.priorRange?data.priorRange.from+" – "+data.priorRange.to:undefined;
+   const growth=prior!==null&&prior>0&&net!==null?(net/prior-1)*100:null;
+   const otherIncome=totalRevenue!==null&&revenue!==null?totalRevenue-revenue:null;
+   charts.push({title:"Sales & Profit Analysis",kind:"summary",unit:"money",points:[
+     stat("Net Sales",net),stat("Gross Sales",gross),stat("Discount",discount),stat("Returns",refunds),
+     stat("Net Profit",netProfit),stat("Sales Revenue (excl. tax)",revenue),
+     stat("Cost of Goods Sold",preview?null:s?.costOfGoodsSold),stat("Gross Profit",grossProfit),
+     ...(otherIncome!==null&&Math.abs(otherIncome)>=0.005?[stat("Other Income",otherIncome)]:[]),
+     stat("Other Expenses",preview?null:s?.otherExpenses)
+   ],related:[
+     ...(previousDetail?[{...stat("Previous Period Net Sales",prior),detail:previousDetail},stat("Sales Growth",growth,"percent")]:[]),
+     stat("Gross Profit Margin",ratio(grossProfit,revenue),"percent"),
+     stat("Net Profit Margin",ratio(netProfit,totalRevenue),"percent")
+   ],note:netProfit===null?"Profit data unavailable — ledger not reconciled":"Profit uses posted ledger amounts in the selected scope; unallocated expenses may be excluded"});
+
    const comparisonChart:AnalyticsChart=comparison??{title:"Sales Comparison",kind:"column",unit:"money",points:null};
-   charts.splice(1,0,{...comparisonChart,related:[
-     ...extremes(comparisonChart.points,"Highest Sales","Lowest Sales"),
-     stat("Total Compared Sales",comparisonChart.points?.length&&comparisonChart.points.every(r=>r.value!==null)?comparisonChart.points.reduce((n,r)=>n+Number(r.value),0):null,"money")
-   ]});
+   // The aggregate adds context when multiple periods or entities are shown.
+   // Highest/lowest simply repeat the plotted values and can mislead for partial periods.
+   charts.push({...comparisonChart,related:comparisonChart.points&&comparisonChart.points.length>1?
+     [stat("Total Compared Sales",completeTotal(comparisonChart.points))]:undefined});
+   const categories=s?.categorySales?.map(r=>({label:r.name??"Uncategorized",value:finite(r.sales)}))??null;
+   charts.push({title:"Sales by Category",kind:"pie",unit:"money",points:categories,total:stat("Category Sales Total",completeTotal(categories)),
+     note:"Category amounts use item-line sales and returns; invoice totals may differ"});
+
+   const payments=s?.payments?.map(r=>({label:r.method,value:finite(r.amount)}))??null;
+   const credit=finite(s?.outstanding),creditRows=t.creditRows;
+   // Aged credit is a current balance of selected-period invoices, not a tender or cash refund.
+   // Do not report an apparently complete aging breakdown if the detail total is missing or disagrees.
+   const validDue=(due:unknown):due is string=>typeof due==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(due)&&Number.isFinite(Date.parse(due))&&new Date(Date.parse(due)).toISOString().slice(0,10)===due;
+   const creditComplete=credit!==null&&creditRows!==undefined&&creditRows.every(r=>finite(r.outstanding)!==null&&Number(r.outstanding)>0)&&Math.abs(creditRows.reduce((n,r)=>n+Number(r.outstanding),0)-credit)<0.005;
+   const agingComplete=creditComplete&&!preview&&validDue(data.today)&&creditRows.every(r=>r.due===null||r.due===""||validDue(r.due));
+   const creditAmount=(predicate:(r:Row)=>boolean)=>agingComplete?creditRows.filter(predicate).reduce((n,r)=>n+Number(r.outstanding),0):null;
+   charts.push({title:"Sales Receipts Before Refunds",kind:"pie",unit:"money",points:payments,total:stat("Payment Total Before Refunds",completeTotal(payments)),related:[
+     stat("Outstanding Sales Credit",credit),
+     stat("Open Credit Invoices",creditComplete?creditRows.length:null,"count"),
+     stat("Overdue Credit",creditAmount(r=>validDue(r.due)&&r.due<data.today)),
+     stat("Credit Without Due Date",creditAmount(r=>r.due===null||r.due===""))
+   ],note:preview?"Preview due dates are unavailable. Credit is not included in payment receipts.":"Receipts are before refunds. Credit shows current unpaid balances for selected-period invoices; overdue as of"});
+
+   const memberSales=finite(s?.loyaltyActivity?.sales);
+   // A share is only meaningful when both member and remaining sales are non-negative.
+   const share=memberSales!==null&&net!==null&&net>0&&memberSales>=0&&memberSales<=net?ratio(memberSales,net):null;
    c("Loyalty Performance","summary","count",[
+     stat("Member Net Sales",memberSales),
      stat("Purchasing Members",s?.loyaltyActivity?.members,"count"),
      stat("Member Invoices",s?.loyaltyActivity?.bills,"count"),
-     stat("Member Net Sales",s?.loyaltyActivity?.sales,"money"),
-     stat("Member Sales Contribution",ratio(finite(s?.loyaltyActivity?.sales),net),"percent"),
-     stat("Points Earned",null,"count"),stat("Points Redeemed",null,"count"),stat("Loyalty Discounts",null,"money"),
-     stat("Bill Count Rewards",null,"count"),stat("Cumulative Spending Rewards",null,"count"),stat("Rewards Redeemed",null,"count")
+     stat("Member Sales Contribution",share,"percent")
    ],"Membership uses current customer status; rewards history is not connected");
 
  }else if(section==="inventory"){
@@ -147,21 +164,27 @@ function ComparisonColumns({rows,tr,money}:{rows:AnalyticsPoint[];tr:(s:string)=
  </div>})}
  </div></div>;
 }
+function SalesTopicMetric({point,tr,money,unit,tone}:{point:AnalyticsPoint;tr:(s:string)=>string;money:(n:number)=>string;unit:AnalyticsUnit;tone?:string}){
+ return <div className={"rpt-sales-topic-metric"+(tone?" rpt-metric-"+tone:"")}><span>{tr(point.label)}</span><strong><FinancialAmount value={analyticsValue(point.value,point.unit??unit,money,tr)}/></strong>{point.detail&&<small>{point.detail}</small>}</div>;
+}
 function SalesSummary({chart,tr,money}:{chart:AnalyticsChart;tr:(s:string)=>string;money:(n:number)=>string}){
  const rows=chart.points??[],related=chart.related??[],financial=chart.title==="Sales & Profit Analysis";
- const sales=rows.slice(0,4),profit=rows.slice(4);
- const gross=Math.max(1,...sales.map(r=>Math.abs(r.value??0)));
- const renderRows=(items:AnalyticsPoint[],bars=false)=>items.map((r,i)=><div key={r.label} className={"rpt-sales-summary-row"+(["Net Sales","Net Profit"].includes(r.label)?" rpt-sales-summary-total":"")}>
-   <div className="rpt-analytics-point-label"><span>{tr(r.label)}</span><strong><FinancialAmount value={analyticsValue(r.value,r.unit??chart.unit,money,tr)}/></strong></div>
-   {bars&&r.value!==null&&<div className="rpt-analytics-track"><span style={{width:Math.abs(r.value)/gross*100+"%",background:i===1||i===2||r.value<0?"#c67580":undefined}}/></div>}
+ const renderRows=(items:AnalyticsPoint[])=>items.map(r=><div key={r.label} className="rpt-sales-summary-row">
+   <div className="rpt-analytics-point-label"><span>{tr(r.label)}{r.detail&&<small className="rpt-analytics-date">{r.detail}</small>}</span><strong><FinancialAmount value={analyticsValue(r.value,r.unit??chart.unit,money,tr)}/></strong></div>
  </div>);
+ if(!financial)return <div className="rpt-sales-loyalty-metrics">{rows.map((r,i)=><SalesTopicMetric key={r.label} point={r} tr={tr} money={money} unit={chart.unit} tone={["green","blue","amber","teal"][i]}/>)}</div>;
+ const netSales=rows.find(r=>r.label==="Net Sales"),netProfit=rows.find(r=>r.label==="Net Profit");
+ const sales=rows.filter(r=>["Gross Sales","Discount","Returns"].includes(r.label));
+ const profit=rows.filter(r=>!["Net Sales","Net Profit","Gross Sales","Discount","Returns"].includes(r.label));
  return <div className="rpt-sales-summary-columns">
-   <div className="rpt-sales-summary-group"><h3>{tr(financial?"Sales Breakdown":"Member Performance")}</h3>{renderRows(sales,financial)}{financial&&renderRows(related.filter(r=>r.label==="Discount Rate"||r.label==="Return Rate"))}</div>
-   <div className="rpt-sales-summary-group"><h3>{tr(financial?"Profit Breakdown":"Loyalty Rewards")}</h3>{renderRows(profit)}{financial&&renderRows(related.filter(r=>r.label==="Gross Profit Margin"||r.label==="Net Profit Margin"))}</div>
+   <div className="rpt-sales-summary-group"><h3>{tr("Sales Breakdown")}</h3>{netSales&&<SalesTopicMetric point={netSales} tr={tr} money={money} unit={chart.unit} tone="green"/>}{renderRows(sales)}{renderRows(related.filter(r=>r.label==="Previous Period Net Sales"||r.label==="Sales Growth"))}
+   {related.some(r=>r.label==="Sales Growth"&&r.value===null)&&<p className="rpt-sales-inline-note">{tr("Growth requires a positive previous-period sales total")}</p>}</div>
+   <div className="rpt-sales-summary-group"><h3>{tr("Profit Breakdown")}</h3>{netProfit&&<SalesTopicMetric point={netProfit} tr={tr} money={money} unit={chart.unit} tone="teal"/>}{renderRows(profit)}{renderRows(related.filter(r=>r.label==="Gross Profit Margin"||r.label==="Net Profit Margin"))}</div>
  </div>;
 }
 function RelatedAnalytics({chart,tr,money}:{chart:AnalyticsChart;tr:(s:string)=>string;money:(n:number)=>string}){
- return <div className="rpt-sales-related">{chart.related?.map(r=><div key={r.label} className="rpt-sales-related-stat"><span>{tr(r.label)}</span>{r.detail&&<small>{tr(r.detail)}</small>}<strong><FinancialAmount value={analyticsValue(r.value,r.unit??chart.unit,money,tr)}/></strong></div>)}</div>;
+ const credit=chart.title==="Sales Receipts Before Refunds",rows=chart.related??[];
+ return <div className="rpt-sales-related">{credit&&<h3>{tr("Credit Collection")}</h3>}{rows.map(r=><SalesTopicMetric key={r.label} point={r} tr={tr} money={money} unit={chart.unit} tone={r.label==="Outstanding Sales Credit"?"blue":r.label==="Overdue Credit"?"rose":undefined}/>)}</div>;
 }
 export function AnalyticsChartPanel({chart,tr,money,today,controls,sales=false}:{chart:AnalyticsChart;tr:(s:string)=>string;money:(v:number)=>string;today:string;controls?:ReactNode;sales?:boolean}){
  const rows=chart.points,valid=rows?.filter(r=>r.value!==null)??[],total=valid.reduce((n,r)=>n+Number(r.value),0);
@@ -177,8 +200,8 @@ export function AnalyticsChartPanel({chart,tr,money,today,controls,sales=false}:
  return <section className={"rpt-analytics-panel"+(chart.kind==="summary"?" rpt-analytics-summary":"")+(chart.title==="Sales Comparison"?" rpt-sales-comparison":"")}><h2><span>{pie?<AssessmentOutlined/>:<TrendingUpOutlined/>}{tr(chart.title)}</span></h2>
  {controls}
  {chart.context&&<p className="rpt-analytics-note rpt-comparison-context">{chart.context}</p>}
- {chart.note&&<p className="rpt-analytics-note">{tr(chart.note)}{chart.note==="Current invoice aging as of"?" "+today:""}</p>}
- {sales&&chart.kind==="summary"&&rows?.length?<SalesSummary chart={chart} tr={tr} money={money}/>:sales?<div className={"rpt-sales-chart-content"+(chart.kind==="pie"?" rpt-sales-pie-content":"")}>{visual}{!!chart.related?.length&&<RelatedAnalytics chart={chart} tr={tr} money={money}/>}</div>:visual}
+ {chart.note&&<p className="rpt-analytics-note">{tr(chart.note)}{(chart.note==="Current invoice aging as of"||chart.note==="Receipts are before refunds. Credit shows current unpaid balances for selected-period invoices; overdue as of")?" "+today:""}</p>}
+ {sales&&chart.kind==="summary"&&rows?.length?<SalesSummary chart={chart} tr={tr} money={money}/>:sales?<div className={"rpt-sales-chart-content"+(chart.kind==="pie"&&!!chart.related?.length?" rpt-sales-pie-content":"")}><div className="rpt-sales-chart-primary">{chart.total&&!pie&&<SalesTopicMetric point={chart.total} tr={tr} money={money} unit={chart.unit} tone="green"/>}{visual}</div>{!!chart.related?.length&&<RelatedAnalytics chart={chart} tr={tr} money={money}/>}</div>:visual}
  </section>;
 }
 
@@ -222,14 +245,15 @@ function SalesAnalyticsPager({model,tr,money,today,language,comparisonControls}:
  </div>;
 }
 export function AnalyticsView({model,tr,money,today,section,language,comparisonControls}:{model:AnalyticsModel;tr:(s:string)=>string;money:(n:number)=>string;today:string;section:string;language:"EN"|"SI";comparisonControls?:ReactNode}){
- const tones=section==="sales"?["green","teal","amber","blue","rose"]:section==="inventory"?["blue","expiry","amber","rose"]:section==="purchases"?["green","blue","purple","rose"]:["green","blue","purple","amber","rose"];
- const icons=section==="sales"?[PaidOutlined,AccountBalanceWalletOutlined,TrendingUpOutlined,ReceiptLongOutlined,UndoOutlined]:section==="inventory"?[PaidOutlined,EventBusyOutlined,WarningAmberOutlined,InboxOutlined]:section==="purchases"?[ShoppingCartOutlined,InventoryOutlined,ReceiptLongOutlined,UndoOutlined]:section==="customers"?[PaidOutlined,PeopleOutlined,AccountBalanceWalletOutlined,WarningAmberOutlined,ReceiptLongOutlined]:section==="suppliers"?[ReceiptLongOutlined,LocalShippingOutlined,AccountBalanceWalletOutlined,WarningAmberOutlined]:section==="financial"?[PaidOutlined,ReceiptLongOutlined,TrendingUpOutlined,AccountBalanceWalletOutlined,AssessmentOutlined]:[VerifiedUserOutlined,WarningAmberOutlined,UndoOutlined,InventoryOutlined];
+ const tones=section==="inventory"?["blue","expiry","amber","rose"]:section==="purchases"?["green","blue","purple","rose"]:["green","blue","purple","amber","rose"];
+ const icons=section==="inventory"?[PaidOutlined,EventBusyOutlined,WarningAmberOutlined,InboxOutlined]:section==="purchases"?[ShoppingCartOutlined,InventoryOutlined,ReceiptLongOutlined,UndoOutlined]:section==="customers"?[PaidOutlined,PeopleOutlined,AccountBalanceWalletOutlined,WarningAmberOutlined,ReceiptLongOutlined]:section==="suppliers"?[ReceiptLongOutlined,LocalShippingOutlined,AccountBalanceWalletOutlined,WarningAmberOutlined]:section==="financial"?[PaidOutlined,ReceiptLongOutlined,TrendingUpOutlined,AccountBalanceWalletOutlined,AssessmentOutlined]:[VerifiedUserOutlined,WarningAmberOutlined,UndoOutlined,InventoryOutlined];
  return <div className={"rpt-analytics-view"+(section==="sales"?" rpt-sales-analytics":"")}>
  {model.note&&<p className="rpt-analytics-context"><InfoOutlined/>{tr(model.note)}{(model.note==="Stock balances as of"||model.note==="Current invoice aging as of")?" "+today:""}</p>}
- <section className="rpt-summary-strip rpt-analytics-metrics">{model.metrics.map((m,i)=>{const Icon=icons[i]??AssessmentOutlined;return <div key={m.label} className={"rpt-metric-"+tones[i%tones.length]}><span className="rpt-metric-label"><Icon aria-hidden="true"/>{tr(m.label)}</span><strong><FinancialAmount value={analyticsValue(m.value,m.unit,money,tr,m.notApplicable)}/></strong></div>})}</section>
+ {section!=="sales"&&<section className="rpt-summary-strip rpt-analytics-metrics">{model.metrics.map((m,i)=>{const Icon=icons[i]??AssessmentOutlined;return <div key={m.label} className={"rpt-metric-"+tones[i%tones.length]}><span className="rpt-metric-label"><Icon aria-hidden="true"/>{tr(m.label)}</span><strong><FinancialAmount value={analyticsValue(m.value,m.unit,money,tr,m.notApplicable)}/></strong></div>})}</section>}
  {section==="sales"?<SalesAnalyticsPager model={model} tr={tr} money={money} today={today} language={language} comparisonControls={comparisonControls}/>:<div className="rpt-analytics-grid">{model.charts.map(chart=><AnalyticsChartPanel chart={chart} key={chart.title} tr={tr} money={money} today={today}/>)}</div>}
  </div>;
 }
+
 
 
 

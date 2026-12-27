@@ -934,8 +934,6 @@
 .rpt-sales-summary-row:last-child{border-bottom:0}
 .rpt-sales-summary-row .rpt-analytics-point-label{font-size:var(--pos-ui-text,14px);gap:12px}
 .rpt-sales-summary-row .rpt-analytics-point-label strong{font-size:var(--pos-ui-text,14px);white-space:normal;overflow-wrap:anywhere}
-.rpt-sales-summary-total{background:#E3F1E8;font-weight:650}
-.rpt-sales-summary-row .rpt-analytics-track{height:9px}
 .rpt-sales-chart-content{display:flex;flex-direction:column;flex:1 0 auto;min-width:0;padding:14px;gap:14px}
 .rpt-sales-chart-content.rpt-sales-pie-content{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start;gap:18px}
 .rpt-sales-chart-content .rpt-analytics-chart{align-items:flex-start;gap:20px;padding:0}
@@ -952,11 +950,6 @@
 .rpt-sales-chart-content .rpt-analytics-track{height:11px}
 .rpt-sales-related{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;min-width:0}
 .rpt-sales-pie-content .rpt-sales-related{grid-template-columns:minmax(0,1fr)}
-.rpt-sales-related-stat{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border:1px solid #D5DFD9;border-radius:6px;background:#F2F7F3;min-width:0}
-.rpt-sales-related-stat>span{font-size:var(--pos-ui-label,12px);color:#52675B;overflow-wrap:anywhere}
-.rpt-sales-related-stat>small{font-size:var(--pos-ui-text,14px);color:var(--pos-ui-ink,#142033);overflow-wrap:anywhere}
-.rpt-sales-related-stat>strong{color:var(--pos-primary,#004535);font-size:clamp(17px,1.3cqw,24px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.rpt-sales-related-stat>strong .pos-financial-amount{white-space:normal}
 .rpt-sales-analytics-navigation{display:flex;align-items:center;justify-content:center;gap:12px;flex:none;padding:2px 0}
 .rpt-sales-page-count{font-size:var(--pos-ui-label,12px);color:#52675B;min-width:35px;font-variant-numeric:tabular-nums}
 .rpt-sales-chart-content .rpt-comparison-columns{padding:0 0 8px;flex:1 0 auto}
@@ -976,3 +969,28 @@
  .rpt-sales-chart-content .rpt-analytics-pie{flex-direction:column;align-items:stretch}
  .rpt-sales-chart-content .rpt-analytics-ring{width:170px;flex:none;align-self:center}
 }
+
+
+/* Topic-level metrics replace the shared sales KPI strip. */
+.rpt-sales-topic-metric{display:flex;flex-direction:column;justify-content:center;gap:7px;border:1px solid #D5DFD9;border-radius:6px;padding:12px 15px;min-width:0;background:linear-gradient(125deg,var(--metric-soft,#fff),var(--metric-bg,#F4F7F5))}
+.rpt-sales-topic-metric>span{color:var(--pos-ui-ink,#142033);font-size:var(--pos-ui-text,14px);font-weight:650;overflow-wrap:anywhere}
+.rpt-sales-topic-metric>strong{color:var(--pos-ui-ink,#142033);font-size:clamp(21px,1.65cqw,30px);font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.rpt-sales-topic-metric>strong .pos-financial-amount{white-space:normal}
+.rpt-sales-topic-metric>small,.rpt-sales-inline-note{font-size:var(--pos-ui-label,12px);color:#52675B;line-height:1.5;overflow-wrap:anywhere}
+.rpt-sales-summary-group>.rpt-sales-topic-metric{border-width:0 0 1px;border-radius:0;padding:14px}
+.rpt-sales-inline-note{margin:0;padding:8px 14px}
+.rpt-sales-loyalty-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-content:start;gap:12px;padding:15px}
+.rpt-sales-chart-primary{display:flex;flex-direction:column;gap:12px;min-width:0;flex:1 0 auto}
+.rpt-sales-chart-primary>.rpt-analytics-chart{min-height:0}
+.rpt-sales-related>h3{color:var(--pos-primary,#004535);font-size:var(--pos-ui-text,14px);margin:0;grid-column:1/-1}
+.rpt-sales-chart-content:not(.rpt-sales-pie-content)>.rpt-sales-related{grid-template-columns:minmax(0,1fr);align-self:flex-end;width:min(100%,360px)}
+.rpt-sales-chart-content:not(.rpt-sales-pie-content) .rpt-analytics-pie{gap:25px;align-items:center}
+.rpt-sales-chart-content:not(.rpt-sales-pie-content) .rpt-analytics-ring{flex-basis:clamp(145px,19cqw,320px)}
+@container(max-width:1000px){.rpt-sales-loyalty-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container(max-width:520px){
+ .rpt-sales-loyalty-metrics{grid-template-columns:minmax(0,1fr);padding:10px}
+ .rpt-sales-chart-content:not(.rpt-sales-pie-content) .rpt-analytics-ring{flex-basis:auto}
+}
+
+.rpt-sales-analytics-surface:has(.rpt-sales-loyalty-metrics){align-items:flex-start}
+.rpt-sales-analytics-surface:has(.rpt-sales-loyalty-metrics)>.rpt-analytics-panel{min-height:0}
