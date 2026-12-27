@@ -45,6 +45,8 @@ const reportLabels: Record<string,string> = {
 "Gross Sales":"මුළු විකුණුම්",
 "Sales Revenue (excl. tax)":"විකුණුම් ආදායම (බදු රහිත)",
 "Sales & Profit":"විකුණුම් හා ලාභය",
+"Sales Composition":"විකුණුම් සංයුතිය",
+"Payments & Credit":"ගෙවීම් හා ණය",
 "Sales Receipts":"විකුණුම් ලැබීම්",
 "Analytics Views":"විශ්ලේෂණ දර්ශන",
 "Sales Breakdown":"විකුණුම් විස්තර",
@@ -634,7 +636,7 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  const comparisonContext=[tr(modeLabel),comparisonFrom+" – "+comparisonTo,comparisonScopeLabel,...(comparisonResponse?.excludedBusinesses?[tr("Different-currency businesses excluded")+": "+comparisonResponse.excludedBusinesses]:[]),...(comparisonMode==="monthly"||comparisonMode==="yearly"?[tr("Partial first or last periods follow selected dates")]:[])].join(" · ");
  const salesComparisonChart:AnalyticsChart={title:"Sales Comparison",kind:comparisonMode==="monthly"||comparisonMode==="yearly"?"column":"bar",unit:"money",points:comparisonResponse?.points.map(p=>({label:p.label,value:p.value!==""&&Number.isFinite(Number(p.value))?Number(p.value):null}))??null,context:comparisonContext,status:comparisonResponse?undefined:comparisonError?"error":"loading",error:comparisonError};
  const comparisonControls=<div className="rpt-comparison-controls">
-   <nav className="rpt-inventory-tabs rpt-comparison-tabs" aria-label={tr("Comparison Type")}>{comparisonModes.map(m=><button type="button" key={m.value} aria-pressed={comparisonMode===m.value} className={comparisonMode===m.value?"active":""} onClick={()=>setComparisonMode(m.value)}>{tr(m.label)}</button>)}</nav>
+   <div className="rpt-comparison-type"><PosDropdown dashboardMenu menuFontSize={language==="SI"?14:13} aria-label={tr("Comparison Type")} value={comparisonMode} onChange={e=>{const mode=comparisonModes.find(m=>m.value===e.target.value);if(mode)setComparisonMode(mode.value)}}>{comparisonModes.map(m=><option key={m.value} value={m.value}>{tr(m.label)}</option>)}</PosDropdown></div>
    <PosDateTimeFilter language={language} mode="date" max={comparisonToday} value={comparisonDate} onChange={v=>setComparisonDates(old=>({...old,[comparisonMode]:{...v,from:"",to:""}}))} allowLast resetPeriod="month"/>
  </div>;
  const error = purchaseReport&&purchaseScopeResult?.token===token&&purchaseScopeResult.error?purchaseScopeResult.error:purchaseReport&&purchaseScopes&&!purchaseScopes.businesses.length?tr("No records for this report."):inventoryReport&&inventoryScopeResult?.token===token&&inventoryScopeResult.error?inventoryScopeResult.error:inventoryReport&&inventoryScopes&&!inventoryScopes.businesses.length?tr("No records for this report."):section==='sales'&&scopeResult?.token===token&&scopeResult.error?scopeResult.error:section==='sales'&&scopes&&!scopes.businesses.length?tr('No records for this report.'):result?.key === requestKey ? result.error : undefined;
@@ -912,6 +914,7 @@ function ReportEmpty({message,information=false}:{message:string;information?:bo
  const Icon=information?InfoOutlined:InboxOutlined;
  return <div className="rpt-empty-state" role="status"><Icon aria-hidden="true"/><span>{message}</span></div>;
 }
+
 
 
 

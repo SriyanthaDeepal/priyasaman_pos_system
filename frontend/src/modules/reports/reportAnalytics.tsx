@@ -1,5 +1,5 @@
 import {useRef,useState,type ReactNode,type TouchEvent,type KeyboardEvent} from "react";
-import PosPageNavigation from "../../components/common/PosPageNavigation";
+import PosDropdown from "../../components/common/PosDropdown";
 import type {ReportData, Row} from "./reportData";
 import FinancialAmount from "../../components/common/FinancialAmount";
 import {AssessmentOutlined, TrendingUpOutlined, InfoOutlined, PaidOutlined, AccountBalanceWalletOutlined, ReceiptLongOutlined, UndoOutlined, InventoryOutlined, EventBusyOutlined, WarningAmberOutlined, InboxOutlined, ShoppingCartOutlined, PeopleOutlined, LocalShippingOutlined, VerifiedUserOutlined} from "@mui/icons-material";
@@ -151,45 +151,64 @@ export function analyticsValue(value:number|null,unit:AnalyticsUnit,money:(n:num
 }
 const palette=["#31865c","#77a6ca","#a193c8","#dfb465","#76b9af","#c78b9e","#8a9ca6","#558c70"];
 function ComparisonColumns({rows,tr,money}:{rows:AnalyticsPoint[];tr:(s:string)=>string;money:(n:number)=>string}){
- const positive=Math.max(0,...rows.map(r=>r.value??0)),negative=Math.max(0,...rows.map(r=>-(r.value??0))),span=positive+negative||1;
- const above=positive+negative===0?100:positive/span*100;
- return <div className="rpt-comparison-columns" tabIndex={0} aria-label={tr("Sales Comparison")}>
- <div className="rpt-comparison-column-series" style={{gridTemplateColumns:`repeat(${rows.length},minmax(78px,1fr))`}}>
- {rows.map((r,i)=>{const amount=r.value??0;return <div key={i} className="rpt-comparison-column" title={tr(r.label)+": "+analyticsValue(r.value,"money",money,tr)}>
-   <div className="rpt-comparison-plot">
-     <div className="rpt-comparison-positive" style={{height:above+"%"}}>{amount>0&&<span style={{height:(positive?amount/positive*100:0)+"%"}}/>}</div>
-     {negative>0&&<div className="rpt-comparison-negative" style={{height:(100-above)+"%"}}>{amount<0&&<span style={{height:-amount/negative*100+"%"}}/>}</div>}
+ const positive=Math.max(0,...rows.map(r=>r.value??0)),negative=Math.max(0,...rows.map(r=>-(r.value??0)));
+ const raw=(positive+negative||1)/4,power=10**Math.floor(Math.log10(raw)),step=([1,2,2.5,5,10].find(n=>n*power>=raw)??10)*power;
+ const high=positive||!negative?Math.ceil((positive||1)/step)*step:0,low=-Math.ceil(negative/step)*step,span=high-low||1;
+ const ticks=Array.from({length:Math.round(span/step)+1},(_,i)=>Math.round((high-i*step)*1000000)/1000000);
+ const above=high/span*100;
+ return <div className="rpt-comparison-columns" aria-label={tr("Sales Comparison")}>
+   <div className="rpt-comparison-axis" aria-hidden="true"><b>{ticks.map(money).sort((a,b)=>b.length-a.length)[0]}</b>{ticks.map((v,i)=><span key={i} style={{top:(high-v)/span*100+"%"}}>{money(v)}</span>)}</div>
+   <div className="rpt-comparison-scroll" tabIndex={0} aria-label={tr("Sales Comparison")}>
+    <div className="rpt-comparison-column-series" style={{gridTemplateColumns:`repeat(${rows.length},minmax(86px,1fr))`,minWidth:rows.length*86}}>
+      <div className="rpt-comparison-gridlines" aria-hidden="true">{ticks.map((v,i)=><i key={i} className={v===0?"baseline":""} style={{top:(high-v)/span*100+"%"}}/>)}</div>
+      {rows.map((r,i)=>{const amount=r.value??0;return <div key={i} className="rpt-comparison-column" title={tr(r.label)+": "+analyticsValue(r.value,"money",money,tr)}>
+        <div className="rpt-comparison-plot">
+          <div className="rpt-comparison-positive" style={{height:above+"%"}}>{amount>0&&<span style={{height:(high?amount/high*100:0)+"%"}}/>}</div>
+          {low<0&&<div className="rpt-comparison-negative" style={{height:(100-above)+"%"}}>{amount<0&&<span style={{height:amount/low*100+"%"}}/>}</div>}
+        </div>
+        <span className="rpt-comparison-label">{tr(r.label)}</span><strong>{analyticsValue(r.value,"money",money,tr)}</strong>
+      </div>})}
+    </div>
    </div>
-   <span className="rpt-comparison-label">{tr(r.label)}</span><strong>{analyticsValue(r.value,"money",money,tr)}</strong>
- </div>})}
- </div></div>;
+ </div>;
 }
 function SalesTopicMetric({point,tr,money,unit,tone}:{point:AnalyticsPoint;tr:(s:string)=>string;money:(n:number)=>string;unit:AnalyticsUnit;tone?:string}){
  return <div className={"rpt-sales-topic-metric"+(tone?" rpt-metric-"+tone:"")}><span>{tr(point.label)}</span><strong><FinancialAmount value={analyticsValue(point.value,point.unit??unit,money,tr)}/></strong>{point.detail&&<small>{point.detail}</small>}</div>;
 }
+function SalesDetailRows({rows,tr,money,unit}:{rows:AnalyticsPoint[];tr:(s:string)=>string;money:(n:number)=>string;unit:AnalyticsUnit}){
+ return <div className="rpt-sales-detail-rows">{rows.map(r=><div key={r.label} className={"rpt-sales-summary-row"+(r.label==="Overdue Credit"&&r.value!==null&&r.value>0?" rpt-sales-overdue":"")}>
+   <div className="rpt-analytics-point-label"><span>{tr(r.label)}{r.detail&&<small className="rpt-analytics-date">{r.detail}</small>}</span><strong><FinancialAmount value={analyticsValue(r.value,r.unit??unit,money,tr)}/></strong></div>
+ </div>)}</div>;
+}
 function SalesSummary({chart,tr,money}:{chart:AnalyticsChart;tr:(s:string)=>string;money:(n:number)=>string}){
  const rows=chart.points??[],related=chart.related??[],financial=chart.title==="Sales & Profit Analysis";
- const renderRows=(items:AnalyticsPoint[])=>items.map(r=><div key={r.label} className="rpt-sales-summary-row">
-   <div className="rpt-analytics-point-label"><span>{tr(r.label)}{r.detail&&<small className="rpt-analytics-date">{r.detail}</small>}</span><strong><FinancialAmount value={analyticsValue(r.value,r.unit??chart.unit,money,tr)}/></strong></div>
- </div>);
- if(!financial)return <div className="rpt-sales-loyalty-metrics">{rows.map((r,i)=><SalesTopicMetric key={r.label} point={r} tr={tr} money={money} unit={chart.unit} tone={["green","blue","amber","teal"][i]}/>)}</div>;
+ const details=(items:AnalyticsPoint[])=><SalesDetailRows rows={items} tr={tr} money={money} unit={chart.unit}/>;
+ if(!financial){
+   const memberSales=rows.find(r=>r.label==="Member Net Sales"),share=rows.find(r=>r.label==="Member Sales Contribution");
+   return <div className="rpt-sales-loyalty-content">{memberSales&&<SalesTopicMetric point={memberSales} tr={tr} money={money} unit={chart.unit} tone="green"/>}
+     {details(rows.filter(r=>r!==memberSales))}
+     {share?.value!==null&&share?.value!==undefined&&<div className="rpt-analytics-track rpt-loyalty-share" aria-hidden="true"><span style={{width:Math.max(0,Math.min(100,share.value))+"%"}}/></div>}
+   </div>;
+ }
  const netSales=rows.find(r=>r.label==="Net Sales"),netProfit=rows.find(r=>r.label==="Net Profit");
  const sales=rows.filter(r=>["Gross Sales","Discount","Returns"].includes(r.label));
  const profit=rows.filter(r=>!["Net Sales","Net Profit","Gross Sales","Discount","Returns"].includes(r.label));
  return <div className="rpt-sales-summary-columns">
-   <div className="rpt-sales-summary-group"><h3>{tr("Sales Breakdown")}</h3>{netSales&&<SalesTopicMetric point={netSales} tr={tr} money={money} unit={chart.unit} tone="green"/>}{renderRows(sales)}{renderRows(related.filter(r=>r.label==="Previous Period Net Sales"||r.label==="Sales Growth"))}
+   <div className="rpt-sales-summary-group"><h3>{tr("Sales Breakdown")}</h3>{details(sales)}{netSales&&<SalesTopicMetric point={netSales} tr={tr} money={money} unit={chart.unit} tone="green"/>}{details(related.filter(r=>r.label==="Previous Period Net Sales"||r.label==="Sales Growth"))}
    {related.some(r=>r.label==="Sales Growth"&&r.value===null)&&<p className="rpt-sales-inline-note">{tr("Growth requires a positive previous-period sales total")}</p>}</div>
-   <div className="rpt-sales-summary-group"><h3>{tr("Profit Breakdown")}</h3>{netProfit&&<SalesTopicMetric point={netProfit} tr={tr} money={money} unit={chart.unit} tone="teal"/>}{renderRows(profit)}{renderRows(related.filter(r=>r.label==="Gross Profit Margin"||r.label==="Net Profit Margin"))}</div>
+   <div className="rpt-sales-summary-group"><h3>{tr("Profit Breakdown")}</h3>{details(profit)}{netProfit&&<SalesTopicMetric point={netProfit} tr={tr} money={money} unit={chart.unit} tone="teal"/>}{details(related.filter(r=>r.label==="Gross Profit Margin"||r.label==="Net Profit Margin"))}</div>
  </div>;
 }
 function RelatedAnalytics({chart,tr,money}:{chart:AnalyticsChart;tr:(s:string)=>string;money:(n:number)=>string}){
- const credit=chart.title==="Sales Receipts Before Refunds",rows=chart.related??[];
- return <div className="rpt-sales-related">{credit&&<h3>{tr("Credit Collection")}</h3>}{rows.map(r=><SalesTopicMetric key={r.label} point={r} tr={tr} money={money} unit={chart.unit} tone={r.label==="Outstanding Sales Credit"?"blue":r.label==="Overdue Credit"?"rose":undefined}/>)}</div>;
+ const rows=chart.related??[],credit=chart.title==="Sales Receipts Before Refunds",outstanding=rows.find(r=>r.label==="Outstanding Sales Credit");
+ if(credit)return <div className="rpt-sales-related rpt-sales-credit"><h3>{tr("Credit Collection")}</h3>{outstanding&&<SalesTopicMetric point={outstanding} tr={tr} money={money} unit={chart.unit} tone="blue"/>}<SalesDetailRows rows={rows.filter(r=>r!==outstanding)} tr={tr} money={money} unit={chart.unit}/></div>;
+ return <div className="rpt-sales-related">{rows.map(r=><SalesTopicMetric key={r.label} point={r} tr={tr} money={money} unit={chart.unit}/>)}</div>;
 }
-export function AnalyticsChartPanel({chart,tr,money,today,controls,sales=false}:{chart:AnalyticsChart;tr:(s:string)=>string;money:(v:number)=>string;today:string;controls?:ReactNode;sales?:boolean}){
+export function AnalyticsChartPanel({chart,tr,money,today,controls,sales=false,embedded=false,showHeading=true}:{chart:AnalyticsChart;tr:(s:string)=>string;money:(v:number)=>string;today:string;controls?:ReactNode;sales?:boolean;embedded?:boolean;showHeading?:boolean}){
  const rows=chart.points,valid=rows?.filter(r=>r.value!==null)??[],total=valid.reduce((n,r)=>n+Number(r.value),0);
  const pie=chart.kind==="pie"&&valid.length>0&&rows?.every(r=>r.value!==null&&r.value>=0)&&total>0;
  let offset=0;const stops=valid.map((r,i)=>{const start=offset;offset+=total>0?Number(r.value)/total*100:0;return palette[i%palette.length]+" "+start+"% "+offset+"%"});
+ const comparison=chart.title==="Sales Comparison";
  const signed=valid.some(r=>Number(r.value)<0),max=Math.max(1,...valid.filter(r=>r.label!=="Sales Difference").map(r=>Math.abs(Number(r.value))));
  const visual=chart.status?<div className="rpt-analytics-empty" role={chart.status==="error"?"alert":"status"}><InfoOutlined/>{chart.status==="loading"?tr("Loading report…"):chart.error??tr("Unavailable")}</div>:chart.kind==="column"&&rows?.length?<ComparisonColumns rows={rows} tr={tr} money={money}/>:!rows||(!valid.length&&chart.kind!=="summary")||!rows.length?<div className="rpt-analytics-empty" role="status"><InfoOutlined/>{tr(rows===null||!!rows?.length?"Unavailable":"No records for this report.")}</div>:<div className={"rpt-analytics-chart"+(pie?" rpt-analytics-pie":"")}>
  {pie&&<div className="rpt-analytics-ring" role="img" aria-label={tr(chart.title)+": "+valid.map(r=>tr(r.label)+" "+(Number(r.value)/total*100).toFixed(1)+"%").join(", ")} style={{background:"conic-gradient("+stops.join(",")+")"}}><div><small>{tr("Total")}</small><FinancialAmount value={analyticsValue(total,chart.unit,money,tr)}/></div></div>}
@@ -197,29 +216,27 @@ export function AnalyticsChartPanel({chart,tr,money,today,controls,sales=false}:
  {rows.map((r,i)=><div className="rpt-analytics-point" key={i}><div className="rpt-analytics-point-label">{pie&&<i style={{background:palette[valid.indexOf(r)%palette.length]}}/>}<span title={tr(r.label)}>{tr(r.label)}{r.detail&&<small className="rpt-analytics-date">{r.detail}</small>}</span><strong><FinancialAmount value={analyticsValue(r.value,r.unit??chart.unit,money,tr)}/></strong>{pie&&<small>{(Number(r.value)/total*100).toFixed(1)}%</small>}</div>
  {!pie&&chart.kind==="bar"&&r.label!=="Sales Difference"&&r.value!==null&&<div className={"rpt-analytics-track"+(signed?" signed":"")}><span style={{width:Math.abs(r.value)/max*(signed?50:100)+"%",...(signed?r.value<0?{right:"50%",background:"#c67580"}:{left:"50%"}:{})}}/></div>}</div>)}
  </div></div>;
- return <section className={"rpt-analytics-panel"+(chart.kind==="summary"?" rpt-analytics-summary":"")+(chart.title==="Sales Comparison"?" rpt-sales-comparison":"")}><h2><span>{pie?<AssessmentOutlined/>:<TrendingUpOutlined/>}{tr(chart.title)}</span></h2>
- {controls}
+ return <section className={"rpt-analytics-panel"+(chart.kind==="summary"?" rpt-analytics-summary":"")+(comparison?" rpt-sales-comparison":"")+(embedded?" rpt-sales-embedded":"")}>{showHeading&&<h2><span>{pie?<AssessmentOutlined/>:<TrendingUpOutlined/>}{tr(chart.title)}</span></h2>}
+ {sales&&comparison?<div className="rpt-sales-comparison-toolbar">{controls}{!!chart.related?.length&&<RelatedAnalytics chart={chart} tr={tr} money={money}/>}</div>:controls}
  {chart.context&&<p className="rpt-analytics-note rpt-comparison-context">{chart.context}</p>}
  {chart.note&&<p className="rpt-analytics-note">{tr(chart.note)}{(chart.note==="Current invoice aging as of"||chart.note==="Receipts are before refunds. Credit shows current unpaid balances for selected-period invoices; overdue as of")?" "+today:""}</p>}
- {sales&&chart.kind==="summary"&&rows?.length?<SalesSummary chart={chart} tr={tr} money={money}/>:sales?<div className={"rpt-sales-chart-content"+(chart.kind==="pie"&&!!chart.related?.length?" rpt-sales-pie-content":"")}><div className="rpt-sales-chart-primary">{chart.total&&!pie&&<SalesTopicMetric point={chart.total} tr={tr} money={money} unit={chart.unit} tone="green"/>}{visual}</div>{!!chart.related?.length&&<RelatedAnalytics chart={chart} tr={tr} money={money}/>}</div>:visual}
+ {sales&&chart.kind==="summary"&&rows?.length?<SalesSummary chart={chart} tr={tr} money={money}/>:sales?<div className={"rpt-sales-chart-content"+(chart.kind==="pie"&&!!chart.related?.length?" rpt-sales-pie-content":"")}><div className="rpt-sales-chart-primary">{chart.title==="Sales Receipts Before Refunds"&&<h3>{tr(chart.title)}</h3>}{chart.total&&!pie&&<SalesTopicMetric point={chart.total} tr={tr} money={money} unit={chart.unit} tone="green"/>}{visual}</div>{!comparison&&!!chart.related?.length&&<RelatedAnalytics chart={chart} tr={tr} money={money}/>}</div>:visual}
  </section>;
 }
 
 const salesPages=[
- {title:"Sales & Profit Analysis",label:"Sales & Profit"},
- {title:"Sales Comparison",label:"Sales Comparison"},
- {title:"Sales by Category",label:"Sales by Category"},
- {title:"Sales Receipts Before Refunds",label:"Sales Receipts"},
- {title:"Loyalty Performance",label:"Loyalty Performance"}
+ {label:"Sales & Profit",titles:["Sales & Profit Analysis"]},
+ {label:"Sales Comparison",titles:["Sales Comparison"]},
+ {label:"Sales Composition",titles:["Sales by Category","Loyalty Performance"]},
+ {label:"Payments & Credit",titles:["Sales Receipts Before Refunds"]}
 ] as const;
 function SalesAnalyticsPager({model,tr,money,today,language,comparisonControls}:{model:AnalyticsModel;tr:(s:string)=>string;money:(n:number)=>string;today:string;language:"EN"|"SI";comparisonControls?:ReactNode}){
  const [page,setPage]=useState(0);
  const start=useRef<{x:number;y:number}|null>(null);
- const pages=salesPages.map(item=>({item,chart:model.charts.find(chart=>chart.title===item.title)}));
- const change=(i:number)=>setPage(Math.max(0,Math.min(pages.length-1,i)));
+ const change=(i:number)=>{if(Number.isInteger(i))setPage(Math.max(0,Math.min(salesPages.length-1,i)))};
  const touchStart=(e:TouchEvent<HTMLDivElement>)=>{
    start.current=null;
-   if(e.touches.length!==1||(e.target instanceof Element&&e.target.closest("button,input,select,textarea,a,[role=button],.pos-date-filter,.rpt-comparison-columns")))return;
+   if(e.touches.length!==1||(e.target instanceof Element&&e.target.closest("button,input,select,textarea,a,[role=button],[role=combobox],.pos-date-filter,.rpt-comparison-columns")))return;
    start.current={x:e.touches[0].clientX,y:e.touches[0].clientY};
  };
  const touchEnd=(e:TouchEvent<HTMLDivElement>)=>{
@@ -230,19 +247,21 @@ function SalesAnalyticsPager({model,tr,money,today,language,comparisonControls}:
  };
  const keyboard=(e:KeyboardEvent<HTMLElement>)=>{
    if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight")return;
-   e.preventDefault();
-   const next=Math.max(0,Math.min(pages.length-1,page+(e.key==="ArrowRight"?1:-1)));
-   change(next);
-   e.currentTarget.querySelectorAll<HTMLButtonElement>("button")[next]?.focus();
+   e.preventDefault();change(page+(e.key==="ArrowRight"?1:-1));
  };
- const current=pages[page];
- return <div className="rpt-sales-analytics-pager">
-   <nav className="rpt-inventory-tabs rpt-sales-analytics-tabs" aria-label={tr("Analytics Views")} onKeyDown={keyboard}>{pages.map(({item},i)=><button key={item.title} type="button" className={i===page?"active":""} aria-pressed={i===page} onClick={()=>change(i)}>{tr(item.label)}</button>)}</nav>
-   <div className="rpt-sales-analytics-surface" onTouchStart={touchStart} onTouchEnd={touchEnd} onTouchCancel={()=>{start.current=null}}>
-     {current.chart?<AnalyticsChartPanel key={current.item.title} chart={current.chart} sales tr={tr} money={money} today={today} controls={current.item.title==="Sales Comparison"?comparisonControls:undefined}/>:<section className="rpt-analytics-panel"><h2>{tr(current.item.title)}</h2><div className="rpt-analytics-empty" role="status">{tr("Unavailable")}</div></section>}
+ const current=salesPages[page],composition=current.titles.length>1;
+ return <section className="rpt-analytics-panel rpt-sales-compact-panel" aria-label={tr(current.label)}>
+   <header className="rpt-sales-panel-header">
+     <div className="rpt-sales-view-selector"><AssessmentOutlined aria-hidden="true"/><PosDropdown dashboardMenu menuFontSize={language==="SI"?14:13} aria-label={tr("Analytics Views")} value={page} onChange={e=>change(Number(e.target.value))}>{salesPages.map((item,i)=><option key={item.label} value={i}>{tr(item.label)}</option>)}</PosDropdown></div>
+     <nav className="rpt-sales-header-arrows" aria-label={tr("Analytics Views")} onKeyDown={keyboard}>
+       <button type="button" className="rpt-control" disabled={page===0} onClick={()=>change(page-1)} aria-label={language==="SI"?"පෙර පිටුව":"Previous view"}>‹</button>
+       <button type="button" className="rpt-control" disabled={page===salesPages.length-1} onClick={()=>change(page+1)} aria-label={language==="SI"?"ඊළඟ පිටුව":"Next view"}>›</button>
+     </nav>
+   </header>
+   <div className={"rpt-sales-analytics-surface"+(composition?" rpt-sales-composition":"")} onTouchStart={touchStart} onTouchEnd={touchEnd} onTouchCancel={()=>{start.current=null}}>
+     {current.titles.map(title=>{const chart=model.charts.find(c=>c.title===title);return chart?<AnalyticsChartPanel key={title} chart={chart} sales embedded showHeading={composition} tr={tr} money={money} today={today} controls={title==="Sales Comparison"?comparisonControls:undefined}/>:<div key={title} className="rpt-analytics-empty" role="status">{tr(title)} · {tr("Unavailable")}</div>})}
    </div>
-   <div className="rpt-sales-analytics-navigation"><PosPageNavigation page={page} pageCount={pages.length} onChange={change} language={language}/><span className="rpt-sales-page-count" aria-live="polite">{page+1} / {pages.length}</span></div>
- </div>;
+ </section>;
 }
 export function AnalyticsView({model,tr,money,today,section,language,comparisonControls}:{model:AnalyticsModel;tr:(s:string)=>string;money:(n:number)=>string;today:string;section:string;language:"EN"|"SI";comparisonControls?:ReactNode}){
  const tones=section==="inventory"?["blue","expiry","amber","rose"]:section==="purchases"?["green","blue","purple","rose"]:["green","blue","purple","amber","rose"];
@@ -253,6 +272,7 @@ export function AnalyticsView({model,tr,money,today,section,language,comparisonC
  {section==="sales"?<SalesAnalyticsPager model={model} tr={tr} money={money} today={today} language={language} comparisonControls={comparisonControls}/>:<div className="rpt-analytics-grid">{model.charts.map(chart=><AnalyticsChartPanel chart={chart} key={chart.title} tr={tr} money={money} today={today}/>)}</div>}
  </div>;
 }
+
 
 
 
