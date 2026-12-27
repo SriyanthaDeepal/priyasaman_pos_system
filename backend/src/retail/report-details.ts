@@ -90,6 +90,12 @@ class SalesOverviewQuery extends ReportQuery {
   @IsOptional() @Matches(/^(all|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i) terminal?: string;
 }
 
+class InventoryOverviewQuery extends ReportQuery {
+  @IsOptional() @Matches(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i) business?: string;
+  @IsOptional() @Matches(/^(all|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i) branch?: string;
+  @IsOptional() @Matches(/^(all|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i) warehouse?: string;
+}
+
 type Row = Record<string, string | number | null>;
 type Rows = Record<string, Row[]>;
 type ReportRange = ReturnType<typeof reportDates>;
@@ -236,6 +242,91 @@ export class RetailReportDetails {
           averageSaleValue:t.transactionCount?net.div(t.transactionCount).toString():'0',salesTrend:days,categorySales,payments},
       };
     });
+  }
+
+  inventoryScopes(identity: RetailIdentity) {
+    return this.db.transaction(async tx => {
+      const branches=await tx.branch.findMany({
+        where:{business:{membership_businessId_list:{some:{userId:identity.userId,active:true}}}},
+        select:{id:true,name:true,businessId:true,business:{select:{id:true,displayName:true,currency:true}},
+          warehouse_branchId_list:{select:{id:true,name:true,businessId:true},orderBy:{name:'asc'}}},
+        orderBy:{name:'asc'},
+      });
+      const businesses=new Map<string,{id:string;name:string;currency:string;branches:{id:string;name:string;warehouses:{id:string;name:string}[]}[]}>();
+      for(const branch of branches){
+        if(!await hasTenantPermission(tx,{userId:identity.userId,businessId:branch.businessId,branchId:branch.id},'reports.read'))continue;
+        const group=businesses.get(branch.businessId)??{id:branch.businessId,name:branch.business.displayName,currency:branch.business.currency,branches:[]};
+        group.branches.push({id:branch.id,name:branch.name,warehouses:branch.warehouse_branchId_list.filter(w=>w.businessId===branch.businessId).map(({id,name})=>({id,name}))});
+        businesses.set(branch.businessId,group);
+      }
+      return {businesses:[...businesses.values()],currentBusiness:identity.businessId,currentBranch:identity.branchId};
+    });
+  }
+
+  async inventoryOverview(identity: RetailIdentity, query: InventoryOverviewQuery) {
+    if(query.section!=='inventory')throw new BadRequestException('Inventory report required');
+    if(query.timeFrom&&query.timeTo&&query.timeFrom>query.timeTo)throw new BadRequestException('Invalid time range');
+    const scopes=await this.inventoryScopes(identity);
+    const businessId=query.business??identity.businessId;
+    const business=scopes.businesses.find(b=>b.id===businessId);
+    const branch=query.branch??(businessId===identity.businessId?identity.branchId:'all');
+    const branches=business?.branches.filter(b=>branch==='all'||b.id===branch)??[];
+    const warehouse=query.warehouse??'all';
+    if(!business||!branches.length||(warehouse!=='all'&&!branches.some(b=>b.warehouses.some(w=>w.id===warehouse))))throw new ForbiddenException('Permission denied');
+    return this.db.transaction(async tx=>{
+      // Recheck permissions and warehouse ownership in the reporting transaction.
+      for(const b of branches)await requireTenantPermission(tx,{businessId,userId:identity.userId,branchId:b.id},'reports.read');
+      const branchIds=branches.map(b=>b.id);
+      const warehouses=await tx.warehouse.findMany({where:{businessId,branchId:{in:branchIds},...(warehouse==='all'?{}:{id:warehouse})},select:{id:true,name:true}});
+      if(warehouse!=='all'&&!warehouses.length)throw new ForbiddenException('Permission denied');
+      const {timezone,currency,displayName}=await tx.business.findUniqueOrThrow({where:{id:businessId},select:{timezone:true,currency:true,displayName:true}});
+      const today=businessDate(timezone,new Date()),range=reportDates(today,query);
+      const tables=await this.inventoryTables(tx,businessId,warehouses.map(w=>w.id),today,range,timezone,query.timeFrom,query.timeTo);
+      return {businessName:displayName,branchName:branches.map(b=>b.name).join(', '),warehouseName:warehouse==='all'?null:warehouses[0].name,
+        currency,timezone,today:today.toISOString().slice(0,10),range,priorRange:null,...tables};
+    });
+  }
+
+  private async inventoryTables(tx:Prisma.TransactionClient,businessId:string,warehouseIds:string[],today:Date,range:ReportRange,timezone:string,timeFrom?:string,timeTo?:string){
+    if(!warehouseIds.length)return {tables:{stock:[] as Row[],movements:[] as Row[]},expiryTracked:false};
+    const ids=Prisma.join(warehouseIds.map(id=>Prisma.sql`${id}::uuid`));
+    const date=today.toISOString().slice(0,10);
+    const [stock,movements,tracking]=await Promise.all([
+      tx.$queryRaw<Row[]>`
+        WITH expired_batches AS (
+          SELECT m.warehouse_id,m.variant_id,m.batch_id,sum(m.quantity_delta) AS remaining
+          FROM inventory.stock_movements m
+          JOIN inventory.stock_batchs sb ON sb.id=m.batch_id AND sb.business_id=m.business_id AND sb.variant_id=m.variant_id
+          WHERE m.business_id=${businessId}::uuid AND m.warehouse_id IN (${ids})
+            AND sb.expiry_date < ${date}::date
+          GROUP BY m.warehouse_id,m.variant_id,m.batch_id HAVING sum(m.quantity_delta)>0
+        ), expired_totals AS (
+          SELECT warehouse_id,variant_id,sum(remaining) AS quantity FROM expired_batches GROUP BY warehouse_id,variant_id
+        )
+        SELECT p.name || CASE WHEN v.display_name IS NULL OR v.display_name=p.name THEN '' ELSE ' · ' || v.display_name END AS product,
+          v.sku,w.id::text AS "warehouseId",w.name AS warehouse,u.name AS unit,b.quantity::text AS quantity,b.reserved::text AS reserved,
+          (b.quantity-b.reserved)::text AS available,b.reorder_level::text AS reorder,b.average_cost::text AS cost,
+          (b.quantity*b.average_cost)::text AS value,coalesce(e.quantity,0)::text AS "expiredQuantity"
+        FROM inventory.stock_balances b JOIN core.warehouses w ON w.id=b.warehouse_id AND w.business_id=b.business_id
+        JOIN catalog.variants v ON v.id=b.variant_id AND v.business_id=b.business_id
+        JOIN catalog.units u ON u.id=v.base_unit_id AND u.business_id=b.business_id
+        JOIN catalog.products p ON p.id=v.product_id AND p.business_id=b.business_id
+        LEFT JOIN expired_totals e ON e.warehouse_id=b.warehouse_id AND e.variant_id=b.variant_id
+        WHERE b.business_id=${businessId}::uuid AND b.warehouse_id IN (${ids}) ORDER BY p.name,v.sku,w.name,w.id`,
+      tx.$queryRaw<Row[]>`
+        SELECT m.movement_type AS type,count(*)::int AS count
+        FROM inventory.stock_movements m JOIN core.business_documents d ON d.id=m.document_id AND d.business_id=m.business_id
+        WHERE m.business_id=${businessId}::uuid AND m.warehouse_id IN (${ids}) AND d.status='POSTED'
+          AND (${range.from}::date IS NULL OR d.business_date>=${range.from}::date) AND d.business_date<=${range.to}::date
+          AND (${timeFrom??null}::text IS NULL OR to_char(d.created_at AT TIME ZONE ${timezone},'HH24:MI')>=${timeFrom??null})
+          AND (${timeTo??null}::text IS NULL OR to_char(d.created_at AT TIME ZONE ${timezone},'HH24:MI')<=${timeTo??null})
+        GROUP BY m.movement_type ORDER BY m.movement_type`,
+      tx.$queryRaw<{tracked:boolean}[]>`
+        SELECT EXISTS(SELECT 1 FROM inventory.stock_movements m
+          JOIN inventory.stock_batchs sb ON sb.id=m.batch_id AND sb.business_id=m.business_id AND sb.variant_id=m.variant_id
+          WHERE m.business_id=${businessId}::uuid AND m.warehouse_id IN (${ids}) AND sb.expiry_date IS NOT NULL) AS tracked`,
+    ]);
+    return {tables:{stock,movements},expiryTracked:tracking[0]?.tracked??false};
   }
 
   read(identity: RetailIdentity, query: ReportQuery) {
@@ -721,6 +812,16 @@ export class RetailReportDetailsController {
   @Get('sales-overview')
   salesOverview(@Identity() identity: RetailIdentity,@Query() query: SalesOverviewQuery) {
     return this.reports.salesOverview(identity, query);
+  }
+
+  @Get('inventory-scopes')
+  inventoryScopes(@Identity() identity:RetailIdentity) {
+    return this.reports.inventoryScopes(identity);
+  }
+
+  @Get('inventory-overview')
+  inventoryOverview(@Identity() identity:RetailIdentity,@Query() query:InventoryOverviewQuery) {
+    return this.reports.inventoryOverview(identity,query);
   }
 
   @Get('details')
