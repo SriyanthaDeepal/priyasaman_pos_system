@@ -68,7 +68,7 @@ export function reportTables(data: ReportData, section: string, statement: strin
         table("Current Stock", [
           ["product", "Product"], ["sku", "SKU"], ["warehouse", "Warehouse"], ["unit", "Unit"], ["quantity", "On Hand", "number"],
           ["reserved", "Reserved", "number"], ["available", "Available", "number"], ["reorder", "Reorder Level", "number"],
-          ["cost", "Average Cost", "money"], ["value", "Stock Value", "money"],
+          ["cost", "Average Cost", "money"], ["value", "Stock Value", "money"], ["expiredQuantity", "Expired Quantity", "number"],
         ], tables.stock),
         table("Stock Movements", [["type", "Type", "label"], ["count", "Count", "number"]], tables.movements),
       ];
