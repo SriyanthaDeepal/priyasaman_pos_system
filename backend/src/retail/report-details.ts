@@ -90,6 +90,11 @@ class SalesOverviewQuery extends ReportQuery {
   @IsOptional() @Matches(/^(all|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i) terminal?: string;
 }
 
+class PurchaseOverviewQuery extends ReportQuery {
+  @IsOptional() @Matches(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i) business?: string;
+  @IsOptional() @Matches(/^(all|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i) branch?: string;
+}
+
 class InventoryOverviewQuery extends ReportQuery {
   @IsOptional() @Matches(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i) business?: string;
   @IsOptional() @Matches(/^(all|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i) branch?: string;
@@ -327,6 +332,85 @@ export class RetailReportDetails {
           WHERE m.business_id=${businessId}::uuid AND m.warehouse_id IN (${ids}) AND sb.expiry_date IS NOT NULL) AS tracked`,
     ]);
     return {tables:{stock,movements},expiryTracked:tracking[0]?.tracked??false};
+  }
+
+  async purchaseScopes(identity: RetailIdentity) {
+    const scopes=await this.inventoryScopes(identity);
+    return {...scopes,businesses:scopes.businesses.map(b=>({...b,branches:b.branches.map(({id,name})=>({id,name}))}))};
+  }
+
+  async purchaseOverview(identity: RetailIdentity, query: PurchaseOverviewQuery) {
+    if(query.section!=='purchases')throw new BadRequestException('Purchase report required');
+    if(query.timeFrom&&query.timeTo&&query.timeFrom>query.timeTo)throw new BadRequestException('Invalid time range');
+    const scopes=await this.purchaseScopes(identity);
+    const businessId=query.business??identity.businessId;
+    const business=scopes.businesses.find(b=>b.id===businessId);
+    const branch=query.branch??(businessId===identity.businessId?identity.branchId:'all');
+    const branches=business?.branches.filter(b=>branch==='all'||b.id===branch)??[];
+    if(!business||!branches.length)throw new ForbiddenException('Permission denied');
+    return this.db.transaction(async tx=>{
+      for(const b of branches)await requireTenantPermission(tx,{businessId,userId:identity.userId,branchId:b.id},'reports.read');
+      const ids=Prisma.join(branches.map(b=>Prisma.sql`${b.id}::uuid`));
+      const {timezone,currency,displayName}=await tx.business.findUniqueOrThrow({where:{id:businessId},select:{timezone:true,currency:true,displayName:true}});
+      const today=businessDate(timezone,new Date()),range=reportDates(today,query);
+      const scoped=Prisma.sql`d.business_id=${businessId}::uuid AND d.branch_id IN (${ids}) AND d.status='POSTED'
+        AND (${range.from}::date IS NULL OR d.business_date>=${range.from}::date) AND d.business_date<=${range.to}::date
+        AND (${query.timeFrom??null}::text IS NULL OR to_char(d.created_at AT TIME ZONE ${timezone},'HH24:MI')>=${query.timeFrom??null})
+        AND (${query.timeTo??null}::text IS NULL OR to_char(d.created_at AT TIME ZONE ${timezone},'HH24:MI')<=${query.timeTo??null})`;
+      const [orders,receipts,invoices,returns]=await Promise.all([
+        tx.$queryRaw<Row[]>`
+          SELECT d.business_date::text AS date,
+            'PO-'||CASE WHEN length(d.number)<6 THEN lpad(d.number,6,'0') ELSE d.number END AS reference,
+            s.id::text AS "supplierId",s.name AS supplier,w.name AS warehouse,br.name AS branch,o.expected_date::text AS expected,
+            detail.total,detail.received AS "receivedValue",detail.status
+          FROM purchase.purchase_orders o JOIN core.business_documents d ON d.id=o.document_id AND d.business_id=o.business_id
+          JOIN core.branchs br ON br.id=d.branch_id AND br.business_id=d.business_id
+          JOIN supplier.suppliers s ON s.id=o.supplier_id AND s.business_id=o.business_id
+          JOIN core.warehouses w ON w.id=o.warehouse_id AND w.business_id=o.business_id
+          LEFT JOIN LATERAL (
+            SELECT CASE WHEN count(*)>0 AND count(oi.unit_cost)=count(*) THEN sum(oi.quantity*oi.unit_cost)::text ELSE NULL END AS total,
+              coalesce(sum(r.value),0)::text AS received,
+              CASE WHEN count(*)=0 THEN NULL
+                WHEN bool_and(coalesce(r.qty,0)>=oi.quantity) THEN 'Completed'
+                WHEN bool_or(coalesce(r.qty,0)>0) THEN 'Partially Received' ELSE 'Pending' END AS status
+            FROM purchase.purchase_order_items oi
+            LEFT JOIN LATERAL (
+              SELECT sum(ri.quantity-ri.rejected_quantity) AS qty,sum((ri.quantity-ri.rejected_quantity)*ri.unit_cost) AS value
+              FROM purchase.receipt_items ri
+              JOIN purchase.goods_receipts gr ON gr.id=ri.receipt_id AND gr.business_id=ri.business_id
+              JOIN core.business_documents rd ON rd.id=gr.document_id AND rd.business_id=gr.business_id
+              WHERE ri.order_item_id=oi.id AND ri.business_id=oi.business_id AND rd.status='POSTED' AND rd.branch_id IN (${ids})
+            ) r ON true
+            WHERE oi.order_id=o.id AND oi.business_id=o.business_id
+          ) detail ON true
+          WHERE ${scoped} ORDER BY d.business_date DESC,d.created_at DESC,d.id`,
+        tx.$queryRaw<Row[]>`
+          SELECT d.business_date::text AS date,d.number AS reference,s.id::text AS "supplierId",s.name AS supplier,br.name AS branch,w.name AS warehouse,
+            coalesce(sum((i.quantity-i.rejected_quantity)*i.unit_cost),0)::text AS value
+          FROM purchase.goods_receipts g JOIN core.business_documents d ON d.id=g.document_id AND d.business_id=g.business_id
+          JOIN core.branchs br ON br.id=d.branch_id AND br.business_id=d.business_id
+          JOIN supplier.suppliers s ON s.id=g.supplier_id AND s.business_id=g.business_id
+          JOIN core.warehouses w ON w.id=g.warehouse_id AND w.business_id=g.business_id
+          LEFT JOIN purchase.receipt_items i ON i.receipt_id=g.id AND i.business_id=g.business_id
+          WHERE ${scoped} GROUP BY d.id,s.id,s.name,br.name,w.name ORDER BY d.business_date DESC,d.created_at DESC,d.id`,
+        tx.$queryRaw<Row[]>`
+          SELECT d.business_date::text AS date,i.invoice_number AS reference,s.id::text AS "supplierId",s.name AS supplier,br.name AS branch,
+            i.due_date::text AS due,i.tax::text AS tax,i.total::text AS total
+          FROM purchase.supplier_invoices i JOIN core.business_documents d ON d.id=i.document_id AND d.business_id=i.business_id
+          JOIN core.branchs br ON br.id=d.branch_id AND br.business_id=d.business_id
+          JOIN supplier.suppliers s ON s.id=i.supplier_id AND s.business_id=i.business_id
+          WHERE ${scoped} ORDER BY d.business_date DESC,d.created_at DESC,d.id`,
+        tx.$queryRaw<Row[]>`
+          SELECT d.business_date::text AS date,d.number AS reference,s.id::text AS "supplierId",s.name AS supplier,br.name AS branch,
+            coalesce(sum(i.amount),0)::text AS total
+          FROM purchase.purchase_returns r JOIN core.business_documents d ON d.id=r.document_id AND d.business_id=r.business_id
+          JOIN core.branchs br ON br.id=d.branch_id AND br.business_id=d.business_id
+          JOIN supplier.suppliers s ON s.id=r.supplier_id AND s.business_id=r.business_id
+          LEFT JOIN purchase.purchase_return_items i ON i.return_id=r.id AND i.business_id=r.business_id
+          WHERE ${scoped} GROUP BY d.id,s.id,s.name,br.name ORDER BY d.business_date DESC,d.created_at DESC,d.id`,
+      ]);
+      return {businessName:displayName,branchName:branches.map(b=>b.name).join(', '),multipleBranches:branches.length>1,currency,timezone,today:today.toISOString().slice(0,10),range,priorRange:null,tables:{orders,receipts,invoices,returns}};
+    });
   }
 
   read(identity: RetailIdentity, query: ReportQuery) {
@@ -822,6 +906,16 @@ export class RetailReportDetailsController {
   @Get('inventory-overview')
   inventoryOverview(@Identity() identity:RetailIdentity,@Query() query:InventoryOverviewQuery) {
     return this.reports.inventoryOverview(identity,query);
+  }
+
+  @Get('purchase-scopes')
+  purchaseScopes(@Identity() identity:RetailIdentity) {
+    return this.reports.purchaseScopes(identity);
+  }
+
+  @Get('purchase-overview')
+  purchaseOverview(@Identity() identity:RetailIdentity,@Query() query:PurchaseOverviewQuery) {
+    return this.reports.purchaseOverview(identity,query);
   }
 
   @Get('details')
