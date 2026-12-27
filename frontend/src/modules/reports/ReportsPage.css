@@ -770,3 +770,20 @@
 .rpt-inventory-caption{display:flex;justify-content:space-between;align-items:center;gap:4px 10px;flex-wrap:wrap}
 .rpt-inventory-table-area .rpt-stock-report-table td:nth-child(8){color:var(--pos-primary,#004535);font-weight:650}
 @media(max-width:650px){.rpt-page.rpt-refined .rpt-inventory-pagination{grid-template-columns:minmax(0,1fr) auto}.rpt-page.rpt-refined .rpt-inventory-pagination>label{grid-column:1/-1}}
+
+/* Inventory report: view switch + dependent scope selectors and date on the left,
+   with the existing POS report actions aligned to the right. */
+.rpt-page.rpt-refined .rpt-inventory-toolbar .rpt-toolbar-filters{flex:1 1 820px;flex-wrap:wrap;min-width:0}
+.rpt-page.rpt-refined .rpt-inventory-toolbar .rpt-inventory-tabs{display:flex;flex:0 0 auto;gap:7px;flex-wrap:wrap;max-width:100%}
+.rpt-page.rpt-refined .rpt-inventory-toolbar .rpt-inventory-tabs>button{box-sizing:border-box;height:40px;min-height:40px;white-space:nowrap;font-size:var(--rpt-control-font,13px);padding:0 10px}
+.rpt-page.rpt-refined .rpt-inventory-toolbar .rpt-inventory-scopes{flex:0 1 500px;min-width:390px;gap:8px;flex-wrap:nowrap}
+.rpt-page.rpt-refined .rpt-inventory-toolbar .rpt-inventory-scopes>.rpt-scope-filter{flex:1 1 160px;max-width:180px;min-width:0}
+.rpt-page.rpt-refined .rpt-inventory-date{display:inline-flex;align-items:center;gap:7px;padding:0 10px;box-sizing:border-box;height:40px;min-height:40px;flex:0 0 auto;white-space:nowrap;border:1px solid #C8D4CD;border-radius:6px;background:#fff;color:#172132;font-size:var(--rpt-control-font,13px);font-variant-numeric:tabular-nums}
+.rpt-inventory-date svg{width:18px;height:18px;flex:none;color:#004535}
+@container (max-width:1150px){
+ .rpt-page.rpt-refined .rpt-inventory-toolbar .rpt-toolbar-filters{flex:1 1 100%}
+}
+@container (max-width:680px){
+ .rpt-page.rpt-refined .rpt-inventory-toolbar .rpt-inventory-scopes{flex:1 1 100%;min-width:0;flex-wrap:wrap}
+ .rpt-page.rpt-refined .rpt-inventory-toolbar .rpt-inventory-scopes>.rpt-scope-filter{flex:1 1 145px;max-width:none}
+}
