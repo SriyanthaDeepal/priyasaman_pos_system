@@ -309,13 +309,21 @@ export class RetailReportDetails {
           SELECT warehouse_id,variant_id,sum(remaining) AS quantity FROM expired_batches GROUP BY warehouse_id,variant_id
         )
         SELECT p.name || CASE WHEN v.display_name IS NULL OR v.display_name=p.name THEN '' ELSE ' · ' || v.display_name END AS product,
-          v.sku,w.id::text AS "warehouseId",w.name AS warehouse,u.name AS unit,b.quantity::text AS quantity,b.reserved::text AS reserved,
+          v.sku,w.id::text AS "warehouseId",w.name AS warehouse,coalesce(c.name,'Uncategorized') AS category,u.name AS unit,b.quantity::text AS quantity,b.reserved::text AS reserved,
+          CASE WHEN EXISTS(SELECT 1 FROM inventory.stock_movements sm
+            JOIN core.business_documents sd ON sd.id=sm.document_id AND sd.business_id=sm.business_id
+            WHERE sm.business_id=b.business_id AND sm.warehouse_id=b.warehouse_id AND sm.variant_id=b.variant_id AND sm.quantity_delta<0
+              AND sd.status='POSTED' AND sd.document_type='SALE'
+              AND (${range.from}::date IS NULL OR sd.business_date>=${range.from}::date) AND sd.business_date<=${range.to}::date
+              AND (${timeFrom??null}::text IS NULL OR to_char(sd.created_at AT TIME ZONE ${timezone},'HH24:MI')>=${timeFrom??null})
+              AND (${timeTo??null}::text IS NULL OR to_char(sd.created_at AT TIME ZONE ${timezone},'HH24:MI')<=${timeTo??null})) THEN 1 ELSE 0 END AS "soldInPeriod",
           (b.quantity-b.reserved)::text AS available,b.reorder_level::text AS reorder,b.average_cost::text AS cost,
           (b.quantity*b.average_cost)::text AS value,coalesce(e.quantity,0)::text AS "expiredQuantity"
         FROM inventory.stock_balances b JOIN core.warehouses w ON w.id=b.warehouse_id AND w.business_id=b.business_id
         JOIN catalog.variants v ON v.id=b.variant_id AND v.business_id=b.business_id
         JOIN catalog.units u ON u.id=v.base_unit_id AND u.business_id=b.business_id
         JOIN catalog.products p ON p.id=v.product_id AND p.business_id=b.business_id
+        LEFT JOIN catalog.categorys c ON c.id=p.category_id AND c.business_id=p.business_id
         LEFT JOIN expired_totals e ON e.warehouse_id=b.warehouse_id AND e.variant_id=b.variant_id
         WHERE b.business_id=${businessId}::uuid AND b.warehouse_id IN (${ids}) ORDER BY p.name,v.sku,w.name,w.id`,
       tx.$queryRaw<Row[]>`
@@ -566,6 +574,9 @@ export class RetailReportDetails {
             FROM purchase.supplier_invoices i JOIN core.business_documents d ON d.id=i.document_id AND d.business_id=i.business_id
             JOIN supplier.suppliers s ON s.id=i.supplier_id AND s.business_id=i.business_id
             WHERE ${scoped} GROUP BY s.id,s.name ORDER BY sum(i.total) DESC,s.name,s.id`;
+          // Invoice aging is always a current snapshot, not a historical reconstruction.
+          const currentAging=await this.aging(tx,identity,today);
+          tables[customer?'receivables':'payables']=customer?currentAging.receivables:currentAging.payables;
           break;
         }
         case 'financial':
