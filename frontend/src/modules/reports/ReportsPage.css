@@ -787,3 +787,31 @@
  .rpt-page.rpt-refined .rpt-inventory-toolbar .rpt-inventory-scopes{flex:1 1 100%;min-width:0;flex-wrap:wrap}
  .rpt-page.rpt-refined .rpt-inventory-toolbar .rpt-inventory-scopes>.rpt-scope-filter{flex:1 1 145px;max-width:none}
 }
+
+/* Purchase reports use the same full-height table shell and shared controls as inventory. */
+.rpt-page.rpt-refined .rpt-purchase-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.rpt-page.rpt-refined .rpt-purchase-toolbar .rpt-toolbar-filters{flex:1 1 550px;flex-wrap:wrap}
+.rpt-page.rpt-refined .rpt-purchase-scopes{display:flex;align-items:center;gap:8px;flex:0 1 490px;min-width:0}
+.rpt-page.rpt-refined .rpt-purchase-scopes>.rpt-scope-filter{flex:1 1 225px;max-width:245px;min-width:0}
+.rpt-page.rpt-refined .rpt-purchase-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px;flex:none}
+.rpt-page.rpt-refined .rpt-purchase-tools .rpt-purchase-tabs{display:flex;flex:0 1 auto;flex-wrap:wrap;gap:6px;min-width:0}
+.rpt-page.rpt-refined .rpt-purchase-tabs>button{min-height:40px;box-sizing:border-box;white-space:nowrap;font-size:var(--pos-ui-text,13px)}
+.rpt-page.rpt-refined .rpt-purchase-search{display:flex;align-items:center;flex:1 1 350px;min-width:0;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.rpt-page.rpt-refined .rpt-purchase-search>.rpt-filters{flex:1 1 160px;min-width:0;margin:0}
+.rpt-page.rpt-refined .rpt-purchase-search .rpt-search-field{min-width:0;width:100%}
+.rpt-page.rpt-refined .rpt-purchase-search>.rpt-scope-filter{flex:0 1 210px;min-width:155px}
+.rpt-page.rpt-refined .rpt-purchase-report-table{min-width:650px}
+.rpt-page.rpt-refined .rpt-purchase-report-table td.rpt-purchase-reference,.rpt-page.rpt-refined .rpt-purchase-report-table td.rpt-purchase-amount{font-weight:650;color:var(--pos-primary,#004535)}
+.rpt-page.rpt-refined .rpt-purchase-report-table td:last-child .rpt-stock-status{white-space:nowrap}
+.rpt-stock-status.blue{color:#28638b;background:#e4effb}
+@container(max-width:940px){
+ .rpt-page.rpt-refined .rpt-purchase-toolbar .rpt-toolbar-filters{flex:1 1 100%}
+ .rpt-page.rpt-refined .rpt-purchase-tools .rpt-purchase-tabs{flex:1 1 100%}
+}
+@container(max-width:680px){
+ .rpt-page.rpt-refined .rpt-purchase-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rpt-page.rpt-refined .rpt-purchase-scopes{flex:1 1 100%;flex-wrap:wrap}
+ .rpt-page.rpt-refined .rpt-purchase-scopes>.rpt-scope-filter{flex:1 1 145px;max-width:none}
+ .rpt-page.rpt-refined .rpt-purchase-tabs>button{flex:1 1 140px;white-space:normal}
+ .rpt-page.rpt-refined .rpt-purchase-search>.rpt-scope-filter{flex:1 1 155px}
+}
