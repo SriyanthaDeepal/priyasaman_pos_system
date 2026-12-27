@@ -874,8 +874,6 @@
 .rpt-sales-page .rpt-product-ranking-table .rpt-ranking-positive{font-weight:650}
 .rpt-sales-page .rpt-inventory-table-area{margin:0 10px;border:1px solid #D5DFD9;border-radius:6px 6px 0 0}
 .rpt-sales-page .rpt-inventory-pagination{margin:0 10px 10px;border:1px solid #D5DFD9;border-top:0;border-radius:0 0 6px 6px}
-.rpt-sales-analytics .rpt-analytics-grid{grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;align-items:stretch}
-.rpt-sales-analytics .rpt-analytics-panel{grid-column:span 4;min-height:0}
 .rpt-sales-analytics .rpt-analytics-panel h2{padding:8px 10px}
 .rpt-sales-analytics .rpt-analytics-chart{align-items:flex-start;padding:9px 11px;gap:10px}
 .rpt-sales-analytics .rpt-analytics-pie{align-items:center}
@@ -887,12 +885,7 @@
 .rpt-analytics-summary .rpt-analytics-point:last-child{border-bottom:0}
 .rpt-analytics-summary .rpt-analytics-point-label strong{white-space:normal;text-align:right}
 .rpt-analytics-date{display:block;font-weight:400;color:#52675B;font-size:11px;line-height:1.4}
-@container(max-width:1300px){
- .rpt-sales-analytics .rpt-analytics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
- .rpt-sales-analytics .rpt-analytics-panel{grid-column:auto}
-}
 @container(max-width:740px){
- .rpt-sales-analytics .rpt-analytics-grid{grid-template-columns:minmax(0,1fr)}
  .rpt-page.rpt-refined .rpt-sales-report-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
  .rpt-page.rpt-refined .rpt-analytics-toggle{min-width:0}
 }
@@ -901,11 +894,8 @@
 .rpt-sales-page .rpt-ranking-negative,.rpt-sales-page .rpt-ranking-negative .pos-financial-amount{color:#A33B50;font-weight:650}
 
 
-/* Sales analytics: three overview panels, then one wide comparison and loyalty. */
-.rpt-sales-analytics .rpt-analytics-panel:nth-child(4){grid-column:span 8}
-.rpt-sales-analytics .rpt-analytics-panel:nth-child(5){grid-column:span 4}
 .rpt-sales-comparison .rpt-comparison-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 10px 0;min-width:0}
-.rpt-sales-comparison .rpt-comparison-tabs{flex:1 1 480px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;min-width:0}
+.rpt-page.rpt-refined .rpt-sales-comparison .rpt-comparison-tabs{flex:1 1 480px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;min-width:0}
 .rpt-sales-comparison .rpt-comparison-tabs>button{justify-content:center;min-height:36px;white-space:normal;min-width:0;padding:4px 7px}
 .rpt-sales-comparison .rpt-comparison-controls>.pos-date-filter{flex:none;min-width:0}
 .rpt-sales-comparison .rpt-comparison-controls .sales-date-trigger{min-height:36px}
@@ -921,11 +911,68 @@
 .rpt-comparison-negative span{background:#c67580;border-radius:0 0 3px 3px}
 .rpt-comparison-label{line-height:1.4;font-weight:500}
 .rpt-comparison-column strong{color:var(--pos-primary,#004535);font-size:var(--pos-ui-label,12px);font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere}
-@container(max-width:1300px){
- .rpt-sales-analytics .rpt-analytics-panel:nth-child(4){grid-column:1/-1}
- .rpt-sales-analytics .rpt-analytics-panel:nth-child(5){grid-column:auto}
+@container(max-width:740px){
+ .rpt-page.rpt-refined .rpt-sales-comparison .rpt-comparison-tabs{grid-template-columns:repeat(3,minmax(0,1fr));flex-basis:100%}
+}
+
+
+
+/* Sales analytics: one topic at a time, with its supporting figures in the same panel. */
+.rpt-sales-analytics{flex:1 0 auto;min-height:0;gap:10px}
+.rpt-sales-analytics-pager{display:flex;flex:1 0 auto;flex-direction:column;gap:10px;min-width:0}
+.rpt-page.rpt-refined .rpt-sales-analytics-tabs{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.rpt-page.rpt-refined .rpt-sales-analytics-tabs>button{white-space:normal;overflow-wrap:anywhere;min-width:0;line-height:1.45;padding:8px 10px}
+.rpt-sales-analytics-surface{display:flex;flex:1 0 auto;min-width:0;touch-action:pan-y pinch-zoom}
+.rpt-sales-analytics-surface:has(.rpt-comparison-columns){touch-action:auto}
+.rpt-sales-analytics-surface>.rpt-analytics-panel{flex:1 0 100%;min-height:320px;box-sizing:border-box}
+.rpt-sales-analytics-surface .rpt-analytics-panel h2{padding:11px 15px}
+.rpt-sales-analytics-surface .rpt-analytics-note{padding:10px 15px 0}
+.rpt-sales-summary-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;padding:15px;flex:1 0 auto;align-items:start}
+.rpt-sales-summary-group{border:1px solid #D5DFD9;border-radius:6px;min-width:0;overflow:hidden}
+.rpt-sales-summary-group h3{margin:0;background:#F0F5F2;padding:10px 14px;border-bottom:1px solid #DCE5DF;color:var(--pos-primary,#004535);font-size:var(--pos-ui-text,14px);font-weight:650}
+.rpt-sales-summary-row{display:flex;flex-direction:column;gap:8px;padding:9px 14px;border-bottom:1px solid #E3E9E5}
+.rpt-sales-summary-row:last-child{border-bottom:0}
+.rpt-sales-summary-row .rpt-analytics-point-label{font-size:var(--pos-ui-text,14px);gap:12px}
+.rpt-sales-summary-row .rpt-analytics-point-label strong{font-size:var(--pos-ui-text,14px);white-space:normal;overflow-wrap:anywhere}
+.rpt-sales-summary-total{background:#E3F1E8;font-weight:650}
+.rpt-sales-summary-row .rpt-analytics-track{height:9px}
+.rpt-sales-chart-content{display:flex;flex-direction:column;flex:1 0 auto;min-width:0;padding:14px;gap:14px}
+.rpt-sales-chart-content.rpt-sales-pie-content{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start;gap:18px}
+.rpt-sales-chart-content .rpt-analytics-chart{align-items:flex-start;gap:20px;padding:0}
+.rpt-sales-chart-content .rpt-analytics-pie{align-items:center;padding:12px 0}
+.rpt-sales-chart-content .rpt-analytics-ring{flex:0 0 clamp(145px,17cqw,280px)}
+.rpt-sales-chart-content .rpt-analytics-ring>div{font-size:clamp(12px,1.15cqw,20px);overflow-wrap:anywhere}
+.rpt-sales-chart-content .rpt-analytics-ring small{font-size:var(--pos-ui-label,12px)}
+.rpt-sales-chart-content .rpt-analytics-ring .pos-financial-amount{max-width:100%;white-space:normal;text-align:center}
+.rpt-sales-chart-content .rpt-analytics-series{max-height:none;overflow:visible;gap:0}
+.rpt-sales-chart-content .rpt-analytics-point{padding:10px 0;border-bottom:1px solid #E3E9E5}
+.rpt-sales-chart-content .rpt-analytics-point:last-child{border-bottom:0}
+.rpt-sales-chart-content .rpt-analytics-point-label{font-size:var(--pos-ui-text,14px)}
+.rpt-sales-chart-content .rpt-analytics-point-label strong{white-space:normal;overflow-wrap:anywhere;text-align:right}
+.rpt-sales-chart-content .rpt-analytics-track{height:11px}
+.rpt-sales-related{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;min-width:0}
+.rpt-sales-pie-content .rpt-sales-related{grid-template-columns:minmax(0,1fr)}
+.rpt-sales-related-stat{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border:1px solid #D5DFD9;border-radius:6px;background:#F2F7F3;min-width:0}
+.rpt-sales-related-stat>span{font-size:var(--pos-ui-label,12px);color:#52675B;overflow-wrap:anywhere}
+.rpt-sales-related-stat>small{font-size:var(--pos-ui-text,14px);color:var(--pos-ui-ink,#142033);overflow-wrap:anywhere}
+.rpt-sales-related-stat>strong{color:var(--pos-primary,#004535);font-size:clamp(17px,1.3cqw,24px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.rpt-sales-related-stat>strong .pos-financial-amount{white-space:normal}
+.rpt-sales-analytics-navigation{display:flex;align-items:center;justify-content:center;gap:12px;flex:none;padding:2px 0}
+.rpt-sales-page-count{font-size:var(--pos-ui-label,12px);color:#52675B;min-width:35px;font-variant-numeric:tabular-nums}
+.rpt-sales-chart-content .rpt-comparison-columns{padding:0 0 8px;flex:1 0 auto}
+.rpt-sales-chart-content .rpt-comparison-plot{height:clamp(150px,25vh,280px)}
+.rpt-sales-chart-content .rpt-comparison-column-series{gap:8px}
+@container(max-width:1000px){
+ .rpt-sales-chart-content.rpt-sales-pie-content{grid-template-columns:minmax(0,1fr)}
+ .rpt-sales-pie-content .rpt-sales-related{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
 }
 @container(max-width:740px){
- .rpt-sales-analytics .rpt-analytics-panel:nth-child(4),.rpt-sales-analytics .rpt-analytics-panel:nth-child(5){grid-column:auto}
- .rpt-sales-comparison .rpt-comparison-tabs{grid-template-columns:repeat(3,minmax(0,1fr));flex-basis:100%}
+ .rpt-page.rpt-refined .rpt-sales-analytics-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rpt-sales-summary-columns{grid-template-columns:minmax(0,1fr);gap:12px;padding:10px}
+ .rpt-sales-chart-content{padding:10px}
+ .rpt-sales-analytics-surface>.rpt-analytics-panel{min-height:240px}
+}
+@container(max-width:520px){
+ .rpt-sales-chart-content .rpt-analytics-pie{flex-direction:column;align-items:stretch}
+ .rpt-sales-chart-content .rpt-analytics-ring{width:170px;flex:none;align-self:center}
 }
