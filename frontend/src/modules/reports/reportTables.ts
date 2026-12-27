@@ -14,7 +14,6 @@ const agingColumns: Column[] = [
   ["contact", "Name"], ["reference", "Reference"], ["due", "Due Date"],
   ["balance", "Outstanding", "money"], ["overdue", "Days Overdue", "number"],
 ];
-const dateReference: Column[] = [["date", "Date"], ["reference", "Reference"], ["supplier", "Supplier"]];
 const valueColumns: Column[] = [["metric", "Description", "label"], ["amount", "Amount", "money"]];
 const line = (metric: string, amount: string | number | null = null, style = "line"): Row => ({ metric, amount, style });
 const total = (metric: string, amount: string | number): Row => line(metric, amount, "total");
@@ -72,13 +71,15 @@ export function reportTables(data: ReportData, section: string, statement: strin
         ], tables.stock),
         table("Stock Movements", [["type", "Type", "label"], ["count", "Count", "number"]], tables.movements),
       ];
-    case "purchases":
+    case "purchases": {
+      const base:Column[]=[["reference","Reference"],["date","Date"],["supplier","Supplier"],...(data.multipleBranches?[["branch","Branch"] as Column]:[])];
       return [
-        table("Purchase Orders", [...dateReference, ["warehouse", "Warehouse"], ["expected", "Expected Date"]], tables.orders),
-        table("Goods Receipts", [...dateReference, ["warehouse", "Warehouse"], ["value", "Received Value", "money"]], tables.receipts),
-        table("Supplier Invoices", [...dateReference, ["due", "Due Date"], ["tax", "Tax", "money"], ["total", "Total", "money"]], tables.invoices),
-        table("Purchase Returns", [...dateReference, ["total", "Supplier Credit", "money"]], tables.returns),
+        table("Purchase Orders", [...base, ["warehouse", "Warehouse"], ["expected", "Expected Date"], ["total","Order Value","money"], ["receivedValue","Received Value","money"], ["status","Receiving Status","label"]], tables.orders),
+        table("Goods Receipts", [...base, ["warehouse", "Warehouse"], ["value", "Received Value", "money"]], tables.receipts),
+        table("Supplier Invoices", [...base, ["due", "Due Date"], ["tax", "Tax", "money"], ["total", "Total", "money"]], tables.invoices),
+        table("Purchase Returns", [...base, ["total", "Supplier Credit", "money"]], tables.returns),
       ];
+    }
     case "customers":
     case "suppliers":
       return [
