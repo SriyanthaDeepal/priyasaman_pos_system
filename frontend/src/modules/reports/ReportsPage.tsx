@@ -20,7 +20,7 @@ type Tab = "Sales Report"|"Inventory Report"|"Purchase Report"|"Customer Report"
 type Period = "today"|"week"|"month"|"last"|"all"|"custom";
 const tabs:Tab[]=["Sales Report","Inventory Report","Purchase Report","Customer Report","Supplier Report","Financial Statements","Audit Reports"];
 const tabIcons=[ShoppingCartOutlined,InventoryOutlined,LocalShippingOutlined,PeopleOutlined,BusinessOutlined,DescriptionOutlined,VerifiedUserOutlined];
-const reportChoices:string[][]=[["Top Selling Products","Least Selling Products","Non-moving Products","Sales & Profit Analysis","Sales Summary","Sales Receipts Before Refunds","Outstanding Sales Credit","Discounts & Returns","Sales Comparison","Sales by Category","Daily Sales"],["Current Stock","Stock Movements"],["Purchase Orders","Goods Receipts","Supplier Invoices","Purchase Returns"],["Customer Sales Activity","Customer Receivables"],["Supplier Invoice Activity","Supplier Payables"],[],["Audit Activity Log"]];
+const reportChoices:string[][]=[["Top Selling Products","Least Selling Products","Non-moving Products","Outstanding Sales Credit"],["Current Stock","Stock Movements"],["Purchase Orders","Goods Receipts","Supplier Invoices","Purchase Returns"],["Customer Sales Activity","Customer Receivables"],["Supplier Invoice Activity","Supplier Payables"],[],["Audit Activity Log"]];
 const sectionKeys = ["sales", "inventory", "purchases", "customers", "suppliers", "financial", "audit"] as const;
 const statements = ["Profit & Loss Statement", "Balance Sheet", "Cash Flow Statement", "Trial Balance", "Receivables & Payables Aging"];
 const reportLabels: Record<string,string> = {
@@ -367,6 +367,39 @@ const reportLabels: Record<string,string> = {
   "Pending": "ලැබීමට ඇත",
   "Current receiving status": "වර්තමාන ලැබීම් තත්ත්වය",
   "All suppliers in selected period": "තෝරාගත් කාලයේ සියලු සැපයුම්කරුවන්",
+  "Invoice Number": "බිල් අංකය",
+  "Original Credit": "මුල් ණය මුදල",
+  "Credit Collected": "ලැබුණු ණය මුදල",
+  "Credit Adjustments": "ණය ගැලපීම්",
+  "Invoice Total": "බිලේ මුළු මුදල",
+  "Sales Efficiency": "විකුණුම් කාර්යක්ෂමතාව",
+  "Average Sale Lines per Bill": "බිලක සාමාන්‍ය භාණ්ඩ පේළි",
+  "Sale lines, not mixed-unit quantities": "භාණ්ඩ පේළි ගණන අනුව",
+  "Profitability & Returns": "ලාභදායීතාව හා ආපසු භාර ගැනීම්",
+  "Gross Profit Margin": "දළ ලාභ ප්‍රතිශතය",
+  "Net Profit Margin": "ශුද්ධ ලාභ ප්‍රතිශතය",
+  "Discount Rate": "වට්ටම් ප්‍රතිශතය",
+  "Return Rate": "ආපසු භාර ගැනීමේ ප්‍රතිශතය",
+  "Discount and return rates use gross sales": "දළ විකුණුම් මත ප්‍රතිශත ගණනය කර ඇත",
+  "Loyalty Performance": "පාරිභෝගික ප්‍රතිලාභ",
+  "Purchasing Members": "මිලදී ගත් සාමාජිකයන්",
+  "Member Invoices": "සාමාජික බිල්පත්",
+  "Member Net Sales": "සාමාජික ශුද්ධ විකුණුම්",
+  "Points Earned": "උපයාගත් ලකුණු",
+  "Points Redeemed": "භාවිත කළ ලකුණු",
+  "Loyalty Discounts": "ප්‍රතිලාභ වට්ටම්",
+  "Membership uses current customer status; rewards history is not connected": "වර්තමාන සාමාජික තත්ත්වය අනුව; ප්‍රතිලාභ ඉතිහාසය සම්බන්ධ කර නැත",
+  "Sales by Branch": "ශාඛා අනුව විකුණුම්",
+  "Sales by POS Terminal": "පර්යන්ත අනුව විකුණුම්",
+  "Sales by Customer Type": "පාරිභෝගික වර්ගය අනුව විකුණුම්",
+  "Customer classification, not the selling price type": "පාරිභෝගික වර්ගය අනුව මිස විකුණුම් මිල වර්ගය අනුව නොවේ",
+  "Unassigned terminal": "පර්යන්තයක් නොමැත",
+  "Current available stock without recorded sales in selected period": "තෝරාගත් කාලයේ විකුණුම් වාර්තා නොමැති දැනට ඇති තොග",
+  "Current unpaid balances for invoices in selected period": "තෝරාගත් කාලයේ බිල්පත්වල වර්තමාන හිඟ ශේෂ",
+  "Growth unavailable when prior sales are zero or negative": "පෙර විකුණුම් ශුන්‍ය හෝ ඍණ නම් වර්ධනය ගණනය කළ නොහැක",
+  "Profit data unavailable — ledger not reconciled": "ලාභ දත්ත ලබා ගත නොහැක",
+  "Net Profit by Branch":"ශාඛා අනුව ශුද්ධ ලාභය",
+  "Invoices by POS Terminal":"පර්යන්ත අනුව බිල්පත් ගණන",
   "Analytics": "විශ්ලේෂණය",
   "Detailed Reports": "විස්තරාත්මක වාර්තා",
   "Stock Value by Category": "කාණ්ඩ අනුව තොග වටිනාකම",
@@ -488,10 +521,10 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
        const previous=old?.token===token?old.value:undefined;
        const business=data.businesses.find(b=>b.id===previous?.business)??data.businesses.find(b=>b.id===data.currentBusiness)??data.businesses[0];
        if(!business)return undefined;
-       const priorBranch=previous?.business===business.id?previous.branch:undefined;
+       const priorBranch=previous&&previous.business===business.id?previous.branch:undefined;
        const branch=priorBranch==="all"||business.branches.some(b=>b.id===priorBranch)?priorBranch!:business.id===data.currentBusiness&&business.branches.some(b=>b.id===data.currentBranch)?data.currentBranch:"all";
        const allowed=business.branches.filter(b=>branch==="all"||b.id===branch).flatMap(b=>b.warehouses);
-       const warehouse=previous?.business===business.id&&allowed.some(w=>w.id===previous.warehouse)?previous.warehouse:"all";
+       const warehouse=previous&&previous.business===business.id&&allowed.some(w=>w.id===previous.warehouse)?previous.warehouse:"all";
        return {token,value:{business:business.id,branch,warehouse}};
      });
    }).catch(e=>{if(active)setInventoryScopeResult({token,error:requestMessage(e)});});
@@ -515,7 +548,7 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
        const previous=old?.token===token?old.value:undefined;
        const business=data.businesses.find(b=>b.id===previous?.business)??data.businesses.find(b=>b.id===data.currentBusiness)??data.businesses[0];
        if(!business)return undefined;
-       const priorBranch=previous?.business===business.id?previous.branch:undefined;
+       const priorBranch=previous&&previous.business===business.id?previous.branch:undefined;
        const branch=priorBranch==="all"||business.branches.some(b=>b.id===priorBranch)?priorBranch!:business.id===data.currentBusiness&&business.branches.some(b=>b.id===data.currentBranch)?data.currentBranch:"all";
        if(old?.token===token&&old.value.business===business.id&&old.value.branch===branch)return old;
        return {token,value:{business:business.id,branch}};
@@ -660,7 +693,7 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
              const amount=Number(row[field]);
              const known=row[field]!=null&&row[field]!==""&&Number.isFinite(amount);
              const amountClass=ranking&&kind==="money"? !known?" rpt-ranking-unknown":amount<0?" rpt-ranking-negative":" rpt-ranking-positive":"";
-             return <td className={(numeric?"rpt-number":"")+amountClass+(purchaseTable&&field==="reference"?" rpt-purchase-reference":purchaseTable&&kind==="money"&&known?" rpt-purchase-amount":"")||undefined} key={field}>
+             return <td className={(numeric?"rpt-number":"")+amountClass+(ranking&&field==="product"?" rpt-ranking-name":section==="sales"&&table.title==="Outstanding Sales Credit"&&field==="outstanding"?" rpt-ranking-negative":purchaseTable&&field==="reference"?" rpt-purchase-reference":purchaseTable&&kind==="money"&&known?" rpt-purchase-amount":"")||undefined} key={field}>
                {purchaseTable&&field==="status"&&row.status?<span className={"rpt-stock-status "+(row.status==="Completed"?"green":row.status==="Partially Received"?"blue":"amber")}>{row.status==="Completed"?<CheckCircleOutlined/>:row.status==="Partially Received"?<InfoOutlined/>:<WarningAmberOutlined/>}{value}</span>:stockTable&&field==="product"?<div className="rpt-stock-product"><strong>{value}</strong><small>{row.sku??"—"}</small></div>:stockTable&&["quantity","reserved","available","reorder"].includes(field)&&known?<span className="rpt-ranking-quantity"><strong>{value}</strong>{row.unit&&<small>{rankingUnit(String(row.unit))}</small>}</span>:ranking&&field==="quantity"&&known?<span className="rpt-ranking-quantity"><strong>{value}</strong>{row.unit&&<small>{rankingUnit(String(row.unit))}</small>}</span>:screen&&kind==="money"?<FinancialAmount value={value}/>:value}
              </td>;
            })}{stockTable&&<td><div className="rpt-stock-status-list"><span className={"rpt-stock-status "+(stockStatus(row)==="Out of Stock"?"red":stockStatus(row)==="Low Stock"?"amber":stockStatus(row)==="In Stock"?"green":"unknown")}>{stockStatus(row)==="In Stock"?<CheckCircleOutlined/>:stockStatus(row)==="Low Stock"||stockStatus(row)==="Out of Stock"?<WarningAmberOutlined/>:<InfoOutlined/>}{tr(stockStatus(row))}</span>{knownNumber(row.expiredQuantity)&&Number(row.expiredQuantity)>0&&<span className="rpt-stock-status red"><EventBusyOutlined/>{tr("Expired")}: {format(row.expiredQuantity,"number")} {rankingUnit(String(row.unit??""))}</span>}</div></td>}</tr>)}</tbody>
@@ -686,7 +719,9 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
    `}</style>
    {masthead}
    {retailPreviewEnabled&&<p>{tr("Preview records — not live accounting records")}</p>}
-   {analyticsModel?<>{analyticsModel.note&&<p>{tr(analyticsModel.note)}{(analyticsModel.note==="Stock balances as of"||analyticsModel.note==="Current invoice aging as of")?" "+data.today:""}</p>}<section><h3>{tr("Analytics")}</h3><table><thead><tr><th>{tr("Metric")}</th><th>{tr("Value")}</th></tr></thead><tbody>{analyticsModel.metrics.map(m=><tr key={m.label}><td>{tr(m.label)}</td><td>{analyticsValue(m.value,m.unit,money,tr,m.notApplicable)}</td></tr>)}</tbody></table></section>{analyticsModel.charts.map(chart=><section key={chart.title}><h3>{tr(chart.title)}</h3>{chart.note&&<p>{tr(chart.note)}{chart.note==="Current invoice aging as of"?" "+data.today:""}</p>}{chart.points?.length?<table><tbody>{chart.points.map((point,i)=><tr key={i}><td>{tr(point.label)}</td><td>{analyticsValue(point.value,chart.unit,money,tr)}</td></tr>)}</tbody></table>:<p>{tr(chart.points===null?"Unavailable":"No records for this report.")}</p>}</section>)}</>:renderTables(chosenTables)}
+   {!analytics&&section==="sales"&&reportChoice==="Outstanding Sales Credit"&&<p>{tr("Current unpaid balances for invoices in selected period")} · {data.today}</p>}
+   {!analytics&&section==="sales"&&reportChoice==="Non-moving Products"&&<p>{tr("Current available stock without recorded sales in selected period")} · {data.today}</p>}
+   {analyticsModel?<>{analyticsModel.note&&<p>{tr(analyticsModel.note)}{(analyticsModel.note==="Stock balances as of"||analyticsModel.note==="Current invoice aging as of")?" "+data.today:""}</p>}<section><h3>{tr("Analytics")}</h3><table><thead><tr><th>{tr("Metric")}</th><th>{tr("Value")}</th></tr></thead><tbody>{analyticsModel.metrics.map(m=><tr key={m.label}><td>{tr(m.label)}</td><td>{analyticsValue(m.value,m.unit,money,tr,m.notApplicable)}</td></tr>)}</tbody></table></section>{analyticsModel.charts.map(chart=><section key={chart.title}><h3>{tr(chart.title)}</h3>{chart.note&&<p>{tr(chart.note)}{chart.note==="Current invoice aging as of"?" "+data.today:""}</p>}{chart.points?.length?<table><tbody>{chart.points.map((point,i)=><tr key={i}><td>{tr(point.label)}{point.detail?" · "+point.detail:""}</td><td>{analyticsValue(point.value,point.unit??chart.unit,money,tr)}</td></tr>)}</tbody></table>:<p>{tr(chart.points===null?"Unavailable":"No records for this report.")}</p>}</section>)}</>:renderTables(chosenTables)}
  </article>;
  const exportCsv = () => {
    if (!data) return;
@@ -696,8 +731,10 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
        [tr("Current Period"), data.range.from ?? "", data.range.to],
        data.priorRange ? [tr("Prior Period"), data.priorRange.from, data.priorRange.to] : [tr("No comparable prior period")],
      ] : []),
+     ...(!analytics&&section==="sales"&&reportChoice==="Outstanding Sales Credit"?[[tr("Current unpaid balances for invoices in selected period"),data.today]]:[]),
+     ...(!analytics&&section==="sales"&&reportChoice==="Non-moving Products"?[[tr("Current available stock without recorded sales in selected period"),data.today]]:[]),
      ...(!analytics&&section === "financial" && statement === statements[4] ? [[tr("Current invoice aging as of"), data.today]] : []),
-     ...(analyticsModel?[[tr("Metric"),tr("Value"),tr("Unit")],...(analyticsModel.note?[[tr(analyticsModel.note),(analyticsModel.note==="Stock balances as of"||analyticsModel.note==="Current invoice aging as of")?data.today:""]]:[]),...analyticsModel.metrics.map(m=>[tr(m.label),m.notApplicable?tr("Not applicable"):m.value??"",m.unit==="money"?data.currency:m.unit==="percent"?"%":tr("Count")]),...analyticsModel.charts.flatMap(chart=>[[],[tr(chart.title)],...(chart.note?[[tr(chart.note),chart.note==="Current invoice aging as of"?data.today:""]]:[]),...(chart.points?.length?chart.points.map(point=>[tr(point.label),point.value??"",chart.unit==="money"?data.currency:chart.unit==="percent"?"%":tr("Count")]):[[tr(chart.points===null?"Unavailable":"No records for this report.")]])])]:chosenTables.flatMap(table => [
+     ...(analyticsModel?[[tr("Metric"),tr("Value"),tr("Unit")],...(analyticsModel.note?[[tr(analyticsModel.note),(analyticsModel.note==="Stock balances as of"||analyticsModel.note==="Current invoice aging as of")?data.today:""]]:[]),...analyticsModel.metrics.map(m=>[tr(m.label),m.notApplicable?tr("Not applicable"):m.value??"",m.unit==="money"?data.currency:m.unit==="percent"?"%":tr("Count")]),...analyticsModel.charts.flatMap(chart=>[[],[tr(chart.title)],...(chart.note?[[tr(chart.note),chart.note==="Current invoice aging as of"?data.today:""]]:[]),...(chart.points?.length?chart.points.map(point=>[tr(point.label)+(point.detail?" · "+point.detail:""),point.value??"",(point.unit??chart.unit)==="money"?data.currency:(point.unit??chart.unit)==="percent"?"%":tr("Count")]):[[tr(chart.points===null?"Unavailable":"No records for this report.")]])])]:chosenTables.flatMap(table => [
        [], [tr(table.title)], table.columns.map(([,label]) => tr(label)),
        ...table.rows.map(row => table.columns.map(([field,,kind]) => {
          const value = row[field];
@@ -722,7 +759,7 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  const reportStatus = error
    ? <div role="alert"><p>{error}</p><button onClick={() => setRevision(value => value + 1)}>{tr("Refresh Report")}</button></div>
    : <p role="status">{tr("Loading report…")}</p>;
- const searchPlaceholder=section==="audit"?"Search user, action, reference...":section==="inventory"?(inventoryCurrent?"Search product or SKU":"Search stock movements"):section==="purchases"?"Search supplier or reference":section==="customers"?"Search customers":section==="suppliers"?"Search suppliers":"Search products";
+ const searchPlaceholder=section==="audit"?"Search user, action, reference...":section==="inventory"?(inventoryCurrent?"Search product or SKU":"Search stock movements"):section==="purchases"?"Search supplier or reference":section==="customers"?"Search customers":section==="suppliers"?"Search suppliers":section==="sales"&&reportChoice==="Outstanding Sales Credit"?"Search customer or invoice":"Search products";
  const searchInput=<input type="search" aria-label={tr("Search report")} placeholder={tr(searchPlaceholder)}
    value={query} onChange={event=>{setQuery(event.target.value);setPage(0);setSelectedRow(-1)}}/>;
  const searchReport = <div className={"rpt-filters "+(section==="audit"?"rpt-audit-filters":"")}>
@@ -765,7 +802,7 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  const choices=section==="financial"?statements:reportChoices[tabs.indexOf(tab)];
  const rowCount=screenTables.reduce((n,t)=>n+t.rows.length,0);
 
- return <div className="rpt-page rpt-refined">
+ return <div className={"rpt-page rpt-refined"+(section==="sales"?" rpt-sales-page":"")}>
  <nav className="rpt-tabs" aria-label={tr("Report types")}>{tabs.map((name,i)=>{const Icon=tabIcons[i];return <button key={name} className={tab===name?"active":""} aria-pressed={tab===name} onClick={()=>{setRankByProfit(false);setTab(name);setTimeFrom("");setTimeTo("");setReportChoice(reportChoices[i][0]??"Overview");setQuery("");setAuditModule("");setAuditRisk("");setPage(0);setSelectedRow(-1);setInventoryStatus("all");setPurchaseSupplier("")}}><Icon/>{tr(name)}</button>})}</nav>
  <div className="rpt-refined-workspace">
  <header className={"rpt-refined-toolbar "+(section==="audit"?"rpt-audit-toolbar":section==="sales"?"rpt-sales-toolbar":inventoryReport?"rpt-inventory-toolbar":purchaseReport?"rpt-purchase-toolbar":"")}>
@@ -800,10 +837,12 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  {data?<main className={"rpt-refined-body"+(analytics?" rpt-analytics-body":" rpt-inventory-body")}>
  {analytics&&analyticsModel?<AnalyticsView model={analyticsModel} tr={tr} money={money} today={data.today} section={section}/>:<section className={"rpt-inventory-panel"+(purchaseReport?" rpt-purchase-panel":"")}>
  {purchaseReport?<div className="rpt-purchase-tools"><nav className="rpt-inventory-tabs rpt-purchase-tabs" aria-label={tr("Report Type")}>{choices.map((choice,i)=>{const Icon=[ShoppingCartOutlined,InventoryOutlined,ReceiptLongOutlined,UndoOutlined][i];return <button key={choice} className={reportChoice===choice?"active":""} aria-pressed={reportChoice===choice} onClick={()=>{setReportChoice(choice);setQuery("");setPage(0);setSelectedRow(-1)}}><Icon/>{tr(choice)}</button>})}</nav><div className="rpt-purchase-search">{searchReport}<div className="rpt-scope-filter"><LocalShippingOutlined className="rpt-scope-icon" aria-hidden="true"/><PosDropdown dashboardMenu aria-label={tr("Supplier")} value={effectivePurchaseSupplier} onChange={e=>{setPurchaseSupplier(e.target.value);setPage(0)}}><option value="">{tr("All Suppliers")}</option>{purchaseSuppliers.map(([id,name])=><option key={id} value={id}>{name}</option>)}</PosDropdown></div></div></div>:inventoryReport?<div className="rpt-inventory-search">{searchReport}{inventoryCurrent&&<div className="rpt-scope-filter rpt-inventory-status-filter"><FilterListOutlined className="rpt-scope-icon" aria-hidden="true"/><PosDropdown dashboardMenu aria-label={tr("Stock Status")} value={inventoryStatus} onChange={e=>{setInventoryStatus(e.target.value);setPage(0);setSelectedRow(-1)}}><option value="all">{tr("All Stock Statuses")}</option>{["In Stock","Low Stock","Out of Stock","Expired Items"].map(status=><option key={status} value={status} disabled={status==="Expired Items"&&data.expiryTracked!==true}>{tr(status)}</option>)}</PosDropdown></div>}</div>:section!=="audit"?<div className="rpt-generic-report-tools">
-   {section==="sales"||section==="financial"?<div className="rpt-scope-filter rpt-report-choice"><DescriptionOutlined className="rpt-scope-icon" aria-hidden="true"/><PosDropdown dashboardMenu aria-label={tr("Report Type")} value={section==="financial"?statement:reportChoice} onChange={e=>selectReport(e.target.value)}>{choices.map(choice=><option key={choice} value={choice}>{tr(choice)}</option>)}</PosDropdown></div>:<nav className="rpt-inventory-tabs rpt-generic-report-tabs" aria-label={tr("Report Type")}>{choices.map(choice=><button key={choice} className={reportChoice===choice?"active":""} aria-pressed={reportChoice===choice} onClick={()=>selectReport(choice)}><DescriptionOutlined/>{tr(choice)}</button>)}</nav>}
+   {section==="financial"?<div className="rpt-scope-filter rpt-report-choice"><DescriptionOutlined className="rpt-scope-icon" aria-hidden="true"/><PosDropdown dashboardMenu aria-label={tr("Report Type")} value={statement} onChange={e=>selectReport(e.target.value)}>{choices.map(choice=><option key={choice} value={choice}>{tr(choice)}</option>)}</PosDropdown></div>:<nav className={"rpt-inventory-tabs rpt-generic-report-tabs"+(section==="sales"?" rpt-sales-report-tabs":"")} aria-label={tr("Report Type")}>{choices.map(choice=><button key={choice} className={reportChoice===choice?"active":""} aria-pressed={reportChoice===choice} onClick={()=>selectReport(choice)}><DescriptionOutlined/>{tr(choice)}</button>)}</nav>}
    {section!=="financial"&&searchReport}
    {section==="sales"&&reportChoice==="Top Selling Products"&&<div className="rpt-scope-filter rpt-rank-filter"><FilterListOutlined className="rpt-scope-icon" aria-hidden="true"/><PosDropdown dashboardMenu aria-label={tr("Revenue")} value={rankByProfit?"profit":"sales"} onChange={e=>{setRankByProfit(e.target.value==="profit");setPage(0);setSelectedRow(-1)}}><option value="sales">{tr("Revenue")}</option><option value="profit">{tr("Profit")}</option></PosDropdown></div>}
  </div>:null}
+ {section==="sales"&&reportChoice==="Non-moving Products"&&<div className="rpt-inventory-caption">{tr("Current available stock without recorded sales in selected period")}</div>}
+ {section==="sales"&&reportChoice==="Outstanding Sales Credit"&&<div className="rpt-inventory-caption">{tr("Current unpaid balances for invoices in selected period")}</div>}
  {inventoryReport&&!inventoryCurrent&&<div className="rpt-inventory-caption">{reportDates}<span>{tr("Stock balances as of")} {data.today}</span></div>}
  <div className={"rpt-inventory-table-area"+(section==="audit"?" rpt-inline-audit-area":"")} ref={inventoryArea}>{section==="audit"?auditTable:reportDocument}</div>
  {section!=="financial"&&<footer className="rpt-refined-footer rpt-detail-pagination rpt-inventory-pagination"><span>{tr("Showing")} {rowCount?currentPage*pageSize+1:0}–{Math.min(rowCount,(currentPage+1)*pageSize)} / {rowCount}</span><PosPageNavigation language={language} page={currentPage} pageCount={pageCount} disabled={!rowCount} onChange={n=>{setPage(n);setSelectedRow(-1)}}/><label>{tr("Rows per page:")} <PosDropdown aria-label={tr("Rows per page:")} value={inventoryPageSize} onChange={e=>{setInventoryPageSize(e.target.value);setPage(0);setSelectedRow(-1)}}><option value="auto">{tr("Auto")}</option>{[8,12,20,50].map(n=><option key={n} value={n}>{n}</option>)}</PosDropdown></label></footer>}
@@ -817,3 +856,4 @@ function ReportEmpty({message,information=false}:{message:string;information?:bo
  const Icon=information?InfoOutlined:InboxOutlined;
  return <div className="rpt-empty-state" role="status"><Icon aria-hidden="true"/><span>{message}</span></div>;
 }
+

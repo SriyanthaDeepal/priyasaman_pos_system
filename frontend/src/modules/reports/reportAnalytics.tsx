@@ -2,10 +2,10 @@ import type {ReportData, Row} from "./reportData";
 import FinancialAmount from "../../components/common/FinancialAmount";
 import {AssessmentOutlined, TrendingUpOutlined, InfoOutlined, PaidOutlined, AccountBalanceWalletOutlined, ReceiptLongOutlined, UndoOutlined, InventoryOutlined, EventBusyOutlined, WarningAmberOutlined, InboxOutlined, ShoppingCartOutlined, PeopleOutlined, LocalShippingOutlined, VerifiedUserOutlined} from "@mui/icons-material";
 
-export type AnalyticsUnit="money"|"count"|"percent";
+export type AnalyticsUnit="money"|"count"|"percent"|"decimal";
 export type AnalyticsMetric={label:string;value:number|null;unit:AnalyticsUnit;notApplicable?:boolean};
-export type AnalyticsPoint={label:string;value:number|null};
-export type AnalyticsChart={title:string;kind:"bar"|"pie";unit:AnalyticsUnit;points:AnalyticsPoint[]|null;note?:string};
+export type AnalyticsPoint={label:string;value:number|null;unit?:AnalyticsUnit;detail?:string};
+export type AnalyticsChart={title:string;kind:"bar"|"pie"|"summary";unit:AnalyticsUnit;points:AnalyticsPoint[]|null;note?:string};
 export type AnalyticsModel={metrics:AnalyticsMetric[];charts:AnalyticsChart[];note?:string};
 const finite=(v:unknown):number|null=>v==null||v===""||!Number.isFinite(Number(v))?null:Number(v);
 const sum=(rows:Row[]|undefined,key:string):number|null=>!rows||rows.some(r=>finite(r[key])===null)?null:rows.reduce((n,r)=>n+Number(r[key]),0);
@@ -35,14 +35,39 @@ export function createAnalytics(data:ReportData,section:string,auditRows:Row[],p
  if(section==="sales"){
    const prior=finite(data.priorSales),net=finite(s?.netSales),discount=finite(s?.discount),refunds=finite(s?.refunds);
    m("Net Sales",net);m("Net Profit",s?.netProfit);m("Sales Growth",prior!==null&&prior>0&&net!==null?(net/prior-1)*100:null,"percent");m("Outstanding Sales Credit",s?.outstanding);m("Discounts & Returns",discount!==null&&refunds!==null?discount+refunds:null);
-   c("Sales Comparison","bar","money",points([["Previous Range",prior],["Current Range",net]]));
+   const gross=finite(s?.grossSales),invoiceCount=finite(s?.transactionCount),revenue=finite(s?.salesRevenue),grossProfit=finite(s?.grossProfit),netProfit=finite(s?.netProfit);
+   const ratio=(a:number|null,b:number|null)=>a!==null&&b!==null&&b>0?a/b*100:null;
+   const stat=(label:string,value:unknown,unit:AnalyticsUnit):AnalyticsPoint=>({label,value:finite(value),unit});
+   const rangeLabel=(r:{from:string|null;to:string}|null|undefined)=>r?(r.from?r.from===r.to?r.to:r.from+" – "+r.to:r.to):undefined;
+   c("Sales & Profit Analysis","summary","money",points([["Gross Sales",gross],["Discount",discount],["Returns",refunds],["Net Sales",net],["Sales Revenue (excl. tax)",revenue],["Cost of Goods Sold",s?.costOfGoodsSold],["Gross Profit",grossProfit],["Other Expenses",s?.otherExpenses],["Net Profit",netProfit]]),netProfit===null?"Profit data unavailable — ledger not reconciled":undefined);
    c("Sales by Category","pie","money",s?.categorySales?.map(r=>({label:r.name??"Uncategorized",value:finite(r.sales)}))??null);
    c("Sales Receipts Before Refunds","pie","money",s?.payments?.map(r=>({label:r.method,value:finite(r.amount)}))??null);
-   const products=ranked(t.products,"product","total",true);
-   const count=products?.length?Math.min(5,Math.max(1,Math.ceil(products.length/2))):0;
-   c("Top Selling Products","bar","money",products?.slice(0,count)??null);
-   c("Least Selling Products","bar","money",products?.slice(count).reverse().slice(0,5)??null);
-   c("Sales & Profit Analysis","bar","money",points([["Gross Sales",s?.grossSales],["Net Sales",net],["Gross Profit",s?.grossProfit],["Net Profit",s?.netProfit]]));
+   c("Sales Comparison","bar","money",[
+     {...stat("Previous Range",prior,"money"),detail:rangeLabel(data.priorRange)},
+     {...stat("Current Range",net,"money"),detail:rangeLabel(data.range)},
+     stat("Sales Difference",prior!==null&&net!==null?net-prior:null,"money"),
+   ],prior===null?"No comparable prior period":prior<=0?"Growth unavailable when prior sales are zero or negative":undefined);
+   c("Sales Efficiency","summary","count",[
+     stat("Total Invoices",invoiceCount,"count"),
+     stat("Average Bill",invoiceCount!==null&&invoiceCount>0?s?.averageSaleValue:null,"money"),
+     stat("Average Sale Lines per Bill",invoiceCount!==null&&invoiceCount>0&&finite(s?.saleLineCount)!==null?Number(s?.saleLineCount)/invoiceCount:null,"decimal")
+   ],"Sale lines, not mixed-unit quantities");
+   c("Profitability & Returns","summary","percent",[
+     stat("Gross Profit Margin",ratio(grossProfit,revenue),"percent"),
+     stat("Net Profit Margin",ratio(netProfit,finite(s?.revenue)),"percent"),
+     stat("Discount Rate",ratio(discount,gross),"percent"),
+     stat("Return Rate",ratio(refunds,gross),"percent"),
+   ],"Discount and return rates use gross sales");
+   c("Loyalty Performance","summary","count",[
+     stat("Purchasing Members",s?.loyaltyActivity?.members,"count"),
+     stat("Member Invoices",s?.loyaltyActivity?.bills,"count"),
+     stat("Member Net Sales",s?.loyaltyActivity?.sales,"money"),
+     stat("Points Earned",null,"count"),stat("Points Redeemed",null,"count"),stat("Loyalty Discounts",null,"money")
+   ],"Membership uses current customer status; rewards history is not connected");
+   if(t.branchSales){c("Sales by Branch","bar","money",group(t.branchSales,"name","sales"));c("Net Profit by Branch","bar","money",t.branchSales.map(r=>({label:String(r.name),value:finite(r.profit)})));}
+   if(t.terminalSales){c("Sales by POS Terminal","bar","money",group(t.terminalSales,"name","sales"));c("Invoices by POS Terminal","bar","count",group(t.terminalSales,"name","invoices"));}
+   if(t.customerTypes?.length>1)c("Sales by Customer Type","bar","money",group(t.customerTypes,"name","sales"),"Customer classification, not the selling price type");
+
  }else if(section==="inventory"){
    const stock=t.stock,available=stock?.filter(r=>finite(r.available)!==null),low=available?.filter(r=>Number(r.available)>0&&finite(r.reorder)!==null&&Number(r.available)<=Number(r.reorder));
    const zero=available?.filter(r=>Number(r.available)<=0),unknown=stock?.filter(r=>finite(r.available)===null||(Number(r.available)>0&&finite(r.reorder)===null));
@@ -99,30 +124,31 @@ export function createAnalytics(data:ReportData,section:string,auditRows:Row[],p
 export function analyticsValue(value:number|null,unit:AnalyticsUnit,money:(n:number)=>string,tr:(s:string)=>string,notApplicable=false){
  if(notApplicable)return tr("Not applicable");
  if(value===null)return "—";
- return unit==="money"?money(value):unit==="percent"?(value>=0?"+":"")+value.toFixed(2)+"%":value.toLocaleString("en-LK",{maximumFractionDigits:0});
+ return unit==="money"?money(value):unit==="percent"?value.toFixed(2)+"%":unit==="decimal"?value.toLocaleString("en-LK",{maximumFractionDigits:2}):value.toLocaleString("en-LK",{maximumFractionDigits:0});
 }
 const palette=["#31865c","#77a6ca","#a193c8","#dfb465","#76b9af","#c78b9e","#8a9ca6","#558c70"];
 export function AnalyticsChartPanel({chart,tr,money,today}:{chart:AnalyticsChart;tr:(s:string)=>string;money:(v:number)=>string;today:string}){
  const rows=chart.points,valid=rows?.filter(r=>r.value!==null)??[],total=valid.reduce((n,r)=>n+Number(r.value),0);
  const pie=chart.kind==="pie"&&valid.length>0&&rows?.every(r=>r.value!==null&&r.value>=0)&&total>0;
  let offset=0;const stops=valid.map((r,i)=>{const start=offset;offset+=total>0?Number(r.value)/total*100:0;return palette[i%palette.length]+" "+start+"% "+offset+"%"});
- const signed=valid.some(r=>Number(r.value)<0),max=Math.max(1,...valid.map(r=>Math.abs(Number(r.value))));
- return <section className="rpt-analytics-panel"><h2><span>{pie?<AssessmentOutlined/>:<TrendingUpOutlined/>}{tr(chart.title)}</span></h2>
+ const signed=valid.some(r=>Number(r.value)<0),max=Math.max(1,...valid.filter(r=>r.label!=="Sales Difference").map(r=>Math.abs(Number(r.value))));
+ return <section className={"rpt-analytics-panel"+(chart.kind==="summary"?" rpt-analytics-summary":"")}><h2><span>{pie?<AssessmentOutlined/>:<TrendingUpOutlined/>}{tr(chart.title)}</span></h2>
  {chart.note&&<p className="rpt-analytics-note">{tr(chart.note)}{chart.note==="Current invoice aging as of"?" "+today:""}</p>}
- {!rows||!valid.length?<div className="rpt-analytics-empty" role="status"><InfoOutlined/>{tr(rows===null||!!rows?.length?"Unavailable":"No records for this report.")}</div>:<div className={"rpt-analytics-chart"+(pie?" rpt-analytics-pie":"")}>
+ {!rows||(!valid.length&&chart.kind!=="summary")||!rows.length?<div className="rpt-analytics-empty" role="status"><InfoOutlined/>{tr(rows===null||!!rows?.length?"Unavailable":"No records for this report.")}</div>:<div className={"rpt-analytics-chart"+(pie?" rpt-analytics-pie":"")}>
  {pie&&<div className="rpt-analytics-ring" role="img" aria-label={tr(chart.title)+": "+valid.map(r=>tr(r.label)+" "+(Number(r.value)/total*100).toFixed(1)+"%").join(", ")} style={{background:"conic-gradient("+stops.join(",")+")"}}><div><small>{tr("Total")}</small><FinancialAmount value={analyticsValue(total,chart.unit,money,tr)}/></div></div>}
  <div className="rpt-analytics-series" tabIndex={rows.length>6?0:undefined}>
- {rows.map((r,i)=><div className="rpt-analytics-point" key={i}><div className="rpt-analytics-point-label">{pie&&<i style={{background:palette[valid.indexOf(r)%palette.length]}}/>}<span title={tr(r.label)}>{tr(r.label)}</span><strong><FinancialAmount value={analyticsValue(r.value,chart.unit,money,tr)}/></strong>{pie&&<small>{(Number(r.value)/total*100).toFixed(1)}%</small>}</div>
- {!pie&&r.value!==null&&<div className={"rpt-analytics-track"+(signed?" signed":"")}><span style={{width:Math.abs(r.value)/max*(signed?50:100)+"%",...(signed?r.value<0?{right:"50%",background:"#c67580"}:{left:"50%"}:{})}}/></div>}</div>)}
+ {rows.map((r,i)=><div className="rpt-analytics-point" key={i}><div className="rpt-analytics-point-label">{pie&&<i style={{background:palette[valid.indexOf(r)%palette.length]}}/>}<span title={tr(r.label)}>{tr(r.label)}{r.detail&&<small className="rpt-analytics-date">{r.detail}</small>}</span><strong><FinancialAmount value={analyticsValue(r.value,r.unit??chart.unit,money,tr)}/></strong>{pie&&<small>{(Number(r.value)/total*100).toFixed(1)}%</small>}</div>
+ {!pie&&chart.kind==="bar"&&r.label!=="Sales Difference"&&r.value!==null&&<div className={"rpt-analytics-track"+(signed?" signed":"")}><span style={{width:Math.abs(r.value)/max*(signed?50:100)+"%",...(signed?r.value<0?{right:"50%",background:"#c67580"}:{left:"50%"}:{})}}/></div>}</div>)}
  </div></div>}
  </section>;
 }
 export function AnalyticsView({model,tr,money,today,section}:{model:AnalyticsModel;tr:(s:string)=>string;money:(n:number)=>string;today:string;section:string}){
  const tones=section==="sales"?["green","teal","amber","blue","rose"]:section==="inventory"?["blue","expiry","amber","rose"]:section==="purchases"?["green","blue","purple","rose"]:["green","blue","purple","amber","rose"];
  const icons=section==="sales"?[PaidOutlined,AccountBalanceWalletOutlined,TrendingUpOutlined,ReceiptLongOutlined,UndoOutlined]:section==="inventory"?[PaidOutlined,EventBusyOutlined,WarningAmberOutlined,InboxOutlined]:section==="purchases"?[ShoppingCartOutlined,InventoryOutlined,ReceiptLongOutlined,UndoOutlined]:section==="customers"?[PaidOutlined,PeopleOutlined,AccountBalanceWalletOutlined,WarningAmberOutlined,ReceiptLongOutlined]:section==="suppliers"?[ReceiptLongOutlined,LocalShippingOutlined,AccountBalanceWalletOutlined,WarningAmberOutlined]:section==="financial"?[PaidOutlined,ReceiptLongOutlined,TrendingUpOutlined,AccountBalanceWalletOutlined,AssessmentOutlined]:[VerifiedUserOutlined,WarningAmberOutlined,UndoOutlined,InventoryOutlined];
- return <div className="rpt-analytics-view">
+ return <div className={"rpt-analytics-view"+(section==="sales"?" rpt-sales-analytics":"")}>
  {model.note&&<p className="rpt-analytics-context"><InfoOutlined/>{tr(model.note)}{(model.note==="Stock balances as of"||model.note==="Current invoice aging as of")?" "+today:""}</p>}
  <section className="rpt-summary-strip rpt-analytics-metrics">{model.metrics.map((m,i)=>{const Icon=icons[i]??AssessmentOutlined;return <div key={m.label} className={"rpt-metric-"+tones[i%tones.length]}><span className="rpt-metric-label"><Icon aria-hidden="true"/>{tr(m.label)}</span><strong><FinancialAmount value={analyticsValue(m.value,m.unit,money,tr,m.notApplicable)}/></strong></div>})}</section>
  <div className="rpt-analytics-grid">{model.charts.map(chart=><AnalyticsChartPanel chart={chart} key={chart.title} tr={tr} money={money} today={today}/>)}</div>
  </div>;
 }
+

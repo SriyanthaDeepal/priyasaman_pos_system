@@ -861,3 +861,42 @@
 @container(max-width:1300px){.rpt-analytics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container(max-width:700px){.rpt-analytics-grid{grid-template-columns:minmax(0,1fr)}.rpt-page.rpt-refined .rpt-analytics-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.rpt-page.rpt-refined .rpt-generic-report-tools>.rpt-report-choice{flex:1 1 100%}}
 @container(max-width:420px){.rpt-analytics-pie{flex-direction:column;align-items:stretch}.rpt-analytics-ring{width:125px;flex:none;align-self:center}.rpt-analytics-series{width:100%}.rpt-page.rpt-refined .rpt-analytics-metrics{grid-template-columns:minmax(0,1fr)}}
+
+
+/* Report controls and analytical sections follow the dashboard/operational table proportions. */
+.rpt-page.rpt-refined{box-sizing:border-box}
+.rpt-page.rpt-refined .rpt-refined-workspace,.rpt-page.rpt-refined .rpt-refined-body{box-sizing:border-box}
+.rpt-page.rpt-refined .rpt-inventory-pagination{min-height:46px;box-sizing:border-box}
+.rpt-page.rpt-refined .rpt-analytics-toggle{min-width:195px;justify-content:center}
+.rpt-page.rpt-refined .rpt-sales-report-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:1 1 100%;gap:8px}
+.rpt-page.rpt-refined .rpt-sales-report-tabs>button{min-width:0;min-height:40px;white-space:normal;justify-content:center}
+.rpt-page.rpt-refined.rpt-sales-page .rpt-ranking-name{font-weight:650;color:var(--pos-primary,#004535)}
+.rpt-sales-page .rpt-product-ranking-table .rpt-ranking-positive{font-weight:650}
+.rpt-sales-page .rpt-inventory-table-area{margin:0 10px;border:1px solid #D5DFD9;border-radius:6px 6px 0 0}
+.rpt-sales-page .rpt-inventory-pagination{margin:0 10px 10px;border:1px solid #D5DFD9;border-top:0;border-radius:0 0 6px 6px}
+.rpt-sales-analytics .rpt-analytics-grid{grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;align-items:stretch}
+.rpt-sales-analytics .rpt-analytics-panel{grid-column:span 4;min-height:0}
+.rpt-sales-analytics .rpt-analytics-panel:nth-child(n+4):nth-child(-n+7){grid-column:span 3}
+.rpt-sales-analytics .rpt-analytics-panel h2{padding:8px 10px}
+.rpt-sales-analytics .rpt-analytics-chart{align-items:flex-start;padding:9px 11px;gap:10px}
+.rpt-sales-analytics .rpt-analytics-pie{align-items:center}
+.rpt-sales-analytics .rpt-analytics-series{gap:7px;max-height:unset}
+.rpt-sales-analytics .rpt-analytics-note{padding:7px 10px 0}
+.rpt-analytics-summary .rpt-analytics-chart{align-items:flex-start}
+.rpt-analytics-summary .rpt-analytics-series{gap:0}
+.rpt-analytics-summary .rpt-analytics-point{padding:4px 0;border-bottom:1px solid #E3E9E5}
+.rpt-analytics-summary .rpt-analytics-point:last-child{border-bottom:0}
+.rpt-analytics-summary .rpt-analytics-point-label strong{white-space:normal;text-align:right}
+.rpt-analytics-date{display:block;font-weight:400;color:#52675B;font-size:11px;line-height:1.4}
+@container(max-width:1300px){
+ .rpt-sales-analytics .rpt-analytics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rpt-sales-analytics .rpt-analytics-panel,.rpt-sales-analytics .rpt-analytics-panel:nth-child(n+4):nth-child(-n+7){grid-column:auto}
+}
+@container(max-width:740px){
+ .rpt-sales-analytics .rpt-analytics-grid{grid-template-columns:minmax(0,1fr)}
+ .rpt-page.rpt-refined .rpt-sales-report-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rpt-page.rpt-refined .rpt-analytics-toggle{min-width:0}
+}
+
+.rpt-sales-page .rpt-ranking-positive,.rpt-sales-page .rpt-ranking-positive .pos-financial-amount{color:var(--pos-primary,#004535)}
+.rpt-sales-page .rpt-ranking-negative,.rpt-sales-page .rpt-ranking-negative .pos-financial-amount{color:#A33B50;font-weight:650}

@@ -25,6 +25,8 @@ export type Summary = {
   outstanding?: string;
   payments?: {method:string;amount:string}[];
   transactionCount: number;
+  saleLineCount?: number;
+  loyaltyActivity?: {members:number;bills:number;sales:string};
   averageSaleValue: string;
   grossProfit: string;
   salesRevenue: string;
@@ -78,3 +80,4 @@ export async function loadReport(token: string, section: string, period: string,
 }
 
 export type ReportData = Awaited<ReturnType<typeof loadReport>>;
+

@@ -176,10 +176,11 @@ export class RetailReportDetails {
         AND (${query.timeFrom??null}::text IS NULL OR to_char(d.created_at AT TIME ZONE ${timezone},'HH24:MI')>=${query.timeFrom??null})
         AND (${query.timeTo??null}::text IS NULL OR to_char(d.created_at AT TIME ZONE ${timezone},'HH24:MI')<=${query.timeTo??null})`;
       const activity=(r:ReportRange)=>Prisma.sql`
-        SELECT d.business_date, s.total AS amount, 1 AS invoices, s.discount AS discount, 0::numeric AS refunds
+        SELECT d.business_date,d.branch_id,d.terminal_id,s.customer_id, s.total AS amount, 1 AS invoices, s.discount AS discount, 0::numeric AS refunds
           FROM sales.sales s JOIN core.business_documents d ON d.id=s.document_id AND d.business_id=s.business_id WHERE ${scope(r)}
-        UNION ALL SELECT d.business_date,-r.total,0,0,r.total
-          FROM returns.sales_returns r JOIN core.business_documents d ON d.id=r.document_id AND d.business_id=r.business_id WHERE ${scope(r)}`;
+        UNION ALL SELECT d.business_date,d.branch_id,d.terminal_id,s.customer_id,-r.total,0,0,r.total
+          FROM returns.sales_returns r JOIN core.business_documents d ON d.id=r.document_id AND d.business_id=r.business_id
+          JOIN sales.sales s ON s.id=r.sale_id AND s.business_id=r.business_id WHERE ${scope(r)}`;
       const items=Prisma.sql`
         SELECT i.variant_id,i.product_unit_id,i.name_snapshot,i.quantity,i.total,i.tax,i.total_cost AS cost,false AS unknown_tax
           FROM sales.sale_items i JOIN sales.sales s ON s.id=i.sale_id AND s.business_id=i.business_id
@@ -189,7 +190,7 @@ export class RetailReportDetails {
           FROM returns.return_items ri JOIN returns.sales_returns r ON r.id=ri.return_id AND r.business_id=ri.business_id
           JOIN sales.sale_items i ON i.id=ri.sale_item_id AND i.business_id=ri.business_id
           JOIN core.business_documents d ON d.id=r.document_id AND d.business_id=r.business_id WHERE ${scope(range)}`;
-      const [totals,prior,ledger,products,nonMoving,categorySales,payments,credit,days]=await Promise.all([
+      const [totals,prior,ledger,products,nonMoving,categorySales,payments,credit,days,creditRows,saleLines,memberStats,branchSales,terminalSales,customerTypes]=await Promise.all([
         tx.$queryRaw<{netSales:string;discount:string;refunds:string;transactionCount:number;grossSales:string}[]>`
           SELECT coalesce(sum(amount),0)::text AS "netSales",coalesce(sum(discount),0)::text AS discount,
             coalesce(sum(refunds),0)::text AS refunds,coalesce(sum(invoices),0)::int AS "transactionCount",
@@ -236,15 +237,50 @@ export class RetailReportDetails {
           ${saleBalanceJoins} WHERE ${scope(range)}`,
         tx.$queryRaw<{date:string;sales:string;transactions:number}[]>`SELECT business_date::text AS date,sum(amount)::text AS sales,sum(invoices)::int AS transactions
           FROM (${activity(range)}) a GROUP BY business_date ORDER BY business_date`,
+        tx.$queryRaw<Row[]>`SELECT d.number AS reference,d.business_date::text AS date,s.due_date::text AS due,
+          coalesce(c.name,'Walk-in Customer') AS customer,s.total::text AS total,
+          coalesce(a.debit,0)::text AS "creditIssued",coalesce(p.total,0)::text AS collected,
+          coalesce(r.credit,0)::text AS "creditAdjustment",(${saleOutstanding}) AS outstanding
+          FROM sales.sales s JOIN core.business_documents d ON d.id=s.document_id AND d.business_id=s.business_id
+          LEFT JOIN customer.customers c ON c.id=s.customer_id AND c.business_id=s.business_id
+          ${saleBalanceJoins} WHERE ${scope(range)} AND (${saleOutstanding})::numeric>0
+          ORDER BY s.due_date NULLS LAST,d.business_date,d.number`,
+        tx.$queryRaw<{count:number}[]>`SELECT count(i.id)::int AS count FROM sales.sales s
+          JOIN core.business_documents d ON d.id=s.document_id AND d.business_id=s.business_id
+          JOIN sales.sale_items i ON i.sale_id=s.id AND i.business_id=s.business_id WHERE ${scope(range)}`,
+        tx.$queryRaw<{members:number;bills:number;sales:string}[]>`SELECT
+          count(DISTINCT a.customer_id) FILTER(WHERE a.invoices>0)::int AS members,
+          coalesce(sum(a.invoices),0)::int AS bills,coalesce(sum(a.amount),0)::text AS sales
+          FROM (${activity(range)}) a JOIN customer.customers c
+            ON c.id=a.customer_id AND c.business_id=${businessId}::uuid WHERE c.loyalty=true`,
+        terminal==='all'&&branches.length>1?tx.$queryRaw<Row[]>`WITH sales_by_branch AS (
+          SELECT branch_id,sum(amount) AS sales,sum(invoices)::int AS invoices FROM (${activity(range)}) a GROUP BY branch_id
+          ), profit_by_branch AS (
+          SELECT d.branch_id,sum(l.credit-l.debit) FILTER(WHERE a.account_type IN ('REVENUE','EXPENSE')) AS profit
+          FROM accounting.journal_lines l JOIN accounting.journal_entrys e ON e.id=l.entry_id AND e.business_id=l.business_id AND e.status='POSTED'
+          JOIN accounting.ledger_accounts a ON a.id=l.account_id AND a.business_id=l.business_id
+          JOIN core.business_documents d ON d.id=e.document_id AND d.business_id=e.business_id WHERE ${scope(range)}
+          GROUP BY d.branch_id
+          ) SELECT b.name AS name,coalesce(sales.sales,0)::text AS sales,coalesce(sales.invoices,0)::int AS invoices,p.profit::text AS profit
+          FROM core.branchs b LEFT JOIN sales_by_branch sales ON sales.branch_id=b.id LEFT JOIN profit_by_branch p ON p.branch_id=b.id
+          WHERE b.business_id=${businessId}::uuid AND b.id IN (${ids}) ORDER BY sales.sales DESC NULLS LAST,b.name`:Promise.resolve(undefined),
+        terminal==='all'&&branches.reduce((n,b)=>n+b.terminals.length,0)>1?tx.$queryRaw<Row[]>`
+          SELECT coalesce(b.name||' · '||t.code,'Unassigned terminal') AS name,sum(a.amount)::text AS sales,sum(a.invoices)::int AS invoices
+          FROM (${activity(range)}) a LEFT JOIN core.terminals t ON t.id=a.terminal_id AND t.business_id=${businessId}::uuid
+          JOIN core.branchs b ON b.id=a.branch_id AND b.business_id=${businessId}::uuid
+          GROUP BY b.id,b.name,t.id,t.code ORDER BY sum(a.amount) DESC`:Promise.resolve(undefined),
+        tx.$queryRaw<Row[]>`SELECT coalesce(c.customer_type,'Walk-in Customer') AS name,sum(a.amount)::text AS sales
+          FROM (${activity(range)}) a LEFT JOIN customer.customers c ON c.id=a.customer_id AND c.business_id=${businessId}::uuid
+          GROUP BY coalesce(c.customer_type,'Walk-in Customer') ORDER BY sum(a.amount) DESC`,
       ]);
       const t=totals[0],l=ledger[0],net=money(t.netSales),grossProfit=money(l.salesRevenue).minus(l.costOfGoodsSold);
       return {
         businessName:business.name,branchName:branches.map(b=>b.name).join(', '),currency,timezone,today:today.toISOString().slice(0,10),
         range,priorRange,priorSales:prior[0]?.sales??null,
-        tables:{products,nonMoving},
+        tables:{products,nonMoving,creditRows,customerTypes,...(branchSales?{branchSales}:{}),...(terminalSales?{terminalSales}:{})},
         summary:{...t,...l,grossProfit:grossProfit.toString(),netProfit:money(l.revenue).minus(l.expenses).toString(),
           otherExpenses:money(l.expenses).minus(l.costOfGoodsSold).toString(),outstanding:credit[0].outstanding,
-          averageSaleValue:t.transactionCount?net.div(t.transactionCount).toString():'0',salesTrend:days,categorySales,payments},
+          averageSaleValue:t.transactionCount?net.div(t.transactionCount).toString():'0',saleLineCount:saleLines[0].count,loyaltyActivity:memberStats[0],salesTrend:days,categorySales,payments},
       };
     });
   }
@@ -934,3 +970,4 @@ export class RetailReportDetailsController {
     return this.reports.read(identity, query);
   }
 }
+

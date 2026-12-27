@@ -49,14 +49,14 @@ export function reportTables(data: ReportData, section: string, statement: strin
           {metric:"Net Profit",value:summary.netProfit},{metric:"Outstanding Sales Credit",value:summary.outstanding??null},
         ] : []),
         table("Sales Receipts Before Refunds", [["method","Payment Method","label"],["amount","Amount","money"]], summary?.payments),
-        table("Outstanding Sales Credit",valueColumns,summary?[line("Outstanding Sales Credit",summary.outstanding??null)]:[]),
+        table("Outstanding Sales Credit", [["reference","Invoice Number"],["customer","Customer"],["date","Date"],["due","Due Date"],["total","Invoice Total","money"],["creditIssued","Original Credit","money"],["collected","Credit Collected","money"],["creditAdjustment","Credit Adjustments","money"],["outstanding","Outstanding","money"]], tables.creditRows),
         table("Discounts & Returns",valueColumns,summary?[line("Discount",summary.discount??null),line("Returns",summary.refunds??null),line("Discounts & Returns",summary.discount!=null&&summary.refunds!=null?Number(summary.discount)+Number(summary.refunds):null)]:[]),
         table("Sales Comparison", [["metric","Description","label"],["amount","Net Sales","money"]], summary?[{metric:"Previous Range",amount:data.priorSales??null},{metric:"Current Range",amount:summary.netSales}]:[]),
         table("Sales Summary", [
           ["sales", "Net Sales", "money"], ["profit", "Gross Profit", "money"],
           ["count", "Total Invoices", "number"], ["average", "Average Bill", "money"],
         ], summary ? [{ sales: summary.netSales, profit: summary.grossProfit, count: summary.transactionCount, average: summary.averageSaleValue }] : []),
-        table("Top Selling Products", [["product", "Product"], ["unit", "Unit"], ["quantity", "Net Quantity Sold", "number"], ["total", "Net Sales", "money"], ["profit", "Gross Profit", "money"]], tables.products),
+        table("Top Selling Products", [["product", "Product"], ["unit", "Unit"], ["quantity", "Net Quantity Sold", "number"], ["total", "Net Sales", "money"], ["profit", "Gross Profit", "money"]], (tables.products??[]).filter(row=>Number(row.total)>0).sort((a,b)=>Number(b.total)-Number(a.total))),
         table("Least Selling Products", [["product","Product"],["unit","Unit"],["quantity","Net Quantity Sold","number"],["total","Net Sales","money"],["profit","Gross Profit","money"]], (tables.products??[]).filter(row=>Number(row.total)>0).sort((a,b)=>Number(a.total)-Number(b.total))),
         table("Non-moving Products", [["product","Product"],["unit","Unit"],["quantity","Available","number"]], tables.nonMoving),
         table("Sales by Category", [["name", "Category"], ["sales", "Net Sales", "money"]], summary?.categorySales.map(row => ({...row, name:row.name ?? "Uncategorized"}))),
@@ -156,3 +156,4 @@ export function reportTables(data: ReportData, section: string, statement: strin
     default: return [];
   }
 }
+
