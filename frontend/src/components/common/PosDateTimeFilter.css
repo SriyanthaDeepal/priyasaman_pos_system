@@ -269,3 +269,6 @@
   .pos-date-portal .sales-date-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .pos-date-portal .sales-date-error { font-size: 13px; }
+
+/* Snapshot mode keeps the shared date selector while showing one available date. */
+.pos-date-portal .sales-date-today-only .sales-date-presets,.pos-date-portal .sales-date-today-only .sales-custom-dates{grid-template-columns:minmax(0,1fr)}
