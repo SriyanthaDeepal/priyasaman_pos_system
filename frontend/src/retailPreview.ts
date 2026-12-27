@@ -140,6 +140,10 @@ const purchaseAccounts=[{id:"preview-purchase-cash",name:"Cash register",type:"c
 const supplierNames=["Rathna Distributors","Araliya Suppliers","Lanka Wholesale","City Traders","Island Grocery Suppliers"];
 // Synthetic document metadata stays in the preview session and follows purchase writes.
 const previewInvoiceDates = new Map<string,string>();
+const previewInvoiceTimes=new Map<string,string>();
+const previewReceiptDocuments=new Map<string,{date:string;reference:string;createdAt:string}>();
+const previewReturnDocuments:{date:string;reference:string;createdAt:string;supplierId:string;supplier:string;total:string}[]=[];
+let previewReceiptNumber=200,previewReturnNumber=200;
 const previewPaymentDocuments = new Map<string,{date:string;number:string}>();
 let nextPreviewPaymentNumber = 121;
 type SampleTender={method:string;amount:number;status:"COMPLETED"|"PENDING"|"RETURNED";day?:number;bank?:number};
@@ -180,8 +184,10 @@ function samplePurchases(){
  supplierAllocation_invoiceId_list:(c.tenders??[]).map((t,j)=>({id:id+"-allocation-"+j,amount:String(t.amount),paymentLine:{method:t.method,status:t.status,accountId:purchaseAccounts[t.method==="CASH"?0:t.bank??1].id,cheque_paymentLineId_list:t.method==="CHEQUE"?[{id:id+"-cheque-"+j,number:String(128+i).padStart(6,"0"),bankName:purchaseAccounts[t.bank??1].name,chequeDate:purchaseDay(t.day??0),status:t.status==="COMPLETED"?"CLEARED":t.status,returnReason:t.status==="RETURNED"?"Insufficient funds":undefined,returnedAt:t.status==="RETURNED"?purchaseDay(-1):undefined,clearedAt:t.status==="COMPLETED"?purchaseDay(-1):undefined}]:[]}})),
  supplierInvoiceItem_invoiceId_list:[{receiptMatch_invoiceItemId_list:[{receiptItem:{id:id+"-receipt",purchaseReturnItem_receiptItemId_list:credits}}]}]};
  const day=purchaseDay(c.age);
+ if(c.received)previewReceiptDocuments.set(id+"-receipt",{date:day,reference:"GRN-"+String(120-i).padStart(6,"0"),createdAt:day+"T"+String(16-i%8).padStart(2,"0")+":00:00+05:30"});
+ if(returned)previewReturnDocuments.push({date:day,reference:"PR-"+String(120-i).padStart(6,"0"),createdAt:day+"T12:00:00+05:30",supplierId,supplier:supplierNames[c.supplierIndex??i%supplierNames.length],total:String(returned*c.cost)});
  if(c.invoice){
-  previewInvoiceDates.set(invoice.id,day);
+  previewInvoiceDates.set(invoice.id,day);previewInvoiceTimes.set(invoice.id,day+"T"+String(16-i%8).padStart(2,"0")+":00:00+05:30");
   for(const allocation of invoice.supplierAllocation_invoiceId_list)previewPaymentDocuments.set(allocation.id,{date:day,number:"SP-"+String(120-i).padStart(5,"0")});
  }
  return {id,supplierId,warehouseId:warehouse.id,expectedDate:purchaseDay(c.age+2),supplier:{name:supplierNames[c.supplierIndex??i%supplierNames.length],paymentTerms:14},document:{number:String(120-i),businessDate:day,createdAt:day+"T"+String(16-i%8).padStart(2,"0")+":00:00+05:30"},purchaseOrderItem_orderId_list:[{id:id+"-item",productUnitId:product?.id??"sugar-unit",quantity:String(c.ordered),variant:{sku:product?.sku??"PRD-00002",displayName:null,product:{name:product?.name??"Sugar"}},productUnit:{unit:{code:product?.unit??"KG",name:product?.unitLabel??product?.unit??"Kg"}},receiptItem_orderItemId_list:c.received?[{id:id+"-receipt",quantity:String(c.received),rejectedQuantity:String(rejected),unitCost:String(c.cost),sellingPrice:product?.price??"250",expiryDate:!product||c.expiryOffset===undefined?null:purchaseDay(c.expiryOffset),purchaseReturnItem_receiptItemId_list:credits,receiptMatch_receiptItemId_list:c.invoice?[{invoiceItem:{invoice}}]:[]}]:[]}]};
@@ -280,7 +286,8 @@ export function previewPurchaseWrite(path:string,body:unknown,key?:string):{resu
    try{localStorage.setItem(previewProductsKey,JSON.stringify(products.map(p=>wholesaleUpdates.has(p.id)?{...p,wholesale:wholesaleUpdates.get(p.id)!}:p)));}
    catch{return fail("Unable to save preview wholesale price.");}
   }
-  for(const e of entries)e.line.receiptItem_orderItemId_list.push(e.receipt);
+  const receiptDocument={date:previewDay(),reference:"GRN-"+String(previewReceiptNumber++).padStart(6,"0"),createdAt:new Date().toISOString()};
+  for(const e of entries){e.line.receiptItem_orderItemId_list.push(e.receipt);previewReceiptDocuments.set(e.receipt.id,receiptDocument);}
   result={receiptItem_receiptId_list:entries.map(e=>e.receipt)};
  }else if(route==="/purchases/invoices"){
   const input=body as PreviewInvoiceBody;
@@ -297,8 +304,9 @@ export function previewPurchaseWrite(path:string,body:unknown,key?:string):{resu
   for(const r of input.existingReturns??[]){const source=receipts.find(x=>x.id===r.receiptItemId);const old=source?.receiptMatch_receiptItemId_list[0]?.invoiceItem.invoice;const available=source?Number(source.quantity)-Number(source.rejectedQuantity)-source.purchaseReturnItem_receiptItemId_list.reduce((n,x)=>n+Number(x.quantity),0):0;const paid=old?.supplierAllocation_invoiceId_list.filter(a=>a.paymentLine.status==="COMPLETED").reduce((n,a)=>n+Number(a.amount),0)??0;if(!source||!old||paid<Number(old.total)||Number(old.tax)!==0||Number(old.discount)!==0||!Number.isFinite(r.quantity)||r.quantity<=0||r.quantity>available||transfers.some(x=>x.receipt.id===source.id)||found.some(x=>x.id===source.id))return fail("Invalid existing stock return.");const price=r.unitPrice??Number(source.unitCost);if(typeof price!=="number"||!Number.isFinite(price)||price<0||price>1e12||Number(price.toFixed(4))!==price)return fail("Invalid return buying price.");transfers.push({receipt:source,old,quantity:r.quantity,credit:Number(amount(r.quantity*price))});}
   const applied=Number(amount(transfers.reduce((n,x)=>n+x.credit,0)));if(applied>Number(amount(total)))return fail("Return credit exceeds new invoice.");
   for(const x of transfers){x.receipt.purchaseReturnItem_receiptItemId_list.push({quantity:String(x.quantity),amount:amount(x.credit)});const ref=x.old.supplierInvoiceItem_invoiceId_list.flatMap(l=>l.receiptMatch_invoiceItemId_list).find(m=>m.receiptItem.id===x.receipt.id)?.receiptItem;if(ref&&ref.purchaseReturnItem_receiptItemId_list!==x.receipt.purchaseReturnItem_receiptItemId_list)ref.purchaseReturnItem_receiptItemId_list.push({quantity:String(x.quantity),amount:amount(x.credit)});x.old.previewCreditTransferred=amount(Number(x.old.previewCreditTransferred??0)+x.credit);}
+  if(transfers.length){const supplier=orders.find(o=>o.supplierId===input.supplierId)?.supplier.name??"";previewReturnDocuments.push({date:previewDay(),reference:"PR-"+String(previewReturnNumber++).padStart(6,"0"),createdAt:new Date().toISOString(),supplierId:input.supplierId,supplier,total:amount(applied)});}
   invoice.previewAppliedCredit=amount(applied);
-  previewInvoiceDates.set(invoice.id,previewDay());
+  previewInvoiceDates.set(invoice.id,previewDay());previewInvoiceTimes.set(invoice.id,new Date().toISOString());
   found.forEach(r=>r.receiptMatch_receiptItemId_list.push({invoiceItem:{invoice}}));
   result={id:invoice.id,total:invoice.total};
  }else{
@@ -345,6 +353,12 @@ export function previewResponse(path: string): unknown {
   if(route==="/dashboard/scoped-summary")return previewReportResponse("/reports/summary",new URLSearchParams(path.split("?")[1]??""));
   if(route==="/dashboard/scoped-alerts")return fixtures["/dashboard/alerts"];
   if(route==="/reports/inventory-scopes")return {businesses:[{id:"preview-business",name:"Priyasaman Traders",currency:"LKR",branches:[{id:branch.id,name:branch.name,warehouses:[{id:warehouse.id,name:warehouse.name}]}]}],currentBusiness:"preview-business",currentBranch:branch.id};
+  if(route==="/reports/purchase-scopes")return {businesses:[{id:"preview-business",name:"Priyasaman Traders",currency:"LKR",branches:[{id:branch.id,name:branch.name}]}],currentBusiness:"preview-business",currentBranch:branch.id};
+  if(route==="/reports/purchase-overview"){
+    const q=new URLSearchParams(path.split("?")[1]??"");
+    if((q.get("business")??"preview-business")!=="preview-business"||!["all",branch.id].includes(q.get("branch")??branch.id))throw new Error("Permission denied");
+    return previewReportResponse(route,q);
+  }
   if(route==="/reports/inventory-overview"){
     const q=new URLSearchParams(path.split("?")[1]??"");
     if((q.get("business")??"preview-business")!=="preview-business"||!["all",branch.id].includes(q.get("branch")??branch.id)||!["all",warehouse.id].includes(q.get("warehouse")??"all"))throw new Error("Permission denied");
@@ -564,6 +578,26 @@ function previewReportResponse(route:string,q:URLSearchParams){
    const priorSales=priorRange?money(sampleSales().filter(s=>terminalMatches&&s.document.businessDate>=priorRange.from&&s.document.businessDate<=priorRange.to&&inTime(s.document.createdAt)&&!s.salesReturn_saleId_list.length).reduce((n,s)=>n+Number(s.total),0)):null;
    return {businessName:"Priyasaman Traders",branchName:branch.name,currency:"LKR",timezone:"Asia/Colombo",today,range:{from,to},priorRange,priorSales,
      tables:{products:productRows,nonMoving},summary:{...summary,netSales:money(netSales),grossSales:money(netSales+refunds),discount:"0",refunds:money(refunds),transactionCount:sales.length,averageSaleValue:money(sales.length?netSales/sales.length:0),salesRevenue:money(netSales),grossProfit:"",netProfit:"",otherExpenses:"",costOfGoodsSold:"",outstanding:money(sales.reduce((n,x)=>n+Number(x.outstanding),0)),payments:[...payments].map(([method,amount])=>({method,amount:money(amount)})),salesTrend:saleDays,categorySales:sales.length?[{name:"Groceries",sales:money(netSales)}]:[]}};
+ }
+ if(route==="/reports/purchase-overview"){
+   const allOrders=previewPurchaseOrders();
+   const scopedOrders=allOrders.filter(o=>inRange(o.document.businessDate)&&inTime(o.document.createdAt));
+   const accepted=(r:PurchaseReceiptItem)=>Number(r.quantity)-Number(r.rejectedQuantity);
+   const orderRows=scopedOrders.map(o=>{
+     const lines=o.purchaseOrderItem_orderId_list;
+     const qty=(l:typeof lines[number])=>l.receiptItem_orderItemId_list.reduce((n,r)=>n+accepted(r),0);
+     return {date:o.document.businessDate,reference:"PO-"+o.document.number.padStart(6,"0"),supplierId:o.supplierId,supplier:o.supplier.name,warehouse:warehouse.name,branch:branch.name,expected:o.expectedDate,total:null,receivedValue:money(lines.reduce((n,l)=>n+l.receiptItem_orderItemId_list.reduce((sum,r)=>sum+accepted(r)*Number(r.unitCost),0),0)),status:lines.length&&lines.every(l=>qty(l)>=Number(l.quantity))?"Completed":lines.some(l=>qty(l)>0)?"Partially Received":"Pending"};
+   });
+   const receiptRows=new Map<string,{date:string;reference:string;supplierId:string;supplier:string;warehouse:string;branch:string;value:number}>();
+   for(const o of allOrders)for(const l of o.purchaseOrderItem_orderId_list)for(const r of l.receiptItem_orderItemId_list){
+     const doc=previewReceiptDocuments.get(r.id);if(!doc||!inRange(doc.date)||!inTime(doc.createdAt))continue;
+     const row=receiptRows.get(doc.reference)??{date:doc.date,reference:doc.reference,supplierId:o.supplierId,supplier:o.supplier.name,warehouse:warehouse.name,branch:branch.name,value:0};
+     row.value+=accepted(r)*Number(r.unitCost);receiptRows.set(doc.reference,row);
+   }
+   const invoices=[...new Map(allOrders.flatMap(o=>o.purchaseOrderItem_orderId_list.flatMap(l=>l.receiptItem_orderItemId_list.flatMap(r=>r.receiptMatch_receiptItemId_list.map(m=>[m.invoiceItem.invoice.id,{invoice:m.invoiceItem.invoice,order:o}] as const))))).values()].flatMap(({invoice,order})=>{
+     const date=previewInvoiceDates.get(invoice.id);return date&&inRange(date)&&inTime(previewInvoiceTimes.get(invoice.id)??date+"T00:00:00+05:30")?[{date,reference:invoice.invoiceNumber,supplierId:order.supplierId,supplier:order.supplier.name,branch:branch.name,due:invoice.dueDate,tax:invoice.tax,total:invoice.total}]:[];
+   });
+   return {businessName:"Priyasaman Traders",branchName:branch.name,multipleBranches:false,currency:"LKR",timezone:"Asia/Colombo",today,range:{from,to},priorRange:null,tables:{orders:orderRows,receipts:[...receiptRows.values()].map(row=>({...row,value:money(row.value)})),invoices,returns:previewReturnDocuments.filter(r=>inRange(r.date)&&inTime(r.createdAt)).map(({date,reference,supplierId,supplier,total})=>({date,reference,supplierId,supplier,total,branch:branch.name}))}};
  }
  const orders=previewPurchaseOrders().filter(o=>inRange(o.document.businessDate)&&inTime(o.document.createdAt));
  const invoices=[...new Map(orders.flatMap(o=>o.purchaseOrderItem_orderId_list.flatMap(l=>l.receiptItem_orderItemId_list.flatMap(r=>r.receiptMatch_receiptItemId_list.map(m=>[m.invoiceItem.invoice.id,{invoice:m.invoiceItem.invoice,order:o}] as const))))).values()];
