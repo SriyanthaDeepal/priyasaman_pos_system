@@ -712,3 +712,61 @@
  .rpt-page.rpt-refined .rpt-toolbar-filters .rpt-sales-scopes{flex:1 1 100%;flex-wrap:wrap}
  .rpt-page.rpt-refined .rpt-toolbar-filters .rpt-sales-scopes>.rpt-scope-filter{flex:1 1 145px;max-width:none}
 }
+
+/* Inventory reports follow the operational Inventory/Products table layout. */
+.rpt-metric-expiry{--metric-soft:#FFF5F5;--metric-bg:#FCE2E2;--metric-ink:#B22936}
+.rpt-page.rpt-refined .rpt-inventory-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.rpt-page.rpt-refined .rpt-inventory-toolbar .rpt-toolbar-filters{flex:1 1 580px}
+.rpt-page.rpt-refined .rpt-inventory-scopes{display:flex;align-items:center;flex:0 1 646px;gap:8px;min-width:0}
+.rpt-page.rpt-refined .rpt-inventory-scopes>.rpt-scope-filter{flex:1 1 210px;max-width:210px;min-width:0}
+.rpt-page.rpt-refined .rpt-inventory-body{overflow:hidden;display:flex;flex-direction:column;min-height:0;gap:10px}
+.rpt-page.rpt-refined .rpt-inventory-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;flex:none}
+.rpt-inventory-tabs>button{display:flex;align-items:center;justify-content:center;gap:7px;padding:8px 10px;min-height:40px;border:1px solid #C8D4CD;border-radius:var(--pos-ui-radius,6px);background:#fff;color:#004535;font:inherit;font-weight:650;cursor:pointer}
+.rpt-inventory-tabs>button.active{border-color:var(--pos-primary,#004535);background:#E2F1E8}
+.rpt-inventory-tabs>button:hover{background:#EAF5ED}
+.rpt-inventory-tabs>button:focus-visible{outline:2px solid var(--pos-primary,#004535);outline-offset:2px}
+.rpt-inventory-tabs>button svg{width:18px;height:18px;flex:none}
+.rpt-page.rpt-refined .rpt-inventory-panel{flex:1 1 0;min-height:0;display:flex;flex-direction:column;border:1px solid #D5DFD9;border-radius:7px;background:#fff;overflow:hidden}
+.rpt-page.rpt-refined .rpt-inventory-search{flex:none;display:flex;align-items:center;gap:8px;padding:10px;flex-wrap:wrap}
+.rpt-page.rpt-refined .rpt-inventory-search>.rpt-filters{display:flex;flex:1 1 220px;margin:0;min-width:0}
+.rpt-page.rpt-refined .rpt-inventory-search .rpt-search-field{width:100%;min-width:0}
+.rpt-page.rpt-refined .rpt-inventory-status-filter{flex:0 1 215px;min-width:155px}
+.rpt-inventory-caption{flex:none;padding:3px 10px 8px;font-size:var(--pos-ui-label,12px);color:#52675B}
+.rpt-page.rpt-refined .rpt-inventory-table-area{flex:1 1 0;min-height:0;overflow:auto;border-top:1px solid #D5DFD9}
+.rpt-page.rpt-refined .rpt-inventory-table-area .rpt-document:not(.rpt-document-financial){width:100%;max-width:none;padding:0;border:0;border-radius:0;overflow:visible;background:white;box-shadow:none}
+.rpt-page.rpt-refined .rpt-inventory-table-area .rpt-document-section{margin:0}
+.rpt-page.rpt-refined .rpt-inventory-table-area .rpt-live-table{overflow:visible;max-height:none;border:0;border-radius:0}
+.rpt-page.rpt-refined .rpt-inventory-table-area table{width:100%;border-collapse:collapse;table-layout:auto}
+.rpt-page.rpt-refined .rpt-inventory-table-area .rpt-stock-report-table{min-width:1080px;table-layout:auto}
+.rpt-page.rpt-refined .rpt-inventory-table-area th,.rpt-page.rpt-refined .rpt-inventory-table-area td{padding:8px 10px;vertical-align:middle;text-align:left;border-bottom:1px solid #E3E9E5;font-size:var(--pos-ui-text,13px);line-height:1.45;white-space:normal}
+.rpt-page.rpt-refined .rpt-inventory-table-area thead th{position:sticky;top:0;z-index:1;background:#E9EDF1;color:#172132;font-weight:650}
+.rpt-page.rpt-refined .rpt-inventory-table-area .rpt-number{white-space:nowrap;text-align:left;font-variant-numeric:tabular-nums}
+.rpt-page.rpt-refined .rpt-inventory-table-area .rpt-stock-report-table th:first-child{min-width:165px}
+.rpt-page.rpt-refined .rpt-stock-report-table td:first-child{overflow-wrap:anywhere}
+.rpt-stock-product{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rpt-stock-product strong{color:var(--pos-primary,#004535);font-weight:650}
+.rpt-stock-product small,.rpt-inventory-table-area .rpt-ranking-quantity small{font-size:var(--pos-ui-label,12px);font-weight:400;color:#52675B}
+.rpt-inventory-table-area .rpt-ranking-quantity{display:inline-flex;align-items:baseline;gap:4px}
+.rpt-inventory-table-area .rpt-ranking-quantity strong{font-weight:650}
+.rpt-stock-status-list{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.rpt-stock-status{display:inline-flex;align-items:center;gap:4px;padding:3px 6px;border-radius:4px;font-size:var(--pos-ui-label,12px);font-weight:600;line-height:1.35;white-space:normal}
+.rpt-stock-status svg{width:15px;height:15px;flex:none}
+.rpt-stock-status.green{color:#17603A;background:#E2F2E8}
+.rpt-stock-status.amber{color:#805A0B;background:#FFF2D7}
+.rpt-stock-status.red{color:#A12D3C;background:#FCE7E9}
+.rpt-stock-status.unknown{color:#52675B;background:#F0F3F1}
+.rpt-page.rpt-refined .rpt-inventory-pagination{flex:none;border-top:1px solid #DCE5DF;padding:7px 10px}
+.rpt-page.rpt-refined .rpt-inventory-table-area .rpt-empty-state{min-height:120px;padding:16px}
+@container(max-width:940px){
+ .rpt-page.rpt-refined .rpt-inventory-toolbar .rpt-toolbar-filters{flex:1 1 100%}
+}
+@container(max-width:680px){
+ .rpt-page.rpt-refined .rpt-inventory-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rpt-page.rpt-refined .rpt-inventory-scopes{flex:1 1 100%;flex-wrap:wrap}
+ .rpt-page.rpt-refined .rpt-inventory-scopes>.rpt-scope-filter{flex:1 1 145px;max-width:none}
+ .rpt-page.rpt-refined .rpt-inventory-body{min-height:260px;overflow:visible}
+}
+
+.rpt-inventory-caption{display:flex;justify-content:space-between;align-items:center;gap:4px 10px;flex-wrap:wrap}
+.rpt-inventory-table-area .rpt-stock-report-table td:nth-child(8){color:var(--pos-primary,#004535);font-weight:650}
+@media(max-width:650px){.rpt-page.rpt-refined .rpt-inventory-pagination{grid-template-columns:minmax(0,1fr) auto}.rpt-page.rpt-refined .rpt-inventory-pagination>label{grid-column:1/-1}}
