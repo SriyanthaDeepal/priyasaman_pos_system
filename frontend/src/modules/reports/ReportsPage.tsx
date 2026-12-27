@@ -8,7 +8,7 @@ import PosDropdown from "../../components/common/PosDropdown";
 import PrintButton from "../../components/common/PrintButton/PrintButton";
 import { matchesSinglish } from "../pos/singlishSearch";
 import { useEffect, useId, useRef, useState } from "react";
-import { ShoppingCartOutlined, InventoryOutlined, LocalShippingOutlined, PeopleOutlined, BusinessOutlined, DescriptionOutlined, VerifiedUserOutlined, RefreshOutlined, DownloadOutlined, PaidOutlined, TrendingUpOutlined, ReceiptLongOutlined, AssessmentOutlined, LocalOfferOutlined, InboxOutlined, InfoOutlined, StorefrontOutlined, PointOfSaleOutlined, TrendingDownOutlined, AccountBalanceWalletOutlined, CalculateOutlined, UndoOutlined, CloseOutlined, OpenInNewOutlined, SearchOutlined } from "@mui/icons-material";
+import { ShoppingCartOutlined, InventoryOutlined, LocalShippingOutlined, PeopleOutlined, BusinessOutlined, DescriptionOutlined, VerifiedUserOutlined, RefreshOutlined, DownloadOutlined, PaidOutlined, TrendingUpOutlined, ReceiptLongOutlined, AssessmentOutlined, LocalOfferOutlined, InboxOutlined, InfoOutlined, StorefrontOutlined, PointOfSaleOutlined, TrendingDownOutlined, AccountBalanceWalletOutlined, CalculateOutlined, UndoOutlined, CloseOutlined, OpenInNewOutlined, SearchOutlined, WarehouseOutlined, FilterListOutlined, WarningAmberOutlined, EventBusyOutlined, CheckCircleOutline, SwapHorizOutlined } from "@mui/icons-material";
 import { Dialog, DialogTitle, DialogContent, DialogActions } from "@mui/material";
 import { requestMessage } from "../../retailApi";
 import { loadReport, loadSalesScopes, type SalesScopes, type SalesScope, type ReportData, type Summary, type Row } from "./reportData";
@@ -239,6 +239,16 @@ const reportLabels: Record<string,string> = {
   "Current Stock": "දැනට ඇති තොග",
   "Stock Movements": "තොග වෙනස්වීම්",
   "Stock Value": "තොග වටිනාකම",
+  "Expired Items": "කල් ඉකුත් වූ භාණ්ඩ",
+  "Expired Quantity": "කල් ඉකුත් වූ ප්‍රමාණය",
+  "Expired": "කල් ඉකුත් වී ඇත",
+  "Expiry data unavailable": "කල් ඉකුත් වීමේ දත්ත නොමැත",
+  "All Warehouses": "සියලු ගබඩා",
+  "All Stock Statuses": "සියලු තොග තත්ත්ව",
+  "In Stock": "තොග ඇත",
+  "Stock Status": "තොග තත්ත්වය",
+  "Search product or SKU": "භාණ්ඩය හෝ SKU අනුව සොයන්න",
+  "Search stock movements": "තොග වෙනස්වීම් සොයන්න",
   "Stock Lines": "තොග පේළි",
   "Low Stock": "තොග අඩු",
   "Out of Stock": "තොග අවසන්",
@@ -367,6 +377,11 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  const dialogTitleId=useId();
  const [selectedRow,setSelectedRow]=useState(-1);
  const [page,setPage]=useState(0);
+ const [inventoryWarehouse,setInventoryWarehouse]=useState("all");
+ const [inventoryStatus,setInventoryStatus]=useState("all");
+ const [inventoryPageSize,setInventoryPageSize]=useState("auto");
+ const [inventoryRows,setInventoryRows]=useState(12);
+ const inventoryArea=useRef<HTMLDivElement>(null);
  const [customFrom,setCustomFrom]=useState("");
  const [customTo,setCustomTo]=useState("");
  const [timeFrom,setTimeFrom]=useState("");
@@ -378,6 +393,8 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  const [statement,setStatement]=useState("Profit & Loss Statement");
 
  const section = sectionKeys[tabs.indexOf(tab)];
+ const inventoryReport=section==="inventory";
+ const inventoryCurrent=inventoryReport&&reportChoice==="Current Stock";
  const openReport=(choice:string)=>{if(section==="sales"&&!["Top Selling Products","Least Selling Products","Non-moving Products"].includes(choice))return;if(section==="financial")setStatement(choice);else setReportChoice(choice);setRankByProfit(false);setQuery("");setPage(0);setSelectedRow(-1);setDetailOpen(true);};
  const closeReport=()=>{setDetailOpen(false);setRankByProfit(false);setQuery("");setPage(0);setSelectedRow(-1);if(section==="sales")setReportChoice("Overview");};
  const [revision, setRevision] = useState(0);
@@ -437,16 +454,30 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  const rankingUnit=(unit:string)=>language==="SI"
    ? ({kg:"කිලෝ",g:"ග්‍රෑම්",gram:"ග්‍රෑම්",l:"ලීටර්",litre:"ලීටර්",liter:"ලීටර්",ml:"මිලිලීටර්",pack:"පැකට්",pcs:"ඒකක",piece:"ඒකක",bottle:"බෝතල්",bag:"බෑග්",tin:"ටින්",carton:"කාටන්",box:"පෙට්ටි"} as Record<string,string>)[unit.toLowerCase()]??tr(unit)
    : ({kg:"kg",g:"g",l:"L",ml:"ml",pack:"pack",pcs:"pcs",piece:"pcs"} as Record<string,string>)[unit.toLowerCase()]??unit;
+ const stockRows=inventoryReport?(data?.tables.stock??[]):[];
+ const warehouseKey=(row:Row)=>String(row.warehouseId??row.warehouse??"");
+ const warehouses=[...new Map(stockRows.filter(row=>warehouseKey(row)).map(row=>[warehouseKey(row),String(row.warehouse??"")] as [string,string])).entries()];
+ const effectiveWarehouse=inventoryCurrent&&warehouses.some(([key])=>key===inventoryWarehouse)?inventoryWarehouse:"all";
+ const scopedStock=stockRows.filter(row=>effectiveWarehouse==="all"||warehouseKey(row)===effectiveWarehouse);
+ const knownNumber=(v:unknown)=>v!=null&&v!==""&&Number.isFinite(Number(v));
+ const stockStatus=(row:Row)=>!knownNumber(row.available)?"Unavailable":Number(row.available)<=0?"Out of Stock":knownNumber(row.reorder)&&Number(row.available)<=Number(row.reorder)?"Low Stock":"In Stock";
+ const expiredItems=(rows:Row[])=>rows.some(row=>!knownNumber(row.expiredQuantity))?"—":String(new Set(rows.filter(row=>Number(row.expiredQuantity)>0).map(row=>String(row.sku??row.product))).size);
  const reportSections = data && !(retailPreviewEnabled&&section==="financial") ? reportTables(data, section, statement) : [];
  const search = query.trim().toLowerCase();
  const auditEvents = section === "audit" ? (data?.tables.audit ?? []).map(row => auditRow(row, tr, money)) : [];
  const visibleTables = reportSections.map(table => ({ ...table,
    rows: (section === "audit" ? auditEvents : table.rows).filter(row => {
    if (section === "audit" && ((auditModule && row.module !== auditModule) || (auditRisk && row.risk !== auditRisk))) return false;
+   if(inventoryCurrent&&table.title==="Current Stock"){
+     if(effectiveWarehouse!=="all"&&warehouseKey(row)!==effectiveWarehouse)return false;
+     if(inventoryStatus==="Expired Items"&&(!knownNumber(row.expiredQuantity)||Number(row.expiredQuantity)<=0))return false;
+     if(inventoryStatus!=="all"&&inventoryStatus!=="Expired Items"&&stockStatus(row)!==inventoryStatus)return false;
+   }
    if (!search) return true;
    const value = [...table.columns.map(([field,,kind]) => format(row[field], kind)),
      ...(section === "audit" ? [tr(String(row.module)), tr(String(row.risk))] : []),
-     ...(section === "sales" && row.unit ? [rankingUnit(String(row.unit))] : [])].join(" ");
+     ...((section === "sales" || inventoryCurrent) && row.unit ? [rankingUnit(String(row.unit))] : []),
+     ...(inventoryCurrent&&table.title==="Current Stock"?[tr(stockStatus(row)),Number(row.expiredQuantity)>0?tr("Expired"):""]:[])].join(" ");
    return value.toLowerCase().includes(search) || matchesSinglish(search, value);
  }) }));
  const productRankingDetail=section==="sales"&&["Top Selling Products","Least Selling Products","Non-moving Products"].includes(reportChoice);
@@ -455,7 +486,7 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  const chosenTables=(section==="financial"||reportChoice==="Overview"?visibleTables:visibleTables.filter(table=>table.title===reportChoice)).map(table=>rankByProfit&&section==="sales"&&table.title==="Top Selling Products"?{...table,rows:table.rows.filter(row=>row.profit!=null&&row.profit!==""&&Number.isFinite(Number(row.profit))).sort((a,b)=>Number(b.profit)-Number(a.profit))}:table);
  const salesOverview=section==="sales";
  const screenTables=salesOverview&&!detailOpen?[]:chosenTables;
- const pageSize=detailOpen?(detailPageSize==="auto"?detailRows:Number(detailPageSize)):12;
+ const pageSize=inventoryReport?(inventoryPageSize==="auto"?inventoryRows:Number(inventoryPageSize)):detailOpen?(detailPageSize==="auto"?detailRows:Number(detailPageSize)):12;
  const pageCount=Math.max(1,Math.ceil(Math.max(0,...screenTables.map(t=>t.rows.length))/pageSize));
  useEffect(()=>{
    if(!detailOpen||section==="financial"||detailPageSize!=="auto")return;
@@ -493,14 +524,34 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
    window.addEventListener("resize",measure);
    return ()=>{observer.disconnect();window.removeEventListener("resize",measure);};
  },[detailOpen,section,detailPageSize,reportChoice,statement,query,rankByProfit,data,productRankingDetail]);
+ useEffect(()=>{
+   if(!inventoryReport||inventoryPageSize!=="auto"||!data)return;
+   const el=inventoryArea.current;
+   if(!el)return;
+   let width=0,tallest=0;
+   const measure=()=>{
+     const w=el.getBoundingClientRect().width;
+     if(w<=0||el.clientHeight<=0)return;
+     if(Math.abs(w-width)>1){width=w;tallest=0;}
+     tallest=Math.max(tallest,...Array.from(el.querySelectorAll("tbody tr")).map(row=>row.getBoundingClientRect().height));
+     const header=el.querySelector("thead")?.getBoundingClientRect().height??40;
+     const n=Math.max(1,Math.min(50,Math.floor((el.clientHeight-header-4)/Math.max(1,tallest||42))));
+     setInventoryRows(old=>old===n?old:n);
+   };
+   measure();
+   const observer=new ResizeObserver(measure);observer.observe(el);
+   const table=el.querySelector("table");if(table)observer.observe(table);
+   window.addEventListener("resize",measure);
+   return ()=>{observer.disconnect();window.removeEventListener("resize",measure);};
+ },[inventoryReport,inventoryPageSize,data,reportChoice,query,inventoryWarehouse,inventoryStatus]);
  const currentPage=Math.min(page,pageCount-1);
  useEffect(()=>{if(page!==currentPage){setPage(currentPage);setSelectedRow(-1)}},[page,currentPage]);
  const isProfitLoss = section === "financial" && statement === statements[0];
  const asOf = section === "financial" && (statement === statements[1] || statement === statements[3] || statement === statements[4]);
  const timeCaption=effectiveFrom||effectiveTo?" · "+(effectiveFrom||"00:00")+" – "+(effectiveTo||"23:59"):"";
- const reportDates = data && ((asOf
+ const reportDates = data && (inventoryCurrent?tr("Stock balances as of")+" "+data.today:((asOf
    ? tr("As at") + " " + (statement === statements[4] ? data.today : data.range.to)
-   : data.range.from ? tr("For the period") + " " + data.range.from + (data.range.from!==data.range.to?" – " + data.range.to:"") : tr("Through") + " " + data.range.to)+timeCaption);
+   : data.range.from ? tr("For the period") + " " + data.range.from + (data.range.from!==data.range.to?" – " + data.range.to:"") : tr("Through") + " " + data.range.to)+timeCaption));
  const business = documentBusiness(data ? tr(data.businessName) : "");
  const otherBusiness=section==="sales"&&selectedScope?.business!==scopes?.currentBusiness;
  const terminalLabel=section==="sales"?(selectedScope?.terminal==="all"?tr("All Terminals"):scopeTerminals.find(t=>t.id===selectedScope?.terminal)?.code??""):"";
@@ -518,24 +569,25 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
    // The on-screen product list follows the inventory quantity/unit pattern.
    // Printed reports and CSVs retain the existing individual fields.
    const ranking=screen&&section==="sales"&&["Top Selling Products","Least Selling Products","Non-moving Products"].includes(table.title);
-   const columns=ranking?table.columns.filter(([field])=>field!=="unit"):table.columns;
+   const stockTable=screen&&inventoryCurrent&&table.title==="Current Stock";
+   const columns=stockTable?table.columns.filter(([field])=>!["sku","unit","expiredQuantity"].includes(field)):ranking?table.columns.filter(([field])=>field!=="unit"):table.columns;
    return <section className="rpt-document-section" key={table.title}>
      {(!screen||source.length>1)&&table.title !== reportTitle && <h3>{tr(table.title)}</h3>}
      {table.rows.length ? <div className="rpt-table-scroll rpt-live-table" tabIndex={0} aria-label={tr(table.title)}>
-       <table data-pos-columns="" data-pos-dynamic="" className={ranking?"rpt-product-ranking-table"+(table.title==="Non-moving Products"?" rpt-product-nonmoving":""):undefined}>
-         <thead><tr>{columns.map(([field,label,kind]) => <th className={kind === "money" || kind === "number" ? "rpt-number" : undefined} key={field} scope="col">{tr(label)}</th>)}</tr></thead>
+       <table data-pos-columns="" data-pos-dynamic="" className={stockTable?"rpt-stock-report-table":ranking?"rpt-product-ranking-table"+(table.title==="Non-moving Products"?" rpt-product-nonmoving":""):undefined}>
+         <thead><tr>{columns.map(([field,label,kind]) => <th className={kind === "money" || kind === "number" ? "rpt-number" : undefined} key={field} scope="col">{tr(label)}</th>)}{stockTable&&<th scope="col">{tr("Stock Status")}</th>}</tr></thead>
          <tbody>{(screen&&section!=="financial"?table.rows.slice(currentPage*pageSize,currentPage*pageSize+pageSize):table.rows).map((row,index) => row.style === "section"
            ? <tr className="rpt-ledger-section" key={index}><th scope="rowgroup" colSpan={columns.length}>{tr(String(row.metric))}</th></tr>
-           : <tr className={row.style === "total" ? "rpt-ledger-total" : screen&&selectedRow===index?"rpt-selected-row":undefined} key={index} onClick={screen?()=>setSelectedRow(index):undefined}>{columns.map(([field,,kind]) => {
+           : <tr className={row.style === "total" ? "rpt-ledger-total" : screen&&selectedRow===index?"rpt-selected-row":undefined} key={index} onClick={screen&&!inventoryReport?()=>setSelectedRow(index):undefined}>{columns.map(([field,,kind]) => {
              const value=format(row[field],kind);
              const numeric=kind==="money"||kind==="number";
              const amount=Number(row[field]);
              const known=row[field]!=null&&row[field]!==""&&Number.isFinite(amount);
              const amountClass=ranking&&kind==="money"? !known?" rpt-ranking-unknown":amount<0?" rpt-ranking-negative":" rpt-ranking-positive":"";
              return <td className={(numeric?"rpt-number":"")+amountClass||undefined} key={field}>
-               {ranking&&field==="quantity"&&known?<span className="rpt-ranking-quantity"><strong>{value}</strong>{row.unit&&<small>{rankingUnit(String(row.unit))}</small>}</span>:screen&&kind==="money"?<FinancialAmount value={value}/>:value}
+               {stockTable&&field==="product"?<div className="rpt-stock-product"><strong>{value}</strong><small>{row.sku??"—"}</small></div>:stockTable&&["quantity","reserved","available","reorder"].includes(field)&&known?<span className="rpt-ranking-quantity"><strong>{value}</strong>{row.unit&&<small>{rankingUnit(String(row.unit))}</small>}</span>:ranking&&field==="quantity"&&known?<span className="rpt-ranking-quantity"><strong>{value}</strong>{row.unit&&<small>{rankingUnit(String(row.unit))}</small>}</span>:screen&&kind==="money"?<FinancialAmount value={value}/>:value}
              </td>;
-           })}</tr>)}</tbody>
+           })}{stockTable&&<td><div className="rpt-stock-status-list"><span className={"rpt-stock-status "+(stockStatus(row)==="Out of Stock"?"red":stockStatus(row)==="Low Stock"?"amber":stockStatus(row)==="In Stock"?"green":"unknown")}>{stockStatus(row)==="In Stock"?<CheckCircleOutline/>:stockStatus(row)==="Low Stock"||stockStatus(row)==="Out of Stock"?<WarningAmberOutlined/>:<InfoOutlined/>}{tr(stockStatus(row))}</span>{knownNumber(row.expiredQuantity)&&Number(row.expiredQuantity)>0&&<span className="rpt-stock-status red"><EventBusyOutlined/>{tr("Expired")}: {format(row.expiredQuantity,"number")} {rankingUnit(String(row.unit??""))}</span>}</div></td>}</tr>)}</tbody>
        </table>
      </div> : screen?<ReportEmpty message={tr("No records for this report.")}/>:<p>{tr("No records for this report.")}</p>}
    </section>;
@@ -558,7 +610,6 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
    `}</style>
    {masthead}
    {retailPreviewEnabled&&<p>{tr("Preview records — not live accounting records")}</p>}
-   {section === "inventory" && <p>{tr("Stock balances as of")} {data.today}</p>}
    {renderTables(chosenTables)}
  </article>;
  const exportCsv = () => {
@@ -569,7 +620,6 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
        [tr("Current Period"), data.range.from ?? "", data.range.to],
        data.priorRange ? [tr("Prior Period"), data.priorRange.from, data.priorRange.to] : [tr("No comparable prior period")],
      ] : []),
-     ...(section === "inventory" ? [[tr("Stock balances as of"), data.today]] : []),
      ...(section === "financial" && statement === statements[4] ? [[tr("Current invoice aging as of"), data.today]] : []),
      ...chosenTables.flatMap(table => [
        [], [tr(table.title)], table.columns.map(([,label]) => tr(label)),
@@ -600,10 +650,11 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  const growthText=growth==null?"—":(growth>=0?"+":"")+growth.toFixed(2)+"%";
  const sum = (table: string, field: string) => data?.tables[table]?.reduce((total, row) => total + Number(row[field] ?? 0), 0) ?? 0;
  if(salesOverview&&summary){cards.push(["Net Sales",ownerAmount(summary.netSales)],["Net Profit",ownerAmount(summary.netProfit)],["Sales Growth",growthText],["Outstanding Sales Credit",ownerAmount(summary.outstanding)],["Discounts & Returns",summary.discount!=null&&summary.refunds!=null?money(Number(summary.discount)+Number(summary.refunds)):"—"]);} else if (data && section === "inventory") {
-   const stock = data.tables.stock;
-   cards.push(["Stock Value",retailPreviewEnabled&&stock.some(row=>row.value==null)?"—":money(sum("stock","value"))], ["Stock Lines",String(stock.length)],
-     ["Low Stock",String(stock.filter(row => Number(row.available) > 0 && row.reorder != null && Number(row.available) <= Number(row.reorder)).length)],
-     ["Out of Stock",String(stock.filter(row => Number(row.available) <= 0).length)]);
+   const stock=scopedStock;
+   cards.push(["Stock Value",stock.some(row=>!knownNumber(row.value))?"—":money(stock.reduce((total,row)=>total+Number(row.value),0))],
+     ["Expired Items",expiredItems(stock)],
+     ["Low Stock",String(stock.filter(row=>stockStatus(row)==="Low Stock").length)],
+     ["Out of Stock",String(stock.filter(row=>stockStatus(row)==="Out of Stock").length)]);
  } else if (data && section === "purchases") {
    cards.push(["Purchase Orders",String(data.tables.orders.length)], ["Supplier Invoices",money(sum("invoices","total"))],
      ["Purchase Returns",money(sum("returns","total"))]);
@@ -620,7 +671,7 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
    ? <div role="alert"><p>{error}</p><button onClick={() => setRevision(value => value + 1)}>{tr("Refresh Report")}</button></div>
    : <p role="status">{tr("Loading report…")}</p>;
  const showSearch=section!=="financial";
- const searchPlaceholder=section==="audit"?"Search user, action, reference...":section==="inventory"?"Search products":section==="purchases"?"Search supplier or reference":section==="customers"?"Search customers":section==="suppliers"?"Search suppliers":"Search products";
+ const searchPlaceholder=section==="audit"?"Search user, action, reference...":section==="inventory"?(inventoryCurrent?"Search product or SKU":"Search stock movements"):section==="purchases"?"Search supplier or reference":section==="customers"?"Search customers":section==="suppliers"?"Search suppliers":"Search products";
  const searchInput=<input type="search" aria-label={tr("Search report")} placeholder={tr(searchPlaceholder)}
    value={query} onChange={event=>{setQuery(event.target.value);setPage(0);setSelectedRow(-1)}}/>;
  const searchReport = <div className={"rpt-filters "+(section==="audit"?"rpt-audit-filters":"")}>
@@ -658,23 +709,27 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  </section>;
  const reportDocument = <article className={"rpt-document" + (section==="financial"?" rpt-document-financial":"")}>
    {section==="financial"&&masthead}{retailPreviewEnabled&&section==="financial"&&<p>{language==="SI"?"ගිණුම් ශේෂ තහවුරු කර නැත.":"Reconciled preview ledger is unavailable; statement amounts are not generated."}</p>}
-   {section==="inventory"&&data&&<p className="rpt-note">{tr("Stock balances as of")} {data.today}</p>}
    {screenTables.length?renderTables(screenTables,true):<ReportEmpty message={tr("No records for this report.")}/>}
  </article>;
  const choices=section==="financial"?statements:reportChoices[tabs.indexOf(tab)];
  const rowCount=screenTables.reduce((n,t)=>n+t.rows.length,0);
 
  return <div className="rpt-page rpt-refined">
- <nav className="rpt-tabs" aria-label={tr("Report types")}>{tabs.map((name,i)=>{const Icon=tabIcons[i];return <button key={name} className={tab===name?"active":""} aria-pressed={tab===name} onClick={()=>{setDetailOpen(false);setRankByProfit(false);setTab(name);setTimeFrom("");setTimeTo("");setReportChoice(reportChoices[i][0]??"Overview");setQuery("");setAuditModule("");setAuditRisk("");setPage(0);setSelectedRow(-1)}}><Icon/>{tr(name)}</button>})}</nav>
+ <nav className="rpt-tabs" aria-label={tr("Report types")}>{tabs.map((name,i)=>{const Icon=tabIcons[i];return <button key={name} className={tab===name?"active":""} aria-pressed={tab===name} onClick={()=>{setDetailOpen(false);setRankByProfit(false);setTab(name);setTimeFrom("");setTimeTo("");setReportChoice(reportChoices[i][0]??"Overview");setQuery("");setAuditModule("");setAuditRisk("");setPage(0);setSelectedRow(-1);setInventoryWarehouse("all");setInventoryStatus("all")}}><Icon/>{tr(name)}</button>})}</nav>
  <div className="rpt-refined-workspace">
- <header className={"rpt-refined-toolbar "+(section==="audit"?"rpt-audit-toolbar":section==="sales"?"rpt-sales-toolbar":"")}>
+ <header className={"rpt-refined-toolbar "+(section==="audit"?"rpt-audit-toolbar":section==="sales"?"rpt-sales-toolbar":inventoryReport?"rpt-inventory-toolbar":"")}>
  <div className="rpt-toolbar-filters">
  {section==="sales"&&<div className="rpt-sales-scopes">
     <div className="rpt-scope-filter"><BusinessOutlined className="rpt-scope-icon" aria-hidden="true"/><PosDropdown dashboardMenu menuFontSize={language==="SI"?14:13} aria-label={tr("Business")} value={selectedScope?.business??""} disabled={!scopes} onChange={e=>setSalesScope({business:e.target.value,branch:"all",terminal:"all"})}>{!selectedScope&&<option value="">—</option>}{scopes?.businesses.map(b=><option key={b.id} value={b.id}>{tr(b.name)}</option>)}</PosDropdown></div>
     <div className="rpt-scope-filter"><StorefrontOutlined className="rpt-scope-icon" aria-hidden="true"/><PosDropdown dashboardMenu menuFontSize={language==="SI"?14:13} aria-label={tr("Branch")} value={selectedScope?.branch??"all"} disabled={!selectedBusiness} onChange={e=>selectedScope&&setSalesScope({...selectedScope,branch:e.target.value,terminal:"all"})}><option value="all">{tr("All Branches")}</option>{scopeBranches.map(b=><option key={b.id} value={b.id}>{tr(b.name)}</option>)}</PosDropdown></div>
     <div className="rpt-scope-filter"><PointOfSaleOutlined className="rpt-scope-icon" aria-hidden="true"/><PosDropdown dashboardMenu menuFontSize={language==="SI"?14:13} aria-label={tr("Terminal")} value={selectedScope?.terminal??"all"} disabled={!selectedBusiness} onChange={e=>selectedScope&&setSalesScope({...selectedScope,terminal:e.target.value})}><option value="all">{tr("All Terminals")}</option>{scopeTerminals.map(t=><option key={t.id} value={t.id}>{selectedScope?.branch==="all"&&scopeBranches.length>1?t.branchName+" · ":""}{t.code}</option>)}</PosDropdown></div>
   </div>}{section==="audit"&&searchReport}
- <PosDateTimeFilter language={language} mode={supportsTime?"datetime":"date"} resetPeriod="today" value={{period,...dateBounds(period,customFrom,customTo),from:effectiveFrom,to:effectiveTo}} onChange={v=>{setPeriod(v.period as Period);setCustomFrom(v.start);setCustomTo(v.end);setTimeFrom(v.from);setTimeTo(v.to);setPage(0);setSelectedRow(-1)}}/>
+ {inventoryReport&&data&&<div className="rpt-inventory-scopes">
+   <div className="rpt-scope-filter"><BusinessOutlined className="rpt-scope-icon" aria-hidden="true"/><PosDropdown dashboardMenu aria-label={tr("Business")} value={data.businessName} disabled onChange={()=>{}}><option value={data.businessName}>{tr(data.businessName)}</option></PosDropdown></div>
+   <div className="rpt-scope-filter"><StorefrontOutlined className="rpt-scope-icon" aria-hidden="true"/><PosDropdown dashboardMenu aria-label={tr("Branch")} value={data.branchName} disabled onChange={()=>{}}><option value={data.branchName}>{tr(data.branchName)}</option></PosDropdown></div>
+   {inventoryCurrent&&<div className="rpt-scope-filter"><WarehouseOutlined className="rpt-scope-icon" aria-hidden="true"/><PosDropdown dashboardMenu aria-label={tr("Warehouse")} value={effectiveWarehouse} onChange={e=>{setInventoryWarehouse(e.target.value);setPage(0);setSelectedRow(-1)}}><option value="all">{tr("All Warehouses")}</option>{warehouses.map(([id,name])=><option key={id} value={id}>{tr(name)}</option>)}</PosDropdown></div>}
+ </div>}
+ {!inventoryCurrent&&<PosDateTimeFilter language={language} mode={supportsTime?"datetime":"date"} resetPeriod="today" value={{period,...dateBounds(period,customFrom,customTo),from:effectiveFrom,to:effectiveTo}} onChange={v=>{setPeriod(v.period as Period);setCustomFrom(v.start);setCustomTo(v.end);setTimeFrom(v.from);setTimeTo(v.to);setPage(0);setSelectedRow(-1)}}/>}
  </div>
  <div className="rpt-toolbar-actions">
  <button className="rpt-control" aria-label={tr("Refresh Report")} onClick={()=>setRevision(v=>v+1)}><RefreshOutlined/></button>
@@ -682,16 +737,22 @@ export default function ReportsPage({token,onNotice,language="EN"}:{token:string
  <button className="rpt-primary" disabled={!data||retailPreviewEnabled&&section==="financial"} onClick={exportCsv}><DownloadOutlined/>{tr("⇩ Export").replace("⇩ ","")}</button>
  </div>
  </header>
- {data?<><section className={"rpt-summary-strip"+(salesOverview?" rpt-owner-metrics":"")} hidden={!cards.length}>{cards.map(([name,value],index)=>{
-   const tone=salesOverview?["green","teal","amber","blue","rose"][index]:["green","blue","purple","amber","teal"][index%5];
-   const Icon=salesOverview?[PaidOutlined,AccountBalanceWalletOutlined,TrendingUpOutlined,ReceiptLongOutlined,UndoOutlined][index]:[AssessmentOutlined,ReceiptLongOutlined,InventoryOutlined,DescriptionOutlined,PeopleOutlined][index%5];
-   const unavailable=value==="—"?tr(name==="Sales Growth"?(data.priorRange?"Growth unavailable: no positive prior sales":"No comparable prior period"):"Unavailable"):undefined;
+ {data?<><section className={"rpt-summary-strip"+(salesOverview?" rpt-owner-metrics":inventoryReport?" rpt-inventory-metrics":"")} hidden={!cards.length}>{cards.map(([name,value],index)=>{
+   const tone=salesOverview?["green","teal","amber","blue","rose"][index]:inventoryReport?["blue","expiry","amber","rose"][index]:["green","blue","purple","amber","teal"][index%5];
+   const Icon=salesOverview?[PaidOutlined,AccountBalanceWalletOutlined,TrendingUpOutlined,ReceiptLongOutlined,UndoOutlined][index]:inventoryReport?[PaidOutlined,EventBusyOutlined,WarningAmberOutlined,InboxOutlined][index]:[AssessmentOutlined,ReceiptLongOutlined,InventoryOutlined,DescriptionOutlined,PeopleOutlined][index%5];
+   const unavailable=value==="—"?tr(name==="Sales Growth"?(data.priorRange?"Growth unavailable: no positive prior sales":"No comparable prior period"):name==="Expired Items"?"Expiry data unavailable":"Unavailable"):undefined;
    return <div key={name} className={"rpt-metric-"+tone}><span className="rpt-metric-label"><Icon aria-hidden="true"/>{tr(name)}</span><strong className={/^(?:-|\(|(?:Rs\.|රු\.)\s*-)/.test(value)?"negative":undefined} title={unavailable}><FinancialAmount value={value}/></strong></div>;
  })}</section>
- <main className={"rpt-refined-body"+(salesOverview?" rpt-owner-body":"")}>
- {salesOverview?summary&&<OwnerSalesOverview data={data} summary={summary} tr={tr} money={money} language={language} openReport={openReport}/>:section==="audit"?auditTable:<><div className="rpt-report-links">{choices.map(choice=><button key={choice} onClick={()=>openReport(choice)}><DescriptionOutlined/>{tr(choice)}<OpenInNewOutlined/></button>)}</div>{reportDocument}</>}
+ <main className={"rpt-refined-body"+(salesOverview?" rpt-owner-body":inventoryReport?" rpt-inventory-body":"")}>
+ {salesOverview?summary&&<OwnerSalesOverview data={data} summary={summary} tr={tr} money={money} language={language} openReport={openReport}/>:section==="audit"?auditTable:inventoryReport?<><nav className="rpt-inventory-tabs" aria-label={tr("Report Type")}>{choices.map(choice=>{const Icon=choice==="Current Stock"?InventoryOutlined:SwapHorizOutlined;return <button key={choice} className={reportChoice===choice?"active":""} aria-pressed={reportChoice===choice} onClick={()=>{setReportChoice(choice);setQuery("");setPage(0);setSelectedRow(-1);setInventoryStatus("all");setTimeFrom("");setTimeTo("")}}><Icon/>{tr(choice)}</button>})}</nav>
+ <section className="rpt-inventory-panel">
+   <div className="rpt-inventory-search">{searchReport}{inventoryCurrent&&<div className="rpt-scope-filter rpt-inventory-status-filter"><FilterListOutlined className="rpt-scope-icon" aria-hidden="true"/><PosDropdown dashboardMenu aria-label={tr("Stock Status")} value={inventoryStatus} onChange={e=>{setInventoryStatus(e.target.value);setPage(0);setSelectedRow(-1)}}><option value="all">{tr("All Stock Statuses")}</option>{["In Stock","Low Stock","Out of Stock","Expired Items"].map(status=><option key={status} value={status} disabled={status==="Expired Items"&&expiredItems(scopedStock)==="—"}>{tr(status)}</option>)}</PosDropdown></div>}</div>
+   <div className="rpt-inventory-caption">{reportDates}{!inventoryCurrent&&<span>{tr("Stock balances as of")} {data.today}</span>}</div>
+   <div className="rpt-inventory-table-area" ref={inventoryArea}>{reportDocument}</div>
+   <footer className="rpt-refined-footer rpt-detail-pagination rpt-inventory-pagination"><span>{tr("Showing")} {rowCount?currentPage*pageSize+1:0}–{Math.min(rowCount,(currentPage+1)*pageSize)} / {rowCount}</span><PosPageNavigation language={language} page={currentPage} pageCount={pageCount} onChange={n=>{setPage(n);setSelectedRow(-1)}}/><label>{tr("Rows per page:")} <PosDropdown aria-label={tr("Rows per page:")} value={inventoryPageSize} onChange={e=>{setInventoryPageSize(e.target.value);setPage(0);setSelectedRow(-1)}}><option value="auto">{tr("Auto")}</option>{[8,12,20,50].map(n=><option key={n} value={n}>{n}</option>)}</PosDropdown></label></footer>
+ </section></>:<><div className="rpt-report-links">{choices.map(choice=><button key={choice} onClick={()=>openReport(choice)}><DescriptionOutlined/>{tr(choice)}<OpenInNewOutlined/></button>)}</div>{reportDocument}</>}
  </main>
- {!salesOverview&&<footer className="rpt-refined-footer"><span>{rowCount} {language==="SI"?"වාර්තා":"records"}</span>{section!=="financial"&&pageCount>1&&<PosPageNavigation language={language} page={currentPage} pageCount={pageCount} onChange={n=>{setPage(n);setSelectedRow(-1)}}/>}</footer>}</>:<main className="rpt-refined-body">{reportStatus}</main>}
+ {!salesOverview&&!inventoryReport&&<footer className="rpt-refined-footer"><span>{rowCount} {language==="SI"?"වාර්තා":"records"}</span>{section!=="financial"&&pageCount>1&&<PosPageNavigation language={language} page={currentPage} pageCount={pageCount} onChange={n=>{setPage(n);setSelectedRow(-1)}}/>}</footer>}</>:<main className="rpt-refined-body">{reportStatus}</main>}
  <Dialog open={detailOpen} onClose={closeReport} aria-labelledby={dialogTitleId} maxWidth={false} className="rpt-detail-dialog" slotProps={{paper:{className:"rpt-detail-paper rpt-detail-list"+(productRankingDetail?" rpt-detail-product":"")+(productRankingDetail&&reportChoice==="Non-moving Products"?" rpt-detail-nonmoving":"")}}}>
     <DialogTitle id={dialogTitleId} className="rpt-detail-title"><DetailIcon aria-hidden="true"/>{tr(reportTitle)}<button type="button" className="rpt-detail-close" onClick={closeReport} aria-label={language==="SI"?"වසන්න":"Close"}><CloseOutlined/></button></DialogTitle>
     <DialogContent className="rpt-detail-content">
