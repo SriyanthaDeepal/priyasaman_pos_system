@@ -4,6 +4,8 @@ export type Row = Record<string, string | number | null>;
 type Details = {
   businessName: string;
   branchName: string;
+  warehouseName?: string | null;
+  expiryTracked?: boolean | null;
   currency: string;
   timezone: string;
   today: string;
@@ -39,8 +41,11 @@ export type Summary = {
 
 export type SalesScopes={businesses:{id:string;name:string;currency:string;branches:{id:string;name:string;terminals:{id:string;code:string;name:string}[]}[]}[];currentBusiness:string;currentBranch:string};
 export type SalesScope={business:string;branch:string;terminal:string};
+export type InventoryScopes={businesses:{id:string;name:string;currency:string;branches:{id:string;name:string;warehouses:{id:string;name:string}[]}[]}[];currentBusiness:string;currentBranch:string};
+export type InventoryScope={business:string;branch:string;warehouse:string};
+export async function loadInventoryScopes(token:string){return retailRequest<InventoryScopes>("/reports/inventory-scopes",token);}
 export async function loadSalesScopes(token:string){return retailRequest<SalesScopes>("/reports/sales-scopes",token);}
-export async function loadReport(token: string, section: string, period: string, from: string, to: string,timeFrom="",timeTo="",scope?:SalesScope) {
+export async function loadReport(token: string, section: string, period: string, from: string, to: string,timeFrom="",timeTo="",scope?:SalesScope,inventoryScope?:InventoryScope) {
   const query = new URLSearchParams({ section, period });
   if (period === "custom") {
     query.set("from", from);
@@ -52,7 +57,10 @@ export async function loadReport(token: string, section: string, period: string,
     if(scope){query.set("business",scope.business);query.set("branch",scope.branch);query.set("terminal",scope.terminal);}
     return retailRequest<Details & {summary:Summary}>(`/reports/sales-overview?${query}`,token);
   }
-  const details = await retailRequest<Details>(`/reports/details?${query}`, token);
+  if(section==="inventory"&&inventoryScope){
+    query.set("business",inventoryScope.business);query.set("branch",inventoryScope.branch);query.set("warehouse",inventoryScope.warehouse);
+  }
+  const details = await retailRequest<Details>(`/reports/${section==="inventory"&&inventoryScope?"inventory-overview":"details"}?${query}`, token);
   let summary: Summary | undefined;
   if (section === "financial") {
     const range = new URLSearchParams({ to: details.range.to });
