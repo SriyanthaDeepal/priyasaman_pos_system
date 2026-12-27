@@ -284,14 +284,28 @@ export class RetailReportDetails {
         case 'inventory':
           tables = {
             stock: await tx.$queryRaw<Row[]>`
+              WITH expired_batches AS (
+                SELECT m.warehouse_id,m.variant_id,m.batch_id,sum(m.quantity_delta) AS remaining
+                FROM inventory.stock_movements m
+                JOIN inventory.stock_batchs sb ON sb.id=m.batch_id AND sb.business_id=m.business_id AND sb.variant_id=m.variant_id
+                JOIN core.warehouses ew ON ew.id=m.warehouse_id AND ew.business_id=m.business_id
+                WHERE m.business_id=${businessId}::uuid AND ew.branch_id=${branchId}::uuid
+                  AND sb.expiry_date < ${today.toISOString().slice(0,10)}::date
+                GROUP BY m.warehouse_id,m.variant_id,m.batch_id HAVING sum(m.quantity_delta)>0
+              ), expired_totals AS (
+                SELECT warehouse_id,variant_id,sum(remaining) AS quantity
+                FROM expired_batches GROUP BY warehouse_id,variant_id
+              )
               SELECT p.name || CASE WHEN v.display_name IS NULL OR v.display_name=p.name THEN '' ELSE ' · ' || v.display_name END AS product,
-                v.sku, w.name AS warehouse, u.name AS unit, b.quantity::text AS quantity, b.reserved::text AS reserved,
+                v.sku, w.id::text AS "warehouseId", w.name AS warehouse, u.name AS unit, b.quantity::text AS quantity, b.reserved::text AS reserved,
                 (b.quantity-b.reserved)::text AS available, b.reorder_level::text AS reorder,
-                b.average_cost::text AS cost, (b.quantity*b.average_cost)::text AS value
+                b.average_cost::text AS cost, (b.quantity*b.average_cost)::text AS value,
+                coalesce(e.quantity,0)::text AS "expiredQuantity"
               FROM inventory.stock_balances b JOIN core.warehouses w ON w.id=b.warehouse_id AND w.business_id=b.business_id
               JOIN catalog.variants v ON v.id=b.variant_id AND v.business_id=b.business_id
               JOIN catalog.units u ON u.id=v.base_unit_id AND u.business_id=b.business_id
               JOIN catalog.products p ON p.id=v.product_id AND p.business_id=b.business_id
+              LEFT JOIN expired_totals e ON e.warehouse_id=b.warehouse_id AND e.variant_id=b.variant_id
               WHERE b.business_id=${businessId}::uuid AND w.branch_id=${branchId}::uuid ORDER BY p.name,v.sku,w.name,w.id`,
             movements: await tx.$queryRaw<Row[]>`
               SELECT m.movement_type AS type, count(*)::int AS count
