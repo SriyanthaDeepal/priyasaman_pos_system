@@ -40,7 +40,7 @@ import PointOfSaleOutlinedIcon from "@mui/icons-material/PointOfSaleOutlined";
    TYPES
    ========================================== */
 
-export type ConnectionState = "connected" | "detected" | "configured" | "standby" | "disconnected" | "checking" | "unknown";
+export type ConnectionState = "connected" | "disconnected" | "unknown";
 export type PeripheralConnections = {
   localDatabase?: ConnectionState;
   receiptPrinter?: ConnectionState;
@@ -116,20 +116,12 @@ const initialNotifications: NotificationItem[] = [
 
 const connectionLabels: Record<ConnectionState, string> = {
   connected: "Connected",
-  detected: "Detected",
-  configured: "Default printer configured · physical status managed by Windows",
-  standby: "Paired · not active",
   disconnected: "Disconnected",
-  checking: "Checking",
   unknown: "Not checked",
 };
 const connectionColors: Record<ConnectionState, string> = {
   connected: "#25844b",
-  detected: "#25844b",
-  configured: "#168374",
-  standby: "#c28514",
   disconnected: "#cf4545",
-  checking: "#c28514",
   unknown: "#6b7280",
 };
 
@@ -760,11 +752,7 @@ const translations: Record<string, string> = {
   "Barcode Scanner": "බාර්කෝඩ් කියවනය",
   "Cash Drawer": "මුදල් ලාච්චුව",
   "Connected": "සම්බන්ධයි",
-  "Detected": "හඳුනාගෙන ඇත",
-  "Default printer configured · physical status managed by Windows": "පෙරනිමි මුද්‍රණ යන්ත්‍රය සකසා ඇත · උපාංග තත්ත්වය Windows මඟින් පාලනය වේ",
-  "Paired · not active": "යුගල කර ඇත · සක්‍රිය නැත",
   "Disconnected": "සම්බන්ධ නැත",
-  "Checking": "පරීක්ෂා කරමින්",
   "Not checked": "පරීක්ෂා කර නැත",
   "DB": "දත්ත",
   "Printer": "මුද්‍රකය",

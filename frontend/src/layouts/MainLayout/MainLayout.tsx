@@ -740,7 +740,7 @@ export default function MainLayout({
             branding={{ ...appliedBranding, displayName: businessProfile.name.trim() || appliedBranding.displayName }}
             businessLogo={businessProfile.logo}
             session={session}
-            connections={{receiptPrinter:printerDetection?.terminalId===session.terminalId?printerDetection.state:"checking"}}
+            connections={{receiptPrinter:printerDetection?.terminalId===session.terminalId?printerDetection.state:"unknown"}}
             primary={appliedTheme.primary}
             language={language}
             onLogout={() => void logout()}

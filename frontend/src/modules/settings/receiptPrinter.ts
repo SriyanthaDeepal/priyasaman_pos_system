@@ -14,7 +14,10 @@ export const hardwareSettingsKey = previewKey("priyasaman-hardware-settings-v1")
 export const hardwareSettingsChanged = "pos:hardware-settings-changed";
 export const systemDefaultPrinterConnection = "System default printer";
 export const isSystemDefaultPrinter = (connection: unknown) => connection === systemDefaultPrinterConnection;
-export type ReceiptPrinterDetection = "detected" | "configured" | "standby" | "disconnected" | "checking" | "unknown";
+export type ReceiptPrinterDetection = "connected" | "disconnected" | "unknown";
+export function normalizePrinterDetection(state: Awaited<ReturnType<typeof detectBrowserPrinter>>): ReceiptPrinterDetection {
+  return state === "detected" ? "connected" : state === "disconnected" || state === "standby" ? "disconnected" : "unknown";
+}
 
 // Monitor only the saved terminal's receipt printer. No port opens, test
 // documents, device permission prompts or OS print dialogs are initiated here.
@@ -22,7 +25,7 @@ export function watchReceiptPrinter(terminalId:string,onState:(state:ReceiptPrin
   let stopped=false;
   let running=false;
   let pending=false;
-  let last:ReceiptPrinterDetection="checking";
+  let last:ReceiptPrinterDetection="unknown";
   const events=browserPrinterEvents();
   onState(last);
   const publish=(state:ReceiptPrinterDetection)=>{
@@ -35,19 +38,19 @@ export function watchReceiptPrinter(terminalId:string,onState:(state:ReceiptPrin
     try {
       const settings=readReceiptPrinter(terminalId);
       if(isSystemDefaultPrinter(settings.connection)){
-        // A saved browser default route is configured, not a verified physical connection.
-        // Chrome does not expose the Windows printer queue or hardware status.
-        if(!window.posPrinter){publish("configured");return;}
-        const rows=await withPrinterDeadline(window.posPrinter.list(),6000,"Unable to detect default receipt printer.");
-        publish(rows.some(row=>row.isDefault)?"detected":"unknown");return;
+        // Chrome cannot report physical printer status without native access.
+        const defaultBridge=window.posPrinter;
+        if(!defaultBridge){publish("unknown");return;}
+        const rows=await withPrinterDeadline(defaultBridge.list(),6000,"Unable to detect default receipt printer.");
+        publish(rows.some(row=>row.isDefault)?"connected":"disconnected");return;
       }
       const bridge=window.posPrinter || (!isBrowserDirect(settings.connection)?getSystemPrinterBridge():undefined);
       if(bridge){
         if(!settings.deviceName){publish("unknown");return;}
         const rows=await withPrinterDeadline(bridge.list(),6000,"Unable to detect installed receipt printer.");
-        publish(rows.some(row=>row.name===settings.deviceName)?"detected":"disconnected");
+        publish(rows.some(row=>row.name===settings.deviceName)?"connected":"disconnected");
       }else if(isBrowserDirect(settings.connection)){
-        publish(await detectBrowserPrinter(terminalId,settings.connection));
+        publish(normalizePrinterDetection(await detectBrowserPrinter(terminalId,settings.connection)));
       }else{
         publish(settings.deviceName?"disconnected":"unknown");
       }

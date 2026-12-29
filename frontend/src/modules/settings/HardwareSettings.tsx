@@ -3,8 +3,8 @@ import { Dialog, DialogTitle, DialogContent, DialogActions } from "@mui/material
 import { PrintOutlined, QrCodeOutlined, QrCodeScannerOutlined, PointOfSaleOutlined, MonitorOutlined, ScaleOutlined, CreditCardOutlined, SettingsOutlined, TuneOutlined } from "@mui/icons-material";
 import PosDropdown from "../../components/common/PosDropdown";
 import { retailRequest } from "../../retailApi";
-import { hardwareSettingsKey, hardwareSettingsChanged, receiptPaper, receiptBaudRate, testReceiptPrinter, isSystemDefaultPrinter, systemDefaultPrinterConnection, type InstalledPrinter } from "./receiptPrinter";
-import { browserPrinterChanged, browserPrinterLabel, browserPrinterSupported, chooseBrowserPrinter, isBrowserDirect, restoreBrowserPrinter, type PrinterStage } from "./browserReceiptPrinter";
+import { hardwareSettingsKey, hardwareSettingsChanged, receiptPaper, receiptBaudRate, testReceiptPrinter, isSystemDefaultPrinter, systemDefaultPrinterConnection, normalizePrinterDetection, type ReceiptPrinterDetection, type InstalledPrinter } from "./receiptPrinter";
+import { browserPrinterChanged, browserPrinterLabel, browserPrinterSupported, chooseBrowserPrinter, isBrowserDirect, detectBrowserPrinter, type PrinterStage } from "./browserReceiptPrinter";
 import { connectorConfigured, getSystemPrinterBridge, pairPrinterConnector, printerConnectorChanged, unpairPrinterConnector } from "./localPrinterConnector";
 import { printDocument } from "../../components/common/PrintButton/printDocument";
 import { loadBusinessProfile } from "./businessProfile";
@@ -44,6 +44,7 @@ export default function HardwareSettings({language,token,terminalId,editorRef,on
  const [detecting,setDetecting]=useState(false);
  const [testing,setTesting]=useState(false);
  const [stage,setStage]=useState<PrinterStage|undefined>();
+ const [directStatus,setDirectStatus]=useState<ReceiptPrinterDetection>("unknown");
  const [printerNotice,setPrinterNotice]=useState<{message:string;error:boolean}>();
  const nativeDesktop=window.posPrinter;
  const [connectorCode,setConnectorCode]=useState("");
@@ -103,9 +104,22 @@ export default function HardwareSettings({language,token,terminalId,editorRef,on
  useEffect(()=>{let live=true;void retailRequest<Branch[]>("/branches",token).then(rows=>{if(live)setTerminals(rows.flatMap(b=>(b.terminal_branchId_list??[]).filter(x=>x.active).map(x=>({id:x.id,label:x.code+" · "+x.name+" · "+b.name}))));}).catch(()=>{if(live)setTerminals([]);});return()=>{live=false;};},[token]);
  useImperativeHandle(editorRef,()=>({validate(){},async save(){if(!dirty)return;localStorage.setItem(storageKey,JSON.stringify(values));setSaved(values);window.dispatchEvent(new Event(hardwareSettingsChanged));}}));
  const selectedAvailable=printerScanned && printers.some(p=>p.name===selectedPrinter);
- useEffect(()=>{if(isReceipt&&webSupported&&terminal&&isBrowserDirect(transport))void restoreBrowserPrinter(terminal,transport);},[isReceipt,webSupported,terminal,transport]);
+ useEffect(()=>{
+   setDirectStatus("unknown");
+   if(!isReceipt||!webSupported||!terminal||!isBrowserDirect(transport))return;
+   let live=true,running=false;
+   const check=async()=>{if(!live||running)return;running=true;try{const result=normalizePrinterDetection(await detectBrowserPrinter(terminal,transport));if(live)setDirectStatus(result);}finally{running=false;}};
+   void check();
+   const refresh=()=>void check();
+   window.addEventListener(browserPrinterChanged,refresh);
+   window.addEventListener("focus",refresh);
+   const timer=window.setInterval(refresh,15000);
+   return()=>{live=false;window.clearInterval(timer);window.removeEventListener(browserPrinterChanged,refresh);window.removeEventListener("focus",refresh);};
+ },[isReceipt,webSupported,terminal,transport]);
  const browserLabel=direct&&isBrowserDirect(transport)?browserPrinterLabel(terminal,transport):undefined;
  const paper=receiptPaper(get("paper","80 mm"));
+ const connectionStatus:ReceiptPrinterDetection=!isReceipt||!transport||detecting||browserDefault?"unknown":direct?directStatus:systemDefault?(printerScanned?(printers.some(p=>p.isDefault)?"connected":"disconnected"):"unknown"):selectedAvailable?"connected":printerScanned&&selectedPrinter?"disconnected":"unknown";
+ const statusLabel=connectionStatus==="connected"?t("Connected","සම්බන්ධයි"):connectionStatus==="disconnected"?t("Disconnected","සම්බන්ධ නැත"):t("Not checked","පරීක්ෂා කර නැත");
  const canTest=Boolean(terminal&&transport)&&(systemDefault?(browserDefault||printers.some(p=>p.isDefault)):direct?Boolean(browserLabel)&&paper!=="A4":Boolean(desktop)&&selectedAvailable);
  async function pairConnector(){
    if(pairing||!connectorCode.trim())return;
@@ -161,7 +175,7 @@ export default function HardwareSettings({language,token,terminalId,editorRef,on
  <label className="st-security-field">{t("Hardware category","උපාංග වර්ගය")}<PosDropdown compactMenu value={String(area)} aria-label={t("Hardware category","උපාංග වර්ගය")} disabled={detecting||testing} onChange={e=>{setArea(Number(e.target.value));setPrinterNotice(undefined);}}>{configs.map((c,i)=><option key={c.key} value={String(i)}>{t(c.en,c.si)}</option>)}</PosDropdown></label>
  </div>
  <div className="st-profile-fields st-security-fields">
- <div className="st-hardware-status"><Icon aria-hidden="true"/><div><strong>{t(cfg.en,cfg.si)}</strong><small role="status">{isReceipt&&testing?testingLabel:!isReceipt?t("Connection status unavailable","සම්බන්ධතා තත්ත්වය ලබා ගත නොහැක"):!transport?t("Select a printer connection","මුද්‍රණ සම්බන්ධතාව තෝරන්න"):browserDefault?(isSystemDefaultPrinter(saved[key("connection")])?t("Default printer configured · Windows manages the connection","පෙරනිමි මුද්‍රණ යන්ත්‍රය සකසා ඇත · සම්බන්ධතාව Windows මඟින් පාලනය වේ"):t("Default printer selected · save settings to activate","පෙරනිමි මුද්‍රණ යන්ත්‍රය තෝරා ඇත · සැකසුම් සුරකින්න")):systemDefault?t(printers.find(p=>p.isDefault)?.displayName??"Default printer not detected",printers.find(p=>p.isDefault)?.displayName??"පෙරනිමි මුද්‍රණ යන්ත්‍රය හමු නොවීය"):!desktop?(detecting?t("Waiting for Chrome device selection…","Chrome උපාංග තේරීම සඳහා රැඳී සිටී…"):direct?(browserLabel?t("Printer selected","මුද්‍රණ යන්ත්‍රය තෝරා ඇත"):webSupported?t("Select your paired printer in Chrome","Chrome තුළ සම්බන්ධිත මුද්‍රණ යන්ත්‍රය තෝරන්න"):t("Direct connection requires desktop Chrome over HTTPS","සෘජු සම්බන්ධතාවට HTTPS සහිත Chrome අවශ්‍යයි")):t("Local device connector not paired","උපාංග සම්බන්ධකය යුගල කර නැත")):detecting?t("Detecting printers…","මුද්‍රණ යන්ත්‍ර සොයමින්…"):selectedAvailable?t("Installed printer available","ස්ථාපිත මුද්‍රණ යන්ත්‍රය ඇත"):printerScanned&&selectedPrinter?t("Selected printer not found","තෝරාගත් මුද්‍රණ යන්ත්‍රය හමු නොවීය"):printerScanned?t(printers.length+" installed printer(s) found",printers.length+" මුද්‍රණ යන්ත්‍ර හමු විය"):t("Detect installed printers","ස්ථාපිත මුද්‍රණ යන්ත්‍ර සොයන්න")}</small></div>{!browserDefault&&Boolean(transport)&&<button type="button" className="st-reset" disabled={!isReceipt||!terminal||(!desktop&&!webSupported)||detecting||testing||pairing} onClick={()=>void detectPrinters()}>{detecting&&isReceipt?t("Detecting…","සොයමින්…"):t("Identify devices","උපාංග හඳුනාගන්න")}</button>}</div>
+ <div className="st-hardware-status"><Icon aria-hidden="true"/><div><strong>{t(cfg.en,cfg.si)}</strong><small role="status">{statusLabel}</small></div>{!browserDefault&&Boolean(transport)&&<button type="button" className="st-reset" disabled={!isReceipt||!terminal||(!desktop&&!webSupported)||detecting||testing||pairing} onClick={()=>void detectPrinters()}>{detecting&&isReceipt?t("Detecting…","සොයමින්…"):t("Identify devices","උපාංග හඳුනාගන්න")}</button>}</div>
  <div className="st-security-policy-grid">
  <section className="st-security-policy-group"><h4><SettingsOutlined/>{t("Device Configuration","උපාංග සැකසුම්")}</h4>
  {isReceipt&&<label className="st-security-field">{t("Connection type","සම්බන්ධතා වර්ගය")}<PosDropdown compactMenu aria-label={t("Connection type","සම්බන්ධතා වර්ගය")} disabled={!terminal||detecting||testing||pairing} value={receiptConnectionOption(transport)} onChange={e=>changeReceiptConnection(e.target.value)}><option value="" disabled>{t("Select connection","සම්බන්ධතාව තෝරන්න")}</option>{receiptConnections.map(value=><option key={value} value={value}>{receiptConnectionLabel(value)}</option>)}</PosDropdown></label>}
