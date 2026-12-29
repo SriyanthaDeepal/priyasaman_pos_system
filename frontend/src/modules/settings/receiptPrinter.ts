@@ -96,9 +96,11 @@ export function watchReceiptPrinter(terminalId:string,onState:(state:ReceiptPrin
   for(const source of events){source.addEventListener("connect",onDeviceChange);source.addEventListener("disconnect",onDeviceChange);}
   const timer=window.setInterval(()=>{if(!running)refresh();},5000);
   // Recover promptly even if Chrome misses a connect event. Only use the
-  // fast fallback for the passive browser USB monitor, not native print queues.
+  // fast fallback for browser device monitoring, not native print queues.
   const usbRecoveryTimer=window.setInterval(()=>{
-    if(!running&&(last!=="connected"||statusConnectorConfigured())&&!window.posPrinter&&isSystemDefaultPrinter(readReceiptPrinter(terminalId).connection))refresh();
+    if(running||window.posPrinter)return;
+    const connection=readReceiptPrinter(terminalId).connection;
+    if((isSystemDefaultPrinter(connection)&&(last!=="connected"||statusConnectorConfigured()))||(isBrowserDirect(connection)&&last!=="connected"))refresh();
   },1000);
   refresh();
   return ()=>{

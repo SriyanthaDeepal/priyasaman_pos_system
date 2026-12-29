@@ -118,12 +118,7 @@ export async function detectDefaultUsbMonitor(terminalId:string):Promise<"connec
     // A saved identity can be checked by Windows even after Chrome revokes USB access.
     const nativeConfigured=statusConnectorConfigured();
     let nativeState:"connected"|"disconnected"|"unknown"="unknown";
-    if(identity&&nativeConfigured){
-      saveMonitor(terminalId,identity);
-      try{nativeState=await nativeUsbPresence(identity);if(nativeState==="connected")return nativeState;}catch{/* browser monitor fallback */}
-    }
-    if(!usb)return nativeState;
-    const attached=await usb.getDevices().catch(()=>[]);
+    const attached=usb?await usb.getDevices().catch(()=>[]):[];
     if(!identity){
       // No prompt on startup: reuse the prior explicit selection, or the sole
       // previously authorized printer-class device. This only monitors USB presence;
@@ -132,10 +127,20 @@ export async function detectDefaultUsbMonitor(terminalId:string):Promise<"connec
       if(candidates.length!==1)return "unknown";
       identity=monitorIdentity(candidates[0]);
     }
-    saveMonitor(terminalId,identity);
     const selected=identity;
     const matching=attached.filter(device=>device.vendorId===selected.vendorId&&device.productId===selected.productId&&(!selected.serialNumber||selected.serialNumber===device.serialNumber));
-    // Keep the chosen identity across disconnects; never switch to another printer.
-    return matching.length===1?"connected":matching.length===0?(nativeConfigured&&nativeState==="unknown"?"unknown":"disconnected"):"unknown";
+    // Prefer Chrome's already-authorized device. Upgrade an older model-only
+    // binding after a firmware change (e.g. Fix USB enables a serial number).
+    if(matching.length===1){
+      saveMonitor(terminalId,monitorIdentity(matching[0]));
+      return "connected";
+    }
+    saveMonitor(terminalId,identity);
+    if(matching.length>1)return "unknown";
+    if(nativeConfigured){
+      try{nativeState=await nativeUsbPresence(identity);return nativeState;}catch{/* unavailable companion */}
+    }
+    // The saved identity remains intact so a later USB connect event can recover.
+    return usb&&!nativeConfigured?"disconnected":"unknown";
   }catch{return "unknown";}
 }

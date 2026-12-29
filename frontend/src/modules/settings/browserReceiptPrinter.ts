@@ -17,7 +17,7 @@ type Selection = { port: PrinterPort; label: string };
 const selections = new Map<string, Selection>();
 const busy = new Set<PrinterPort>();
 const observed = new WeakSet<PrinterPort>();
-type Binding = { label: string; info: SerialInfo; manualCom: boolean };
+type Binding = { label: string; info: SerialInfo; manualCom: boolean; autoRestore?: boolean };
 const bindingKey = (id: string) => "priyasaman-receipt-printer-v1:" + id;
 function normalizedInfo(port: PrinterPort): SerialInfo {
   const info = port.getInfo();
@@ -47,21 +47,28 @@ async function authorizedPorts(transport:BrowserPrinterTransport):Promise<Printe
   return serialAccess()?.getPorts()??[];
 }
 export type BrowserPrinterAvailability = "detected" | "standby" | "disconnected" | "unknown";
+function sameInfo(a:SerialInfo,b:SerialInfo):boolean{
+  return a.usbVendorId===b.usbVendorId&&a.usbProductId===b.usbProductId&&a.bluetoothServiceClassId===b.bluetoothServiceClassId&&a.usbSerialNumber===b.usbSerialNumber;
+}
+function hasIdentity(info:SerialInfo):boolean{
+  return info.usbVendorId!==undefined||Boolean(info.bluetoothServiceClassId);
+}
 function restoreFromPorts(id:string, ports:PrinterPort[]): Selection | undefined {
   const current=selections.get(id);
   if(current&&ports.includes(current.port))return current;
-  // USB re-enumeration may return a new object. Only replace a cached port
-  // when it has an exact manufacturer serial number; otherwise retain it.
-  if(current&&(busy.has(current.port)||!normalizedInfo(current.port).usbSerialNumber))return current;
+  // Browser enumeration may create a new object after unplug/replug. Do not
+  // keep a stale object forever when a unique, already-authorized binding exists.
+  if(current&&busy.has(current.port))return current;
   const binding=readBinding(id);
   if(!binding)return undefined;
   const info=binding.info;
-  // Without identifiers, a different COM port cannot be safely distinguished after reload.
-  if(info.usbVendorId===undefined&&!info.bluetoothServiceClassId)return undefined;
-  const matches=ports.filter(port=>{
-    const candidate=normalizedInfo(port);
-    return candidate.usbVendorId===info.usbVendorId && candidate.usbProductId===info.usbProductId && candidate.bluetoothServiceClassId===info.bluetoothServiceClassId && candidate.usbSerialNumber===info.usbSerialNumber;
-  });
+  // If several indistinguishable ports were authorized when the operator chose
+  // the printer, a later single result might be the wrong physical device.
+  if(binding.autoRestore===false)return undefined;
+  // Anonymous COM ports are only restorable when the explicit initial choice
+  // was the sole authorized serial port and it is still the sole one.
+  if(!hasIdentity(info)&&(binding.autoRestore!==true||ports.length!==1))return undefined;
+  const matches=ports.filter(port=>sameInfo(normalizedInfo(port),info));
   if(matches.length!==1||busy.has(matches[0]))return undefined;
   const selected={port:matches[0],label:binding.label};
   selections.set(id,selected);
@@ -84,13 +91,12 @@ export async function detectBrowserPrinter(terminalId:string,transport:BrowserPr
 export async function restoreBrowserPrinter(terminalId: string, transport: BrowserPrinterTransport): Promise<string | undefined> {
   const id = key(terminalId, transport);
   const existing = selections.get(id);
-  if (existing&&transport!=="USB (WebUSB)") return existing.label;
   if(!browserPrinterSupported(transport)||(!existing&&!readBinding(id)))return undefined;
   try {
     const ports=await withPrinterDeadline(authorizedPorts(transport),3000,"Unable to restore printer permission.");
     const restored=restoreFromPorts(id,ports);
-    return restored&&(transport!=="USB (WebUSB)"||ports.includes(restored.port))?restored.label:undefined;
-  } catch { return undefined; }
+    return restored&&ports.includes(restored.port)?restored.label:existing&&transport!=="USB (WebUSB)"?existing.label:undefined;
+  } catch { return existing&&transport!=="USB (WebUSB)"?existing.label:undefined; }
 }
 export function reconnectBrowserPrinter(terminalId: string, transport: BrowserPrinterTransport, manualCom?: boolean) {
   return chooseBrowserPrinter(terminalId, transport, manualCom ?? readBinding(key(terminalId, transport))?.manualCom ?? false);
@@ -105,7 +111,8 @@ export function isBrowserDirect(connection?: string): connection is BrowserPrint
   return connection === "Bluetooth" || connection === "USB" || connection === "USB (WebUSB)";
 }
 export function browserPrinterLabel(terminalId: string, transport: BrowserPrinterTransport) {
-  return selections.get(key(terminalId, transport))?.label;
+  const id=key(terminalId,transport);
+  return selections.get(id)?.label??readBinding(id)?.label;
 }
 export async function chooseBrowserPrinter(terminalId: string, transport: BrowserPrinterTransport, manualCom = false) {
   const serial = (navigator as Navigator & { serial?: SerialAccess }).serial;
@@ -123,7 +130,17 @@ export async function chooseBrowserPrinter(terminalId: string, transport: Browse
   const id = key(terminalId, transport);
   selections.set(id, { port, label });
   observe(port);
-  try { localStorage.setItem(bindingKey(id), JSON.stringify({ label, info: normalizedInfo(port), manualCom } satisfies Binding)); } catch { /* current-tab selection still works */ }
+  // Remember whether the explicit selection is distinguishable within this
+  // origin's granted ports; never request new permission during startup.
+  const identity=normalizedInfo(port);
+  let autoRestore=false;
+  try{
+    const authorized=await withPrinterDeadline(authorizedPorts(transport),3000,"Unable to read authorized printer ports.");
+    autoRestore=hasIdentity(identity)
+      ?authorized.filter(candidate=>sameInfo(normalizedInfo(candidate),identity)).length===1
+      :authorized.length===1&&authorized.includes(port);
+  }catch{/* cannot safely infer uniqueness */}
+  try { localStorage.setItem(bindingKey(id), JSON.stringify({ label, info: identity, manualCom, autoRestore } satisfies Binding)); } catch { /* current-tab selection still works */ }
   window.dispatchEvent(new Event(browserPrinterChanged));
   return label;
 }
