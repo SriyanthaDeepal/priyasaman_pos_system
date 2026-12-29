@@ -8,10 +8,13 @@ type PrinterPort = EventTarget & {
   writable: WritableStream<Uint8Array> | null;
   close(): Promise<void>;
 };
-type SerialAccess = { requestPort(): Promise<PrinterPort> };
+type SerialAccess = { requestPort(options?: { filters?: { bluetoothServiceClassId: string }[] }): Promise<PrinterPort> };
+const SPP_UUID = "00001101-0000-1000-8000-00805f9b34fb";
+export type PrinterStage = "connecting" | "sending" | "closing";
 type Selection = { port: PrinterPort; label: string };
 const selections = new Map<string, Selection>();
 const busy = new Set<PrinterPort>();
+const observed = new WeakSet<PrinterPort>();
 export const browserPrinterChanged = "pos:browser-printer-changed";
 const key = (terminalId: string, transport: BrowserPrinterTransport) => terminalId + ":" + transport;
 
@@ -24,26 +27,25 @@ export function isBrowserDirect(connection?: string): connection is BrowserPrint
 export function browserPrinterLabel(terminalId: string, transport: BrowserPrinterTransport) {
   return selections.get(key(terminalId, transport))?.label;
 }
-export async function chooseBrowserPrinter(terminalId: string, transport: BrowserPrinterTransport) {
+export async function chooseBrowserPrinter(terminalId: string, transport: BrowserPrinterTransport, manualCom = false) {
   const serial = (navigator as Navigator & { serial?: SerialAccess }).serial;
   if (!window.isSecureContext || !serial) throw new Error("Web Serial requires a supported Chrome desktop browser and HTTPS.");
   // Must be invoked directly from a click. Paired SPP devices and USB serial
   // ports are shown by Chrome; the user must choose the actual receipt printer.
-  const port = await serial.requestPort();
+  const port = await serial.requestPort(transport === "Bluetooth" && !manualCom ? { filters: [{ bluetoothServiceClassId: SPP_UUID }] } : undefined);
+  if (busy.has(port)) throw new Error("This printer port is still closing. Wait a moment or restart Chrome before reconnecting.");
   const info = port.getInfo();
   if (transport === "USB" && info.bluetoothServiceClassId) throw new Error("Select a USB serial port, not a Bluetooth port.");
   if (transport === "Bluetooth" && info.usbVendorId !== undefined) throw new Error("Select the paired Bluetooth printer's serial port, not a USB serial port.");
   const label = info.usbVendorId !== undefined
     ? "USB serial " + info.usbVendorId.toString(16).padStart(4,"0") + ":" + (info.usbProductId ?? 0).toString(16).padStart(4,"0")
-    : transport === "Bluetooth" ? "Bluetooth serial printer" : "USB serial printer";
+    : transport === "Bluetooth" ? (info.bluetoothServiceClassId ? "Bluetooth SPP printer" : "Bluetooth COM port") : "USB serial printer";
   const id = key(terminalId, transport);
   selections.set(id, { port, label });
-  port.addEventListener("disconnect", () => {
-    if (selections.get(id)?.port === port) {
-      selections.delete(id);
-      window.dispatchEvent(new Event(browserPrinterChanged));
-    }
-  }, { once: true });
+  if(!observed.has(port)) {
+    observed.add(port);
+    port.addEventListener("disconnect",()=>forgetPort(port));
+  }
   window.dispatchEvent(new Event(browserPrinterChanged));
   return label;
 }
@@ -77,33 +79,83 @@ export function rasterCommands(pixels: Uint8ClampedArray, width: number, height:
   return result;
 }
 
-export async function sendBrowserReceipt(terminalId: string, transport: BrowserPrinterTransport, canvas: HTMLCanvasElement, copies: number, baudRate: number) {
+// Bound driver operations without allowing a second job onto a still-open port.
+export function withPrinterDeadline<T>(operation: Promise<T>, ms: number, message: string): Promise<T> {
+  return new Promise<T>((resolve,reject)=>{
+    const timer=window.setTimeout(()=>reject(new Error(message)),ms);
+    operation.then(value=>{window.clearTimeout(timer);resolve(value);},error=>{window.clearTimeout(timer);reject(error);});
+  });
+}
+function forgetPort(port: PrinterPort) {
+  for(const [id,selection] of selections) if(selection.port===port) selections.delete(id);
+  window.dispatchEvent(new Event(browserPrinterChanged));
+}
+async function sendPackets(terminalId: string, transport: BrowserPrinterTransport, packets: Uint8Array[], copies: number, baudRate: number, onStage?: (stage:PrinterStage)=>void) {
   const selected=selections.get(key(terminalId,transport));
-  if (!selected) throw new Error("No browser printer selected. Open Settings → Device Connection and identify your printer again.");
-  if (busy.has(selected.port)) throw new Error("Printer is busy. Wait for the current receipt.");
+  if (!selected) throw new Error("No browser printer selected. Identify your printer again in Settings.");
+  const port=selected.port;
+  if (busy.has(port)) throw new Error("Printer is busy or finishing a previous job. Wait or restart Chrome before reconnecting.");
+  busy.add(port);
+  let opening: Promise<void> | undefined;
+  let closing: Promise<void> | undefined;
+  let writer: WritableStreamDefaultWriter<Uint8Array> | undefined;
+  let complete=false;
+  let stage: PrinterStage="connecting";
+  try {
+    onStage?.(stage);
+    opening=port.open({baudRate,dataBits:8,stopBits:1,parity:"none",flowControl:"none"});
+    await withPrinterDeadline(opening,8000,"Bluetooth/USB port did not open within 8 seconds. Check power, pairing and the outgoing serial port.");
+    if (!port.writable) throw new Error("The selected serial port is not writable.");
+    writer=port.writable.getWriter();
+    stage="sending";onStage?.(stage);
+    // Account for slow serial printers but never wait indefinitely.
+    const bytes=packets.reduce((sum,packet)=>sum+packet.length,0)*copies;
+    const deadline=Date.now()+Math.min(180000,Math.max(12000,Math.ceil(bytes*10000/baudRate)+12000));
+    for(let copy=0;copy<copies;copy++) for (const packet of packets) {
+      const remaining=deadline-Date.now();
+      if(remaining<=0)throw new Error("Printer stopped responding while sending data. Check the paper before retrying.");
+      await withPrinterDeadline(writer.write(packet),Math.min(8000,remaining),"Printer did not accept data within 8 seconds. Check paper before retrying.");
+      await new Promise<void>(resolve=>window.setTimeout(resolve,20));
+    }
+    writer.releaseLock();writer=undefined;
+    stage="closing";onStage?.(stage);
+    closing=port.close();
+    await withPrinterDeadline(closing,5000,"Printer port did not close. Data may have printed; check paper before retrying.");
+    complete=true;
+  } catch(error) {
+    forgetPort(port);
+    // A pending open() cannot be cancelled by Web Serial. Don't wait for it in
+    // the UI; clean up late completion and keep this port quarantined meanwhile.
+    void (async()=>{
+      try {
+        if(!opening)return;
+        await opening;
+        if(writer) {
+          try {await writer.abort();}catch{/* disconnected */}
+          finally {writer.releaseLock();}
+        }
+        if(closing)await closing;
+        else await port.close();
+      } catch {/* the driver disconnected or rejected the request */}
+      finally {busy.delete(port);}
+    })();
+    const detail=error instanceof Error?error.message:String(error);
+    throw new Error((stage==="connecting"?"Cannot open printer: ":stage==="sending"?"Print transfer failed: ":"Print completion uncertain: ")+detail);
+  } finally {
+    if(complete)busy.delete(port);
+  }
+}
+export async function sendBrowserReceipt(terminalId: string, transport: BrowserPrinterTransport, canvas: HTMLCanvasElement, copies: number, baudRate: number, onStage?: (stage:PrinterStage)=>void) {
   const context=canvas.getContext("2d");
   if (!context) throw new Error("Unable to render receipt.");
   const packets=rasterCommands(context.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height);
-  busy.add(selected.port);
-  let opened=false;
-  let writer: WritableStreamDefaultWriter<Uint8Array> | undefined;
-  try {
-    await selected.port.open({baudRate,dataBits:8,stopBits:1,parity:"none",flowControl:"none"});
-    opened=true;
-    if (!selected.port.writable) throw new Error("The selected serial port is not writable.");
-    writer=selected.port.writable.getWriter();
-    for(let copy=0;copy<copies;copy++) {
-      for (const packet of packets) {
-        await writer.write(packet);
-        // Give inexpensive Bluetooth printer buffers time to consume each strip.
-        await new Promise<void>(resolve=>window.setTimeout(resolve,20));
-      }
-    }
-  } finally {
-    writer?.releaseLock();
-    try { if(opened) await selected.port.close(); }
-    finally { busy.delete(selected.port); }
-  }
+  await sendPackets(terminalId,transport,packets,copies,baudRate,onStage);
+}
+export async function sendBrowserTextTest(terminalId: string, transport: BrowserPrinterTransport, paper: "58mm" | "80mm" | "A4", baudRate: number, onStage?: (stage:PrinterStage)=>void) {
+  thermalDots(paper);
+  // Tiny native text job isolates transport from raster/graphics support.
+  const text=new TextEncoder().encode("PRIYASAMAN POS\nPRINTER CONNECTION TEST\nPaper: "+paper+"\n0123456789 ABC\nTEST ONLY - NOT A SALE\n\n\n");
+  await sendPackets(terminalId,transport,[Uint8Array.of(0x1b,0x40),text],1,baudRate,onStage);
 }
 
 export function sampleReceiptCanvas(paper: "58mm" | "80mm" | "A4", language: "EN" | "SI") {

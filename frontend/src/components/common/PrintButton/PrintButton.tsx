@@ -2,7 +2,9 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { receiptBaudRate, type ReceiptPrinterSettings } from "../../../modules/settings/receiptPrinter";
-import { browserPrinterLabel, isBrowserDirect, sendBrowserReceipt, thermalDots } from "../../../modules/settings/browserReceiptPrinter";
+import { browserPrinterLabel, isBrowserDirect, sendBrowserReceipt, thermalDots, withPrinterDeadline } from "../../../modules/settings/browserReceiptPrinter";
+
+import { createSystemPrintFrame } from "./systemPrintFrame";
 
 import {
   Button,
@@ -137,18 +139,20 @@ async function printBrowserSerialReceipt(content: ReactNode, settings: ReceiptPr
   host.setAttribute("aria-hidden","true");
   document.body.append(host);
   const root = createRoot(host);
+  let cloneFrame: Element | null = null;
+  let disposed = false;
   try {
     flushSync(() => root.render(content));
     const paper = host.firstElementChild as HTMLElement | null;
     if (paper) { paper.style.width="100%";paper.style.padding="0";paper.style.boxShadow="none"; }
-    await document.fonts.ready;
+    await Promise.race([document.fonts.ready,new Promise<void>(resolve=>window.setTimeout(resolve,3000))]);
     await Promise.race([
       Promise.all(Array.from(host.querySelectorAll("img"), img => img.decode().catch(() => undefined))),
       new Promise<void>(resolve=>window.setTimeout(resolve,3000)),
     ]);
     const width=host.getBoundingClientRect().width;
     if (!width || host.scrollHeight * dots / width > 30000) throw new Error("Receipt exceeds supported thermal length.");
-    const rendered=await html2canvas(host,{backgroundColor:"#ffffff",scale:dots/width,logging:false,useCORS:true,allowTaint:false});
+    const rendered=await withPrinterDeadline(html2canvas(host,{backgroundColor:"#ffffff",scale:dots/width,logging:false,useCORS:true,allowTaint:false,removeContainer:true,imageTimeout:5000,onclone:doc=>{cloneFrame=doc.defaultView?.frameElement??null;if(disposed)cloneFrame?.remove();}}),15000,"Receipt rendering timed out. Use system print or try again.");
     // Force the exact head width; raster dimensions must correspond to printer dots.
     const canvas=document.createElement("canvas");
     canvas.width=dots;canvas.height=Math.ceil(rendered.height*dots/rendered.width);
@@ -158,6 +162,8 @@ async function printBrowserSerialReceipt(content: ReactNode, settings: ReceiptPr
     ctx.drawImage(rendered,0,0,canvas.width,canvas.height);
     await sendBrowserReceipt(terminalId,transport,canvas,settings.copies,receiptBaudRate(settings.baudRate));
   } finally {
+    disposed=true;
+    (cloneFrame as Element|null)?.remove();
     root.unmount();
     host.remove();
   }
@@ -204,7 +210,8 @@ function PrintButton({
     }
 
     setPrinting(true);
-
+    let frame: ReturnType<typeof createSystemPrintFrame> | undefined;
+    let printRoot: { unmount(): void } | undefined;
     try {
       if (receiptPrinter && window.posPrinter) {
         await printDesktopReceipt(content, { ...receiptPrinter, paperSize: selectedPaperSize }, documentTitle);
@@ -216,17 +223,7 @@ function PrintButton({
         onPrint?.();
         return;
       }
-      const printWindow = window.open(
-        "",
-        "_blank",
-        "width=900,height=700"
-      );
-
-      if (!printWindow) {
-        throw new Error(
-          "Unable to open print window. Please allow pop-ups."
-        );
-      }
+      frame = createSystemPrintFrame();
 
       const { createRoot } = await import("react-dom/client");
       const { flushSync } = await import("react-dom");
@@ -242,7 +239,7 @@ function PrintButton({
       const isThermal =
         selectedPaperSize !== "A4";
 
-      const doc = printWindow.document;
+      const doc = frame.document;
 
       doc.open();
 
@@ -319,7 +316,7 @@ function PrintButton({
         );
       }
 
-      const root = createRoot(container);
+      const root = printRoot = createRoot(container);
 
       flushSync(() => {
         root.render(
@@ -337,27 +334,13 @@ function PrintButton({
         doc.head.append(printStyle);
       }
 
-      await doc.fonts.ready;
+      await Promise.race([doc.fonts.ready,new Promise<void>(resolve=>window.setTimeout(resolve,3000))]);
 
-      const images = Array.from(
-        doc.images
-      );
-
-      await Promise.all(
-        images.map((image) => {
-          if (image.complete) {
-            return Promise.resolve();
-          }
-
-          return new Promise<void>((resolve) => {
-            image.onload = () => resolve();
-            image.onerror = () => resolve();
-          });
-        })
-      );
-
-      printWindow.focus();
-      printWindow.print();
+      await Promise.race([
+        Promise.all(Array.from(doc.images,img=>img.decode().catch(()=>undefined))),
+        new Promise<void>(resolve=>window.setTimeout(resolve,3000)),
+      ]);
+      await frame.print();
 
       onPrint?.();
     } catch (error) {
@@ -367,7 +350,7 @@ function PrintButton({
           : new Error("Printing failed.")
       );
     } finally {
-      setPrinting(false);
+      try { printRoot?.unmount(); } finally { frame?.dispose(); setPrinting(false); }
     }
   };
 

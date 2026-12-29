@@ -1,5 +1,6 @@
 import { previewKey } from "../../retailPreview";
-import { isBrowserDirect, sampleReceiptCanvas, sendBrowserReceipt } from "./browserReceiptPrinter";
+import { isBrowserDirect, sampleReceiptCanvas, sendBrowserReceipt, sendBrowserTextTest, type PrinterStage } from "./browserReceiptPrinter";
+import { createSystemPrintFrame } from "../../components/common/PrintButton/systemPrintFrame";
 
 export type ReceiptPaper = "58mm" | "80mm" | "A4";
 export type InstalledPrinter = { name: string; displayName: string; isDefault: boolean };
@@ -36,13 +37,14 @@ export function receiptBaudRate(value: unknown): number {
   const rate = Number(value);
   return [9600,19200,38400,57600,115200].includes(rate) ? rate : 9600;
 }
-export async function testReceiptPrinter(settings: ReceiptPrinterSettings, language: "EN" | "SI") {
+export async function testReceiptPrinter(settings: ReceiptPrinterSettings, language: "EN" | "SI", graphics = false, onStage?: (stage:PrinterStage)=>void) {
   if (!window.posPrinter && isBrowserDirect(settings.connection)) {
     if (!settings.terminalId) throw new Error("Select a POS terminal.");
-    await sendBrowserReceipt(settings.terminalId, settings.connection, sampleReceiptCanvas(settings.paperSize, language), 1, receiptBaudRate(settings.baudRate));
+    if(graphics)await sendBrowserReceipt(settings.terminalId, settings.connection, sampleReceiptCanvas(settings.paperSize, language), 1, receiptBaudRate(settings.baudRate),onStage);
+    else await sendBrowserTextTest(settings.terminalId,settings.connection,settings.paperSize,receiptBaudRate(settings.baudRate),onStage);
     return;
   }
-  if (!window.posPrinter) { browserSystemTest(settings.paperSize, language); return; }
+  if (!window.posPrinter) { await browserSystemTest(settings.paperSize, language); return; }
   if (!settings.deviceName) throw new Error("Select an installed printer first.");
   const si = language === "SI";
   const html = '<div style="text-align:center"><b style="font-size:15px">PRIYASAMAN POS</b><p>' +
@@ -52,18 +54,17 @@ export async function testReceiptPrinter(settings: ReceiptPrinterSettings, langu
   await window.posPrinter.printReceipt({ ...settings, copies: 1, html, styles: "", title: "Receipt printer test" });
 }
 
-export function browserSystemTest(paper: ReceiptPaper, language: "EN" | "SI") {
-  // Open synchronously from the button's click, before any async work.
-  const popup=window.open("","_blank","width=420,height=580");
-  if(!popup) throw new Error("Allow pop-ups to open the system print dialog.");
+export async function browserSystemTest(paper: ReceiptPaper, language: "EN" | "SI") {
+  const frame=createSystemPrintFrame();
+  try{
   const width=paper==="58mm"?"48mm":paper==="80mm"?"70mm":"186mm";
   const si=language==="SI";
-  popup.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Priyasaman POS - printer test</title>'+
+  frame.document.open();
+  frame.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Priyasaman POS - printer test</title>'+
     '<style>@page{size:'+ (paper==="A4"?"A4":"auto") +';margin:0}body{margin:0;font:12px Arial,"Nirmala UI",sans-serif;color:black}.test{width:'+width+';margin:0 auto;padding:3mm 0;text-align:center;box-sizing:border-box}.pattern{border:1px solid black;padding:5px}</style></head><body>'+
     '<section class="test"><h3>PRIYASAMAN POS</h3><p>'+(si?"මුද්‍රණ පරීක්ෂාව":"PRINTER TEST")+'</p><p>'+paper+'</p>'+
     '<div class="pattern">0123456789 ABC<br>සිංහල මුද්‍රණ පරීක්ෂාව</div><hr><p>1 × 100.00</p><b>Rs. 100.00</b><hr><p>TEST ONLY — NOT A SALE</p></section></body></html>');
-  popup.document.close();
-  popup.onafterprint=()=>popup.close();
-  popup.focus();
-  popup.print();
+  frame.document.close();
+  await frame.print();
+  }finally{frame.dispose();}
 }
