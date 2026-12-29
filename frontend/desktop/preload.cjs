@@ -15,3 +15,8 @@ contextBridge.exposeInMainWorld("posDesktop", {
   onFullscreenChange: callback => subscribe("pos-window:fullscreen-changed", callback),
   onCloseRequested: callback => subscribe("pos-window:close-requested", callback),
 });
+
+contextBridge.exposeInMainWorld("posPrinter", {
+  list: () => ipcRenderer.invoke("pos-printer:list"),
+  printReceipt: job => ipcRenderer.invoke("pos-printer:receipt", job),
+});

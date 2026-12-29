@@ -1,5 +1,6 @@
 const { app, BrowserWindow, ipcMain } = require("electron");
 const path = require("node:path");
+const { listPrinters, printReceipt } = require("./receipt-printer.cjs");
 
 const origin = "http://127.0.0.1:4173";
 let mainWindow;
@@ -28,6 +29,9 @@ ipcMain.handle("pos-window:confirm-close", event => {
   allowClose = true;
   win.close();
 });
+
+ipcMain.handle("pos-printer:list", event => listPrinters(trustedWindow(event)));
+ipcMain.handle("pos-printer:receipt", (event, job) => printReceipt(trustedWindow(event), job));
 
 async function start() {
   const { preview } = await import("vite");

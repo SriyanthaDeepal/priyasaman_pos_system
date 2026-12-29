@@ -2,9 +2,11 @@ import { useId, type ReactNode } from "react";
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton } from "@mui/material";
 import { Close, ReceiptLongOutlined } from "@mui/icons-material";
 import PrintButton from "./PrintButton";
+import type { ReceiptPrinterSettings } from "../../../modules/settings/receiptPrinter";
 
-export default function ReceiptPrintDialog({ title, documentTitle, language, content, printContent = content, onClose, onPrintError, className }: {
+export default function ReceiptPrintDialog({ title, documentTitle, language, content, printContent = content, receiptPrinter, onClose, onPrintError, className }: {
   title: string; documentTitle: string; language: "EN" | "SI"; content: ReactNode; printContent?: ReactNode;
+  receiptPrinter?: ReceiptPrinterSettings;
   onClose: () => void; onPrintError: (message: string) => void; className?: string;
 }) {
   const titleId = useId();
@@ -27,7 +29,7 @@ export default function ReceiptPrintDialog({ title, documentTitle, language, con
     </DialogContent>
     <DialogActions sx={{ px: 2, py: 1.5 }}>
       <Button variant="outlined" onClick={onClose}>{closeLabel}</Button>
-      <PrintButton content={printContent} documentTitle={documentTitle} paperSize="80mm"
+      <PrintButton content={printContent} documentTitle={documentTitle} paperSize={receiptPrinter?.paperSize ?? "80mm"} receiptPrinter={receiptPrinter}
         showPaperMenu={false} label={si ? "මුද්‍රණය කරන්න" : "Print"}
         onError={error => onPrintError(error.message)} />
     </DialogActions>

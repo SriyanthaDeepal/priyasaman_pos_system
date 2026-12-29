@@ -1,3 +1,4 @@
+import { readReceiptPrinter } from "../settings/receiptPrinter";
 import { documentBusiness } from "../settings/businessProfile";
 import ReceiptPrintDialog from "../../components/common/PrintButton/ReceiptPrintDialog";
 import ReceiptPreview from "../../components/common/ReceiptPreview/ReceiptPreview";
@@ -44,8 +45,9 @@ function receiptItemName(item: PostedSale["saleItem_saleId_list"][number], langu
     ? `${baseName} ${detail}` : baseName;
 }
 
-export default function SaleReceiptDialog({ sale, businessName, language, onClose, onPrintError }: {
+export default function SaleReceiptDialog({ sale, businessName, language, terminalId, onClose, onPrintError }: {
   sale: PostedSale;
+  terminalId?: string;
   businessName: string;
   language: "EN" | "SI";
   onClose: () => void;
@@ -110,8 +112,9 @@ export default function SaleReceiptDialog({ sale, businessName, language, onClos
       cashChange: lines.reduce((sum, line) => sum + Number(line.change ?? 0), 0),
     },
   };
-  const receipt = <ReceiptPreview data={data} language={language} currencySymbol={si ? "රු." : "Rs."} />;
+  const printer = readReceiptPrinter(terminalId);
+  const receipt = <ReceiptPreview data={data} paperSize={printer.paperSize === "A4" ? "a4" : printer.paperSize} language={language} currencySymbol={si ? "රු." : "Rs."} />;
   return <ReceiptPrintDialog title={si ? "විකුණුම් බිල්පත" : "Sales receipt"}
-    documentTitle={data.receiptNumber} language={language} content={receipt}
+    documentTitle={data.receiptNumber} language={language} content={receipt} receiptPrinter={printer}
     onClose={onClose} onPrintError={onPrintError} />;
 }

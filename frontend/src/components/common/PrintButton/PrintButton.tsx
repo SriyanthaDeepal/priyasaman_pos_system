@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import type { ReactNode } from "react";
+import type { ReceiptPrinterSettings } from "../../../modules/settings/receiptPrinter";
 
 import {
   Button,
@@ -29,6 +30,7 @@ export type PrintOrientation =
 
 export interface PrintButtonProps {
   content: ReactNode;
+  receiptPrinter?: ReceiptPrinterSettings;
   documentTitle?: string;
   label?: string;
   paperSize?: PrintPaperSize;
@@ -45,11 +47,11 @@ function getPageSize(
   orientation: PrintOrientation
 ): string {
   if (paperSize === "58mm") {
-    return "58mm auto";
+    return "auto";
   }
 
   if (paperSize === "80mm") {
-    return "80mm auto";
+    return "auto";
   }
 
   return `A4 ${orientation}`;
@@ -68,8 +70,58 @@ function getContentWidth(
   }
 }
 
+async function printDesktopReceipt(content: ReactNode, settings: ReceiptPrinterSettings, title: string) {
+  const bridge = window.posPrinter;
+  if (!bridge) throw new Error("Desktop printer connection unavailable.");
+  const { createRoot } = await import("react-dom/client");
+  const { flushSync } = await import("react-dom");
+  const host = document.createElement("div");
+  host.style.cssText = "position:fixed;left:-10000px;top:0;pointer-events:none;";
+  host.style.width = getContentWidth(settings.paperSize);
+  host.setAttribute("aria-hidden", "true");
+  document.body.append(host);
+  const root = createRoot(host);
+  try {
+    flushSync(() => root.render(content));
+    await Promise.race([
+      Promise.all(Array.from(host.querySelectorAll("img"), img => img.decode().catch(() => undefined))),
+      new Promise<void>(resolve => window.setTimeout(resolve, 3000)),
+    ]);
+    const clone = host.cloneNode(true) as HTMLElement;
+    // The isolated desktop print window can load embedded images only.
+    // Inline same-origin logos when possible; otherwise preserve the alt text.
+    const sourceImages = Array.from(host.querySelectorAll("img"));
+    const clonedImages = Array.from(clone.querySelectorAll("img"));
+    for (const [index, img] of sourceImages.entries()) {
+      const target = clonedImages[index];
+      if (img.currentSrc.startsWith("data:")) { target.src = img.currentSrc; continue; }
+      try {
+        if (!img.naturalWidth) throw new Error("Image unavailable");
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("Image unavailable");
+        ctx.drawImage(img, 0, 0);
+        target.src = canvas.toDataURL("image/png");
+      } catch {
+        const fallback = document.createElement("strong");
+        fallback.textContent = img.alt;
+        target.replaceWith(fallback);
+      }
+    }
+    const styles = Array.from(document.querySelectorAll<HTMLStyleElement>("style[data-emotion]"), style =>
+      style.sheet ? Array.from(style.sheet.cssRules, rule => rule.cssText).join("\n") : style.textContent || ""
+    ).join("\n");
+    await bridge.printReceipt({ ...settings, title, html: clone.innerHTML, styles });
+  } finally {
+    root.unmount();
+    host.remove();
+  }
+}
+
 function PrintButton({
   content,
+  receiptPrinter,
   documentTitle = "Priyasaman POS",
   label = "Print",
   paperSize = "A4",
@@ -110,6 +162,11 @@ function PrintButton({
     setPrinting(true);
 
     try {
+      if (receiptPrinter && window.posPrinter) {
+        await printDesktopReceipt(content, { ...receiptPrinter, paperSize: selectedPaperSize }, documentTitle);
+        onPrint?.();
+        return;
+      }
       const printWindow = window.open(
         "",
         "_blank",
