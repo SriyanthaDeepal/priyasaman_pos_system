@@ -91,20 +91,46 @@ function readMonitor(terminalId:string):MonitorIdentity|undefined{
   }catch{/* fall back to current-session selection */}
   return monitorSelections.get(terminalId);
 }
+function saveMonitor(terminalId:string,identity:MonitorIdentity){
+  monitorSelections.set(terminalId,identity);
+  try{localStorage.setItem(defaultUsbMonitorStoragePrefix+terminalId,JSON.stringify(identity));}catch{/* current tab only */}
+}
+function previousDirectUsbMonitor(terminalId:string):MonitorIdentity|undefined{
+  // Reuse the same terminal's explicitly selected WebUSB printer from earlier setups.
+  try{
+    const info=JSON.parse(localStorage.getItem("priyasaman-receipt-printer-v1:"+terminalId+":USB (WebUSB)")||"null")?.info;
+    if(info&&Number.isInteger(info.usbVendorId)&&Number.isInteger(info.usbProductId))
+      return {vendorId:info.usbVendorId,productId:info.usbProductId,serialNumber:typeof info.usbSerialNumber==="string"?info.usbSerialNumber||undefined:undefined};
+  }catch{/* no previous USB selection */}
+  return undefined;
+}
 export async function identifyDefaultUsbMonitor(terminalId:string):Promise<void>{
   const usb=access();if(!usb)throw new Error("USB monitoring requires supported Chrome over HTTPS.");
   const device=await usb.requestDevice({filters:[{classCode:7}]});
-  const identity=monitorIdentity(device);
-  monitorSelections.set(terminalId,identity);
-  try{localStorage.setItem(defaultUsbMonitorStoragePrefix+terminalId,JSON.stringify(identity));}catch{/* current tab only */}
+  saveMonitor(terminalId,monitorIdentity(device));
   window.dispatchEvent(new Event(defaultUsbMonitorChanged));
 }
 export async function detectDefaultUsbMonitor(terminalId:string):Promise<"connected"|"disconnected"|"unknown">{
-  const usb=access(),identity=readMonitor(terminalId);
-  if(!usb||!identity)return "unknown";
+  const usb=access();
+  if(!usb)return "unknown";
   try{
-    const matching=(await usb.getDevices()).filter(device=>device.vendorId===identity.vendorId&&device.productId===identity.productId&&(!identity.serialNumber||identity.serialNumber===device.serialNumber));
-    // Never claim a particular device is connected when identical permitted devices are ambiguous.
+    const attached=await usb.getDevices();
+    let identity=readMonitor(terminalId);
+    if(!identity){
+      // No prompt on startup: reuse the prior explicit selection, or the sole
+      // previously authorized printer-class device. This only monitors USB presence;
+      // Windows still decides where receipts actually print.
+      identity=previousDirectUsbMonitor(terminalId);
+      if(!identity){
+        const candidates=attached.filter(device=>Boolean(route(device)));
+        if(candidates.length!==1)return "unknown";
+        identity=monitorIdentity(candidates[0]);
+      }
+      saveMonitor(terminalId,identity);
+    }
+    const selected=identity;
+    const matching=attached.filter(device=>device.vendorId===selected.vendorId&&device.productId===selected.productId&&(!selected.serialNumber||selected.serialNumber===device.serialNumber));
+    // Keep the chosen identity across disconnects; never switch to another printer.
     return matching.length===1?"connected":matching.length===0?"disconnected":"unknown";
   }catch{return "unknown";}
 }
