@@ -30,6 +30,7 @@ type Props = {
   customer: string;
   onBack: () => void;
   previewOnly?: boolean;
+  defaultPrintReceipt?: boolean;
   onMixedPendingChange?: (pending: boolean) => void;
   registers?: Register[];
   mobilePayment?: AssignedMobilePayment | null;
@@ -144,7 +145,7 @@ const translations: Record<string,string> = {
   "Terminal confirmed": "කාඩ් ගෙවීම තහවුරුයි",
   "Awaiting confirmation": "තහවුරු කිරීමට ඇත",
   "Receipt Options": "බිල්පත් විකල්ප",
-  "Show receipt to print": "බිල මුද්‍රණය කරන්න",
+  "Print receipt": "බිල මුද්‍රණය කරන්න",
   "(demo preference)": "(පරීක්ෂණ සැකසුම)",
   "Save Receipt as PDF": "බිල PDF ලෙස සුරකින්න",
   "(coming soon)": "(ළඟදීම)",
@@ -232,7 +233,7 @@ function CheckoutCustomerList({ token, si, disabled, selectedId, onSelect, onClo
   </div>;
 }
 
-export default function PaymentCheckout({ language = "EN", itemCount, exchangeTotals, billDetails, couponCode, productDiscount, billDiscount, couponDiscount, subtotal, discount, tax, total: billTotal, customer, onBack, previewOnly = false, onMixedPendingChange, onComplete, registers, mobilePayment, cardTerminal, creditCustomer, creditCustomerPhone, customerToken, onChooseCreditCustomer, onApplyCreditCustomer, mixedDraft, resumeCredit, busy, retryPending, paymentError }: Props) {
+export default function PaymentCheckout({ language = "EN", itemCount, exchangeTotals, billDetails, couponCode, productDiscount, billDiscount, couponDiscount, subtotal, discount, tax, total: billTotal, customer, onBack, previewOnly = false, defaultPrintReceipt = true, onMixedPendingChange, onComplete, registers, mobilePayment, cardTerminal, creditCustomer, creditCustomerPhone, customerToken, onChooseCreditCustomer, onApplyCreditCustomer, mixedDraft, resumeCredit, busy, retryPending, paymentError }: Props) {
   const si = language === "SI";
   const t = (value:string) => si ? translations[value] ?? value : value;
   const formatMoney = (value:number) => si ? money(value).replace("Rs.", "රු.") : money(value);
@@ -288,7 +289,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, exchangeTo
   const hasConfirmed = mixedPayments.length > 0 || creditAllocation !== null;
   useEffect(() => { onMixedPendingChange?.(hasConfirmed || (mixedStep && (cardConfirmed || mobileConfirmed))); return () => onMixedPendingChange?.(false); }, [hasConfirmed, mixedStep, cardConfirmed, mobileConfirmed, onMixedPendingChange]);
   const [notes, setNotes] = useState("");
-  const [printReceipt, setPrintReceipt] = useState(true);
+  const [printReceipt, setPrintReceipt] = useState(defaultPrintReceipt);
   const [warning, setWarning] = useState("");
   const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
   const [stagedCredit, setStagedCredit] = useState<{ choice: CustomerChoice; quote: NonNullable<Quote["customer"]> } | null>(null);
@@ -606,7 +607,7 @@ export default function PaymentCheckout({ language = "EN", itemCount, exchangeTo
           </div> : <div id={method === "cash" ? "checkout-cash-status" : undefined} className={`checkout-change ${method === "card" || method === "mobile" ? "checkout-card-status " : ""}${method === "cash" && !validAmount ? "checkout-status-error" : (method === "cash" ? validAmount && received >= total : canComplete) ? "checkout-status-ready" : "checkout-status-pending"}`} aria-live="polite"><strong>{method === "credit" ? (si ? "ගෙවීමට ඇති මුදල" : "Amount due") : method === "mobile" ? t("Payment Status") : method === "card" ? t("Card Status") : (!validAmount ? (si ? "වලංගු නොවන මුදල" : "Invalid amount") : received < total ? (si ? "ගෙවීමට ඉතිරි මුදල" : "Remaining to pay") : t("Change"))}</strong><strong>{method === "credit" ? formatMoney(total) : method === "mobile" ? (!mobileAvailable ? (si ? "ගෙවීම් පහසුකම නොමැත" : "Payment unavailable") : mobileReady ? t("Manually confirmed") : t("Awaiting verification")) : method === "card" ? (!cardTerminal ? (si ? "පර්යන්තයක් නොමැත" : "No terminal assigned") : integratedCard ? (si ? "සම්බන්ධ නැත" : "Not connected") : cardReady ? (si ? "තහවුරු කර ඇත" : "Manually confirmed") : t("Awaiting confirmation")) : !validAmount ? "—" : formatMoney(received < total ? Math.round((total - received) * 100) / 100 : change)}</strong></div>}
           <div className="checkout-receipt-options">
             <div className="checkout-receipt-heading">{t("Receipt Options")}</div>
-            <FormControlLabel control={<Checkbox icon={<RadioButtonUnchecked />} checkedIcon={<CheckCircle />} checked={printReceipt} disabled={frozen} onChange={e => setPrintReceipt(e.target.checked)} />} label={<span><Print fontSize="small" /> {t("Show receipt to print")}</span>} />
+            <FormControlLabel control={<Checkbox icon={<RadioButtonUnchecked />} checkedIcon={<CheckCircle />} checked={printReceipt} disabled={frozen} onChange={e => setPrintReceipt(e.target.checked)} />} label={<span><Print fontSize="small" /> {t("Print receipt")}</span>} />
             <details><summary>{si ? "වෙනත් බිල්පත් විකල්ප" : "Other receipt options"}</summary>
             <FormControlLabel control={<Checkbox icon={<RadioButtonUnchecked />} checkedIcon={<CheckCircle />} disabled />} label={<span><PictureAsPdf fontSize="small" /> {t("Save Receipt as PDF")} <small>{t("(coming soon)")}</small></span>} />
             <FormControlLabel control={<Checkbox icon={<RadioButtonUnchecked />} checkedIcon={<CheckCircle />} disabled />} label={<span><Email fontSize="small" /> {t("Email Receipt")} <small>{t("(not connected)")}</small></span>} />

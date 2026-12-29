@@ -45,9 +45,10 @@ function receiptItemName(item: PostedSale["saleItem_saleId_list"][number], langu
     ? `${baseName} ${detail}` : baseName;
 }
 
-export default function SaleReceiptDialog({ sale, businessName, language, terminalId, onClose, onPrintError }: {
+export default function SaleReceiptDialog({ sale, businessName, language, terminalId, autoPrint = false, onClose, onPrintError }: {
   sale: PostedSale;
   terminalId?: string;
+  autoPrint?: boolean;
   businessName: string;
   language: "EN" | "SI";
   onClose: () => void;
@@ -115,6 +116,6 @@ export default function SaleReceiptDialog({ sale, businessName, language, termin
   const printer = readReceiptPrinter(terminalId);
   const receipt = <ReceiptPreview data={data} paperSize={printer.paperSize === "A4" ? "a4" : printer.paperSize} language={language} currencySymbol={si ? "රු." : "Rs."} />;
   return <ReceiptPrintDialog title={si ? "විකුණුම් බිල්පත" : "Sales receipt"}
-    documentTitle={data.receiptNumber} language={language} content={receipt} receiptPrinter={printer}
+    documentTitle={data.receiptNumber} language={language} content={receipt} receiptPrinter={printer} autoPrint={autoPrint}
     onClose={onClose} onPrintError={onPrintError} />;
 }

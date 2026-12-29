@@ -1,3 +1,6 @@
+import { readReceiptAutoPrint } from "../settings/receiptPrinter";
+import { documentBusiness } from "../settings/businessProfile";
+import type { ReceiptData, ReceiptPaymentMethod } from "../../components/common/ReceiptPreview/receipt-preview-models";
 import {getLoyaltyRules,getMember,findLoyaltyCard,loyaltyOffer,completeLoyalty,availableRewards,loyaltyMethods,type LoyaltyChoice} from "../loyalty/loyaltyPreview";
 import "../loyalty/loyalty.css";
 import SinglishSuggestions from "../../components/common/SinglishSuggestions";
@@ -270,11 +273,12 @@ const translations: Record<string,string> = {
   "Card terminal approval recorded in this demo. No backend sale or payment record was created.": "පරීක්ෂණ කාඩ් ගෙවීම තහවුරු කළා. සැබෑ ගනුදෙනුවක් සටහන් වී නැත.",
   "Demo cash checkout completed. No real payment, receipt, or backend sale was recorded.": "පරීක්ෂණ මුදල් ගෙවීම අවසන්. සැබෑ ගෙවීමක් හෝ බිලක් සටහන් වී නැත."
 };
-export default function POSPage({ language = "EN", active = true, billingRef, catalogProducts, thumbnailToken, catalog, terminalId, onSalePosted, requestedHeldBillId, onRecallHandled, onCheckoutChange }: {
+export default function POSPage({ language = "EN", active = true, billingRef, catalogProducts, thumbnailToken, catalog, terminalId, onSalePosted, onPreviewReceipt, requestedHeldBillId, onRecallHandled, onCheckoutChange }: {
   language?: "EN" | "SI"; active?: boolean;
   billingRef?: { current: { hasBill: () => boolean; hold: () => Promise<boolean>; discard: () => Promise<boolean>; paymentPending: () => boolean } | null };
   catalogProducts?: Product[]; thumbnailToken?: string; catalog?: Catalog; terminalId?: string;
   onSalePosted?: (sale: PostedSale, showReceipt: boolean) => void;
+  onPreviewReceipt?: (receipt: ReceiptData) => void;
   requestedHeldBillId?: string; onRecallHandled?: () => void; onCheckoutChange?: (open: boolean) => void;
 }) {
   const products = catalogProducts ?? demoProducts;
@@ -1094,11 +1098,34 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     }
   };
 
+  function demoReceipt(received:number,method:CheckoutMethod,setup:PaymentSetup):ReceiptData {
+    const totals=checkoutQuote?.quote.totals;
+    const total=Number(totals?.total??grandTotal);
+    const preTax=Number(totals?.subtotal??subtotal);
+    const rebate=Number(totals?.discount??discount);
+    const taxAmount=Number(totals?.tax??tax);
+    const mapMethod=(m:string,mobileType?:string):ReceiptPaymentMethod=>m==="CASH"?"cash":m==="CARD"?"card":mobileType==="TRANSFER"?"bank":"qr";
+    const payments=method==="credit"?[]:method==="mixed"?(setup.mixedPayments??[]).map((line,index)=>({
+      id:String(index),method:mapMethod(line.method,line.mobilePaymentType),amount:Number(line.amount),reference:line.reference,
+    })):[{id:"0",method:mapMethod(method==="cash"?"CASH":method==="card"?"CARD":"MOBILE",setup.mobilePaymentType),amount:total}];
+    const paid=payments.reduce((sum,line)=>sum+line.amount,0);
+    const receivedTotal=method==="cash"?received:method==="mixed"?(setup.mixedPayments??[]).reduce((sum,line)=>sum+Number(line.tendered??line.amount),0):paid;
+    return {
+      receiptNumber:"DEMO-"+billReference,issuedAt:new Date(),business:documentBusiness("Priyasaman POS"),
+      cashier:si?"පරීක්ෂණ ක්‍රියාකරු":"Preview operator",customerName:selectedCustomer?.name,
+      items:cart.map((item,index)=>({id:String(index),name:si?item.product.sinhalaName||item.product.name:item.product.name,quantity:item.quantity,unitPrice:item.product.price,unitLabel:item.product.unit,discountAmount:item.discount})),
+      billDiscount:0,taxRate:0,taxMode:"none",payments,
+      footerMessage:si?"පරීක්ෂණ බිල්පත - සැබෑ ගනුදෙනුවක් නොවේ":"PREVIEW / TEST ONLY - NOT A RECORDED SALE",
+      postedTotals:{subtotal:preTax,itemDiscount:0,billDiscount:rebate,taxableAmount:Math.max(0,total-taxAmount),taxAmount,total,amountReceived:receivedTotal,balanceDue:Math.max(0,roundMoney(total-paid)),excessAmount:0,cashChange:Math.max(0,roundMoney(receivedTotal-paid))},
+    };
+  }
+
   const completePayment = async (received: number, notes: string, printReceipt: boolean, method: CheckoutMethod, setup: PaymentSetup) => {
     if (!canPay || paymentLock.current) return;
     if (retailPreviewEnabled) {
-      // Complete the local UI workflow only; never post a sale or emit a posted-sale event in preview.
+      // Complete the local UI workflow only; the optional printed receipt is explicitly a sample.
       if(loyaltyMember&&selectedCustomer){try{completeLoyalty(selectedCustomer.id,newRequestKey(),Math.max(0,subtotal-discount),loyalty,method!=="credit"&&method!=="mixed");}catch(error){setPaymentError(requestMessage(error));return;}}
+      if(printReceipt)onPreviewReceipt?.(demoReceipt(received,method,setup));
       setInvoiceNumber(previous => previous + 1);
       resetBill();
       setPaymentError("");
@@ -1106,6 +1133,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
       return;
     }
     if (!thumbnailToken || !catalogProducts) {
+      if(printReceipt)onPreviewReceipt?.(demoReceipt(received,method,setup));
       setInvoiceNumber(previous => previous + 1);
       resetBill();
       setCheckoutOpen(false);
@@ -1546,6 +1574,7 @@ export default function POSPage({ language = "EN", active = true, billingRef, ca
     return (
       <PaymentCheckout
         language={language}
+        defaultPrintReceipt={readReceiptAutoPrint(terminalId)}
         itemCount={cart.length}
         billDetails={renderBillDetails(true)}
         couponCode={appliedCoupon}

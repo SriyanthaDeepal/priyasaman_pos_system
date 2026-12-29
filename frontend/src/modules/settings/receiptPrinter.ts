@@ -33,6 +33,10 @@ export function readReceiptPrinter(terminalId?: string): ReceiptPrinterSettings 
     return { deviceName: "", paperSize: "80mm", copies: 1 };
   }
 }
+export function readReceiptAutoPrint(terminalId?: string): boolean {
+  try { return JSON.parse(localStorage.getItem(hardwareSettingsKey)||"{}")[terminalId+":receipt:auto"] !== false; }
+  catch { return true; }
+}
 export function receiptBaudRate(value: unknown): number {
   const rate = Number(value);
   return [9600,19200,38400,57600,115200].includes(rate) ? rate : 9600;
