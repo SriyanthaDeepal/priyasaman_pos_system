@@ -14,7 +14,7 @@ export const hardwareSettingsKey = previewKey("priyasaman-hardware-settings-v1")
 export const hardwareSettingsChanged = "pos:hardware-settings-changed";
 export const systemDefaultPrinterConnection = "System default printer";
 export const isSystemDefaultPrinter = (connection: unknown) => connection === systemDefaultPrinterConnection;
-export type ReceiptPrinterDetection = "detected" | "standby" | "disconnected" | "checking" | "unknown";
+export type ReceiptPrinterDetection = "detected" | "configured" | "standby" | "disconnected" | "checking" | "unknown";
 
 // Monitor only the saved terminal's receipt printer. No port opens, test
 // documents, device permission prompts or OS print dialogs are initiated here.
@@ -35,8 +35,9 @@ export function watchReceiptPrinter(terminalId:string,onState:(state:ReceiptPrin
     try {
       const settings=readReceiptPrinter(terminalId);
       if(isSystemDefaultPrinter(settings.connection)){
-        // Browser print does not expose installed devices or their status.
-        if(!window.posPrinter){publish("unknown");return;}
+        // A saved browser default route is configured, not a verified physical connection.
+        // Chrome does not expose the Windows printer queue or hardware status.
+        if(!window.posPrinter){publish("configured");return;}
         const rows=await withPrinterDeadline(window.posPrinter.list(),6000,"Unable to detect default receipt printer.");
         publish(rows.some(row=>row.isDefault)?"detected":"unknown");return;
       }
