@@ -4,7 +4,8 @@ import { PrintOutlined, QrCodeOutlined, QrCodeScannerOutlined, PointOfSaleOutlin
 import PosDropdown from "../../components/common/PosDropdown";
 import { retailRequest } from "../../retailApi";
 import { hardwareSettingsKey, hardwareSettingsChanged, receiptPaper, receiptBaudRate, testReceiptPrinter, isSystemDefaultPrinter, systemDefaultPrinterConnection, normalizePrinterDetection, type ReceiptPrinterDetection, type InstalledPrinter } from "./receiptPrinter";
-import { browserPrinterChanged, browserPrinterLabel, browserPrinterSupported, chooseBrowserPrinter, isBrowserDirect, detectBrowserPrinter, type PrinterStage } from "./browserReceiptPrinter";
+import { browserPrinterChanged, browserPrinterEvents, withPrinterDeadline, browserPrinterLabel, browserPrinterSupported, chooseBrowserPrinter, isBrowserDirect, detectBrowserPrinter, type PrinterStage } from "./browserReceiptPrinter";
+import { detectDefaultUsbMonitor, identifyDefaultUsbMonitor, defaultUsbMonitorChanged, webUsbPrinterSupported } from "./browserUsbPrinter";
 import { connectorConfigured, getSystemPrinterBridge, pairPrinterConnector, printerConnectorChanged, unpairPrinterConnector } from "./localPrinterConnector";
 import { printDocument } from "../../components/common/PrintButton/printDocument";
 import { loadBusinessProfile } from "./businessProfile";
@@ -69,7 +70,15 @@ export default function HardwareSettings({language,token,terminalId,editorRef,on
    return()=>{window.removeEventListener(browserPrinterChanged,update);window.removeEventListener(printerConnectorChanged,update);};
  },[]);
  async function detectPrinters(manualCom=false){
-   if(detecting||!terminal||browserDefault)return;
+   if(detecting||!terminal)return;
+   if(browserDefault){
+     if(!webUsbPrinterSupported())return;
+     setDetecting(true);setPrinterNotice(undefined);
+     try{await identifyDefaultUsbMonitor(terminal);}
+     catch(error){if(!(error instanceof DOMException&&error.name==="NotFoundError"))setPrinterNotice({message:error instanceof Error?error.message:String(error),error:true});}
+     finally{setDetecting(false);}
+     return;
+   }
    if(!direct&&!desktop){setPrinterNotice({message:t("Start and pair the local device connector first.","පළමුව උපාංග සම්බන්ධකය ආරම්භ කර සම්බන්ධ කරන්න."),error:true});return;}
    if(!desktop){
      if(!isBrowserDirect(transport)||!webSupported)return;
@@ -95,9 +104,17 @@ export default function HardwareSettings({language,token,terminalId,editorRef,on
    catch(error){setPrinterScanned(false);setPrinterNotice({message:error instanceof Error?error.message:t("Unable to detect printers","මුද්‍රණ යන්ත්‍ර හඳුනාගත නොහැක"),error:true});}
    finally{setDetecting(false);}
  }
- useEffect(()=>{setPrinters([]);setPrinterScanned(false);if(area!==0||!desktop)return;let live=true;setDetecting(true);
-   void desktop.list().then(rows=>{if(live){setPrinters(rows);setPrinterScanned(true);}}).catch(error=>{if(live){setPrinterScanned(false);setPrinterNotice({message:String(error),error:true});}}).finally(()=>{if(live)setDetecting(false);});
-   return()=>{live=false;setDetecting(false);};
+ useEffect(()=>{setPrinters([]);setPrinterScanned(false);if(area!==0||!desktop)return;let live=true,running=false,pending=false;setDetecting(true);
+   const check=async()=>{if(!live)return;if(running){pending=true;return;}running=true;
+     try{const rows=await withPrinterDeadline(desktop.list(),6000,"Unable to detect installed printers.");if(live&&!pending){setPrinters(rows);setPrinterScanned(true);}}
+     catch{if(live&&!pending){setPrinters([]);setPrinterScanned(false);}}
+     finally{running=false;if(live){setDetecting(false);if(pending){pending=false;void check();}}}
+   };
+   const refresh=()=>void check();const events=browserPrinterEvents();
+   window.addEventListener("focus",refresh);
+   for(const source of events){source.addEventListener("connect",refresh);source.addEventListener("disconnect",refresh);}
+   const timer=window.setInterval(refresh,5000);void check();
+   return()=>{live=false;window.clearInterval(timer);window.removeEventListener("focus",refresh);for(const source of events){source.removeEventListener("connect",refresh);source.removeEventListener("disconnect",refresh);}setDetecting(false);};
  },[area,desktop]);
  const dirty=JSON.stringify(saved)!==JSON.stringify(values);
  useEffect(()=>onDirtyChange(dirty),[dirty,onDirtyChange]);
@@ -106,19 +123,27 @@ export default function HardwareSettings({language,token,terminalId,editorRef,on
  const selectedAvailable=printerScanned && printers.some(p=>p.name===selectedPrinter);
  useEffect(()=>{
    setDirectStatus("unknown");
-   if(!isReceipt||!webSupported||!terminal||!isBrowserDirect(transport))return;
-   let live=true,running=false;
-   const check=async()=>{if(!live||running)return;running=true;try{const result=normalizePrinterDetection(await detectBrowserPrinter(terminal,transport));if(live)setDirectStatus(result);}finally{running=false;}};
-   void check();
-   const refresh=()=>void check();
+   if(!isReceipt||!terminal||(!browserDefault&&(!webSupported||!isBrowserDirect(transport))))return;
+   let live=true,running=false,pending=false;
+   const check=async()=>{
+     if(!live)return;if(running){pending=true;return;}running=true;
+     try{
+       const result=browserDefault?await withPrinterDeadline(detectDefaultUsbMonitor(terminal),3000,"USB status check timed out."):isBrowserDirect(transport)?normalizePrinterDetection(await detectBrowserPrinter(terminal,transport)):"unknown";
+       if(live&&!pending)setDirectStatus(result);
+     }catch{if(live&&!pending)setDirectStatus("unknown");}
+     finally{running=false;if(pending&&live){pending=false;void check();}}
+   };
+   const refresh=()=>void check();const events=browserPrinterEvents();
    window.addEventListener(browserPrinterChanged,refresh);
+   window.addEventListener(defaultUsbMonitorChanged,refresh);
    window.addEventListener("focus",refresh);
-   const timer=window.setInterval(refresh,15000);
-   return()=>{live=false;window.clearInterval(timer);window.removeEventListener(browserPrinterChanged,refresh);window.removeEventListener("focus",refresh);};
- },[isReceipt,webSupported,terminal,transport]);
+   for(const source of events){source.addEventListener("connect",refresh);source.addEventListener("disconnect",refresh);}
+   const timer=window.setInterval(refresh,5000);void check();
+   return()=>{live=false;window.clearInterval(timer);window.removeEventListener(browserPrinterChanged,refresh);window.removeEventListener(defaultUsbMonitorChanged,refresh);window.removeEventListener("focus",refresh);for(const source of events){source.removeEventListener("connect",refresh);source.removeEventListener("disconnect",refresh);}};
+ },[isReceipt,webSupported,browserDefault,terminal,transport]);
  const browserLabel=direct&&isBrowserDirect(transport)?browserPrinterLabel(terminal,transport):undefined;
  const paper=receiptPaper(get("paper","80 mm"));
- const connectionStatus:ReceiptPrinterDetection=!isReceipt||!transport||detecting||browserDefault?"unknown":direct?directStatus:systemDefault?(printerScanned?(printers.some(p=>p.isDefault)?"connected":"disconnected"):"unknown"):selectedAvailable?"connected":printerScanned&&selectedPrinter?"disconnected":"unknown";
+ const connectionStatus:ReceiptPrinterDetection=!isReceipt||!transport||detecting?"unknown":browserDefault||direct?directStatus:systemDefault?(printerScanned?(printers.some(p=>p.isDefault)?"connected":"disconnected"):"unknown"):selectedAvailable?"connected":printerScanned&&selectedPrinter?"disconnected":"unknown";
  const statusLabel=connectionStatus==="connected"?t("Connected","සම්බන්ධයි"):connectionStatus==="disconnected"?t("Disconnected","සම්බන්ධ නැත"):t("Not checked","පරීක්ෂා කර නැත");
  const canTest=Boolean(terminal&&transport)&&(systemDefault?(browserDefault||printers.some(p=>p.isDefault)):direct?Boolean(browserLabel)&&paper!=="A4":Boolean(desktop)&&selectedAvailable);
  async function pairConnector(){
@@ -175,7 +200,7 @@ export default function HardwareSettings({language,token,terminalId,editorRef,on
  <label className="st-security-field">{t("Hardware category","උපාංග වර්ගය")}<PosDropdown compactMenu value={String(area)} aria-label={t("Hardware category","උපාංග වර්ගය")} disabled={detecting||testing} onChange={e=>{setArea(Number(e.target.value));setPrinterNotice(undefined);}}>{configs.map((c,i)=><option key={c.key} value={String(i)}>{t(c.en,c.si)}</option>)}</PosDropdown></label>
  </div>
  <div className="st-profile-fields st-security-fields">
- <div className="st-hardware-status"><Icon aria-hidden="true"/><div><strong>{t(cfg.en,cfg.si)}</strong><small role="status">{statusLabel}</small></div>{!browserDefault&&Boolean(transport)&&<button type="button" className="st-reset" disabled={!isReceipt||!terminal||(!desktop&&!webSupported)||detecting||testing||pairing} onClick={()=>void detectPrinters()}>{detecting&&isReceipt?t("Detecting…","සොයමින්…"):t("Identify devices","උපාංග හඳුනාගන්න")}</button>}</div>
+ <div className="st-hardware-status"><Icon aria-hidden="true"/><div><strong>{t(cfg.en,cfg.si)}</strong><small role="status">{statusLabel}</small></div>{Boolean(transport)&&<button type="button" className="st-reset" disabled={!isReceipt||!terminal||(browserDefault?!webUsbPrinterSupported():!desktop&&!webSupported)||detecting||testing||pairing} onClick={()=>void detectPrinters()}>{detecting&&isReceipt?t("Detecting…","සොයමින්…"):t("Identify devices","උපාංග හඳුනාගන්න")}</button>}</div>
  <div className="st-security-policy-grid">
  <section className="st-security-policy-group"><h4><SettingsOutlined/>{t("Device Configuration","උපාංග සැකසුම්")}</h4>
  {isReceipt&&<label className="st-security-field">{t("Connection type","සම්බන්ධතා වර්ගය")}<PosDropdown compactMenu aria-label={t("Connection type","සම්බන්ධතා වර්ගය")} disabled={!terminal||detecting||testing||pairing} value={receiptConnectionOption(transport)} onChange={e=>changeReceiptConnection(e.target.value)}><option value="" disabled>{t("Select connection","සම්බන්ධතාව තෝරන්න")}</option>{receiptConnections.map(value=><option key={value} value={value}>{receiptConnectionLabel(value)}</option>)}</PosDropdown></label>}

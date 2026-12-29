@@ -1,5 +1,6 @@
 import { previewKey } from "../../retailPreview";
 import { browserPrinterChanged, browserPrinterEvents, detectBrowserPrinter, withPrinterDeadline, isBrowserDirect, sampleReceiptCanvas, sendBrowserReceipt, sendBrowserTextTest, type PrinterStage } from "./browserReceiptPrinter";
+import { detectDefaultUsbMonitor, defaultUsbMonitorChanged, defaultUsbMonitorStoragePrefix } from "./browserUsbPrinter";
 import { getSystemPrinterBridge, connectorStorageKey, printerConnectorChanged, type PrinterBridge } from "./localPrinterConnector";
 
 export type ReceiptPaper = "58mm" | "80mm" | "A4";
@@ -29,7 +30,7 @@ export function watchReceiptPrinter(terminalId:string,onState:(state:ReceiptPrin
   const events=browserPrinterEvents();
   onState(last);
   const publish=(state:ReceiptPrinterDetection)=>{
-    if(!stopped&&state!==last){last=state;onState(state);}
+    if(!stopped&&!pending&&state!==last){last=state;onState(state);}
   };
   async function scan(){
     if(stopped||document.hidden)return;
@@ -38,9 +39,13 @@ export function watchReceiptPrinter(terminalId:string,onState:(state:ReceiptPrin
     try {
       const settings=readReceiptPrinter(terminalId);
       if(isSystemDefaultPrinter(settings.connection)){
-        // Chrome cannot report physical printer status without native access.
+        // Chrome cannot inspect the Windows print queue. A separately authorized USB device
+        // can be observed without taking over its driver or sending print data.
         const defaultBridge=window.posPrinter;
-        if(!defaultBridge){publish("unknown");return;}
+        if(!defaultBridge){
+          try{publish(await withPrinterDeadline(detectDefaultUsbMonitor(terminalId),3000,"USB status check timed out."));}catch{publish("unknown");}
+          return;
+        }
         const rows=await withPrinterDeadline(defaultBridge.list(),6000,"Unable to detect default receipt printer.");
         publish(rows.some(row=>row.isDefault)?"connected":"disconnected");return;
       }
@@ -61,15 +66,16 @@ export function watchReceiptPrinter(terminalId:string,onState:(state:ReceiptPrin
     }
   }
   const refresh=()=>{void scan();};
-  const onStorage=(event:StorageEvent)=>{if(event.key===null||event.key===hardwareSettingsKey||event.key===connectorStorageKey||event.key.startsWith("priyasaman-receipt-printer-v1:"))refresh();};
+  const onStorage=(event:StorageEvent)=>{if(event.key===null||event.key===hardwareSettingsKey||event.key===connectorStorageKey||event.key.startsWith("priyasaman-receipt-printer-v1:")||event.key.startsWith(defaultUsbMonitorStoragePrefix))refresh();};
   window.addEventListener(hardwareSettingsChanged,refresh);
   window.addEventListener(printerConnectorChanged,refresh);
   window.addEventListener(browserPrinterChanged,refresh);
+  window.addEventListener(defaultUsbMonitorChanged,refresh);
   window.addEventListener("storage",onStorage);
   window.addEventListener("focus",refresh);
   document.addEventListener("visibilitychange",refresh);
   for(const source of events){source.addEventListener("connect",refresh);source.addEventListener("disconnect",refresh);}
-  const timer=window.setInterval(refresh,15000);
+  const timer=window.setInterval(refresh,5000);
   refresh();
   return ()=>{
     stopped=true;
@@ -77,6 +83,7 @@ export function watchReceiptPrinter(terminalId:string,onState:(state:ReceiptPrin
     window.removeEventListener(hardwareSettingsChanged,refresh);
     window.removeEventListener(printerConnectorChanged,refresh);
     window.removeEventListener(browserPrinterChanged,refresh);
+    window.removeEventListener(defaultUsbMonitorChanged,refresh);
     window.removeEventListener("storage",onStorage);
     window.removeEventListener("focus",refresh);
     document.removeEventListener("visibilitychange",refresh);

@@ -74,3 +74,37 @@ export async function chooseWebUsbPrinterPort(){
   if(!route(selected))throw new Error("Select a USB ESC/POS printer with a printer-class bulk output interface.");
   return port(selected);
 }
+
+// Passive monitor for a Windows-driver printer. Permission is for enumeration only;
+// never open, claim or write to this device, so Windows retains its printer driver.
+export const defaultUsbMonitorStoragePrefix="priyasaman-default-usb-monitor-v1:";
+export const defaultUsbMonitorChanged="pos:default-usb-monitor-changed";
+type MonitorIdentity={vendorId:number;productId:number;serialNumber?:string};
+const monitorSelections=new Map<string,MonitorIdentity>();
+function monitorIdentity(device:UsbDevice):MonitorIdentity{
+  return {vendorId:device.vendorId,productId:device.productId,serialNumber:device.serialNumber||undefined};
+}
+function readMonitor(terminalId:string):MonitorIdentity|undefined{
+  try{
+    const value=JSON.parse(localStorage.getItem(defaultUsbMonitorStoragePrefix+terminalId)||"null") as MonitorIdentity|null;
+    if(value&&Number.isInteger(value.vendorId)&&Number.isInteger(value.productId)&&(value.serialNumber===undefined||typeof value.serialNumber==="string"))return value;
+  }catch{/* fall back to current-session selection */}
+  return monitorSelections.get(terminalId);
+}
+export async function identifyDefaultUsbMonitor(terminalId:string):Promise<void>{
+  const usb=access();if(!usb)throw new Error("USB monitoring requires supported Chrome over HTTPS.");
+  const device=await usb.requestDevice({filters:[{classCode:7}]});
+  const identity=monitorIdentity(device);
+  monitorSelections.set(terminalId,identity);
+  try{localStorage.setItem(defaultUsbMonitorStoragePrefix+terminalId,JSON.stringify(identity));}catch{/* current tab only */}
+  window.dispatchEvent(new Event(defaultUsbMonitorChanged));
+}
+export async function detectDefaultUsbMonitor(terminalId:string):Promise<"connected"|"disconnected"|"unknown">{
+  const usb=access(),identity=readMonitor(terminalId);
+  if(!usb||!identity)return "unknown";
+  try{
+    const matching=(await usb.getDevices()).filter(device=>device.vendorId===identity.vendorId&&device.productId===identity.productId&&(!identity.serialNumber||identity.serialNumber===device.serialNumber));
+    // Never claim a particular device is connected when identical permitted devices are ambiguous.
+    return matching.length===1?"connected":matching.length===0?"disconnected":"unknown";
+  }catch{return "unknown";}
+}
