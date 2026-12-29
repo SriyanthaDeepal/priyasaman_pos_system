@@ -27,6 +27,7 @@ export function watchReceiptPrinter(terminalId:string,onState:(state:ReceiptPrin
   let running=false;
   let pending=false;
   let last:ReceiptPrinterDetection="unknown";
+  const deviceRetryTimers=new Set<number>();
   const events=browserPrinterEvents();
   onState(last);
   const publish=(state:ReceiptPrinterDetection)=>{
@@ -66,6 +67,23 @@ export function watchReceiptPrinter(terminalId:string,onState:(state:ReceiptPrin
     }
   }
   const refresh=()=>{void scan();};
+  // A hardware event can arrive before Chrome finishes enumerating the USB
+  // printer. Recheck briefly after the event; no device open, print or prompt.
+  const clearDeviceRetries=()=>{
+    for(const retry of deviceRetryTimers)window.clearTimeout(retry);
+    deviceRetryTimers.clear();
+  };
+  const onDeviceChange=()=>{
+    clearDeviceRetries();
+    refresh();
+    for(const delay of [150,500,1200,2500]){
+      const retry=window.setTimeout(()=>{
+        deviceRetryTimers.delete(retry);
+        if(!running)refresh();
+      },delay);
+      deviceRetryTimers.add(retry);
+    }
+  };
   const onStorage=(event:StorageEvent)=>{if(event.key===null||event.key===hardwareSettingsKey||event.key===connectorStorageKey||event.key.startsWith("priyasaman-receipt-printer-v1:")||event.key.startsWith(defaultUsbMonitorStoragePrefix))refresh();};
   window.addEventListener(hardwareSettingsChanged,refresh);
   window.addEventListener(printerConnectorChanged,refresh);
@@ -74,12 +92,19 @@ export function watchReceiptPrinter(terminalId:string,onState:(state:ReceiptPrin
   window.addEventListener("storage",onStorage);
   window.addEventListener("focus",refresh);
   document.addEventListener("visibilitychange",refresh);
-  for(const source of events){source.addEventListener("connect",refresh);source.addEventListener("disconnect",refresh);}
-  const timer=window.setInterval(refresh,5000);
+  for(const source of events){source.addEventListener("connect",onDeviceChange);source.addEventListener("disconnect",onDeviceChange);}
+  const timer=window.setInterval(()=>{if(!running)refresh();},5000);
+  // Recover promptly even if Chrome misses a connect event. Only use the
+  // fast fallback for the passive browser USB monitor, not native print queues.
+  const usbRecoveryTimer=window.setInterval(()=>{
+    if(!running&&last!=="connected"&&!window.posPrinter&&isSystemDefaultPrinter(readReceiptPrinter(terminalId).connection))refresh();
+  },1000);
   refresh();
   return ()=>{
     stopped=true;
     window.clearInterval(timer);
+    window.clearInterval(usbRecoveryTimer);
+    clearDeviceRetries();
     window.removeEventListener(hardwareSettingsChanged,refresh);
     window.removeEventListener(printerConnectorChanged,refresh);
     window.removeEventListener(browserPrinterChanged,refresh);
@@ -87,7 +112,7 @@ export function watchReceiptPrinter(terminalId:string,onState:(state:ReceiptPrin
     window.removeEventListener("storage",onStorage);
     window.removeEventListener("focus",refresh);
     document.removeEventListener("visibilitychange",refresh);
-    for(const source of events){source.removeEventListener("connect",refresh);source.removeEventListener("disconnect",refresh);}
+    for(const source of events){source.removeEventListener("connect",onDeviceChange);source.removeEventListener("disconnect",onDeviceChange);}
   };
 }
 export function receiptPaper(value: unknown): ReceiptPaper {
