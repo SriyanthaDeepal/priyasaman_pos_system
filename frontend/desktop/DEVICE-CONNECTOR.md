@@ -17,8 +17,15 @@ Use this optional companion process when the POS runs in Chrome and your USB pri
 
 This is a source-run connector, not yet a signed Windows installer or a Windows service. An installed Electron desktop POS can print independently. Do not disable browser security or replace a functioning printer driver just to use WebUSB.
 
+## Chrome system default printer (no connector)
+
+For a dedicated POS computer with Chrome 144 or later, select **System default printer** in Device Connection. Choose the physical receipt printer as the Windows default (turn off Windows automatic default-printer management if needed), set its printer preferences to the actual roll size and copies, and select the same paper size in the POS. Test print works immediately; without silent printing configured, Chrome displays its ordinary print dialog. Chrome does not allow websites to enumerate or verify the default printer or manage its print copies. On Electron, the physical default queue is resolved natively.
+
+To suppress the browser preview on a dedicated checkout PC, an administrator may configure the Chrome policies [SilentPrintingEnabled](https://chromeenterprise.google/policies/silent-printing-enabled/) and [PrintPreviewUseSystemDefaultPrinter](https://chromeenterprise.google/policies/print-preview-use-system-default-printer/). Enable both, restart Chrome if needed, and check `chrome://policy`. This is an optional manual Chrome setup; it affects other printing in that Chrome installation too. Confirm the destination is the physical printer, not Save as PDF. Never apply this silently to a shared browser. A completed browser print request does not certify that a receipt printed (including if the dialog was cancelled). For individual printer selection or separate receipt/report destinations, use the existing connector or desktop application.
+
 ## Connection modes
 
+- **System default printer**: browser print using the Chrome/OS default, or the native default queue in Electron; no separate connector.
 - **USB (Windows driver)** / **System printer**: local connector lists installed print queues and submits silent jobs via Electron. A driver-managed network printer can use **Network**. Installed queue presence is not a guarantee of power/paper/spooler delivery.
 - **USB (Serial / COM)**: direct Chrome Web Serial for ESC/POS serial devices.
 - **USB (WebUSB)**: direct Chrome WebUSB only for compatible ESC/POS devices exposing a printer-class bulk output endpoint and permitting raw USB access. Windows USB printer drivers commonly own the interface; use the Windows-driver mode instead.
@@ -28,4 +35,4 @@ Explicit permission to identify a direct device may be needed once or again if C
 
 ## Security / print semantics
 
-The connector listens only on 127.0.0.1:17654, accepts requests from the exact configured origin, and requires a randomly generated local bearer token. Requests are bounded and one print job is accepted at a time. Print content uses the existing sandboxed, isolated, network-disabled renderer. A selected installed printer is mandatory; built-in virtual PDF/Fax queues are omitted. Successful submission is not proof that paper printed. Jobs are never automatically repeated after an uncertain error. The POS keeps regular report/document print dialogs; only receipt printer jobs require a configured direct or driver route.
+The connector listens only on 127.0.0.1:17654, accepts requests from the exact configured origin, and requires a randomly generated local bearer token. Requests are bounded and one print job is accepted at a time. Print content uses the existing sandboxed, isolated, network-disabled renderer. A selected installed printer is mandatory; built-in virtual PDF/Fax queues are omitted. Successful submission is not proof that paper printed. Jobs are never automatically repeated after an uncertain error. The POS uses regular report/document print requests; Chrome silent printing may also suppress their dialogs. Receipt jobs use the selected explicit connection route.

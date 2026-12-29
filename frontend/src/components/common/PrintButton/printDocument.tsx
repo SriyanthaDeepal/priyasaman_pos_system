@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { receiptBaudRate, type ReceiptPrinterSettings } from "../../../modules/settings/receiptPrinter";
+import { receiptBaudRate, isSystemDefaultPrinter, type ReceiptPrinterSettings } from "../../../modules/settings/receiptPrinter";
 import { restoreBrowserPrinter, isBrowserDirect, sendBrowserReceipt, thermalDots, withPrinterDeadline, type PrinterStage } from "../../../modules/settings/browserReceiptPrinter";
 import { getSystemPrinterBridge } from "../../../modules/settings/localPrinterConnector";
 import { createSystemPrintFrame } from "./systemPrintFrame";
@@ -38,6 +38,11 @@ function getContentWidth(
 async function printDesktopReceipt(content: ReactNode, settings: ReceiptPrinterSettings, title: string) {
   const bridge = getSystemPrinterBridge();
   if (!bridge) throw new Error("Start and pair the local device connector in Device Connection.");
+  if(isSystemDefaultPrinter(settings.connection)){
+    const defaultPrinter=(await bridge.list()).find(printer=>printer.isDefault);
+    if(!defaultPrinter)throw new Error("Set a physical receipt printer as the operating system default first.");
+    settings={...settings,deviceName:defaultPrinter.name};
+  }
   if (!settings.deviceName) throw new Error("Select an installed receipt printer in Device Connection first.");
   const { createRoot } = await import("react-dom/client");
   const { flushSync } = await import("react-dom");
@@ -144,7 +149,9 @@ export async function printDocument({content, receiptPrinter, documentTitle="Pri
   let frame: ReturnType<typeof createSystemPrintFrame> | undefined;
   let printRoot: { unmount(): void } | undefined;
   try {
-      if (receiptPrinter && (window.posPrinter || !isBrowserDirect(receiptPrinter.connection))) {
+      const browserDefault=receiptPrinter && isSystemDefaultPrinter(receiptPrinter.connection) && !window.posPrinter;
+      // The explicit browser-default mode delegates to Chrome, not WebUSB or the local connector.
+      if (receiptPrinter && !browserDefault && (window.posPrinter || !isBrowserDirect(receiptPrinter.connection))) {
         await printDesktopReceipt(content, { ...receiptPrinter, paperSize: selectedPaperSize }, documentTitle);
         return;
       }
@@ -269,6 +276,9 @@ export async function printDocument({content, receiptPrinter, documentTitle="Pri
         Promise.all(Array.from(doc.images,img=>img.decode().catch(()=>undefined))),
         new Promise<void>(resolve=>window.setTimeout(resolve,3000)),
       ]);
+      onStage?.("sending");
+      // Chrome determines the physical destination, copies and silent-print policy.
+      // afterprint means the dialog closed, not that a page was physically printed.
       await frame.print();
   } finally {
     try { printRoot?.unmount(); } finally { frame?.dispose(); printBusy=false; }

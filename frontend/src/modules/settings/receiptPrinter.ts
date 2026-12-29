@@ -12,6 +12,8 @@ declare global {
 }
 export const hardwareSettingsKey = previewKey("priyasaman-hardware-settings-v1");
 export const hardwareSettingsChanged = "pos:hardware-settings-changed";
+export const systemDefaultPrinterConnection = "System default printer";
+export const isSystemDefaultPrinter = (connection: unknown) => connection === systemDefaultPrinterConnection;
 export type ReceiptPrinterDetection = "detected" | "standby" | "disconnected" | "checking" | "unknown";
 
 // Monitor only the saved terminal's receipt printer. No port opens, test
@@ -32,6 +34,12 @@ export function watchReceiptPrinter(terminalId:string,onState:(state:ReceiptPrin
     running=true;
     try {
       const settings=readReceiptPrinter(terminalId);
+      if(isSystemDefaultPrinter(settings.connection)){
+        // Browser print does not expose installed devices or their status.
+        if(!window.posPrinter){publish("unknown");return;}
+        const rows=await withPrinterDeadline(window.posPrinter.list(),6000,"Unable to detect default receipt printer.");
+        publish(rows.some(row=>row.isDefault)?"detected":"unknown");return;
+      }
       const bridge=window.posPrinter || (!isBrowserDirect(settings.connection)?getSystemPrinterBridge():undefined);
       if(bridge){
         if(!settings.deviceName){publish("unknown");return;}
