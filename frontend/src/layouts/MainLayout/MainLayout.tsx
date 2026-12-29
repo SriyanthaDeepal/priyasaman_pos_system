@@ -47,6 +47,10 @@ import ReturnExchangePage from "../../modules/sales/ReturnExchangePage";
 import type { ExchangeSale } from "../../modules/sales/ReturnExchangePage";
 import { previewKey, previewSession, retailPreviewEnabled } from "../../retailPreview";
 
+type AutomaticReceiptJob = {
+  id: string; terminalId?: string; language: "EN" | "SI"; businessName: string;
+} & ({ kind: "sale"; sale: PostedSale } | { kind: "sample"; data: ReceiptData });
+
 interface MainLayoutProps {
   children: ReactNode | ((navigate: (path: string) => void, language: "EN" | "SI", dashboard: { session: RetailSession; lastSaleId?: string }) => ReactNode);
 }
@@ -144,13 +148,20 @@ export default function MainLayout({
   const [productData, setProductData] = useState<ProductData>();
   const [catalog, setCatalog] = useState<Catalog>();
   const [lastSaleId, setLastSaleId] = useState<string>();
-  const [receiptJob, setReceiptJob] = useState<{sale:PostedSale;automatic:boolean}>();
-  const receipt=receiptJob?.sale;
-  const [demoReceipt,setDemoReceipt]=useState<ReceiptData>();
-  const setReceipt=useCallback((sale?:PostedSale)=>{setReceiptJob(sale?{sale,automatic:false}:undefined);setDemoReceipt(undefined);},[]);
-  const autoReceipt=useCallback((sale:PostedSale)=>{setDemoReceipt(undefined);setReceiptJob({sale,automatic:true});},[]);
+  const [receipt,setReceipt]=useState<PostedSale>();
+  const [automaticReceipts,setAutomaticReceipts]=useState<AutomaticReceiptJob[]>([]);
+  const automaticReceipt=automaticReceipts[0];
+  const enqueueReceipt=useCallback((job:AutomaticReceiptJob)=>{
+    setAutomaticReceipts(previous=>previous.some(item=>item.id===job.id)?previous:[...previous,job]);
+  },[]);
+  const finishAutomaticReceipt=useCallback((id:string)=>{
+    setAutomaticReceipts(previous=>previous.filter(item=>item.id!==id));
+  },[]);
   const [feedback, setFeedback] = useState("");
   const [session, setSession] = useState<RetailSession | undefined>(() => retailPreviewEnabled ? previewSession : undefined);
+  const autoReceipt=useCallback((sale:PostedSale)=>{
+    enqueueReceipt({kind:"sale",id:"sale:"+sale.id,sale,terminalId:session?.terminalId,language,businessName:receiptBusinessName});
+  },[enqueueReceipt,session?.terminalId,language,receiptBusinessName]);
   const [savedTabSession] = useState(() => retailPreviewEnabled ? undefined : readTabSession());
   const [restoringSession, setRestoringSession] = useState(Boolean(savedTabSession));
   useEffect(() => {
@@ -753,7 +764,7 @@ export default function MainLayout({
           }}
         >
           {productError && needsCatalog && <Alert severity="error">{productError}</Alert>}
-          {posVisited && token && <POSPage language={language} onCheckoutChange={setCheckoutVisible} active={activePage==="pos"} billingRef={billingRef} catalogProducts={posProducts} thumbnailToken={token} catalog={catalog} terminalId={session?.terminalId} requestedHeldBillId={requestedHeldBillId} onRecallHandled={() => setRequestedHeldBillId(undefined)} onPreviewReceipt={data=>{setReceiptJob(undefined);setDemoReceipt(data);}} onSalePosted={(sale, showReceipt) => {
+          {posVisited && token && <POSPage language={language} onCheckoutChange={setCheckoutVisible} active={activePage==="pos"} billingRef={billingRef} catalogProducts={posProducts} thumbnailToken={token} catalog={catalog} terminalId={session?.terminalId} requestedHeldBillId={requestedHeldBillId} onRecallHandled={() => setRequestedHeldBillId(undefined)} onPreviewReceipt={data=>enqueueReceipt({kind:"sample",id:"sample:"+data.receiptNumber,data,terminalId:session?.terminalId,language,businessName:receiptBusinessName})} onSalePosted={(sale, showReceipt) => {
             setLastSaleId(sale.id);
             if (showReceipt) autoReceipt(sale);
             void retailRequest<Catalog>('/pos/catalog', token).then(setCatalog).catch(error => setFeedback(requestMessage(error)));
@@ -762,10 +773,11 @@ export default function MainLayout({
           <BarcodeScannerDialog open={globalScanner} language={language} title={language==="SI"?"භාණ්ඩ බාර්කෝඩ්":"Scan Product Barcode"} onClose={()=>setGlobalScanner(false)} onScan={code=>{setGlobalScanner(false);void lookupScannedProduct(code)}} label={language==="SI"?"බාර්කෝඩ්":"Barcode"} placeholder={language==="SI"?"බාර්කෝඩ් ඇතුළත් කරන්න":"Scan or enter barcode"} submitLabel={language==="SI"?"සොයන්න":"Find Product"}/>
           <ConfirmDialog open={!!unknownScan} title={language==="SI"?"භාණ්ඩය හමු නොවීය":"Product not found"} message={(language==="SI"?"මෙම බාර්කෝඩ් එකෙන් නව භාණ්ඩයක් එක් කරන්නද? ":"Register a new product with barcode ")+(unknownScan?.barcode??"")+"?"} confirmText={language==="SI"?"භාණ්ඩය එක් කරන්න":"Add Product"} cancelText={language==="SI"?"අවලංගු කරන්න":"Cancel"} confirmColor="warning" onCancel={()=>setUnknownScan(undefined)} onConfirm={()=>{if(unknownScan)setScanEditor(unknownScan);setUnknownScan(undefined)}}/>
           {scanEditor&&<Dialog open fullScreen slotProps={{paper:{className:"pos-themed-root",sx:{background:"var(--pos-ui-workspace, #F9FBFC)",overflow:"hidden"}}}}><Box sx={{position:"relative",flex:1,minHeight:0,overflow:"hidden"}}><ProductsPage productEditorNavigationRef={scanProductNavigationRef} terminalId={session?.terminalId} language={language} key={scanEditor.barcode} products={scanEditor.data.products} setProducts={setInventoryProducts} initialScanProduct={scanEditor.product} initialBarcode={scanEditor.barcode} onExit={()=>setScanEditor(undefined)} onNotice={setFeedback} reference={scanEditor.data.options} thumbnailToken={token} persist={async(rows,original,grouped)=>{if(!token)throw new Error("Sign in again.");await saveProductRows(token,scanEditor.data,rows,original,grouped);const latest=await loadProducts(token);setProductData(latest);setInventoryProducts(latest.products);setCatalog(latest.catalog)}}/></Box></Dialog>}
-          {token && receipt && <SaleReceiptDialog key={receipt.id} sale={receipt} autoPrint={receiptJob?.automatic} language={language} terminalId={session?.terminalId}
+          {token && receipt && <SaleReceiptDialog key={receipt.id} sale={receipt} language={language} terminalId={session?.terminalId}
             businessName={receiptBusinessName}
             onClose={() => setReceipt(undefined)} />}
-          {token&&demoReceipt&&(()=>{const printer=readReceiptPrinter(session?.terminalId);return <ReceiptPrintDialog key={demoReceipt.receiptNumber} autoPrint title={language==="SI"?"පරීක්ෂණ බිල්පත":"Sample receipt"} documentTitle={demoReceipt.receiptNumber} language={language} receiptPrinter={printer} content={<ReceiptPreview data={demoReceipt} language={language} paperSize={printer.paperSize==="A4"?"a4":printer.paperSize} showBarcode={false} currencySymbol={language==="SI"?"රු.":"Rs."}/>} onClose={()=>setDemoReceipt(undefined)}/>;})()}
+          {token&&automaticReceipt?.kind==="sale"&&<SaleReceiptDialog key={automaticReceipt.id} sale={automaticReceipt.sale} autoPrint language={automaticReceipt.language} terminalId={automaticReceipt.terminalId} businessName={automaticReceipt.businessName} onClose={()=>finishAutomaticReceipt(automaticReceipt.id)}/>}
+          {token&&automaticReceipt?.kind==="sample"&&(()=>{const printer=readReceiptPrinter(automaticReceipt.terminalId);const data=automaticReceipt.data;const lang=automaticReceipt.language;return <ReceiptPrintDialog key={automaticReceipt.id} autoPrint title={lang==="SI"?"පරීක්ෂණ බිල්පත":"Sample receipt"} documentTitle={data.receiptNumber} language={lang} receiptPrinter={printer} content={<ReceiptPreview data={data} language={lang} paperSize={printer.paperSize==="A4"?"a4":printer.paperSize} showBarcode={false} currencySymbol={lang==="SI"?"රු.":"Rs."}/>} onClose={()=>finishAutomaticReceipt(automaticReceipt.id)}/>;})()}
 
         </Box>
       </Box>

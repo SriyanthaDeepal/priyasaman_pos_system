@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, IconButton } from "@mui/material";
-import { Close, ReceiptLongOutlined } from "@mui/icons-material";
-import PrintButton from "./PrintButton";
+import { Close, PrintOutlined, ReceiptLongOutlined } from "@mui/icons-material";
 import { printDocument } from "./printDocument";
 import type { ReceiptPrinterSettings } from "../../../modules/settings/receiptPrinter";
 import { isBrowserDirect, reconnectBrowserPrinter } from "../../../modules/settings/browserReceiptPrinter";
@@ -15,6 +14,7 @@ export default function ReceiptPrintDialog({ title, documentTitle, language, con
   const si = language === "SI";
   const closeLabel = si ? "වසන්න" : "Close";
   const [printing,setPrinting]=useState(autoPrint);
+  const [showRecovery,setShowRecovery]=useState(false);
   const [printError,setPrintError]=useState("");
   const [reconnecting,setReconnecting]=useState(false);
   const [reconnectNotice,setReconnectNotice]=useState("");
@@ -29,6 +29,18 @@ export default function ReceiptPrintDialog({ title, documentTitle, language, con
     finally {if(mounted.current)setReconnecting(false);}
   }
   function reportError(message:string){setReconnectNotice("");setPrintError(message);onPrintError?.(message);}
+  async function retryPrint(system=false) {
+    if(printing||reconnecting)return;
+    setPrinting(true);setReconnectNotice("");
+    try {
+      await printDocument({content:printContent,receiptPrinter:system&&receiptPrinter?{...receiptPrinter,connection:"System printer"}:receiptPrinter,documentTitle,paperSize:receiptPrinter?.paperSize??"80mm"});
+      if(mounted.current){
+        setPrintError("");
+        if(autoPrint)onClose();
+      }
+    }catch(error){if(mounted.current)reportError(error instanceof Error?error.message:String(error));}
+    finally{if(mounted.current)setPrinting(false);}
+  }
   const started=useRef(false);
   const mounted=useRef(false);
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
@@ -40,9 +52,12 @@ export default function ReceiptPrintDialog({ title, documentTitle, language, con
     }).catch(error=>{
       if(!mounted.current)return;
       const message=error instanceof Error?error.message:String(error);
-      setPrintError(message);onPrintError?.(message);
+      setPrintError(message);setShowRecovery(true);onPrintError?.(message);
     }).finally(()=>{if(mounted.current)setPrinting(false);});
   },[autoPrint,printContent,receiptPrinter,documentTitle,onClose,onPrintError]);
+  // Automatic checkout print is a background job, not a preview dialog.
+  // Only a failed job opens the recovery UI; manually requested previews still open.
+  if(autoPrint&&!showRecovery)return null;
   return <Dialog open className={className} onClose={()=>{if(!printing&&!reconnecting)onClose();}} fullWidth maxWidth="xs" scroll="paper" aria-labelledby={titleId}
     slotProps={{ paper: { className: "pos-dialog" } }}>
     <DialogTitle id={titleId} sx={{ display: "flex", alignItems: "center", gap: 1.5, px: 2, py: 1.5, fontSize: 18, fontWeight: 700 }}>
@@ -66,11 +81,8 @@ export default function ReceiptPrintDialog({ title, documentTitle, language, con
     </DialogContent>
     <DialogActions sx={{ px: 2, py: 1.5 }}>
       <Button variant="outlined" disabled={printing||reconnecting} onClick={onClose}>{closeLabel}</Button>
-      {!window.posPrinter && receiptPrinter && isBrowserDirect(receiptPrinter.connection) && <PrintButton content={printContent} documentTitle={documentTitle} paperSize={receiptPrinter.paperSize}
-        receiptPrinter={{...receiptPrinter, connection:"System printer"}} showPaperMenu={false} disabled={printing||reconnecting} label={si ? "පද්ධති මුද්‍රණය" : "System print"} onError={error => reportError(error.message)} />}
-      <PrintButton content={printContent} documentTitle={documentTitle} paperSize={receiptPrinter?.paperSize ?? "80mm"} receiptPrinter={receiptPrinter}
-        showPaperMenu={false} disabled={printing||reconnecting} label={si ? "මුද්‍රණය කරන්න" : "Print"}
-        onError={error => reportError(error.message)} />
+      {!window.posPrinter && receiptPrinter && isBrowserDirect(receiptPrinter.connection) && <Button variant="outlined" startIcon={<PrintOutlined/>} disabled={printing||reconnecting} onClick={()=>void retryPrint(true)}>{si?"පද්ධති මුද්‍රණය":"System print"}</Button>}
+      <Button variant="contained" startIcon={printing?<CircularProgress size={18} color="inherit"/>:<PrintOutlined/>} disabled={printing||reconnecting} onClick={()=>void retryPrint()}>{si?"මුද්‍රණය කරන්න":"Print"}</Button>
     </DialogActions>
   </Dialog>;
 }
