@@ -25,7 +25,8 @@ class UsbPrinterPort extends EventTarget {
   readonly connected=true;
   writable:WritableStream<Uint8Array>|null=null;
   private claimed?:number;
-  constructor(private device:UsbDevice){super();}
+  private readonly device:UsbDevice;
+  constructor(device:UsbDevice){super();this.device=device;}
   getInfo(){return {usbVendorId:this.device.vendorId,usbProductId:this.device.productId,usbSerialNumber:this.device.serialNumber||undefined};}
   async open(){
     const selected=route(this.device);
