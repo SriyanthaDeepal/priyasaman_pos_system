@@ -30,7 +30,7 @@ export default function ReceiptPrintDialog({ title, documentTitle, language, con
       setPrintError(message);onPrintError(message);
     }).finally(()=>{if(mounted.current)setPrinting(false);});
   },[autoPrint,printContent,receiptPrinter,documentTitle,onClose,onPrintError]);
-  return <Dialog open className={className} onClose={printing?undefined:onClose} disableEscapeKeyDown={printing} fullWidth maxWidth="xs" scroll="paper" aria-labelledby={titleId}
+  return <Dialog open className={className} onClose={()=>{if(!printing)onClose();}} fullWidth maxWidth="xs" scroll="paper" aria-labelledby={titleId}
     slotProps={{ paper: { className: "pos-dialog" } }}>
     <DialogTitle id={titleId} sx={{ display: "flex", alignItems: "center", gap: 1.5, px: 2, py: 1.5, fontSize: 18, fontWeight: 700 }}>
       <ReceiptLongOutlined color="success" aria-hidden="true" />
