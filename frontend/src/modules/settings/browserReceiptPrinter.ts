@@ -1,7 +1,8 @@
+import { chooseWebUsbPrinterPort, listWebUsbPrinterPorts, webUsbPrinterEvents, webUsbPrinterSupported } from "./browserUsbPrinter";
 // Chrome desktop Web Serial: paired Bluetooth Classic SPP and USB serial
 // printers that accept ESC/POS raster commands. Browser permission is user-controlled.
-export type BrowserPrinterTransport = "Bluetooth" | "USB";
-type SerialInfo = { usbVendorId?: number; usbProductId?: number; bluetoothServiceClassId?: string };
+export type BrowserPrinterTransport = "Bluetooth" | "USB" | "USB (WebUSB)";
+type SerialInfo = { usbVendorId?: number; usbProductId?: number; bluetoothServiceClassId?: string; usbSerialNumber?: string };
 type PrinterPort = EventTarget & {
   readonly connected?: boolean;
   getInfo(): SerialInfo;
@@ -20,7 +21,7 @@ type Binding = { label: string; info: SerialInfo; manualCom: boolean };
 const bindingKey = (id: string) => "priyasaman-receipt-printer-v1:" + id;
 function normalizedInfo(port: PrinterPort): SerialInfo {
   const info = port.getInfo();
-  return { usbVendorId: info.usbVendorId, usbProductId: info.usbProductId, bluetoothServiceClassId: info.bluetoothServiceClassId?.toLowerCase() };
+  return { usbVendorId: info.usbVendorId, usbProductId: info.usbProductId, bluetoothServiceClassId: info.bluetoothServiceClassId===undefined?undefined:String(info.bluetoothServiceClassId).toLowerCase(), usbSerialNumber: info.usbSerialNumber };
 }
 function readBinding(id: string): Binding | undefined {
   try {
@@ -40,11 +41,18 @@ function observe(port: PrinterPort) {
 function serialAccess(): SerialAccess | undefined {
   return window.isSecureContext ? (navigator as Navigator & { serial?: SerialAccess }).serial : undefined;
 }
-export function browserPrinterEvents(): EventTarget | undefined { return serialAccess(); }
+export function browserPrinterEvents(): EventTarget[] { return [serialAccess(), webUsbPrinterEvents()].filter((item):item is EventTarget=>Boolean(item)); }
+async function authorizedPorts(transport:BrowserPrinterTransport):Promise<PrinterPort[]> {
+  if(transport==="USB (WebUSB)")return listWebUsbPrinterPorts();
+  return serialAccess()?.getPorts()??[];
+}
 export type BrowserPrinterAvailability = "detected" | "standby" | "disconnected" | "unknown";
 function restoreFromPorts(id:string, ports:PrinterPort[]): Selection | undefined {
   const current=selections.get(id);
-  if(current)return current; // exact port chosen in this tab; never substitute another port
+  if(current&&ports.includes(current.port))return current;
+  // USB re-enumeration may return a new object. Only replace a cached port
+  // when it has an exact manufacturer serial number; otherwise retain it.
+  if(current&&(busy.has(current.port)||!normalizedInfo(current.port).usbSerialNumber))return current;
   const binding=readBinding(id);
   if(!binding)return undefined;
   const info=binding.info;
@@ -52,7 +60,7 @@ function restoreFromPorts(id:string, ports:PrinterPort[]): Selection | undefined
   if(info.usbVendorId===undefined&&!info.bluetoothServiceClassId)return undefined;
   const matches=ports.filter(port=>{
     const candidate=normalizedInfo(port);
-    return candidate.usbVendorId===info.usbVendorId && candidate.usbProductId===info.usbProductId && candidate.bluetoothServiceClassId===info.bluetoothServiceClassId;
+    return candidate.usbVendorId===info.usbVendorId && candidate.usbProductId===info.usbProductId && candidate.bluetoothServiceClassId===info.bluetoothServiceClassId && candidate.usbSerialNumber===info.usbSerialNumber;
   });
   if(matches.length!==1||busy.has(matches[0]))return undefined;
   const selected={port:matches[0],label:binding.label};
@@ -63,10 +71,9 @@ function restoreFromPorts(id:string, ports:PrinterPort[]): Selection | undefined
 }
 export async function detectBrowserPrinter(terminalId:string,transport:BrowserPrinterTransport):Promise<BrowserPrinterAvailability> {
   const id=key(terminalId,transport);
-  const serial=serialAccess();
-  if(!serial||(!selections.has(id)&&!readBinding(id)))return "unknown";
+  if(!browserPrinterSupported(transport)||(!selections.has(id)&&!readBinding(id)))return "unknown";
   try {
-    const ports=await withPrinterDeadline(serial.getPorts(),3000,"Unable to detect authorized printer.");
+    const ports=await withPrinterDeadline(authorizedPorts(transport),3000,"Unable to detect authorized printer.");
     const selected=restoreFromPorts(id,ports);
     if(!selected||!ports.includes(selected.port))return "disconnected";
     if(selected.port.connected===false)return transport==="Bluetooth"?"standby":"disconnected";
@@ -77,12 +84,12 @@ export async function detectBrowserPrinter(terminalId:string,transport:BrowserPr
 export async function restoreBrowserPrinter(terminalId: string, transport: BrowserPrinterTransport): Promise<string | undefined> {
   const id = key(terminalId, transport);
   const existing = selections.get(id);
-  if (existing) return existing.label;
-  const serial = serialAccess();
-  if(!serial||!readBinding(id))return undefined;
+  if (existing&&transport!=="USB (WebUSB)") return existing.label;
+  if(!browserPrinterSupported(transport)||(!existing&&!readBinding(id)))return undefined;
   try {
-    const ports=await withPrinterDeadline(serial.getPorts(),3000,"Unable to restore printer permission.");
-    return restoreFromPorts(id,ports)?.label;
+    const ports=await withPrinterDeadline(authorizedPorts(transport),3000,"Unable to restore printer permission.");
+    const restored=restoreFromPorts(id,ports);
+    return restored&&(transport!=="USB (WebUSB)"||ports.includes(restored.port))?restored.label:undefined;
   } catch { return undefined; }
 }
 export function reconnectBrowserPrinter(terminalId: string, transport: BrowserPrinterTransport, manualCom?: boolean) {
@@ -91,27 +98,27 @@ export function reconnectBrowserPrinter(terminalId: string, transport: BrowserPr
 export const browserPrinterChanged = "pos:browser-printer-changed";
 const key = (terminalId: string, transport: BrowserPrinterTransport) => terminalId + ":" + transport;
 
-export function browserPrinterSupported() {
-  return window.isSecureContext && Boolean((navigator as Navigator & { serial?: SerialAccess }).serial);
+export function browserPrinterSupported(transport?:BrowserPrinterTransport) {
+  return transport==="USB (WebUSB)"?webUsbPrinterSupported():Boolean(serialAccess());
 }
 export function isBrowserDirect(connection?: string): connection is BrowserPrinterTransport {
-  return connection === "Bluetooth" || connection === "USB";
+  return connection === "Bluetooth" || connection === "USB" || connection === "USB (WebUSB)";
 }
 export function browserPrinterLabel(terminalId: string, transport: BrowserPrinterTransport) {
   return selections.get(key(terminalId, transport))?.label;
 }
 export async function chooseBrowserPrinter(terminalId: string, transport: BrowserPrinterTransport, manualCom = false) {
   const serial = (navigator as Navigator & { serial?: SerialAccess }).serial;
-  if (!window.isSecureContext || !serial) throw new Error("Web Serial requires a supported Chrome desktop browser and HTTPS.");
+  if (!browserPrinterSupported(transport)) throw new Error("This direct printer connection requires supported Chrome over HTTPS.");
   // Must be invoked directly from a click. Paired SPP devices and USB serial
   // ports are shown by Chrome; the user must choose the actual receipt printer.
-  const port = await serial.requestPort(transport === "Bluetooth" && !manualCom ? { filters: [{ bluetoothServiceClassId: SPP_UUID }] } : undefined);
+  const port:PrinterPort = transport==="USB (WebUSB)"?await chooseWebUsbPrinterPort():await serial!.requestPort(transport === "Bluetooth" && !manualCom ? { filters: [{ bluetoothServiceClassId: SPP_UUID }] } : undefined);
   if (busy.has(port)) throw new Error("This printer port is still closing. Wait a moment or restart Chrome before reconnecting.");
   const info = port.getInfo();
   if (transport === "USB" && info.bluetoothServiceClassId) throw new Error("Select a USB serial port, not a Bluetooth port.");
   if (transport === "Bluetooth" && info.usbVendorId !== undefined) throw new Error("Select the paired Bluetooth printer's serial port, not a USB serial port.");
   const label = info.usbVendorId !== undefined
-    ? "USB serial " + info.usbVendorId.toString(16).padStart(4,"0") + ":" + (info.usbProductId ?? 0).toString(16).padStart(4,"0")
+    ? (transport==="USB (WebUSB)"?"USB direct ":"USB serial ") + info.usbVendorId.toString(16).padStart(4,"0") + ":" + (info.usbProductId ?? 0).toString(16).padStart(4,"0")
     : transport === "Bluetooth" ? (info.bluetoothServiceClassId ? "Bluetooth SPP printer" : "Bluetooth COM port") : "USB serial printer";
   const id = key(terminalId, transport);
   selections.set(id, { port, label });
@@ -158,8 +165,8 @@ export function withPrinterDeadline<T>(operation: Promise<T>, ms: number, messag
   });
 }
 async function sendPackets(terminalId: string, transport: BrowserPrinterTransport, packets: Uint8Array[], copies: number, baudRate: number, onStage?: (stage:PrinterStage)=>void) {
-  await restoreBrowserPrinter(terminalId, transport);
-  const selected=selections.get(key(terminalId,transport));
+  const restored=await restoreBrowserPrinter(terminalId, transport);
+  const selected=restored?selections.get(key(terminalId,transport)):undefined;
   if (!selected) throw new Error("The saved receipt printer is unavailable. Reconnect the printer or use system print.");
   const port=selected.port;
   if (busy.has(port)) throw new Error("Printer is busy or finishing a previous job. Wait or restart Chrome before reconnecting.");

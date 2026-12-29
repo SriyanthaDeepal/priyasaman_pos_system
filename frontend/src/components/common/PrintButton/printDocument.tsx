@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { receiptBaudRate, type ReceiptPrinterSettings } from "../../../modules/settings/receiptPrinter";
 import { restoreBrowserPrinter, isBrowserDirect, sendBrowserReceipt, thermalDots, withPrinterDeadline, type PrinterStage } from "../../../modules/settings/browserReceiptPrinter";
+import { getSystemPrinterBridge } from "../../../modules/settings/localPrinterConnector";
 import { createSystemPrintFrame } from "./systemPrintFrame";
 
 export type PrintPaperSize = "58mm" | "80mm" | "A4";
@@ -35,8 +36,9 @@ function getContentWidth(
 }
 
 async function printDesktopReceipt(content: ReactNode, settings: ReceiptPrinterSettings, title: string) {
-  const bridge = window.posPrinter;
-  if (!bridge) throw new Error("Desktop printer connection unavailable.");
+  const bridge = getSystemPrinterBridge();
+  if (!bridge) throw new Error("Start and pair the local device connector in Device Connection.");
+  if (!settings.deviceName) throw new Error("Select an installed receipt printer in Device Connection first.");
   const { createRoot } = await import("react-dom/client");
   const { flushSync } = await import("react-dom");
   const host = document.createElement("div");
@@ -87,7 +89,7 @@ async function printBrowserSerialReceipt(content: ReactNode, settings: ReceiptPr
   const terminalId = settings.terminalId;
   const transport = settings.connection;
   if (!terminalId || !isBrowserDirect(transport) || !await restoreBrowserPrinter(terminalId, transport)) {
-    throw new Error("Receipt printer permission is unavailable. Reconnect the printer or use system print.");
+    throw new Error("Receipt printer permission is unavailable. Reconnect it or configure Windows-driver printing in Device Connection.");
   }
   const dots = thermalDots(settings.paperSize);
   const { createRoot } = await import("react-dom/client");
@@ -142,7 +144,7 @@ export async function printDocument({content, receiptPrinter, documentTitle="Pri
   let frame: ReturnType<typeof createSystemPrintFrame> | undefined;
   let printRoot: { unmount(): void } | undefined;
   try {
-      if (receiptPrinter && window.posPrinter) {
+      if (receiptPrinter && (window.posPrinter || !isBrowserDirect(receiptPrinter.connection))) {
         await printDesktopReceipt(content, { ...receiptPrinter, paperSize: selectedPaperSize }, documentTitle);
         return;
       }

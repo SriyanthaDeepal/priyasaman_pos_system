@@ -29,11 +29,11 @@ export default function ReceiptPrintDialog({ title, documentTitle, language, con
     finally {if(mounted.current)setReconnecting(false);}
   }
   function reportError(message:string){setReconnectNotice("");setPrintError(message);onPrintError?.(message);}
-  async function retryPrint(system=false) {
+  async function retryPrint() {
     if(printing||reconnecting)return;
     setPrinting(true);setReconnectNotice("");
     try {
-      await printDocument({content:printContent,receiptPrinter:system&&receiptPrinter?{...receiptPrinter,connection:"System printer"}:receiptPrinter,documentTitle,paperSize:receiptPrinter?.paperSize??"80mm"});
+      await printDocument({content:printContent,receiptPrinter,documentTitle,paperSize:receiptPrinter?.paperSize??"80mm"});
       if(mounted.current){
         setPrintError("");
         if(autoPrint)onClose();
@@ -81,7 +81,6 @@ export default function ReceiptPrintDialog({ title, documentTitle, language, con
     </DialogContent>
     <DialogActions sx={{ px: 2, py: 1.5 }}>
       <Button variant="outlined" disabled={printing||reconnecting} onClick={onClose}>{closeLabel}</Button>
-      {!window.posPrinter && receiptPrinter && isBrowserDirect(receiptPrinter.connection) && <Button variant="outlined" startIcon={<PrintOutlined/>} disabled={printing||reconnecting} onClick={()=>void retryPrint(true)}>{si?"පද්ධති මුද්‍රණය":"System print"}</Button>}
       <Button variant="contained" startIcon={printing?<CircularProgress size={18} color="inherit"/>:<PrintOutlined/>} disabled={printing||reconnecting} onClick={()=>void retryPrint()}>{si?"මුද්‍රණය කරන්න":"Print"}</Button>
     </DialogActions>
   </Dialog>;

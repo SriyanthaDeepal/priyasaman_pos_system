@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "desktop": "npm run build && electron desktop/main.cjs"
+    "desktop": "npm run build && electron desktop/main.cjs",
+    "device-connector": "electron desktop/device-connector.cjs"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
