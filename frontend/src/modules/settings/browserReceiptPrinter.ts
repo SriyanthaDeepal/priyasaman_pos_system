@@ -8,13 +8,60 @@ type PrinterPort = EventTarget & {
   writable: WritableStream<Uint8Array> | null;
   close(): Promise<void>;
 };
-type SerialAccess = { requestPort(options?: { filters?: { bluetoothServiceClassId: string }[] }): Promise<PrinterPort> };
+type SerialAccess = { requestPort(options?: { filters?: { bluetoothServiceClassId: string }[] }): Promise<PrinterPort>; getPorts(): Promise<PrinterPort[]> };
 const SPP_UUID = "00001101-0000-1000-8000-00805f9b34fb";
 export type PrinterStage = "connecting" | "sending" | "closing";
 type Selection = { port: PrinterPort; label: string };
 const selections = new Map<string, Selection>();
 const busy = new Set<PrinterPort>();
 const observed = new WeakSet<PrinterPort>();
+type Binding = { label: string; info: SerialInfo; manualCom: boolean };
+const bindingKey = (id: string) => "priyasaman-receipt-printer-v1:" + id;
+function normalizedInfo(port: PrinterPort): SerialInfo {
+  const info = port.getInfo();
+  return { usbVendorId: info.usbVendorId, usbProductId: info.usbProductId, bluetoothServiceClassId: info.bluetoothServiceClassId?.toLowerCase() };
+}
+function readBinding(id: string): Binding | undefined {
+  try {
+    const value = JSON.parse(localStorage.getItem(bindingKey(id)) || "null") as Binding | null;
+    return value && typeof value.label === "string" && value.info && typeof value.manualCom === "boolean" ? value : undefined;
+  } catch { return undefined; }
+}
+function observe(port: PrinterPort) {
+  if (observed.has(port)) return;
+  observed.add(port);
+  // A Bluetooth port can disconnect when a serial session is closed. Keep the
+  // user's selection; a later open confirms whether the printer is reachable.
+  port.addEventListener("disconnect", () => window.dispatchEvent(new Event(browserPrinterChanged)));
+}
+export async function restoreBrowserPrinter(terminalId: string, transport: BrowserPrinterTransport): Promise<string | undefined> {
+  const id = key(terminalId, transport);
+  const existing = selections.get(id);
+  if (existing) return existing.label;
+  const serial = (navigator as Navigator & { serial?: SerialAccess }).serial;
+  const binding = readBinding(id);
+  if (!window.isSecureContext || !serial || !binding) return undefined;
+  const info = binding.info;
+  // Unidentified COM ports cannot be reliably distinguished after a reload.
+  if (info.usbVendorId === undefined && !info.bluetoothServiceClassId) return undefined;
+  try {
+    const ports = await withPrinterDeadline(serial.getPorts(), 3000, "Unable to restore printer permission.");
+    const current = selections.get(id);
+    if (current) return current.label; // do not overwrite a concurrent user choice
+    const matches = ports.filter(port => {
+      const candidate = normalizedInfo(port);
+      return candidate.usbVendorId === info.usbVendorId && candidate.usbProductId === info.usbProductId && candidate.bluetoothServiceClassId === info.bluetoothServiceClassId;
+    });
+    if (matches.length !== 1 || busy.has(matches[0])) return undefined;
+    selections.set(id, { port: matches[0], label: binding.label });
+    observe(matches[0]);
+    window.dispatchEvent(new Event(browserPrinterChanged));
+    return binding.label;
+  } catch { return undefined; }
+}
+export function reconnectBrowserPrinter(terminalId: string, transport: BrowserPrinterTransport, manualCom?: boolean) {
+  return chooseBrowserPrinter(terminalId, transport, manualCom ?? readBinding(key(terminalId, transport))?.manualCom ?? false);
+}
 export const browserPrinterChanged = "pos:browser-printer-changed";
 const key = (terminalId: string, transport: BrowserPrinterTransport) => terminalId + ":" + transport;
 
@@ -42,10 +89,8 @@ export async function chooseBrowserPrinter(terminalId: string, transport: Browse
     : transport === "Bluetooth" ? (info.bluetoothServiceClassId ? "Bluetooth SPP printer" : "Bluetooth COM port") : "USB serial printer";
   const id = key(terminalId, transport);
   selections.set(id, { port, label });
-  if(!observed.has(port)) {
-    observed.add(port);
-    port.addEventListener("disconnect",()=>forgetPort(port));
-  }
+  observe(port);
+  try { localStorage.setItem(bindingKey(id), JSON.stringify({ label, info: normalizedInfo(port), manualCom } satisfies Binding)); } catch { /* current-tab selection still works */ }
   window.dispatchEvent(new Event(browserPrinterChanged));
   return label;
 }
@@ -91,6 +136,7 @@ function forgetPort(port: PrinterPort) {
   window.dispatchEvent(new Event(browserPrinterChanged));
 }
 async function sendPackets(terminalId: string, transport: BrowserPrinterTransport, packets: Uint8Array[], copies: number, baudRate: number, onStage?: (stage:PrinterStage)=>void) {
+  await restoreBrowserPrinter(terminalId, transport);
   const selected=selections.get(key(terminalId,transport));
   if (!selected) throw new Error("No browser printer selected. Identify your printer again in Settings.");
   const port=selected.port;

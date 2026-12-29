@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { receiptBaudRate, type ReceiptPrinterSettings } from "../../../modules/settings/receiptPrinter";
-import { browserPrinterLabel, isBrowserDirect, sendBrowserReceipt, thermalDots, withPrinterDeadline, type PrinterStage } from "../../../modules/settings/browserReceiptPrinter";
+import { restoreBrowserPrinter, isBrowserDirect, sendBrowserReceipt, thermalDots, withPrinterDeadline, type PrinterStage } from "../../../modules/settings/browserReceiptPrinter";
 import { createSystemPrintFrame } from "./systemPrintFrame";
 
 export type PrintPaperSize = "58mm" | "80mm" | "A4";
@@ -86,8 +86,8 @@ async function printDesktopReceipt(content: ReactNode, settings: ReceiptPrinterS
 async function printBrowserSerialReceipt(content: ReactNode, settings: ReceiptPrinterSettings, onStage?: (stage:PrinterStage)=>void) {
   const terminalId = settings.terminalId;
   const transport = settings.connection;
-  if (!terminalId || !isBrowserDirect(transport) || !browserPrinterLabel(terminalId, transport)) {
-    throw new Error("Select the receipt printer again in Settings → Device Connection, or use system print.");
+  if (!terminalId || !isBrowserDirect(transport) || !await restoreBrowserPrinter(terminalId, transport)) {
+    throw new Error("Receipt printer permission is unavailable. Reconnect the printer or use system print.");
   }
   const dots = thermalDots(settings.paperSize);
   const { createRoot } = await import("react-dom/client");

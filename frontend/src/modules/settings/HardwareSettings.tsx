@@ -4,7 +4,7 @@ import { PrintOutlined, QrCodeOutlined, QrCodeScannerOutlined, PointOfSaleOutlin
 import PosDropdown from "../../components/common/PosDropdown";
 import { retailRequest } from "../../retailApi";
 import { hardwareSettingsKey, receiptPaper, receiptBaudRate, testReceiptPrinter, type InstalledPrinter } from "./receiptPrinter";
-import { browserPrinterChanged, browserPrinterLabel, browserPrinterSupported, chooseBrowserPrinter, isBrowserDirect, type PrinterStage } from "./browserReceiptPrinter";
+import { browserPrinterChanged, browserPrinterLabel, browserPrinterSupported, chooseBrowserPrinter, isBrowserDirect, restoreBrowserPrinter, type PrinterStage } from "./browserReceiptPrinter";
 import { printDocument } from "../../components/common/PrintButton/printDocument";
 import { loadBusinessProfile } from "./businessProfile";
 import type { SettingsEditor } from "./settingsEditor";
@@ -90,6 +90,7 @@ export default function HardwareSettings({language,token,terminalId,editorRef,on
  const transport=get("connection","System printer");
  const webSupported=!desktop&&browserPrinterSupported();
  const direct=!desktop&&isBrowserDirect(transport);
+ useEffect(()=>{if(isReceipt&&webSupported&&terminal&&isBrowserDirect(transport))void restoreBrowserPrinter(terminal,transport);},[isReceipt,webSupported,terminal,transport]);
  const browserLabel=direct&&isBrowserDirect(transport)?browserPrinterLabel(terminal,transport):undefined;
  const paper=receiptPaper(get("paper","80 mm"));
  const canTest=Boolean(terminal)&&(desktop?selectedAvailable:direct?Boolean(browserLabel)&&paper!=="A4":true);

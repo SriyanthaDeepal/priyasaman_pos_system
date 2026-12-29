@@ -52,7 +52,7 @@ export default function SaleReceiptDialog({ sale, businessName, language, termin
   businessName: string;
   language: "EN" | "SI";
   onClose: () => void;
-  onPrintError: (message: string) => void;
+  onPrintError?: (message: string) => void;
 }) {
   const si = language === "SI";
   const lines = sale.salePayment_saleId_list.flatMap(link => link.payment.paymentLine_paymentId_list);
