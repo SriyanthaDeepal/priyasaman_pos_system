@@ -1,5 +1,6 @@
 import { previewKey } from "../../retailPreview";
 import { browserPrinterChanged, browserPrinterEvents, detectBrowserPrinter, withPrinterDeadline, isBrowserDirect, sampleReceiptCanvas, sendBrowserReceipt, sendBrowserTextTest, type PrinterStage } from "./browserReceiptPrinter";
+import { statusConnectorConfigured, statusConnectorStorageKey } from "./localDeviceStatus";
 import { detectDefaultUsbMonitor, defaultUsbMonitorChanged, defaultUsbMonitorStoragePrefix } from "./browserUsbPrinter";
 import { getSystemPrinterBridge, connectorStorageKey, printerConnectorChanged, type PrinterBridge } from "./localPrinterConnector";
 
@@ -44,7 +45,7 @@ export function watchReceiptPrinter(terminalId:string,onState:(state:ReceiptPrin
         // can be observed without taking over its driver or sending print data.
         const defaultBridge=window.posPrinter;
         if(!defaultBridge){
-          try{publish(await withPrinterDeadline(detectDefaultUsbMonitor(terminalId),3000,"USB status check timed out."));}catch{publish("unknown");}
+          try{publish(await withPrinterDeadline(detectDefaultUsbMonitor(terminalId),8000,"USB status check timed out."));}catch{publish("unknown");}
           return;
         }
         const rows=await withPrinterDeadline(defaultBridge.list(),6000,"Unable to detect default receipt printer.");
@@ -84,7 +85,7 @@ export function watchReceiptPrinter(terminalId:string,onState:(state:ReceiptPrin
       deviceRetryTimers.add(retry);
     }
   };
-  const onStorage=(event:StorageEvent)=>{if(event.key===null||event.key===hardwareSettingsKey||event.key===connectorStorageKey||event.key.startsWith("priyasaman-receipt-printer-v1:")||event.key.startsWith(defaultUsbMonitorStoragePrefix))refresh();};
+  const onStorage=(event:StorageEvent)=>{if(event.key===null||event.key===hardwareSettingsKey||event.key===connectorStorageKey||event.key===statusConnectorStorageKey||event.key.startsWith("priyasaman-receipt-printer-v1:")||event.key.startsWith(defaultUsbMonitorStoragePrefix))refresh();};
   window.addEventListener(hardwareSettingsChanged,refresh);
   window.addEventListener(printerConnectorChanged,refresh);
   window.addEventListener(browserPrinterChanged,refresh);
@@ -97,7 +98,7 @@ export function watchReceiptPrinter(terminalId:string,onState:(state:ReceiptPrin
   // Recover promptly even if Chrome misses a connect event. Only use the
   // fast fallback for the passive browser USB monitor, not native print queues.
   const usbRecoveryTimer=window.setInterval(()=>{
-    if(!running&&last!=="connected"&&!window.posPrinter&&isSystemDefaultPrinter(readReceiptPrinter(terminalId).connection))refresh();
+    if(!running&&(last!=="connected"||statusConnectorConfigured())&&!window.posPrinter&&isSystemDefaultPrinter(readReceiptPrinter(terminalId).connection))refresh();
   },1000);
   refresh();
   return ()=>{

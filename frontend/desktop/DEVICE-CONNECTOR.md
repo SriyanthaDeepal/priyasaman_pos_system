@@ -23,11 +23,23 @@ For a dedicated POS computer with Chrome 144 or later, select **USB / System pri
 
 To suppress the browser preview on a dedicated checkout PC, an administrator may configure the Chrome policies [SilentPrintingEnabled](https://chromeenterprise.google/policies/silent-printing-enabled/) and [PrintPreviewUseSystemDefaultPrinter](https://chromeenterprise.google/policies/print-preview-use-system-default-printer/). Enable both, restart Chrome if needed, and check `chrome://policy`. This is an optional manual Chrome setup; it affects other printing in that Chrome installation too. Confirm the destination is the physical printer, not Save as PDF. Never apply this silently to a shared browser. A completed browser print request does not certify that a receipt printed (including if the dialog was cancelled). For individual printer selection or separate receipt/report destinations, use the existing connector or desktop application.
 
+## Optional lightweight Windows USB status connector (no Electron)
+
+For the browser's **USB / System printer (Default)** mode, use this read-only companion to keep the physical status indicator accurate when Chrome loses WebUSB permission. It uses Node.js and Windows PowerShell, not Electron, and does not submit print jobs or change printer drivers.
+
+1. Start `frontend/desktop/start-device-status.cmd` on the Windows POS computer (Node.js must be installed), or run `node desktop/device-status-connector.cjs` from `frontend`.
+2. On first run, paste the trusted POS website URL. The connector saves its exact origin for later starts and displays a local pairing code.
+3. Keep the current **USB / System printer (Default)** connection and the existing Windows default printer. In Settings → Device Connection → Receipt Printer, enter the status connector's code and select **Pair connector**. Allow Chrome local network access if prompted.
+4. If this is a new terminal with no saved USB identity, use **Identify devices** once to select the physical USB printer. Existing identified printers reuse their saved vendor/product and serial identity. No test print is required.
+5. Keep the connector running. It responds to physical plug/unplug checks even if Chrome has revoked WebUSB permission. Restart it after Windows restarts, or place a shortcut to the CMD launcher in the Windows Startup folder. The saved origin and pairing code are reused. No registry changes are needed.
+
+The status connector listens only on loopback port 17655, verifies the exact trusted HTTPS origin and a local random bearer token, and only exposes a health check and a matching USB presence result. It reads currently present Windows Plug and Play USB devices; it does not report paper, spooler, or print success. If identical devices cannot be distinguished, the result is unknown. The original print connector on port 17654 remains separate and unchanged. No unrestricted origins are allowed. If the POS domain changes, restart with `--origin https://new-pos.example` and pair that site explicitly.
+
 ## Connection modes
 
 The first connection option is for ordinary Windows USB printers; its test uses the Windows default print destination without the local connector. The old System printer, USB (Windows driver), and Network connection values continue to use their saved named queue; the settings present them as Specific installed printer (Connector). No saved connection is redirected silently. Use the explicit normal USB switch and save if changing modes.
 
-- **USB / System printer (Default)**: browser print using the Chrome/OS default, or the native default queue in Electron; no separate connector.
+- **USB / System printer (Default)**: browser print using the Chrome/OS default, or the native default queue in Electron; optional read-only Windows status connector for the indicator.
 - **Specific installed printer (Connector)**: local connector lists installed print queues and submits silent jobs via Electron. A driver-managed network printer can also be selected here. Installed queue presence is not a guarantee of power/paper/spooler delivery.
 - **USB (Serial / COM)**: direct Chrome Web Serial for ESC/POS serial devices.
 - **USB (WebUSB)**: direct Chrome WebUSB only for compatible ESC/POS devices exposing a printer-class bulk output endpoint and permitting raw USB access. Windows USB printer drivers commonly own the interface; use the ordinary system-default mode or the named installed-printer connector instead.

@@ -1,3 +1,4 @@
+import { nativeUsbPresence, statusConnectorConfigured } from "./localDeviceStatus";
 // Optional direct WebUSB for ESC/POS devices exposing a printer-class bulk OUT
 // endpoint. Windows driver-bound printers should use the local driver connector.
 type UsbEndpoint={endpointNumber:number;direction:"in"|"out";type:string};
@@ -112,25 +113,29 @@ export async function identifyDefaultUsbMonitor(terminalId:string):Promise<void>
 }
 export async function detectDefaultUsbMonitor(terminalId:string):Promise<"connected"|"disconnected"|"unknown">{
   const usb=access();
-  if(!usb)return "unknown";
   try{
-    const attached=await usb.getDevices();
-    let identity=readMonitor(terminalId);
+    let identity=readMonitor(terminalId)||previousDirectUsbMonitor(terminalId);
+    // A saved identity can be checked by Windows even after Chrome revokes USB access.
+    const nativeConfigured=statusConnectorConfigured();
+    let nativeState:"connected"|"disconnected"|"unknown"="unknown";
+    if(identity&&nativeConfigured){
+      saveMonitor(terminalId,identity);
+      try{nativeState=await nativeUsbPresence(identity);if(nativeState==="connected")return nativeState;}catch{/* browser monitor fallback */}
+    }
+    if(!usb)return nativeState;
+    const attached=await usb.getDevices().catch(()=>[]);
     if(!identity){
       // No prompt on startup: reuse the prior explicit selection, or the sole
       // previously authorized printer-class device. This only monitors USB presence;
       // Windows still decides where receipts actually print.
-      identity=previousDirectUsbMonitor(terminalId);
-      if(!identity){
-        const candidates=attached.filter(device=>Boolean(route(device)));
-        if(candidates.length!==1)return "unknown";
-        identity=monitorIdentity(candidates[0]);
-      }
-      saveMonitor(terminalId,identity);
+      const candidates=attached.filter(device=>Boolean(route(device)));
+      if(candidates.length!==1)return "unknown";
+      identity=monitorIdentity(candidates[0]);
     }
+    saveMonitor(terminalId,identity);
     const selected=identity;
     const matching=attached.filter(device=>device.vendorId===selected.vendorId&&device.productId===selected.productId&&(!selected.serialNumber||selected.serialNumber===device.serialNumber));
     // Keep the chosen identity across disconnects; never switch to another printer.
-    return matching.length===1?"connected":matching.length===0?"disconnected":"unknown";
+    return matching.length===1?"connected":matching.length===0?(nativeConfigured&&nativeState==="unknown"?"unknown":"disconnected"):"unknown";
   }catch{return "unknown";}
 }
