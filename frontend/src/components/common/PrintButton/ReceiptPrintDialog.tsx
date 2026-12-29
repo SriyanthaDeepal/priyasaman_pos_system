@@ -3,6 +3,7 @@ import { Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton }
 import { Close, ReceiptLongOutlined } from "@mui/icons-material";
 import PrintButton from "./PrintButton";
 import type { ReceiptPrinterSettings } from "../../../modules/settings/receiptPrinter";
+import { isBrowserDirect } from "../../../modules/settings/browserReceiptPrinter";
 
 export default function ReceiptPrintDialog({ title, documentTitle, language, content, printContent = content, receiptPrinter, onClose, onPrintError, className }: {
   title: string; documentTitle: string; language: "EN" | "SI"; content: ReactNode; printContent?: ReactNode;
@@ -29,6 +30,8 @@ export default function ReceiptPrintDialog({ title, documentTitle, language, con
     </DialogContent>
     <DialogActions sx={{ px: 2, py: 1.5 }}>
       <Button variant="outlined" onClick={onClose}>{closeLabel}</Button>
+      {!window.posPrinter && receiptPrinter && isBrowserDirect(receiptPrinter.connection) && <PrintButton content={printContent} documentTitle={documentTitle} paperSize={receiptPrinter.paperSize}
+        receiptPrinter={{...receiptPrinter, connection:"System printer"}} showPaperMenu={false} label={si ? "පද්ධති මුද්‍රණය" : "System print"} onError={error => onPrintError(error.message)} />}
       <PrintButton content={printContent} documentTitle={documentTitle} paperSize={receiptPrinter?.paperSize ?? "80mm"} receiptPrinter={receiptPrinter}
         showPaperMenu={false} label={si ? "මුද්‍රණය කරන්න" : "Print"}
         onError={error => onPrintError(error.message)} />

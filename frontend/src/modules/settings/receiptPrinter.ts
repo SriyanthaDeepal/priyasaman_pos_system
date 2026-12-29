@@ -1,8 +1,9 @@
 import { previewKey } from "../../retailPreview";
+import { isBrowserDirect, sampleReceiptCanvas, sendBrowserReceipt } from "./browserReceiptPrinter";
 
 export type ReceiptPaper = "58mm" | "80mm" | "A4";
 export type InstalledPrinter = { name: string; displayName: string; isDefault: boolean };
-export type ReceiptPrinterSettings = { deviceName: string; paperSize: ReceiptPaper; copies: number };
+export type ReceiptPrinterSettings = { deviceName: string; paperSize: ReceiptPaper; copies: number; connection?: string; terminalId?: string; baudRate?: number };
 type ReceiptPrintJob = ReceiptPrinterSettings & { html: string; styles: string; title: string };
 declare global {
   interface Window {
@@ -25,17 +26,44 @@ export function readReceiptPrinter(terminalId?: string): ReceiptPrinterSettings 
     const values = JSON.parse(localStorage.getItem(hardwareSettingsKey) || "{}");
     const key = (field: string) => terminalId + ":receipt:" + field;
     return { deviceName: typeof values[key("device")] === "string" ? values[key("device")] : "",
-      paperSize: receiptPaper(values[key("paper")]), copies: receiptCopies(values[key("copies")]) };
+      paperSize: receiptPaper(values[key("paper")]), copies: receiptCopies(values[key("copies")]),
+      connection: String(values[key("connection")] ?? "System printer"), terminalId, baudRate: receiptBaudRate(values[key("baudRate")]) };
   } catch {
     return { deviceName: "", paperSize: "80mm", copies: 1 };
   }
 }
+export function receiptBaudRate(value: unknown): number {
+  const rate = Number(value);
+  return [9600,19200,38400,57600,115200].includes(rate) ? rate : 9600;
+}
 export async function testReceiptPrinter(settings: ReceiptPrinterSettings, language: "EN" | "SI") {
-  if (!window.posPrinter || !settings.deviceName) throw new Error("Select an installed printer first.");
+  if (!window.posPrinter && isBrowserDirect(settings.connection)) {
+    if (!settings.terminalId) throw new Error("Select a POS terminal.");
+    await sendBrowserReceipt(settings.terminalId, settings.connection, sampleReceiptCanvas(settings.paperSize, language), 1, receiptBaudRate(settings.baudRate));
+    return;
+  }
+  if (!window.posPrinter) { browserSystemTest(settings.paperSize, language); return; }
+  if (!settings.deviceName) throw new Error("Select an installed printer first.");
   const si = language === "SI";
   const html = '<div style="text-align:center"><b style="font-size:15px">PRIYASAMAN POS</b><p>' +
     (si ? "මුද්‍රණ පරීක්ෂාව" : "RECEIPT PRINTER TEST") + '</p><p>' + settings.paperSize +
     '</p><hr><div style="border:1px solid #000;padding:5px">0123456789<br>ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>සිංහල මුද්‍රණ පරීක්ෂාව</div>' +
     '<p>1 × 100.00</p><hr><b>TOTAL: Rs. 100.00</b><p>TEST ONLY — NOT A SALE</p></div>';
   await window.posPrinter.printReceipt({ ...settings, copies: 1, html, styles: "", title: "Receipt printer test" });
+}
+
+export function browserSystemTest(paper: ReceiptPaper, language: "EN" | "SI") {
+  // Open synchronously from the button's click, before any async work.
+  const popup=window.open("","_blank","width=420,height=580");
+  if(!popup) throw new Error("Allow pop-ups to open the system print dialog.");
+  const width=paper==="58mm"?"48mm":paper==="80mm"?"70mm":"186mm";
+  const si=language==="SI";
+  popup.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Priyasaman POS - printer test</title>'+
+    '<style>@page{size:'+ (paper==="A4"?"A4":"auto") +';margin:0}body{margin:0;font:12px Arial,"Nirmala UI",sans-serif;color:black}.test{width:'+width+';margin:0 auto;padding:3mm 0;text-align:center;box-sizing:border-box}.pattern{border:1px solid black;padding:5px}</style></head><body>'+
+    '<section class="test"><h3>PRIYASAMAN POS</h3><p>'+(si?"මුද්‍රණ පරීක්ෂාව":"PRINTER TEST")+'</p><p>'+paper+'</p>'+
+    '<div class="pattern">0123456789 ABC<br>සිංහල මුද්‍රණ පරීක්ෂාව</div><hr><p>1 × 100.00</p><b>Rs. 100.00</b><hr><p>TEST ONLY — NOT A SALE</p></section></body></html>');
+  popup.document.close();
+  popup.onafterprint=()=>popup.close();
+  popup.focus();
+  popup.print();
 }

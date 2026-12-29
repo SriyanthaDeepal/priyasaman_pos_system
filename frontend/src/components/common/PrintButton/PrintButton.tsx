@@ -1,7 +1,8 @@
 
 import { useState } from "react";
 import type { ReactNode } from "react";
-import type { ReceiptPrinterSettings } from "../../../modules/settings/receiptPrinter";
+import { receiptBaudRate, type ReceiptPrinterSettings } from "../../../modules/settings/receiptPrinter";
+import { browserPrinterLabel, isBrowserDirect, sendBrowserReceipt, thermalDots } from "../../../modules/settings/browserReceiptPrinter";
 
 import {
   Button,
@@ -119,6 +120,49 @@ async function printDesktopReceipt(content: ReactNode, settings: ReceiptPrinterS
   }
 }
 
+async function printBrowserSerialReceipt(content: ReactNode, settings: ReceiptPrinterSettings) {
+  const terminalId = settings.terminalId;
+  const transport = settings.connection;
+  if (!terminalId || !isBrowserDirect(transport) || !browserPrinterLabel(terminalId, transport)) {
+    throw new Error("Select the receipt printer again in Settings → Device Connection, or use system print.");
+  }
+  const dots = thermalDots(settings.paperSize);
+  const { createRoot } = await import("react-dom/client");
+  const { flushSync } = await import("react-dom");
+  const { default: html2canvas } = await import("html2canvas");
+  const host = document.createElement("div");
+  // Render the same receipt component used by the preview at the actual printable width.
+  host.style.cssText = "position:absolute;top:0;left:0;z-index:-1;pointer-events:none;background:#fff;color:#000;";
+  host.style.width = getContentWidth(settings.paperSize);
+  host.setAttribute("aria-hidden","true");
+  document.body.append(host);
+  const root = createRoot(host);
+  try {
+    flushSync(() => root.render(content));
+    const paper = host.firstElementChild as HTMLElement | null;
+    if (paper) { paper.style.width="100%";paper.style.padding="0";paper.style.boxShadow="none"; }
+    await document.fonts.ready;
+    await Promise.race([
+      Promise.all(Array.from(host.querySelectorAll("img"), img => img.decode().catch(() => undefined))),
+      new Promise<void>(resolve=>window.setTimeout(resolve,3000)),
+    ]);
+    const width=host.getBoundingClientRect().width;
+    if (!width || host.scrollHeight * dots / width > 30000) throw new Error("Receipt exceeds supported thermal length.");
+    const rendered=await html2canvas(host,{backgroundColor:"#ffffff",scale:dots/width,logging:false,useCORS:true,allowTaint:false});
+    // Force the exact head width; raster dimensions must correspond to printer dots.
+    const canvas=document.createElement("canvas");
+    canvas.width=dots;canvas.height=Math.ceil(rendered.height*dots/rendered.width);
+    const ctx=canvas.getContext("2d");
+    if(!ctx)throw new Error("Unable to render the receipt.");
+    ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(rendered,0,0,canvas.width,canvas.height);
+    await sendBrowserReceipt(terminalId,transport,canvas,settings.copies,receiptBaudRate(settings.baudRate));
+  } finally {
+    root.unmount();
+    host.remove();
+  }
+}
+
 function PrintButton({
   content,
   receiptPrinter,
@@ -164,6 +208,11 @@ function PrintButton({
     try {
       if (receiptPrinter && window.posPrinter) {
         await printDesktopReceipt(content, { ...receiptPrinter, paperSize: selectedPaperSize }, documentTitle);
+        onPrint?.();
+        return;
+      }
+      if (receiptPrinter && isBrowserDirect(receiptPrinter.connection)) {
+        await printBrowserSerialReceipt(content, { ...receiptPrinter, paperSize: selectedPaperSize });
         onPrint?.();
         return;
       }
@@ -228,6 +277,8 @@ function PrintButton({
                 margin: 0 auto;
                 padding: ${isThermal ? "3mm 0" : "0"};
               }
+
+              ${isThermal ? ".print-content > .MuiPaper-root { width:100% !important; padding:0 !important; box-shadow:none !important; }" : ""}
 
               table {
                 width: 100%;
