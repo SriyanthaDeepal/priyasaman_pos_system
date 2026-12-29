@@ -133,8 +133,8 @@ export default function HardwareSettings({language,token,terminalId,editorRef,on
  const sampleLabel=(en:string,si:string)=>receiptLang==="Sinhala"?si:receiptLang==="Bilingual"?en+" / "+si:en;
  // The preview and every full test print use this exact same sample component.
  // Inline styles work in Chromium raster capture, Electron and system printing.
- const sampleReceipt=isReceipt?<div style={{display:"flex",flexDirection:"column",gap:5,width:"100%",boxSizing:"border-box",padding:0,background:"#fff",color:"#000",fontFamily:'"Courier New","Nirmala UI",monospace',fontSize:paper==="58mm"?11:12,lineHeight:1.4,overflowWrap:"anywhere"}}>
-   {checked(receiptPrefs[0])&&business.logo&&<img src={business.logo} alt={business.name} style={{display:"block",maxWidth:90,maxHeight:60,width:"auto",height:"auto",objectFit:"contain",alignSelf:"center"}}/>}
+ const sampleReceipt=isReceipt?<div style={{display:"flex",flexDirection:"column",gap:5,width:"100%",boxSizing:"border-box",padding:0,background:"#fff",color:"#000",fontFamily:'"Courier New","Nirmala UI",monospace',fontSize:paper==="58mm"?13:14,lineHeight:1.4,overflowWrap:"anywhere"}}>
+   {checked(receiptPrefs[0])&&business.logo&&<img src={business.logo} alt={business.name} style={{display:"block",maxWidth:92,maxHeight:62,width:"auto",height:"auto",objectFit:"contain",alignSelf:"center"}}/>}
    <strong style={{textAlign:"center"}}>{business.name}</strong>
    {Boolean(values[key("address")]??true)&&business.address&&<span style={{textAlign:"center",whiteSpace:"pre-line"}}>{business.address}</span>}
    {Boolean(values[key("phone")]??true)&&business.phone&&<span style={{textAlign:"center"}}>{business.phone}</span>}
@@ -146,7 +146,7 @@ export default function HardwareSettings({language,token,terminalId,editorRef,on
    {Boolean(values[key("tax")]??true)&&sampleLine(sampleLabel("Tax","බදු"),"0.00")}
    {sampleLine(sampleLabel("Total","එකතුව"),"1,680.00",true)}
    {Boolean(values[key("paymentDetails")]??true)&&<>{sampleLine(sampleLabel("Cash","මුදල්"),"2,000.00")}{sampleLine(sampleLabel("Balance","ඉතිරිය"),"320.00")}</>}
-   {sampleRule}<span style={{textAlign:"center",whiteSpace:"pre-line"}}>{footer}</span><small style={{textAlign:"center"}}>{sampleLabel("Sample transaction","උදාහරණ ගනුදෙනුව")} · TEST ONLY</small>
+   {sampleRule}<span style={{textAlign:"center",whiteSpace:"pre-line"}}>{footer}</span><small style={{textAlign:"center",fontSize:paper==="58mm"?11:12}}>{sampleLabel("Sample transaction","උදාහරණ ගනුදෙනුව")} · TEST ONLY</small>
  </div>:null;
  return <section className="st-panel st-security st-hardware"><section className="st-profile-card st-security-detail">
  <div className="st-hardware-selectors">

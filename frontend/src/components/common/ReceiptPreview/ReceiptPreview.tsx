@@ -130,7 +130,7 @@ function ReceiptBarcode({
 
       <Typography
         sx={{
-          fontSize: "10px",
+          fontSize: "12px",
           mt: 0.5,
           overflowWrap: "anywhere",
         }}
@@ -177,10 +177,10 @@ function ReceiptPreview({
 
   const fontSize =
     paperSize === "58mm"
-      ? "10px"
+      ? "12px"
       : isA4
-        ? "13px"
-        : "11px";
+        ? "15px"
+        : "13px";
 
   const row = (
     label: string,
@@ -241,7 +241,7 @@ function ReceiptPreview({
       }}
     >
       <Box sx={{ textAlign: "center" }}>
-        <BusinessDocumentHeader business={data.business} language={language} compact={!isA4} showLogo={showLogo} />
+        <BusinessDocumentHeader business={data.business} language={language} compact={!isA4} showLogo={showLogo} receiptSizing />
 
         <Typography
           sx={{
@@ -351,7 +351,7 @@ function ReceiptPreview({
               {item.sku && (
                 <Typography
                   sx={{
-                    fontSize: "9px",
+                    fontSize: "11px",
                     color: "#444 !important",
                   }}
                 >
@@ -385,7 +385,7 @@ function ReceiptPreview({
                 discount > 0 && (
                   <Typography
                     sx={{
-                      fontSize: "9px",
+                      fontSize: "11px",
                     }}
                   >
                     {t("Discount")}: -{money(discount)}
@@ -475,7 +475,7 @@ function ReceiptPreview({
             payment.reference && (
               <Typography
                 sx={{
-                  fontSize: "9px",
+                  fontSize: "11px",
                   overflowWrap: "anywhere",
                 }}
               >
