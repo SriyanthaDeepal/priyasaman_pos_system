@@ -46,7 +46,7 @@ class UsbPrinterPort extends EventTarget {
       });
     }catch(error){
       try{await this.close();}catch{/* preserve original error */}
-      throw new Error("Direct USB access failed. If the Windows printer driver owns the device, use USB (Windows driver). "+(error instanceof Error?error.message:String(error)));
+      throw new Error("Direct USB access failed. If Windows owns the device, select USB / System printer (Default) in Device Connection. "+(error instanceof Error?error.message:String(error)));
     }
   }
   async close(){
