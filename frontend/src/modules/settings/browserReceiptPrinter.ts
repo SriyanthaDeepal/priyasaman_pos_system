@@ -3,12 +3,13 @@
 export type BrowserPrinterTransport = "Bluetooth" | "USB";
 type SerialInfo = { usbVendorId?: number; usbProductId?: number; bluetoothServiceClassId?: string };
 type PrinterPort = EventTarget & {
+  readonly connected?: boolean;
   getInfo(): SerialInfo;
   open(options: { baudRate: number; dataBits: number; stopBits: number; parity: "none"; flowControl: "none" }): Promise<void>;
   writable: WritableStream<Uint8Array> | null;
   close(): Promise<void>;
 };
-type SerialAccess = { requestPort(options?: { filters?: { bluetoothServiceClassId: string }[] }): Promise<PrinterPort>; getPorts(): Promise<PrinterPort[]> };
+type SerialAccess = EventTarget & { requestPort(options?: { filters?: { bluetoothServiceClassId: string }[] }): Promise<PrinterPort>; getPorts(): Promise<PrinterPort[]> };
 const SPP_UUID = "00001101-0000-1000-8000-00805f9b34fb";
 export type PrinterStage = "connecting" | "sending" | "closing";
 type Selection = { port: PrinterPort; label: string };
@@ -32,31 +33,56 @@ function observe(port: PrinterPort) {
   observed.add(port);
   // A Bluetooth port can disconnect when a serial session is closed. Keep the
   // user's selection; a later open confirms whether the printer is reachable.
-  port.addEventListener("disconnect", () => window.dispatchEvent(new Event(browserPrinterChanged)));
+  const notify = () => window.dispatchEvent(new Event(browserPrinterChanged));
+  port.addEventListener("connect", notify);
+  port.addEventListener("disconnect", notify);
+}
+function serialAccess(): SerialAccess | undefined {
+  return window.isSecureContext ? (navigator as Navigator & { serial?: SerialAccess }).serial : undefined;
+}
+export function browserPrinterEvents(): EventTarget | undefined { return serialAccess(); }
+export type BrowserPrinterAvailability = "detected" | "standby" | "disconnected" | "unknown";
+function restoreFromPorts(id:string, ports:PrinterPort[]): Selection | undefined {
+  const current=selections.get(id);
+  if(current)return current; // exact port chosen in this tab; never substitute another port
+  const binding=readBinding(id);
+  if(!binding)return undefined;
+  const info=binding.info;
+  // Without identifiers, a different COM port cannot be safely distinguished after reload.
+  if(info.usbVendorId===undefined&&!info.bluetoothServiceClassId)return undefined;
+  const matches=ports.filter(port=>{
+    const candidate=normalizedInfo(port);
+    return candidate.usbVendorId===info.usbVendorId && candidate.usbProductId===info.usbProductId && candidate.bluetoothServiceClassId===info.bluetoothServiceClassId;
+  });
+  if(matches.length!==1||busy.has(matches[0]))return undefined;
+  const selected={port:matches[0],label:binding.label};
+  selections.set(id,selected);
+  observe(selected.port);
+  window.dispatchEvent(new Event(browserPrinterChanged));
+  return selected;
+}
+export async function detectBrowserPrinter(terminalId:string,transport:BrowserPrinterTransport):Promise<BrowserPrinterAvailability> {
+  const id=key(terminalId,transport);
+  const serial=serialAccess();
+  if(!serial||(!selections.has(id)&&!readBinding(id)))return "unknown";
+  try {
+    const ports=await withPrinterDeadline(serial.getPorts(),3000,"Unable to detect authorized printer.");
+    const selected=restoreFromPorts(id,ports);
+    if(!selected||!ports.includes(selected.port))return "disconnected";
+    if(selected.port.connected===false)return transport==="Bluetooth"?"standby":"disconnected";
+    // Permission and logical availability do not prove physical printing success.
+    return "detected";
+  }catch{return "unknown";}
 }
 export async function restoreBrowserPrinter(terminalId: string, transport: BrowserPrinterTransport): Promise<string | undefined> {
   const id = key(terminalId, transport);
   const existing = selections.get(id);
   if (existing) return existing.label;
-  const serial = (navigator as Navigator & { serial?: SerialAccess }).serial;
-  const binding = readBinding(id);
-  if (!window.isSecureContext || !serial || !binding) return undefined;
-  const info = binding.info;
-  // Unidentified COM ports cannot be reliably distinguished after a reload.
-  if (info.usbVendorId === undefined && !info.bluetoothServiceClassId) return undefined;
+  const serial = serialAccess();
+  if(!serial||!readBinding(id))return undefined;
   try {
-    const ports = await withPrinterDeadline(serial.getPorts(), 3000, "Unable to restore printer permission.");
-    const current = selections.get(id);
-    if (current) return current.label; // do not overwrite a concurrent user choice
-    const matches = ports.filter(port => {
-      const candidate = normalizedInfo(port);
-      return candidate.usbVendorId === info.usbVendorId && candidate.usbProductId === info.usbProductId && candidate.bluetoothServiceClassId === info.bluetoothServiceClassId;
-    });
-    if (matches.length !== 1 || busy.has(matches[0])) return undefined;
-    selections.set(id, { port: matches[0], label: binding.label });
-    observe(matches[0]);
-    window.dispatchEvent(new Event(browserPrinterChanged));
-    return binding.label;
+    const ports=await withPrinterDeadline(serial.getPorts(),3000,"Unable to restore printer permission.");
+    return restoreFromPorts(id,ports)?.label;
   } catch { return undefined; }
 }
 export function reconnectBrowserPrinter(terminalId: string, transport: BrowserPrinterTransport, manualCom?: boolean) {
@@ -131,14 +157,10 @@ export function withPrinterDeadline<T>(operation: Promise<T>, ms: number, messag
     operation.then(value=>{window.clearTimeout(timer);resolve(value);},error=>{window.clearTimeout(timer);reject(error);});
   });
 }
-function forgetPort(port: PrinterPort) {
-  for(const [id,selection] of selections) if(selection.port===port) selections.delete(id);
-  window.dispatchEvent(new Event(browserPrinterChanged));
-}
 async function sendPackets(terminalId: string, transport: BrowserPrinterTransport, packets: Uint8Array[], copies: number, baudRate: number, onStage?: (stage:PrinterStage)=>void) {
   await restoreBrowserPrinter(terminalId, transport);
   const selected=selections.get(key(terminalId,transport));
-  if (!selected) throw new Error("No browser printer selected. Identify your printer again in Settings.");
+  if (!selected) throw new Error("The saved receipt printer is unavailable. Reconnect the printer or use system print.");
   const port=selected.port;
   if (busy.has(port)) throw new Error("Printer is busy or finishing a previous job. Wait or restart Chrome before reconnecting.");
   busy.add(port);
@@ -169,7 +191,9 @@ async function sendPackets(terminalId: string, transport: BrowserPrinterTranspor
     await withPrinterDeadline(closing,5000,"Printer port did not close. Data may have printed; check paper before retrying.");
     complete=true;
   } catch(error) {
-    forgetPort(port);
+    // Retain the exact authorized port after a temporary driver failure; a
+    // reconnect can reuse it, without going back to Settings or another chooser.
+    window.dispatchEvent(new Event(browserPrinterChanged));
     // A pending open() cannot be cancelled by Web Serial. Don't wait for it in
     // the UI; clean up late completion and keep this port quarantined meanwhile.
     void (async()=>{
@@ -183,12 +207,12 @@ async function sendPackets(terminalId: string, transport: BrowserPrinterTranspor
         if(closing)await closing;
         else await port.close();
       } catch {/* the driver disconnected or rejected the request */}
-      finally {busy.delete(port);}
+      finally {busy.delete(port);window.dispatchEvent(new Event(browserPrinterChanged));}
     })();
     const detail=error instanceof Error?error.message:String(error);
     throw new Error((stage==="connecting"?"Cannot open printer: ":stage==="sending"?"Print transfer failed: ":"Print completion uncertain: ")+detail);
   } finally {
-    if(complete)busy.delete(port);
+    if(complete){busy.delete(port);window.dispatchEvent(new Event(browserPrinterChanged));}
   }
 }
 export async function sendBrowserReceipt(terminalId: string, transport: BrowserPrinterTransport, canvas: HTMLCanvasElement, copies: number, baudRate: number, onStage?: (stage:PrinterStage)=>void) {

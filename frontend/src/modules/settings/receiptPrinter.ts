@@ -1,5 +1,5 @@
 import { previewKey } from "../../retailPreview";
-import { isBrowserDirect, sampleReceiptCanvas, sendBrowserReceipt, sendBrowserTextTest, type PrinterStage } from "./browserReceiptPrinter";
+import { browserPrinterChanged, browserPrinterEvents, detectBrowserPrinter, withPrinterDeadline, isBrowserDirect, sampleReceiptCanvas, sendBrowserReceipt, sendBrowserTextTest, type PrinterStage } from "./browserReceiptPrinter";
 import { createSystemPrintFrame } from "../../components/common/PrintButton/systemPrintFrame";
 
 export type ReceiptPaper = "58mm" | "80mm" | "A4";
@@ -15,6 +15,66 @@ declare global {
   }
 }
 export const hardwareSettingsKey = previewKey("priyasaman-hardware-settings-v1");
+export const hardwareSettingsChanged = "pos:hardware-settings-changed";
+export type ReceiptPrinterDetection = "detected" | "standby" | "disconnected" | "checking" | "unknown";
+
+// Monitor only the saved terminal's receipt printer. No port opens, test
+// documents, device permission prompts or OS print dialogs are initiated here.
+export function watchReceiptPrinter(terminalId:string,onState:(state:ReceiptPrinterDetection)=>void):()=>void {
+  let stopped=false;
+  let running=false;
+  let pending=false;
+  let last:ReceiptPrinterDetection="checking";
+  const serial=browserPrinterEvents();
+  onState(last);
+  const publish=(state:ReceiptPrinterDetection)=>{
+    if(!stopped&&state!==last){last=state;onState(state);}
+  };
+  async function scan(){
+    if(stopped||document.hidden)return;
+    if(running){pending=true;return;}
+    running=true;
+    try {
+      const settings=readReceiptPrinter(terminalId);
+      if(window.posPrinter){
+        if(!settings.deviceName){publish("unknown");return;}
+        const rows=await withPrinterDeadline(window.posPrinter.list(),3000,"Unable to detect installed receipt printer.");
+        publish(rows.some(row=>row.name===settings.deviceName)?"detected":"disconnected");
+      }else if(isBrowserDirect(settings.connection)){
+        publish(await detectBrowserPrinter(terminalId,settings.connection));
+      }else{
+        // A system print dialog does not expose a selected OS printer to Chrome.
+        publish("unknown");
+      }
+    }catch{publish("unknown");}
+    finally {
+      running=false;
+      if(pending&&!stopped){pending=false;void scan();}
+    }
+  }
+  const refresh=()=>{void scan();};
+  const onStorage=(event:StorageEvent)=>{if(event.key===null||event.key===hardwareSettingsKey||event.key.startsWith("priyasaman-receipt-printer-v1:"))refresh();};
+  window.addEventListener(hardwareSettingsChanged,refresh);
+  window.addEventListener(browserPrinterChanged,refresh);
+  window.addEventListener("storage",onStorage);
+  window.addEventListener("focus",refresh);
+  document.addEventListener("visibilitychange",refresh);
+  serial?.addEventListener("connect",refresh);
+  serial?.addEventListener("disconnect",refresh);
+  const timer=window.setInterval(refresh,15000);
+  refresh();
+  return ()=>{
+    stopped=true;
+    window.clearInterval(timer);
+    window.removeEventListener(hardwareSettingsChanged,refresh);
+    window.removeEventListener(browserPrinterChanged,refresh);
+    window.removeEventListener("storage",onStorage);
+    window.removeEventListener("focus",refresh);
+    document.removeEventListener("visibilitychange",refresh);
+    serial?.removeEventListener("connect",refresh);
+    serial?.removeEventListener("disconnect",refresh);
+  };
+}
 export function receiptPaper(value: unknown): ReceiptPaper {
   return value === "58 mm" ? "58mm" : value === "A4" ? "A4" : "80mm";
 }

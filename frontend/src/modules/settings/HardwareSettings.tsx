@@ -3,7 +3,7 @@ import { Dialog, DialogTitle, DialogContent, DialogActions } from "@mui/material
 import { PrintOutlined, QrCodeOutlined, QrCodeScannerOutlined, PointOfSaleOutlined, MonitorOutlined, ScaleOutlined, CreditCardOutlined, SettingsOutlined, TuneOutlined } from "@mui/icons-material";
 import PosDropdown from "../../components/common/PosDropdown";
 import { retailRequest } from "../../retailApi";
-import { hardwareSettingsKey, receiptPaper, receiptBaudRate, testReceiptPrinter, type InstalledPrinter } from "./receiptPrinter";
+import { hardwareSettingsKey, hardwareSettingsChanged, receiptPaper, receiptBaudRate, testReceiptPrinter, type InstalledPrinter } from "./receiptPrinter";
 import { browserPrinterChanged, browserPrinterLabel, browserPrinterSupported, chooseBrowserPrinter, isBrowserDirect, restoreBrowserPrinter, type PrinterStage } from "./browserReceiptPrinter";
 import { printDocument } from "../../components/common/PrintButton/printDocument";
 import { loadBusinessProfile } from "./businessProfile";
@@ -80,7 +80,7 @@ export default function HardwareSettings({language,token,terminalId,editorRef,on
  const dirty=JSON.stringify(saved)!==JSON.stringify(values);
  useEffect(()=>onDirtyChange(dirty),[dirty,onDirtyChange]);
  useEffect(()=>{let live=true;void retailRequest<Branch[]>("/branches",token).then(rows=>{if(live)setTerminals(rows.flatMap(b=>(b.terminal_branchId_list??[]).filter(x=>x.active).map(x=>({id:x.id,label:x.code+" · "+x.name+" · "+b.name}))));}).catch(()=>{if(live)setTerminals([]);});return()=>{live=false;};},[token]);
- useImperativeHandle(editorRef,()=>({validate(){},async save(){if(!dirty)return;localStorage.setItem(storageKey,JSON.stringify(values));setSaved(values);}}));
+ useImperativeHandle(editorRef,()=>({validate(){},async save(){if(!dirty)return;localStorage.setItem(storageKey,JSON.stringify(values));setSaved(values);window.dispatchEvent(new Event(hardwareSettingsChanged));}}));
  const cfg=configs[area];const Icon=cfg.Icon;const key=(k:string)=>terminal+":"+cfg.key+":"+k;
  const get=(k:string,fallback:string)=>String(values[key(k)]??fallback);
  const set=(k:string,v:string|boolean)=>setValues(p=>({...p,[key(k)]:v}));

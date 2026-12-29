@@ -42,7 +42,7 @@ import SaleReceiptDialog from "../../modules/sales/SaleReceiptDialog";
 import ReceiptPrintDialog from "../../components/common/PrintButton/ReceiptPrintDialog";
 import ReceiptPreview from "../../components/common/ReceiptPreview/ReceiptPreview";
 import type { ReceiptData } from "../../components/common/ReceiptPreview/receipt-preview-models";
-import { readReceiptPrinter } from "../../modules/settings/receiptPrinter";
+import { readReceiptPrinter, watchReceiptPrinter, type ReceiptPrinterDetection } from "../../modules/settings/receiptPrinter";
 import ReturnExchangePage from "../../modules/sales/ReturnExchangePage";
 import type { ExchangeSale } from "../../modules/sales/ReturnExchangePage";
 import { previewKey, previewSession, retailPreviewEnabled } from "../../retailPreview";
@@ -159,6 +159,12 @@ export default function MainLayout({
   },[]);
   const [feedback, setFeedback] = useState("");
   const [session, setSession] = useState<RetailSession | undefined>(() => retailPreviewEnabled ? previewSession : undefined);
+  const [printerDetection,setPrinterDetection]=useState<{terminalId:string;state:ReceiptPrinterDetection}>();
+  const receiptTerminalId=session?.terminalId;
+  useEffect(()=>{
+    if(!receiptTerminalId)return;
+    return watchReceiptPrinter(receiptTerminalId,state=>setPrinterDetection(previous=>previous?.terminalId===receiptTerminalId&&previous.state===state?previous:{terminalId:receiptTerminalId,state}));
+  },[receiptTerminalId]);
   const autoReceipt=useCallback((sale:PostedSale)=>{
     enqueueReceipt({kind:"sale",id:"sale:"+sale.id,sale,terminalId:session?.terminalId,language,businessName:receiptBusinessName});
   },[enqueueReceipt,session?.terminalId,language,receiptBusinessName]);
@@ -734,6 +740,7 @@ export default function MainLayout({
             branding={{ ...appliedBranding, displayName: businessProfile.name.trim() || appliedBranding.displayName }}
             businessLogo={businessProfile.logo}
             session={session}
+            connections={{receiptPrinter:printerDetection?.terminalId===session.terminalId?printerDetection.state:"checking"}}
             primary={appliedTheme.primary}
             language={language}
             onLogout={() => void logout()}
