@@ -9,7 +9,7 @@ const subscribers = new Set<() => void>();
 const running: Record<ActivityDevice, number> = { receiptPrinter: 0, barcodeScanner: 0, cashDrawer: 0, localDatabase: 0 };
 const expiry = new Map<ActivityDevice, ReturnType<typeof setTimeout>>();
 const failed = new Set<ActivityDevice>();
-const holdMs = 2000;
+const holdMs = 6000;
 
 export function getDeviceActivity() { return snapshot; }
 export function subscribeDeviceActivity(notify: () => void) {

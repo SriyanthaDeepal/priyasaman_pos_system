@@ -4,7 +4,7 @@ import { beginDeviceActivity } from "./deviceActivity";
 // after completion, without keeping the port or any other device connection open.
 export function beginReceiptPrint(): (transportFailed: boolean, completed?: boolean) => void {
   const finish = beginDeviceActivity("receiptPrinter");
-  return (transportFailed, completed = true) => finish(transportFailed ? "failed" : completed ? "success" : "idle");
+  return (transportFailed, completed = true) => finish(transportFailed || !completed ? "failed" : "success");
 }
 
 // Distinguish a failed connection/submission from a local receipt rendering error.

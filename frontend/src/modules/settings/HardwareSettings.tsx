@@ -110,7 +110,6 @@ export default function HardwareSettings({language,token,terminalId,editorRef,on
        // In the click handler, Chrome shows its own permission/device chooser.
        const label=await chooseBrowserPrinter(terminal,transport,manualCom);
        set("device",label);
-       setPrinterNotice({message:t("Printer selected. Save settings to use automatic receipt printing. Test print is optional.","මුද්‍රණ යන්ත්‍රය තෝරා ඇත. ස්වයංක්‍රීය මුද්‍රණය සඳහා සැකසුම් සුරකින්න. පරීක්ෂණ මුද්‍රණය අත්‍යවශ්‍ය නොවේ."),error:false});
      }catch(error){
        if(error instanceof DOMException&&error.name==="NotFoundError"){
          setPrinterNotice({message:t("No printer selected. Pair it in Windows first. If the Bluetooth list is empty, try the outgoing COM port.","මුද්‍රණ යන්ත්‍රයක් තෝරා නැත. Windows තුළ සම්බන්ධ කර නැවත හඳුනාගන්න."),error:false});
@@ -143,7 +142,6 @@ export default function HardwareSettings({language,token,terminalId,editorRef,on
      if(browserDefault){await pairStatusConnector(connectorCode);setConnectorCode("");return;}
      const rows=await pairPrinterConnector(connectorCode);
      setConnectorCode("");setPrinters(rows);
-     setPrinterNotice({message:t("Connector paired. Select the installed printer and save settings.","සම්බන්ධකය යුගල කර ඇත. මුද්‍රණ යන්ත්‍රය තෝරා සැකසුම් සුරකින්න."),error:false});
    }catch(error){setPrinterNotice({message:error instanceof Error?error.message:String(error),error:true});}
    finally{setPairing(false);}
  }
@@ -153,8 +151,7 @@ export default function HardwareSettings({language,token,terminalId,editorRef,on
    try{
      const settings={deviceName:systemDefault?"":selectedPrinter,paperSize:paper,copies:1,connection:transport,terminalId:terminal,...(webReceipt?checks:{}),baudRate:receiptBaudRate(get("baudRate","9600"))};
      await printDocument({content:sampleReceipt,documentTitle:"Receipt test - sample",paperSize:paper,receiptPrinter:settings,onStage:setStage});
-     setPrinterNotice({message:browserDefault||automatic?t("Print request completed. Check the paper; Chrome cannot confirm printing or cancellation.","මුද්‍රණ ඉල්ලීම අවසන්. බිල්පත පරීක්ෂා කරන්න. Chrome මඟින් මුද්‍රණය තහවුරු කළ නොහැක."):t("Data sent. Check the paper before printing again.","පරීක්ෂණ මුද්‍රණය යවන ලදී. මුද්‍රිත බිල්පත පරීක්ෂා කරන්න."),error:false});}
-   catch(error){setPrinterNotice({message:error instanceof Error?error.message:t("Test print failed","පරීක්ෂණ මුද්‍රණය අසාර්ථකයි"),error:true});}
+   }catch(error){console.warn("Receipt test did not complete:",error instanceof Error?error.message:String(error));}
    finally{setTesting(false);setStage(undefined);}
  }
  const testingLabel=stage==="connecting"?t("Connecting to printer…","මුද්‍රණ යන්ත්‍රයට සම්බන්ධ වෙමින්…"):stage==="sending"?t("Sending data…","දත්ත යවමින්…"):stage==="closing"?t("Finishing print…","මුද්‍රණය අවසන් කරමින්…"):t("Sending receipt…","බිල්පත යවමින්…");

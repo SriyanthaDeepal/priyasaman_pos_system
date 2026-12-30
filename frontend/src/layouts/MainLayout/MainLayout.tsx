@@ -690,7 +690,6 @@ export default function MainLayout({
         busy={connecting} error={loginError} fallbackName={branding.displayName} terminals={loginTerminals} /> : <>
       {registerOptions && <OpenRegisterDialog token={session.token} terminalId={session.terminalId}
         registers={registerOptions} language={language} finish={opened => activeRegisterPrompt.current?.finish(opened)} />}
-      <FeedbackSnackbar open={Boolean(feedback)} message={feedback} onClose={() => setFeedback("")} />
       <Dialog open={Boolean(pendingStockPage)} onClose={() => { if (!leavingStockEditor) setPendingStockPage(undefined); }}
         fullWidth maxWidth="xs" aria-labelledby="pending-stock-title" aria-describedby="pending-stock-description" slotProps={{ paper: { className: "pos-dialog pos-stock-unsaved-dialog", sx: {"--stock-dialog-primary": appliedTheme.primary} } }}>
         <DialogTitle id="pending-stock-title"><WarningAmberOutlined fontSize="small"/><span>{activePage === "stock-transfer"
@@ -749,6 +748,7 @@ export default function MainLayout({
             onLanguageChange={changeLanguage}
           />
           <TopNavigation language={language} activePage={activePage} onNavigate={handleNavigate} />
+          <FeedbackSnackbar open={Boolean(feedback)} message={feedback} onClose={() => setFeedback("")} />
         </Box>
 
         {/* PAGE CONTENT */}
