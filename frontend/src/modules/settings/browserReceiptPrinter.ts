@@ -34,7 +34,7 @@ function observe(port: PrinterPort) {
   if (observed.has(port)) return;
   observed.add(port);
   // A Bluetooth port can disconnect when its serial session is closed.
-  const notify = () => {if(!bluetoothProbes.has(port))window.dispatchEvent(new Event(browserPrinterChanged));};
+  const notify = () => window.dispatchEvent(new Event(browserPrinterChanged));
   port.addEventListener("connect", notify);
   port.addEventListener("disconnect", notify);
 }
@@ -95,65 +95,11 @@ function restoreFromPorts(id:string, ports:PrinterPort[]): Selection | undefined
   if(!current||current.label!==selected.label)window.dispatchEvent(new Event(browserPrinterChanged));
   return selected;
 }
-// A powered SPP printer may report connected=false whenever its serial port
-// is closed. Verify availability briefly, then release the port immediately.
-// Retain the last verified status across our own connect/disconnect events.
-export const bluetoothProbeIntervalMs=25000;
-type BluetoothCheck={state:"detected"|"standby";checkedAt:number};
-const bluetoothChecks=new Map<string,BluetoothCheck>();
-type BluetoothProbe={work:Promise<"detected"|"standby">;result:Promise<"detected"|"standby">};
-const bluetoothProbes=new WeakMap<PrinterPort,BluetoothProbe>();
-function rememberBluetoothCheck(id:string,port:PrinterPort,state:BluetoothCheck["state"]){
-  if(selections.get(id)?.port===port)bluetoothChecks.set(id,{state,checkedAt:Date.now()});
-  return state;
-}
-function bluetoothStatus(id:string,port:PrinterPort):BluetoothCheck["state"]{
-  return bluetoothChecks.get(id)?.state??(port.writable&&port.connected!==false?"detected":"standby");
-}
-function probeBluetooth(id:string,port:PrinterPort,baudRate:number):Promise<"detected"|"standby">{
-  const existing=bluetoothProbes.get(port);
-  if(existing)return existing.result;
-  // Do not let a status probe contend with an actual receipt.
-  if(busy.has(port))return Promise.resolve(bluetoothStatus(id,port));
-  const last=bluetoothChecks.get(id);
-  if(last&&Date.now()-last.checkedAt<bluetoothProbeIntervalMs)return Promise.resolve(last.state);
-  busy.add(port);
-  let timedOut=false;
-  const work=Promise.resolve().then(async()=>{
-    let state:BluetoothCheck["state"]="standby";
-    try{
-      if(!port.writable)await port.open({baudRate,dataBits:8,stopBits:1,parity:"none",flowControl:"none"});
-      if(port.writable&&port.connected!==false)state="detected";
-    }catch{/* Printer unavailable; no receipt or test bytes are sent. */}
-    finally{
-      // Always close even if the monitor was turned off or the request timed out.
-      if(port.writable){try{await port.close();}catch{state="standby";}}
-    }
-    return rememberBluetoothCheck(id,port,state);
-  }).finally(()=>{
-    busy.delete(port);
-    bluetoothProbes.delete(port);
-    if(timedOut)window.dispatchEvent(new Event(browserPrinterChanged));
-  });
-  // A timeout updates the indicator but does not release the real driver lock.
-  // Late completion closes the port before another probe or receipt can run.
-  const result=withPrinterDeadline(work,8000,"Bluetooth availability check timed out.").catch(()=>{
-    timedOut=true;
-    return rememberBluetoothCheck(id,port,"standby");
-  });
-  bluetoothProbes.set(port,{work,result});
-  return result;
-}
-export async function monitorBluetoothPrinter(terminalId:string,baudRate:number,isActive:()=>boolean=()=>true):Promise<BrowserPrinterAvailability>{
-  const id=key(terminalId,"Bluetooth");
-  if(!browserPrinterSupported("Bluetooth")||(!selections.has(id)&&!readBinding(id)))return "unknown";
-  try{
-    const ports=await withPrinterDeadline(authorizedPorts("Bluetooth"),3000,"Unable to detect authorized Bluetooth printer.");
-    if(!isActive())return "unknown";
-    const selected=restoreFromPorts(id,ports);
-    if(!selected||!ports.includes(selected.port)){bluetoothChecks.delete(id);return "disconnected";}
-    return await probeBluetooth(id,selected.port,baudRate);
-  }catch{return "unknown";}
+// Bluetooth status is passive only. An authorized SPP device can be ready to
+// accept an on-demand connection while Chrome reports it as disconnected.
+// Never open a serial port merely to update the indicator.
+function bluetoothStatus(port:PrinterPort):"detected"|"standby"{
+  return port.connected===true||(port.connected===undefined&&Boolean(port.writable))?"detected":"standby";
 }
 
 export async function detectBrowserPrinter(terminalId:string,transport:BrowserPrinterTransport):Promise<BrowserPrinterAvailability> {
@@ -163,7 +109,7 @@ export async function detectBrowserPrinter(terminalId:string,transport:BrowserPr
     const ports=await withPrinterDeadline(authorizedPorts(transport),3000,"Unable to detect authorized printer.");
     const selected=restoreFromPorts(id,ports);
     if(!selected||!ports.includes(selected.port))return "disconnected";
-    if(transport==="Bluetooth")return bluetoothStatus(id,selected.port);
+    if(transport==="Bluetooth")return bluetoothStatus(selected.port);
     if(selected.port.connected===false)return "disconnected";
     // Permission and logical availability do not prove physical printing success.
     return "detected";
@@ -210,7 +156,6 @@ export async function chooseBrowserPrinter(terminalId: string, transport: Browse
     : transport === "Bluetooth" ? (info.bluetoothServiceClassId ? "Bluetooth SPP printer" : "Bluetooth COM port") : "USB serial printer";
   const id = key(terminalId, transport);
   selections.set(id, { port, label });
-  if(transport==="Bluetooth")bluetoothChecks.delete(id);
   observe(port);
   // Remember whether the explicit selection is distinguishable within this
   // origin's granted ports; never request new permission during startup.
@@ -268,11 +213,6 @@ async function sendPackets(terminalId: string, transport: BrowserPrinterTranspor
   const selected=restored?selections.get(key(terminalId,transport)):undefined;
   if (!selected) throw new Error("The saved receipt printer is unavailable. Reconnect the printer or use system print.");
   const port=selected.port;
-  const id=key(terminalId,transport);
-  if(transport==="Bluetooth"){
-    const probe=bluetoothProbes.get(port);
-    if(probe)await withPrinterDeadline(probe.work,12000,"Bluetooth availability check is still finishing. Wait and try again.");
-  }
   if (busy.has(port)) throw new Error("Printer is busy or finishing a previous job. Wait or restart Chrome before reconnecting.");
   busy.add(port);
   let opening: Promise<void> | undefined;
@@ -300,10 +240,8 @@ async function sendPackets(terminalId: string, transport: BrowserPrinterTranspor
     stage="closing";onStage?.(stage);
     closing=port.close();
     await withPrinterDeadline(closing,5000,"Printer port did not close. Data may have printed; check paper before retrying.");
-    if(transport==="Bluetooth")rememberBluetoothCheck(id,port,"detected");
     complete=true;
   } catch(error) {
-    if(transport==="Bluetooth")rememberBluetoothCheck(id,port,"standby");
     // Retain the exact authorized port after a temporary driver failure; a
     // reconnect can reuse it, without going back to Settings or another chooser.
     window.dispatchEvent(new Event(browserPrinterChanged));
