@@ -1,4 +1,4 @@
-import { chooseWebUsbPrinterPort, listWebUsbPrinterPorts, webUsbPrinterEvents, webUsbPrinterSupported } from "./browserUsbPrinter";
+import { chooseWebUsbPrinterPort, listWebUsbPrinterPorts, webUsbPrinterEvents, webUsbPrinterSupported, savedUsbMonitorIdentity } from "./browserUsbPrinter";
 // Chrome desktop Web Serial: paired Bluetooth Classic SPP and USB serial
 // printers that accept ESC/POS raster commands. Browser permission is user-controlled.
 export type BrowserPrinterTransport = "Bluetooth" | "USB" | "USB (WebUSB)";
@@ -58,7 +58,15 @@ function restoreFromPorts(id:string, ports:PrinterPort[]): Selection | undefined
   // Browser enumeration may create a new object after unplug/replug. Do not
   // keep a stale object forever when a unique, already-authorized binding exists.
   if(current&&busy.has(current.port))return current;
-  const binding=readBinding(id);
+  let binding=readBinding(id);
+  // A previously authorised Windows-driver USB monitor can also identify the
+  // same printer if the operator explicitly switches to the direct WebUSB mode.
+  const directUsb=id.endsWith(":USB (WebUSB)");
+  if(!binding&&directUsb){
+    const terminal=id.slice(0,-":USB (WebUSB)".length);
+    const previous=savedUsbMonitorIdentity(terminal);
+    if(previous)binding={label:"USB direct "+previous.vendorId.toString(16).padStart(4,"0")+":"+previous.productId.toString(16).padStart(4,"0"),info:{usbVendorId:previous.vendorId,usbProductId:previous.productId,usbSerialNumber:previous.serialNumber},manualCom:false,autoRestore:true};
+  }
   if(!binding)return undefined;
   const info=binding.info;
   // If several indistinguishable ports were authorized when the operator chose
@@ -67,10 +75,19 @@ function restoreFromPorts(id:string, ports:PrinterPort[]): Selection | undefined
   // Anonymous COM ports are only restorable when the explicit initial choice
   // was the sole authorized serial port and it is still the sole one.
   if(!hasIdentity(info)&&(binding.autoRestore!==true||ports.length!==1))return undefined;
-  const matches=ports.filter(port=>sameInfo(normalizedInfo(port),info));
+  const matches=ports.filter(port=>{
+    const candidate=normalizedInfo(port);
+    return directUsb&&!info.usbSerialNumber
+      ?candidate.usbVendorId===info.usbVendorId&&candidate.usbProductId===info.usbProductId
+      :sameInfo(candidate,info);
+  });
   if(matches.length!==1||busy.has(matches[0]))return undefined;
   const selected={port:matches[0],label:binding.label};
   selections.set(id,selected);
+  if(directUsb){
+    // Upgrade an old model-only binding after the printer acquires a stable serial.
+    try{const storageKey=bindingKey(id);const value=JSON.stringify({...binding,info:normalizedInfo(selected.port),autoRestore:true});if(localStorage.getItem(storageKey)!==value)localStorage.setItem(storageKey,value);}catch{/* current session remains usable */}
+  }
   observe(selected.port);
   window.dispatchEvent(new Event(browserPrinterChanged));
   return selected;
@@ -148,7 +165,7 @@ export async function monitorBluetoothPrinter(terminalId:string,baudRate:number,
 
 export async function detectBrowserPrinter(terminalId:string,transport:BrowserPrinterTransport):Promise<BrowserPrinterAvailability> {
   const id=key(terminalId,transport);
-  if(!browserPrinterSupported(transport)||(!selections.has(id)&&!readBinding(id)))return "unknown";
+  if(!browserPrinterSupported(transport)||(!selections.has(id)&&!readBinding(id)&&!(transport==="USB (WebUSB)"&&savedUsbMonitorIdentity(terminalId))))return "unknown";
   try {
     const ports=await withPrinterDeadline(authorizedPorts(transport),3000,"Unable to detect authorized printer.");
     const selected=restoreFromPorts(id,ports);
@@ -162,7 +179,7 @@ export async function detectBrowserPrinter(terminalId:string,transport:BrowserPr
 export async function restoreBrowserPrinter(terminalId: string, transport: BrowserPrinterTransport): Promise<string | undefined> {
   const id = key(terminalId, transport);
   const existing = selections.get(id);
-  if(!browserPrinterSupported(transport)||(!existing&&!readBinding(id)))return undefined;
+  if(!browserPrinterSupported(transport)||(!existing&&!readBinding(id)&&!(transport==="USB (WebUSB)"&&savedUsbMonitorIdentity(terminalId))))return undefined;
   try {
     const ports=await withPrinterDeadline(authorizedPorts(transport),3000,"Unable to restore printer permission.");
     const restored=restoreFromPorts(id,ports);
@@ -347,3 +364,4 @@ export function sampleReceiptCanvas(paper: "58mm" | "80mm" | "A4", language: "EN
   ctx.textAlign="center";ctx.fillText(paper+" — TEST ONLY",width/2,190);
   return canvas;
 }
+

@@ -6,7 +6,7 @@ type UsbAlternate={alternateSetting:number;interfaceClass:number;endpoints:UsbEn
 type UsbInterface={interfaceNumber:number;alternate:UsbAlternate;alternates:UsbAlternate[]};
 type UsbConfiguration={configurationValue:number;interfaces:UsbInterface[]};
 type UsbDevice={
-  vendorId:number;productId:number;serialNumber?:string;productName?:string;
+  vendorId:number;productId:number;serialNumber?:string;productName?:string;deviceClass?:number;
   configurations:UsbConfiguration[];configuration?:UsbConfiguration|null;opened:boolean;
   open():Promise<void>;close():Promise<void>;selectConfiguration(value:number):Promise<void>;
   claimInterface(value:number):Promise<void>;releaseInterface(value:number):Promise<void>;
@@ -94,7 +94,7 @@ function readMonitor(terminalId:string):MonitorIdentity|undefined{
 }
 function saveMonitor(terminalId:string,identity:MonitorIdentity){
   monitorSelections.set(terminalId,identity);
-  try{localStorage.setItem(defaultUsbMonitorStoragePrefix+terminalId,JSON.stringify(identity));}catch{/* current tab only */}
+  try{const key=defaultUsbMonitorStoragePrefix+terminalId;const value=JSON.stringify(identity);if(localStorage.getItem(key)!==value)localStorage.setItem(key,value);}catch{/* current tab only */}
 }
 function previousDirectUsbMonitor(terminalId:string):MonitorIdentity|undefined{
   // Reuse the same terminal's explicitly selected WebUSB printer from earlier setups.
@@ -105,6 +105,14 @@ function previousDirectUsbMonitor(terminalId:string):MonitorIdentity|undefined{
   }catch{/* no previous USB selection */}
   return undefined;
 }
+// Presence monitoring does not require an ESC/POS bulk endpoint or access to
+// the Windows-owned interface. Reuse printer-class USB authorisations.
+function isPrinterClass(device:UsbDevice):boolean{
+  return device.deviceClass===7||device.configurations.some(config=>config.interfaces.some(iface=>iface.alternates.some(alt=>alt.interfaceClass===7)));
+}
+export function savedUsbMonitorIdentity(terminalId:string):MonitorIdentity|undefined{
+  return readMonitor(terminalId)||previousDirectUsbMonitor(terminalId);
+}
 export async function identifyDefaultUsbMonitor(terminalId:string):Promise<void>{
   const usb=access();if(!usb)throw new Error("USB monitoring requires supported Chrome over HTTPS.");
   const device=await usb.requestDevice({filters:[{classCode:7}]});
@@ -114,16 +122,17 @@ export async function identifyDefaultUsbMonitor(terminalId:string):Promise<void>
 export async function detectDefaultUsbMonitor(terminalId:string):Promise<"connected"|"disconnected"|"unknown">{
   const usb=access();
   try{
-    let identity=readMonitor(terminalId)||previousDirectUsbMonitor(terminalId);
+    let identity=savedUsbMonitorIdentity(terminalId);
     // A saved identity can be checked by Windows even after Chrome revokes USB access.
     const nativeConfigured=statusConnectorConfigured();
     let nativeState:"connected"|"disconnected"|"unknown"="unknown";
-    const attached=usb?await usb.getDevices().catch(()=>[]):[];
+    let enumerationSucceeded=false;
+    const attached=usb?await usb.getDevices().then(devices=>{enumerationSucceeded=true;return devices;}).catch(()=>[]):[];
     if(!identity){
       // No prompt on startup: reuse the prior explicit selection, or the sole
       // previously authorized printer-class device. This only monitors USB presence;
       // Windows still decides where receipts actually print.
-      const candidates=attached.filter(device=>Boolean(route(device)));
+      const candidates=attached.filter(isPrinterClass);
       if(candidates.length!==1)return "unknown";
       identity=monitorIdentity(candidates[0]);
     }
@@ -141,6 +150,7 @@ export async function detectDefaultUsbMonitor(terminalId:string):Promise<"connec
       try{nativeState=await nativeUsbPresence(identity);return nativeState;}catch{/* unavailable companion */}
     }
     // The saved identity remains intact so a later USB connect event can recover.
-    return usb&&!nativeConfigured?"disconnected":"unknown";
+    return enumerationSucceeded&&!nativeConfigured?"disconnected":"unknown";
   }catch{return "unknown";}
 }
+

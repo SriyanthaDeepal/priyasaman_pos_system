@@ -4,9 +4,9 @@ import { Dialog, DialogTitle, DialogContent, DialogActions } from "@mui/material
 import { PrintOutlined, QrCodeOutlined, QrCodeScannerOutlined, PointOfSaleOutlined, MonitorOutlined, ScaleOutlined, CreditCardOutlined, SettingsOutlined, TuneOutlined } from "@mui/icons-material";
 import PosDropdown from "../../components/common/PosDropdown";
 import { retailRequest } from "../../retailApi";
-import { hardwareSettingsKey, hardwareSettingsChanged, receiptPaper, receiptBaudRate, testReceiptPrinter, isSystemDefaultPrinter, systemDefaultPrinterConnection, receiptConnectionChecks, receiptUsbConnection, detectAutomaticPrinter, normalizePrinterDetection, type ReceiptPrinterDetection, type InstalledPrinter } from "./receiptPrinter";
-import { browserPrinterChanged, browserPrinterEvents, withPrinterDeadline, browserPrinterLabel, browserPrinterSupported, chooseBrowserPrinter, isBrowserDirect, detectBrowserPrinter, type PrinterStage } from "./browserReceiptPrinter";
-import { detectDefaultUsbMonitor, identifyDefaultUsbMonitor, defaultUsbMonitorChanged, webUsbPrinterSupported } from "./browserUsbPrinter";
+import { hardwareSettingsKey, hardwareSettingsChanged, receiptPaper, receiptBaudRate, testReceiptPrinter, isSystemDefaultPrinter, systemDefaultPrinterConnection, receiptConnectionChecks, receiptUsbConnection, watchWebReceiptConnections, combinedReceiptStatus, type WebReceiptConnectionStates, type ReceiptPrinterDetection, type InstalledPrinter } from "./receiptPrinter";
+import { browserPrinterChanged, browserPrinterEvents, withPrinterDeadline, browserPrinterLabel, browserPrinterSupported, chooseBrowserPrinter, isBrowserDirect, type PrinterStage } from "./browserReceiptPrinter";
+import { identifyDefaultUsbMonitor, defaultUsbMonitorChanged, webUsbPrinterSupported } from "./browserUsbPrinter";
 import { connectorConfigured, getSystemPrinterBridge, pairPrinterConnector, printerConnectorChanged, unpairPrinterConnector } from "./localPrinterConnector";
 import { printDocument } from "../../components/common/PrintButton/printDocument";
 import { loadBusinessProfile } from "./businessProfile";
@@ -47,7 +47,8 @@ export default function HardwareSettings({language,token,terminalId,editorRef,on
  const [detecting,setDetecting]=useState(false);
  const [testing,setTesting]=useState(false);
  const [stage,setStage]=useState<PrinterStage|undefined>();
- const [directStatus,setDirectStatus]=useState<ReceiptPrinterDetection>("unknown");
+ const [webStates,setWebStates]=useState<WebReceiptConnectionStates>({usb:"unknown",bluetooth:"unknown"});
+ const directStatus=combinedReceiptStatus(webStates);
  const [printerNotice,setPrinterNotice]=useState<{message:string;error:boolean}>();
  const nativeDesktop=window.posPrinter;
  const [connectorCode,setConnectorCode]=useState("");
@@ -147,29 +148,14 @@ export default function HardwareSettings({language,token,terminalId,editorRef,on
  useImperativeHandle(editorRef,()=>({validate(){},async save(){if(!dirty)return;localStorage.setItem(storageKey,JSON.stringify(values));setSaved(values);window.dispatchEvent(new Event(hardwareSettingsChanged));}}));
  const selectedAvailable=printerScanned && printers.some(p=>p.name===selectedPrinter);
  useEffect(()=>{
-   setDirectStatus("unknown");
-   if(!isReceipt||!terminal||(!automatic&&!browserDefault&&(!webSupported||!isBrowserDirect(transport))))return;
-   let live=true,running=false,pending=false;
-   const check=async()=>{
-     if(!live)return;if(running){pending=true;return;}running=true;
-     try{
-       const result=automatic?await detectAutomaticPrinter({terminalId:terminal,connection:transport,deviceName:selectedPrinter,paperSize:receiptPaper(get("paper","80 mm")),copies:1,baudRate:receiptBaudRate(get("baudRate","9600")),usbEnabled,bluetoothEnabled}):browserDefault?await withPrinterDeadline(detectDefaultUsbMonitor(terminal),8000,"USB status check timed out."):isBrowserDirect(transport)?normalizePrinterDetection(await detectBrowserPrinter(terminal,transport)):"unknown";
-       if(live&&!pending)setDirectStatus(result);
-     }catch{if(live&&!pending)setDirectStatus("unknown");}
-     finally{running=false;if(pending&&live){pending=false;void check();}}
-   };
-   const refresh=()=>void check();const events=browserPrinterEvents();
-   window.addEventListener(browserPrinterChanged,refresh);
-   window.addEventListener(defaultUsbMonitorChanged,refresh);
-   window.addEventListener("focus",refresh);
-   for(const source of events){source.addEventListener("connect",refresh);source.addEventListener("disconnect",refresh);}
-   const timer=window.setInterval(()=>{if(!running)refresh();},browserDefault||automatic?1000:5000);void check();
-   return()=>{live=false;window.clearInterval(timer);window.removeEventListener(browserPrinterChanged,refresh);window.removeEventListener(defaultUsbMonitorChanged,refresh);window.removeEventListener("focus",refresh);for(const source of events){source.removeEventListener("connect",refresh);source.removeEventListener("disconnect",refresh);}};
- },[isReceipt,webSupported,browserDefault,automatic,terminal,transport,selectedPrinter]);
+   if(!webReceipt||!terminal){setWebStates({usb:"unknown",bluetooth:"unknown"});return;}
+   return watchWebReceiptConnections(()=>({terminalId:terminal,connection:transport,deviceName:selectedPrinter,paperSize:"80mm",copies:1,usbEnabled,bluetoothEnabled}),setWebStates);
+ },[webReceipt,terminal,transport,selectedPrinter,usbEnabled,bluetoothEnabled]);
  const browserLabel=direct&&isBrowserDirect(transport)?browserPrinterLabel(terminal,transport):undefined;
  const paper=receiptPaper(get("paper","80 mm"));
  const connectionStatus:ReceiptPrinterDetection=!isReceipt||!transport||detecting?"unknown":browserDefault||direct||automatic?directStatus:systemDefault?(printerScanned?(printers.some(p=>p.isDefault)?"connected":"disconnected"):"unknown"):selectedAvailable?"connected":printerScanned&&selectedPrinter?"disconnected":"unknown";
- const statusLabel=connectionStatus==="connected"?t("Connected","සම්බන්ධයි"):connectionStatus==="disconnected"?t("Disconnected","සම්බන්ධ නැත"):t("Not checked","පරීක්ෂා කර නැත");
+ const connectionLabel=(state:ReceiptPrinterDetection)=>state==="connected"?t("Connected","සම්බන්ධයි"):state==="disconnected"?t("Disconnected","සම්බන්ධ නැත"):t("Not checked","පරීක්ෂා කර නැත");
+ const statusLabel=connectionLabel(connectionStatus);
  const canTest=Boolean(terminal&&transport)&&(automatic?(directStatus==="connected"||Boolean(browserPrinterLabel(terminal,"Bluetooth"))&&paper!=="A4"):systemDefault?(browserDefault||printers.some(p=>p.isDefault)):direct?Boolean(browserLabel)&&paper!=="A4":Boolean(desktop)&&selectedAvailable);
  async function pairConnector(){
    if(pairing||!connectorCode.trim())return;
@@ -230,8 +216,8 @@ export default function HardwareSettings({language,token,terminalId,editorRef,on
  <div className="st-security-policy-grid">
  <section className="st-security-policy-group"><h4><SettingsOutlined/>{t("Device Configuration","උපාංග සැකසුම්")}</h4>
  {webReceipt?<div className="st-security-field"><span>{t("Connection type","සම්බන්ධතා වර්ගය")}</span><div style={{display:"flex",gap:24,flexWrap:"wrap"}}>
- <label className="st-security-check"><input type="checkbox" checked={usbEnabled} disabled={!terminal||detecting||testing||pairing} onChange={e=>toggleReceiptConnection("USB",e.target.checked)}/><span>USB</span></label>
- <label className="st-security-check"><input type="checkbox" checked={bluetoothEnabled} disabled={!terminal||detecting||testing||pairing} onChange={e=>toggleReceiptConnection("Bluetooth",e.target.checked)}/><span>Bluetooth</span></label>
+ <label className="st-security-check"><input type="checkbox" checked={usbEnabled} disabled={!terminal||detecting||testing||pairing} onChange={e=>toggleReceiptConnection("USB",e.target.checked)}/><span>USB</span>{usbEnabled&&<small role="status" style={{color:webStates.usb==="connected"?"#16803d":webStates.usb==="disconnected"?"#b42318":"inherit"}}>{connectionLabel(webStates.usb)}</small>}</label>
+ <label className="st-security-check"><input type="checkbox" checked={bluetoothEnabled} disabled={!terminal||detecting||testing||pairing} onChange={e=>toggleReceiptConnection("Bluetooth",e.target.checked)}/><span>Bluetooth</span>{bluetoothEnabled&&<small role="status" style={{color:webStates.bluetooth==="connected"?"#16803d":webStates.bluetooth==="disconnected"?"#b42318":"inherit"}}>{connectionLabel(webStates.bluetooth)}</small>}</label>
  </div>{usbEnabled&&<label className="st-security-field">{t("USB method","USB ක්‍රමය")}<PosDropdown compactMenu aria-label={t("USB method","USB ක්‍රමය")} value={receiptConnectionOption(usbMethod)} disabled={!terminal||detecting||testing||pairing} onChange={e=>changeReceiptConnection(e.target.value)}>{usbConnections.map(value=><option key={value} value={value}>{receiptConnectionLabel(value)}</option>)}</PosDropdown></label>}</div>:isReceipt&&<label className="st-security-field">{t("Connection type","සම්බන්ධතා වර්ගය")}<PosDropdown compactMenu aria-label={t("Connection type","සම්බන්ධතා වර්ගය")} disabled={!terminal||detecting||testing||pairing} value={receiptConnectionOption(transport)} onChange={e=>changeReceiptConnection(e.target.value)}><option value="" disabled>{t("Select connection","සම්බන්ධතාව තෝරන්න")}</option>{receiptConnections.map(value=><option key={value} value={value}>{receiptConnectionLabel(value)}</option>)}</PosDropdown></label>}
 
  {isReceipt&&!nativeDesktop&&((Boolean(transport)&&!direct&&!systemDefault&&!automatic&&!desktop)||transport==="USB (WebUSB)"||transport==="USB")&&<button type="button" className="st-reset" disabled={!terminal||detecting||testing||pairing} onClick={()=>changeReceiptConnection(systemDefaultPrinterConnection)}>{t("Use normal USB / Windows printer","සාමාන්‍ය USB / Windows මුද්‍රණ යන්ත්‍රය භාවිත කරන්න")}</button>}
@@ -258,4 +244,5 @@ export default function HardwareSettings({language,token,terminalId,editorRef,on
  <div className="st-hardware-receipt-preview"><small>{t("Receipt layout","රිසිට්පත් ආකෘතිය")} · {get("paper","80 mm")}</small><div className="st-hardware-paper">{sampleReceipt}</div></div></div></DialogContent><DialogActions><button type="button" className="st-reset" disabled={!canTest||detecting||testing} onClick={()=>void runTest()}>{testing?testingLabel:t("Test print","පරීක්ෂණ මුද්‍රණය")}</button><button type="button" className="st-reset" onClick={()=>setReceipt(false)}>{t("Done","හරි")}</button></DialogActions></Dialog>}
  </section>;
 }
+
 

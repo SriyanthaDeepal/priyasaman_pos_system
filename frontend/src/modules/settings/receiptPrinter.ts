@@ -1,8 +1,7 @@
 import { previewKey } from "../../retailPreview";
 import { browserPrinterChanged, browserPrinterEvents, detectBrowserPrinter, monitorBluetoothPrinter, releaseBluetoothPrinterMonitor, withPrinterDeadline, isBrowserDirect, sampleReceiptCanvas, sendBrowserReceipt, sendBrowserTextTest, type PrinterStage } from "./browserReceiptPrinter";
-import { statusConnectorConfigured, statusConnectorStorageKey } from "./localDeviceStatus";
-import { detectDefaultUsbMonitor, defaultUsbMonitorChanged, defaultUsbMonitorStoragePrefix } from "./browserUsbPrinter";
-import { getSystemPrinterBridge, connectorStorageKey, printerConnectorChanged, type PrinterBridge } from "./localPrinterConnector";
+import { detectDefaultUsbMonitor, defaultUsbMonitorChanged } from "./browserUsbPrinter";
+import { getSystemPrinterBridge, printerConnectorChanged, type PrinterBridge } from "./localPrinterConnector";
 
 export type ReceiptPaper = "58mm" | "80mm" | "A4";
 export type InstalledPrinter = { name: string; displayName: string; isDefault: boolean };
@@ -44,8 +43,10 @@ async function usbRouteState(settings:ReceiptPrinterSettings):Promise<ReceiptPri
   const connection=receiptUsbConnection(settings.connection);
   try {
     if(isBrowserDirect(connection))return normalizePrinterDetection(await detectBrowserPrinter(settings.terminalId,connection));
-    const presence=await withPrinterDeadline(detectDefaultUsbMonitor(settings.terminalId),8000,"USB status check timed out.");
-    if(presence!=="connected"||isSystemDefaultPrinter(connection))return presence;
+    if(isSystemDefaultPrinter(connection)||isDualReceiptPrinter(settings)){
+      const presence=await withPrinterDeadline(detectDefaultUsbMonitor(settings.terminalId),8000,"USB status check timed out.");
+      if(presence!=="connected"||isSystemDefaultPrinter(connection))return presence;
+    }
     const bridge=getSystemPrinterBridge();
     if(!bridge||!settings.deviceName)return "unknown";
     const rows=await withPrinterDeadline(bridge.list(),6000,"Unable to detect installed printer.");
@@ -74,113 +75,95 @@ export async function resolveAutomaticReceiptPrinter(settings:ReceiptPrinterSett
   throw new Error("Neither the USB receipt printer nor the saved Bluetooth printer is available. Connect the printer and try again.");
 }
 
-// Monitor only the saved terminal’s receipt printer. Bluetooth keeps its
-// authorized serial link open; no test data or permission prompts are sent.
-export function watchReceiptPrinter(terminalId:string,onState:(state:ReceiptPrinterDetection)=>void):()=>void {
-  let stopped=false;
-  let running=false;
-  let pending=false;
-  let last:ReceiptPrinterDetection="unknown";
-  const deviceRetryTimers=new Set<number>();
+export type WebReceiptConnectionStates={usb:ReceiptPrinterDetection;bluetooth:ReceiptPrinterDetection};
+export function combinedReceiptStatus(states:WebReceiptConnectionStates):ReceiptPrinterDetection{
+  return states.usb==="connected"||states.bluetooth==="connected"?"connected":states.usb==="disconnected"||states.bluetooth==="disconnected"?"disconnected":"unknown";
+}
+// USB and Bluetooth have independent in-flight checks. A slow Bluetooth
+// enumeration/open must never postpone publishing USB plug/unplug status.
+export function watchWebReceiptConnections(getSettings:()=>ReceiptPrinterSettings,onState:(states:WebReceiptConnectionStates)=>void,maintain=false):()=>void{
+  let live=true;
+  let revision=0;
+  let signature="";
+  let owner:string|undefined;
+  let states:WebReceiptConnectionStates={usb:"unknown",bluetooth:"unknown"};
+  let usbRunning=false,bluetoothRunning=false;
+  const publish=(kind:keyof WebReceiptConnectionStates,value:ReceiptPrinterDetection,version:number)=>{
+    if(live&&version===revision&&states[kind]!==value){states={...states,[kind]:value};onState(states);}
+  };
+  const refresh=()=>{
+    if(!live||document.hidden)return;
+    const settings=getSettings();
+    const checks=receiptConnectionChecks(settings.connection,settings.usbEnabled,settings.bluetoothEnabled);
+    const next=JSON.stringify([settings.terminalId,settings.connection,settings.deviceName,settings.baudRate,checks]);
+    if(next!==signature){
+      signature=next;revision++;
+      states=checks.usbEnabled||checks.bluetoothEnabled?{usb:"unknown",bluetooth:"unknown"}:{usb:"disconnected",bluetooth:"disconnected"};
+      onState(states);
+    }
+    if(maintain&&owner&&(!checks.bluetoothEnabled||owner!==settings.terminalId)){
+      releaseBluetoothPrinterMonitor(owner);owner=undefined;
+    }
+    const terminal=settings.terminalId;
+    if(!terminal)return;
+    const version=revision;
+    if(checks.usbEnabled&&!usbRunning){
+      usbRunning=true;
+      void usbRouteState(settings).then(value=>publish("usb",value,version),()=>publish("usb","unknown",version)).finally(()=>{usbRunning=false;});
+    }
+    if(checks.bluetoothEnabled&&!bluetoothRunning){
+      bluetoothRunning=true;
+      if(maintain)owner=terminal;
+      const work=maintain?monitorBluetoothPrinter(terminal,settings.baudRate??9600,()=>{const active=getSettings();return live&&version===revision&&active.terminalId===terminal&&receiptConnectionChecks(active.connection,active.usbEnabled,active.bluetoothEnabled).bluetoothEnabled;}):detectBrowserPrinter(terminal,"Bluetooth");
+      void work.then(value=>publish("bluetooth",normalizePrinterDetection(value),version),()=>publish("bluetooth","unknown",version)).finally(()=>{bluetoothRunning=false;});
+    }
+  };
   const events=browserPrinterEvents();
-  onState(last);
-  const publish=(state:ReceiptPrinterDetection)=>{
-    if(!stopped&&!pending&&state!==last){last=state;onState(state);}
-  };
-  async function scan(){
-    if(stopped||document.hidden)return;
-    if(running){pending=true;return;}
-    running=true;
-    try {
-      const settings=readReceiptPrinter(terminalId);
-      if((settings.connection!=="Bluetooth"&&!isDualReceiptPrinter(settings))||window.posPrinter)releaseBluetoothPrinterMonitor(terminalId);
-      if(!window.posPrinter&&settings.usbEnabled===false&&settings.bluetoothEnabled===false){publish("disconnected");return;}
-      if(isDualReceiptPrinter(settings)&&!window.posPrinter){
-        publish(await detectAutomaticPrinter(settings,true,()=>!stopped&&isDualReceiptPrinter(readReceiptPrinter(terminalId))));
-        return;
-      }
-      if(isSystemDefaultPrinter(settings.connection)){
-        // Chrome cannot inspect the Windows print queue. A separately authorized USB device
-        // can be observed without taking over its driver or sending print data.
-        const defaultBridge=window.posPrinter;
-        if(!defaultBridge){
-          try{publish(await withPrinterDeadline(detectDefaultUsbMonitor(terminalId),8000,"USB status check timed out."));}catch{publish("unknown");}
-          return;
-        }
-        const rows=await withPrinterDeadline(defaultBridge.list(),6000,"Unable to detect default receipt printer.");
-        publish(rows.some(row=>row.isDefault)?"connected":"disconnected");return;
-      }
-      const bridge=window.posPrinter || (!isBrowserDirect(settings.connection)?getSystemPrinterBridge():undefined);
-      if(bridge){
-        if(!settings.deviceName){publish("unknown");return;}
-        const rows=await withPrinterDeadline(bridge.list(),6000,"Unable to detect installed receipt printer.");
-        publish(rows.some(row=>row.name===settings.deviceName)?"connected":"disconnected");
-      }else if(isBrowserDirect(settings.connection)){
-        const state=settings.connection==="Bluetooth"
-          ?await monitorBluetoothPrinter(terminalId,settings.baudRate??9600,()=>!stopped&&readReceiptPrinter(terminalId).connection==="Bluetooth")
-          :await detectBrowserPrinter(terminalId,settings.connection);
-        publish(normalizePrinterDetection(state));
-      }else{
-        publish(settings.deviceName?"disconnected":"unknown");
-      }
-    }catch{publish("disconnected");}
-    finally {
-      running=false;
-      if(pending&&!stopped){pending=false;void scan();}
-    }
-  }
-  const refresh=()=>{void scan();};
-  // A hardware event can arrive before Chrome finishes enumerating the USB
-  // printer. Recheck briefly after the event; no device open, print or prompt.
-  const clearDeviceRetries=()=>{
-    for(const retry of deviceRetryTimers)window.clearTimeout(retry);
-    deviceRetryTimers.clear();
-  };
-  const onDeviceChange=()=>{
-    clearDeviceRetries();
-    refresh();
-    for(const delay of [150,500,1200,2500]){
-      const retry=window.setTimeout(()=>{
-        deviceRetryTimers.delete(retry);
-        if(!running)refresh();
-      },delay);
-      deviceRetryTimers.add(retry);
-    }
-  };
-  const onStorage=(event:StorageEvent)=>{if(event.key===null||event.key===hardwareSettingsKey||event.key===connectorStorageKey||event.key===statusConnectorStorageKey||event.key.startsWith("priyasaman-receipt-printer-v1:")||event.key.startsWith(defaultUsbMonitorStoragePrefix))refresh();};
-  window.addEventListener(hardwareSettingsChanged,refresh);
-  window.addEventListener(printerConnectorChanged,refresh);
-  window.addEventListener(browserPrinterChanged,refresh);
-  window.addEventListener(defaultUsbMonitorChanged,refresh);
-  window.addEventListener("storage",onStorage);
-  window.addEventListener("focus",refresh);
+  const changes=[hardwareSettingsChanged,printerConnectorChanged,browserPrinterChanged,defaultUsbMonitorChanged,"storage","focus"];
+  for(const event of changes)window.addEventListener(event,refresh);
+  for(const source of events){source.addEventListener("connect",refresh);source.addEventListener("disconnect",refresh);}
   document.addEventListener("visibilitychange",refresh);
-  for(const source of events){source.addEventListener("connect",onDeviceChange);source.addEventListener("disconnect",onDeviceChange);}
-  const timer=window.setInterval(()=>{if(!running)refresh();},5000);
-  // Recover promptly even if Chrome misses a connect event. Only use the
-  // fast fallback for browser device monitoring, not native print queues.
-  const usbRecoveryTimer=window.setInterval(()=>{
-    if(running||window.posPrinter)return;
-    const settings=readReceiptPrinter(terminalId);
-    const connection=settings.connection;
-    if(isDualReceiptPrinter(settings)||(isSystemDefaultPrinter(connection)&&(last!=="connected"||statusConnectorConfigured()))||(isBrowserDirect(connection)&&last!=="connected"))refresh();
-  },1000);
+  const timer=window.setInterval(refresh,1000);
   refresh();
   return ()=>{
-    stopped=true;
-    releaseBluetoothPrinterMonitor(terminalId);
+    live=false;
+    if(maintain&&owner)releaseBluetoothPrinterMonitor(owner);
     window.clearInterval(timer);
-    window.clearInterval(usbRecoveryTimer);
-    clearDeviceRetries();
-    window.removeEventListener(hardwareSettingsChanged,refresh);
-    window.removeEventListener(printerConnectorChanged,refresh);
-    window.removeEventListener(browserPrinterChanged,refresh);
-    window.removeEventListener(defaultUsbMonitorChanged,refresh);
-    window.removeEventListener("storage",onStorage);
-    window.removeEventListener("focus",refresh);
+    for(const event of changes)window.removeEventListener(event,refresh);
+    for(const source of events){source.removeEventListener("connect",refresh);source.removeEventListener("disconnect",refresh);}
     document.removeEventListener("visibilitychange",refresh);
-    for(const source of events){source.removeEventListener("connect",onDeviceChange);source.removeEventListener("disconnect",onDeviceChange);}
   };
+}
+
+// Desktop keeps its existing installed-printer queue detection. Browser USB
+// and Bluetooth have their own independent physical connection monitor.
+export function watchReceiptPrinter(terminalId:string,onState:(state:ReceiptPrinterDetection)=>void):()=>void {
+  if(!window.posPrinter)return watchWebReceiptConnections(()=>readReceiptPrinter(terminalId),states=>onState(combinedReceiptStatus(states)),true);
+  let live=true,running=false,pending=false;
+  let last:ReceiptPrinterDetection="unknown";
+  onState(last);
+  const publish=(state:ReceiptPrinterDetection)=>{if(live&&state!==last){last=state;onState(state);}};
+  const scan=async()=>{
+    if(!live||document.hidden)return;
+    if(running){pending=true;return;}
+    running=true;
+    try{
+      const settings=readReceiptPrinter(terminalId);
+      const bridge=window.posPrinter;
+      if(!bridge){publish("unknown");return;}
+      if(!isSystemDefaultPrinter(settings.connection)&&!settings.deviceName){publish("unknown");return;}
+      const rows=await withPrinterDeadline(bridge.list(),6000,"Unable to detect installed receipt printer.");
+      publish(rows.some(row=>isSystemDefaultPrinter(settings.connection)?row.isDefault:row.name===settings.deviceName)?"connected":"disconnected");
+    }catch{publish("disconnected");}
+    finally{running=false;if(pending&&live){pending=false;void scan();}}
+  };
+  const refresh=()=>void scan();
+  const changes=[hardwareSettingsChanged,printerConnectorChanged,"storage","focus"];
+  for(const event of changes)window.addEventListener(event,refresh);
+  document.addEventListener("visibilitychange",refresh);
+  const timer=window.setInterval(refresh,5000);
+  refresh();
+  return ()=>{live=false;window.clearInterval(timer);for(const event of changes)window.removeEventListener(event,refresh);document.removeEventListener("visibilitychange",refresh);};
 }
 export function receiptPaper(value: unknown): ReceiptPaper {
   return value === "58 mm" ? "58mm" : value === "A4" ? "A4" : "80mm";
@@ -195,7 +178,7 @@ export function readReceiptPrinter(terminalId?: string): ReceiptPrinterSettings 
     const key = (field: string) => terminalId + ":receipt:" + field;
     const storedConnection=String(values[key("connection")] ?? "System printer");
     const checks=receiptConnectionChecks(storedConnection,values[key("usbEnabled")],values[key("bluetoothEnabled")]);
-    const connection=window.posPrinter?storedConnection===legacyCombinedConnection?systemDefaultPrinterConnection:storedConnection:checks.usbEnabled?receiptUsbConnection(storedConnection):checks.bluetoothEnabled?"Bluetooth":"";
+    const connection=window.posPrinter?storedConnection===legacyCombinedConnection?systemDefaultPrinterConnection:storedConnection:checks.usbEnabled?receiptUsbConnection(values[key("usbConnection")]??storedConnection):checks.bluetoothEnabled?"Bluetooth":"";
     return { ...checks, deviceName: typeof values[key("device")] === "string" ? values[key("device")] : "",
       paperSize: receiptPaper(values[key("paper")]), copies: receiptCopies(values[key("copies")]),
       connection, terminalId, baudRate: receiptBaudRate(values[key("baudRate")]) };
@@ -228,5 +211,6 @@ export async function testReceiptPrinter(settings: ReceiptPrinterSettings, langu
     '<p>1 × 100.00</p><hr><b>TOTAL: Rs. 100.00</b><p>TEST ONLY — NOT A SALE</p></div>';
   await bridge.printReceipt({ ...settings, copies: 1, html, styles: "", title: "Receipt printer test" });
 }
+
 
 
