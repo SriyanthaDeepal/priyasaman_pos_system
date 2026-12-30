@@ -32,8 +32,7 @@ function readBinding(id: string): Binding | undefined {
 function observe(port: PrinterPort) {
   if (observed.has(port)) return;
   observed.add(port);
-  // A Bluetooth port can disconnect when a serial session is closed. Keep the
-  // user's selection; a later open confirms whether the printer is reachable.
+  // A Bluetooth port can disconnect when its serial session is closed.
   const notify = () => window.dispatchEvent(new Event(browserPrinterChanged));
   port.addEventListener("connect", notify);
   port.addEventListener("disconnect", notify);
@@ -76,6 +75,77 @@ function restoreFromPorts(id:string, ports:PrinterPort[]): Selection | undefined
   window.dispatchEvent(new Event(browserPrinterChanged));
   return selected;
 }
+// A configured Bluetooth printer uses one live session while the saved terminal
+// is monitored. Opening a serial connection sends no receipt or test data.
+// USB printing retains the previous open/write/close lifecycle.
+type BluetoothSession={owners:Set<string>;baudRate:number;opening?:Promise<void>;closing?:Promise<void>;retryAt:number};
+const bluetoothSessions=new Map<PrinterPort,BluetoothSession>();
+const bluetoothOwners=new Map<string,PrinterPort>();
+const notifyPrinter=()=>window.dispatchEvent(new Event(browserPrinterChanged));
+function closeIdleBluetooth(port:PrinterPort,session:BluetoothSession){
+  if(session.owners.size||session.opening||session.closing||busy.has(port))return;
+  if(!port.writable){bluetoothSessions.delete(port);return;}
+  busy.add(port);
+  session.closing=Promise.resolve().then(()=>port.close()).catch(()=>{}).finally(()=>{
+    session.closing=undefined;busy.delete(port);
+    if(!session.owners.size)bluetoothSessions.delete(port);
+    notifyPrinter();
+  });
+}
+export function releaseBluetoothPrinterMonitor(terminalId:string){
+  const port=bluetoothOwners.get(terminalId);
+  if(!port)return;
+  bluetoothOwners.delete(terminalId);
+  const session=bluetoothSessions.get(port);
+  if(session){session.owners.delete(terminalId);closeIdleBluetooth(port,session);}
+}
+function attachBluetooth(terminalId:string,port:PrinterPort,baudRate:number){
+  if(bluetoothOwners.get(terminalId)!==port){
+    releaseBluetoothPrinterMonitor(terminalId);
+    bluetoothOwners.set(terminalId,port);
+  }
+  let session=bluetoothSessions.get(port);
+  if(!session){session={owners:new Set(),baudRate,retryAt:0};bluetoothSessions.set(port,session);}
+  session.owners.add(terminalId);
+  session.baudRate=baudRate;
+  return session;
+}
+function maintainBluetooth(port:PrinterPort,session:BluetoothSession){
+  if(session.opening||session.closing||busy.has(port))return;
+  if(Date.now()<session.retryAt)return;
+  if(port.writable){
+    if(port.connected!==false)return;
+    // A wireless disconnect may leave an invalid stream until it is closed.
+    session.retryAt=Date.now()+5000;
+    busy.add(port);
+    session.closing=Promise.resolve().then(()=>port.close()).catch(()=>{}).finally(()=>{
+      session.closing=undefined;busy.delete(port);closeIdleBluetooth(port,session);notifyPrinter();
+    });
+    return;
+  }
+  session.retryAt=Date.now()+10000;
+  // Keep one pending open, even if the driver takes a long time. No concurrent
+  // opens, and a late completion is closed when the monitor has been released.
+  session.opening=Promise.resolve().then(()=>port.open({baudRate:session.baudRate,dataBits:8,stopBits:1,parity:"none",flowControl:"none"}));
+  void session.opening.then(()=>{},()=>{session.retryAt=Date.now()+10000;}).finally(()=>{
+    session.opening=undefined;closeIdleBluetooth(port,session);notifyPrinter();
+  });
+}
+export async function monitorBluetoothPrinter(terminalId:string,baudRate:number,isActive:()=>boolean=()=>true):Promise<BrowserPrinterAvailability>{
+  const id=key(terminalId,"Bluetooth");
+  if(!browserPrinterSupported("Bluetooth")||(!selections.has(id)&&!readBinding(id))){releaseBluetoothPrinterMonitor(terminalId);return "unknown";}
+  try{
+    const ports=await withPrinterDeadline(authorizedPorts("Bluetooth"),3000,"Unable to detect authorized Bluetooth printer.");
+    if(!isActive())return "unknown";
+    const selected=restoreFromPorts(id,ports);
+    if(!selected||!ports.includes(selected.port)){releaseBluetoothPrinterMonitor(terminalId);return "disconnected";}
+    const port=selected.port;
+    const session=attachBluetooth(terminalId,port,baudRate);
+    maintainBluetooth(port,session);
+    return port.writable&&port.connected!==false?"detected":"standby";
+  }catch{return "unknown";}
+}
+
 export async function detectBrowserPrinter(terminalId:string,transport:BrowserPrinterTransport):Promise<BrowserPrinterAvailability> {
   const id=key(terminalId,transport);
   if(!browserPrinterSupported(transport)||(!selections.has(id)&&!readBinding(id)))return "unknown";
@@ -83,7 +153,8 @@ export async function detectBrowserPrinter(terminalId:string,transport:BrowserPr
     const ports=await withPrinterDeadline(authorizedPorts(transport),3000,"Unable to detect authorized printer.");
     const selected=restoreFromPorts(id,ports);
     if(!selected||!ports.includes(selected.port))return "disconnected";
-    if(selected.port.connected===false)return transport==="Bluetooth"?"standby":"disconnected";
+    if(transport==="Bluetooth")return selected.port.writable&&selected.port.connected!==false?"detected":"standby";
+    if(selected.port.connected===false)return "disconnected";
     // Permission and logical availability do not prove physical printing success.
     return "detected";
   }catch{return "unknown";}
@@ -195,7 +266,8 @@ async function sendPackets(terminalId: string, transport: BrowserPrinterTranspor
   let stage: PrinterStage="connecting";
   try {
     onStage?.(stage);
-    opening=port.open({baudRate,dataBits:8,stopBits:1,parity:"none",flowControl:"none"});
+    const session=transport==="Bluetooth"?bluetoothSessions.get(port):undefined;
+    opening=session?.opening??(transport==="Bluetooth"&&port.writable?Promise.resolve():port.open({baudRate,dataBits:8,stopBits:1,parity:"none",flowControl:"none"}));
     await withPrinterDeadline(opening,8000,"Bluetooth/USB port did not open within 8 seconds. Check power, pairing and the outgoing serial port.");
     if (!port.writable) throw new Error("The selected serial port is not writable.");
     writer=port.writable.getWriter();
@@ -211,10 +283,14 @@ async function sendPackets(terminalId: string, transport: BrowserPrinterTranspor
     }
     writer.releaseLock();writer=undefined;
     stage="closing";onStage?.(stage);
-    closing=port.close();
-    await withPrinterDeadline(closing,5000,"Printer port did not close. Data may have printed; check paper before retrying.");
+    if(transport!=="Bluetooth"||!bluetoothSessions.get(port)?.owners.size){
+      closing=port.close();
+      await withPrinterDeadline(closing,5000,"Printer port did not close. Data may have printed; check paper before retrying.");
+    }
     complete=true;
   } catch(error) {
+    const session=bluetoothSessions.get(port);
+    if(session)session.retryAt=Date.now()+10000;
     // Retain the exact authorized port after a temporary driver failure; a
     // reconnect can reuse it, without going back to Settings or another chooser.
     window.dispatchEvent(new Event(browserPrinterChanged));
@@ -231,12 +307,12 @@ async function sendPackets(terminalId: string, transport: BrowserPrinterTranspor
         if(closing)await closing;
         else await port.close();
       } catch {/* the driver disconnected or rejected the request */}
-      finally {busy.delete(port);window.dispatchEvent(new Event(browserPrinterChanged));}
+      finally {busy.delete(port);const session=bluetoothSessions.get(port);if(session)closeIdleBluetooth(port,session);window.dispatchEvent(new Event(browserPrinterChanged));}
     })();
     const detail=error instanceof Error?error.message:String(error);
     throw new Error((stage==="connecting"?"Cannot open printer: ":stage==="sending"?"Print transfer failed: ":"Print completion uncertain: ")+detail);
   } finally {
-    if(complete){busy.delete(port);window.dispatchEvent(new Event(browserPrinterChanged));}
+    if(complete){busy.delete(port);const session=bluetoothSessions.get(port);if(session)closeIdleBluetooth(port,session);window.dispatchEvent(new Event(browserPrinterChanged));}
   }
 }
 export async function sendBrowserReceipt(terminalId: string, transport: BrowserPrinterTransport, canvas: HTMLCanvasElement, copies: number, baudRate: number, onStage?: (stage:PrinterStage)=>void) {

@@ -1,5 +1,5 @@
 import { previewKey } from "../../retailPreview";
-import { browserPrinterChanged, browserPrinterEvents, detectBrowserPrinter, withPrinterDeadline, isBrowserDirect, sampleReceiptCanvas, sendBrowserReceipt, sendBrowserTextTest, type PrinterStage } from "./browserReceiptPrinter";
+import { browserPrinterChanged, browserPrinterEvents, detectBrowserPrinter, monitorBluetoothPrinter, releaseBluetoothPrinterMonitor, withPrinterDeadline, isBrowserDirect, sampleReceiptCanvas, sendBrowserReceipt, sendBrowserTextTest, type PrinterStage } from "./browserReceiptPrinter";
 import { statusConnectorConfigured, statusConnectorStorageKey } from "./localDeviceStatus";
 import { detectDefaultUsbMonitor, defaultUsbMonitorChanged, defaultUsbMonitorStoragePrefix } from "./browserUsbPrinter";
 import { getSystemPrinterBridge, connectorStorageKey, printerConnectorChanged, type PrinterBridge } from "./localPrinterConnector";
@@ -21,8 +21,8 @@ export function normalizePrinterDetection(state: Awaited<ReturnType<typeof detec
   return state === "detected" ? "connected" : state === "disconnected" || state === "standby" ? "disconnected" : "unknown";
 }
 
-// Monitor only the saved terminal's receipt printer. No port opens, test
-// documents, device permission prompts or OS print dialogs are initiated here.
+// Monitor only the saved terminal’s receipt printer. Bluetooth keeps its
+// authorized serial link open; no test data or permission prompts are sent.
 export function watchReceiptPrinter(terminalId:string,onState:(state:ReceiptPrinterDetection)=>void):()=>void {
   let stopped=false;
   let running=false;
@@ -40,6 +40,7 @@ export function watchReceiptPrinter(terminalId:string,onState:(state:ReceiptPrin
     running=true;
     try {
       const settings=readReceiptPrinter(terminalId);
+      if(settings.connection!=="Bluetooth"||window.posPrinter)releaseBluetoothPrinterMonitor(terminalId);
       if(isSystemDefaultPrinter(settings.connection)){
         // Chrome cannot inspect the Windows print queue. A separately authorized USB device
         // can be observed without taking over its driver or sending print data.
@@ -57,7 +58,10 @@ export function watchReceiptPrinter(terminalId:string,onState:(state:ReceiptPrin
         const rows=await withPrinterDeadline(bridge.list(),6000,"Unable to detect installed receipt printer.");
         publish(rows.some(row=>row.name===settings.deviceName)?"connected":"disconnected");
       }else if(isBrowserDirect(settings.connection)){
-        publish(normalizePrinterDetection(await detectBrowserPrinter(terminalId,settings.connection)));
+        const state=settings.connection==="Bluetooth"
+          ?await monitorBluetoothPrinter(terminalId,settings.baudRate??9600,()=>!stopped&&readReceiptPrinter(terminalId).connection==="Bluetooth")
+          :await detectBrowserPrinter(terminalId,settings.connection);
+        publish(normalizePrinterDetection(state));
       }else{
         publish(settings.deviceName?"disconnected":"unknown");
       }
@@ -105,6 +109,7 @@ export function watchReceiptPrinter(terminalId:string,onState:(state:ReceiptPrin
   refresh();
   return ()=>{
     stopped=true;
+    releaseBluetoothPrinterMonitor(terminalId);
     window.clearInterval(timer);
     window.clearInterval(usbRecoveryTimer);
     clearDeviceRetries();
