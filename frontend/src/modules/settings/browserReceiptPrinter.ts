@@ -89,7 +89,7 @@ function restoreFromPorts(id:string, ports:PrinterPort[]): Selection | undefined
     try{const storageKey=bindingKey(id);const value=JSON.stringify({...binding,info:normalizedInfo(selected.port),autoRestore:true});if(localStorage.getItem(storageKey)!==value)localStorage.setItem(storageKey,value);}catch{/* current session remains usable */}
   }
   observe(selected.port);
-  window.dispatchEvent(new Event(browserPrinterChanged));
+  if(!current||current.label!==selected.label)window.dispatchEvent(new Event(browserPrinterChanged));
   return selected;
 }
 // A configured Bluetooth printer uses one live session while the saved terminal
@@ -364,4 +364,5 @@ export function sampleReceiptCanvas(paper: "58mm" | "80mm" | "A4", language: "EN
   ctx.textAlign="center";ctx.fillText(paper+" — TEST ONLY",width/2,190);
   return canvas;
 }
+
 

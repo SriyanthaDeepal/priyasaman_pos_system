@@ -35,6 +35,13 @@ function getContentWidth(
   }
 }
 
+async function waitForPrintAssets(doc:Document,images:HTMLImageElement[]){
+  const assets=Promise.all([doc.fonts.ready,...images.map(img=>img.decode().catch(()=>undefined))]);
+  let timer:number|undefined;
+  try{await Promise.race([assets,new Promise<void>(resolve=>{timer=window.setTimeout(resolve,3000);})]);}
+  finally{if(timer!==undefined)window.clearTimeout(timer);}
+}
+
 async function printDesktopReceipt(content: ReactNode, settings: ReceiptPrinterSettings, title: string) {
   const bridge = getSystemPrinterBridge();
   if (!bridge) throw new Error("Start and pair the local device connector in Device Connection.");
@@ -54,10 +61,7 @@ async function printDesktopReceipt(content: ReactNode, settings: ReceiptPrinterS
   const root = createRoot(host);
   try {
     flushSync(() => root.render(content));
-    await Promise.race([
-      Promise.all(Array.from(host.querySelectorAll("img"), img => img.decode().catch(() => undefined))),
-      new Promise<void>(resolve => window.setTimeout(resolve, 3000)),
-    ]);
+    await waitForPrintAssets(document,Array.from(host.querySelectorAll("img")));
     const clone = host.cloneNode(true) as HTMLElement;
     // The isolated desktop print window can load embedded images only.
     // Inline same-origin logos when possible; otherwise preserve the alt text.
@@ -106,34 +110,43 @@ async function printBrowserSerialReceipt(content: ReactNode, settings: ReceiptPr
   host.style.width = getContentWidth(settings.paperSize);
   host.setAttribute("aria-hidden","true");
   document.body.append(host);
-  const root = createRoot(host);
+  let root: ReturnType<typeof createRoot> | undefined;
+  let raster: HTMLCanvasElement | undefined;
   let cloneFrame: Element | null = null;
   let disposed = false;
+  const disposeRender=()=>{
+    if(disposed)return;
+    disposed=true;
+    (cloneFrame as Element|null)?.remove();
+    try{root?.unmount();}finally{host.remove();}
+  };
   try {
-    flushSync(() => root.render(content));
+    root=createRoot(host);
+    flushSync(() => root!.render(content));
     const paper = host.firstElementChild as HTMLElement | null;
     if (paper) { paper.style.width="100%";paper.style.padding="0";paper.style.boxShadow="none"; }
-    await Promise.race([document.fonts.ready,new Promise<void>(resolve=>window.setTimeout(resolve,3000))]);
-    await Promise.race([
-      Promise.all(Array.from(host.querySelectorAll("img"), img => img.decode().catch(() => undefined))),
-      new Promise<void>(resolve=>window.setTimeout(resolve,3000)),
-    ]);
+    await waitForPrintAssets(document,Array.from(host.querySelectorAll("img")));
     const width=host.getBoundingClientRect().width;
     if (!width || host.scrollHeight * dots / width > 30000) throw new Error("Receipt exceeds supported thermal length.");
-    const rendered=await withPrinterDeadline(html2canvas(host,{backgroundColor:"#ffffff",scale:dots/width,logging:false,useCORS:true,allowTaint:false,removeContainer:true,imageTimeout:5000,onclone:doc=>{cloneFrame=doc.defaultView?.frameElement??null;if(disposed)cloneFrame?.remove();}}),15000,"Receipt rendering timed out. Use system print or try again.");
+    const rendered=await withPrinterDeadline(html2canvas(host,{backgroundColor:"#ffffff",scale:dots/width,logging:false,useCORS:true,allowTaint:false,removeContainer:true,imageTimeout:5000,
+      // html2canvas normally clones the entire page, including the active POS,
+      // product images, dialogs and other iframes. Only the receipt host and
+      // stylesheet nodes are needed for thermal printing.
+      ignoreElements:element=>element.parentElement===document.body&&element!==host&&element.tagName!=="STYLE"&&element.tagName!=="LINK",
+      onclone:doc=>{cloneFrame=doc.defaultView?.frameElement??null;if(disposed)cloneFrame?.remove();}}),15000,"Receipt rendering timed out. Use system print or try again.");
     // Force the exact head width; raster dimensions must correspond to printer dots.
-    const canvas=document.createElement("canvas");
+    const canvas=raster=document.createElement("canvas");
     canvas.width=dots;canvas.height=Math.ceil(rendered.height*dots/rendered.width);
     const ctx=canvas.getContext("2d");
     if(!ctx)throw new Error("Unable to render the receipt.");
     ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);
-    ctx.drawImage(rendered,0,0,canvas.width,canvas.height);
+    try{ctx.drawImage(rendered,0,0,canvas.width,canvas.height);}
+    finally{rendered.width=0;rendered.height=0;}
+    // Free the cloned document and React receipt before the slower transport.
+    disposeRender();
     await sendBrowserReceipt(terminalId,transport,canvas,settings.copies,receiptBaudRate(settings.baudRate),onStage);
   } finally {
-    disposed=true;
-    (cloneFrame as Element|null)?.remove();
-    root.unmount();
-    host.remove();
+    try{disposeRender();}finally{if(raster){raster.width=0;raster.height=0;}}
   }
 }
 
@@ -272,12 +285,7 @@ export async function printDocument({content, receiptPrinter, documentTitle="Pri
         doc.head.append(printStyle);
       }
 
-      await Promise.race([doc.fonts.ready,new Promise<void>(resolve=>window.setTimeout(resolve,3000))]);
-
-      await Promise.race([
-        Promise.all(Array.from(doc.images,img=>img.decode().catch(()=>undefined))),
-        new Promise<void>(resolve=>window.setTimeout(resolve,3000)),
-      ]);
+      await waitForPrintAssets(doc,Array.from(doc.images));
       onStage?.("sending");
       // Chrome determines the physical destination, copies and silent-print policy.
       // afterprint means the dialog closed, not that a page was physically printed.
@@ -286,4 +294,5 @@ export async function printDocument({content, receiptPrinter, documentTitle="Pri
     try { printRoot?.unmount(); } finally { frame?.dispose(); printBusy=false; }
   }
 }
+
 
