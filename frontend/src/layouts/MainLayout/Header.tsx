@@ -486,10 +486,10 @@ function Header({ session, primary, branding, businessLogo, connections, languag
             }}
           >
             {connectionItems.map((item) => (
-              <Tooltip key={item.key} arrow title={`${t(item.label)}: ${t(connectionLabels[item.state])}`}>
+              <Tooltip key={item.key} arrow title={item.key==="receiptPrinter"?t(item.label):`${t(item.label)}: ${t(connectionLabels[item.state])}`}>
                 <Box
                   role="img"
-                  aria-label={`${t(item.label)}: ${t(connectionLabels[item.state])}`}
+                  aria-label={item.key==="receiptPrinter"?t(item.label):`${t(item.label)}: ${t(connectionLabels[item.state])}`}
                   sx={{
                     position: "relative",
                     display: "flex",
@@ -504,7 +504,7 @@ function Header({ session, primary, branding, businessLogo, connections, languag
                 >
                   {item.icon}
                   <Typography component="span" sx={{display:"none", "@container pos-global-header (min-width: 1550px)": {display:"inline"}, fontSize:12, fontWeight:500, ml:.5, whiteSpace:"nowrap"}}>{t(item.label === "Local Database" ? "DB" : item.label === "Receipt Printer" ? "Printer" : item.label === "Barcode Scanner" ? "Scanner" : "Drawer")}</Typography>
-                  <Box sx={{
+                  {item.key!=="receiptPrinter"&&<Box sx={{
                     position: "absolute",
                     right:1,
                     "@container pos-global-header (min-width: 1550px)": {right:"auto",left:20},
@@ -514,7 +514,7 @@ function Header({ session, primary, branding, businessLogo, connections, languag
                     borderRadius: "50%",
                     backgroundColor: connectionColors[item.state],
                     border: "1.5px solid #fff",
-                  }} />
+                  }} />}
                 </Box>
               </Tooltip>
             ))}

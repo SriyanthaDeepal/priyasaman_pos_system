@@ -4,8 +4,8 @@ import { Dialog, DialogTitle, DialogContent, DialogActions } from "@mui/material
 import { PrintOutlined, QrCodeOutlined, QrCodeScannerOutlined, PointOfSaleOutlined, MonitorOutlined, ScaleOutlined, CreditCardOutlined, SettingsOutlined, TuneOutlined } from "@mui/icons-material";
 import PosDropdown from "../../components/common/PosDropdown";
 import { retailRequest } from "../../retailApi";
-import { hardwareSettingsKey, hardwareSettingsChanged, receiptPaper, receiptBaudRate, testReceiptPrinter, isSystemDefaultPrinter, systemDefaultPrinterConnection, receiptConnectionChecks, receiptUsbConnection, watchWebReceiptConnections, combinedReceiptStatus, type WebReceiptConnectionStates, type ReceiptPrinterDetection, type InstalledPrinter } from "./receiptPrinter";
-import { browserPrinterChanged, browserPrinterEvents, withPrinterDeadline, browserPrinterLabel, browserPrinterSupported, chooseBrowserPrinter, isBrowserDirect, type PrinterStage } from "./browserReceiptPrinter";
+import { hardwareSettingsKey, hardwareSettingsChanged, receiptPaper, receiptBaudRate, isSystemDefaultPrinter, systemDefaultPrinterConnection, receiptConnectionChecks, receiptUsbConnection, type InstalledPrinter } from "./receiptPrinter";
+import { browserPrinterChanged, browserPrinterLabel, browserPrinterSupported, chooseBrowserPrinter, isBrowserDirect, type PrinterStage } from "./browserReceiptPrinter";
 import { identifyDefaultUsbMonitor, defaultUsbMonitorChanged, webUsbPrinterSupported } from "./browserUsbPrinter";
 import { connectorConfigured, getSystemPrinterBridge, pairPrinterConnector, printerConnectorChanged, unpairPrinterConnector } from "./localPrinterConnector";
 import { printDocument } from "../../components/common/PrintButton/printDocument";
@@ -43,12 +43,9 @@ export default function HardwareSettings({language,token,terminalId,editorRef,on
  const [saved,setSaved]=useState(load);const [values,setValues]=useState(load);
  const [receipt,setReceipt]=useState(false);
  const [printers,setPrinters]=useState<InstalledPrinter[]>([]);
- const [printerScanned,setPrinterScanned]=useState(false);
  const [detecting,setDetecting]=useState(false);
  const [testing,setTesting]=useState(false);
  const [stage,setStage]=useState<PrinterStage|undefined>();
- const [webStates,setWebStates]=useState<WebReceiptConnectionStates>({usb:"unknown",bluetooth:"unknown"});
- const directStatus=combinedReceiptStatus(webStates);
  const [printerNotice,setPrinterNotice]=useState<{message:string;error:boolean}>();
  const nativeDesktop=window.posPrinter;
  const [connectorCode,setConnectorCode]=useState("");
@@ -126,55 +123,36 @@ export default function HardwareSettings({language,token,terminalId,editorRef,on
      return;
    }
    setDetecting(true);setPrinterNotice(undefined);
-   try{setPrinters(await desktop.list());setPrinterScanned(true);}
-   catch(error){setPrinterScanned(false);setPrinterNotice({message:error instanceof Error?error.message:t("Unable to detect printers","මුද්‍රණ යන්ත්‍ර හඳුනාගත නොහැක"),error:true});}
+   try{setPrinters(await desktop.list());}
+   catch(error){setPrinterNotice({message:error instanceof Error?error.message:t("Unable to detect printers","මුද්‍රණ යන්ත්‍ර හඳුනාගත නොහැක"),error:true});}
    finally{setDetecting(false);}
  }
- useEffect(()=>{setPrinters([]);setPrinterScanned(false);if(area!==0||!desktop)return;let live=true,running=false,pending=false;setDetecting(true);
-   const check=async()=>{if(!live)return;if(running){pending=true;return;}running=true;
-     try{const rows=await withPrinterDeadline(desktop.list(),6000,"Unable to detect installed printers.");if(live&&!pending){setPrinters(rows);setPrinterScanned(true);}}
-     catch{if(live&&!pending){setPrinters([]);setPrinterScanned(false);}}
-     finally{running=false;if(live){setDetecting(false);if(pending){pending=false;void check();}}}
-   };
-   const refresh=()=>void check();const events=browserPrinterEvents();
-   window.addEventListener("focus",refresh);
-   for(const source of events){source.addEventListener("connect",refresh);source.addEventListener("disconnect",refresh);}
-   const timer=window.setInterval(refresh,5000);void check();
-   return()=>{live=false;window.clearInterval(timer);window.removeEventListener("focus",refresh);for(const source of events){source.removeEventListener("connect",refresh);source.removeEventListener("disconnect",refresh);}setDetecting(false);};
- },[area,desktop]);
+ // Installed printer lists are requested only by the Identify button or pairing.
+ useEffect(()=>{setPrinters([]);},[area,terminal,transport]);
  const dirty=JSON.stringify(saved)!==JSON.stringify(values);
  useEffect(()=>onDirtyChange(dirty),[dirty,onDirtyChange]);
  useEffect(()=>{let live=true;void retailRequest<Branch[]>("/branches",token).then(rows=>{if(live)setTerminals(rows.flatMap(b=>(b.terminal_branchId_list??[]).filter(x=>x.active).map(x=>({id:x.id,label:x.code+" · "+x.name+" · "+b.name}))));}).catch(()=>{if(live)setTerminals([]);});return()=>{live=false;};},[token]);
  useImperativeHandle(editorRef,()=>({validate(){},async save(){if(!dirty)return;localStorage.setItem(storageKey,JSON.stringify(values));setSaved(values);window.dispatchEvent(new Event(hardwareSettingsChanged));}}));
- const selectedAvailable=printerScanned && printers.some(p=>p.name===selectedPrinter);
- useEffect(()=>{
-   if(!webReceipt||!terminal){setWebStates({usb:"unknown",bluetooth:"unknown"});return;}
-   return watchWebReceiptConnections(()=>({terminalId:terminal,connection:transport,deviceName:selectedPrinter,paperSize:"80mm",copies:1,usbEnabled,bluetoothEnabled}),setWebStates);
- },[webReceipt,terminal,transport,selectedPrinter,usbEnabled,bluetoothEnabled]);
  const browserLabel=direct&&isBrowserDirect(transport)?browserPrinterLabel(terminal,transport):undefined;
  const paper=receiptPaper(get("paper","80 mm"));
- const connectionStatus:ReceiptPrinterDetection=!isReceipt||!transport||detecting?"unknown":browserDefault||direct||automatic?directStatus:systemDefault?(printerScanned?(printers.some(p=>p.isDefault)?"connected":"disconnected"):"unknown"):selectedAvailable?"connected":printerScanned&&selectedPrinter?"disconnected":"unknown";
- const connectionLabel=(state:ReceiptPrinterDetection)=>state==="connected"?t("Connected","සම්බන්ධයි"):state==="disconnected"?t("Disconnected","සම්බන්ධ නැත"):t("Not checked","පරීක්ෂා කර නැත");
- const statusLabel=connectionLabel(connectionStatus);
- const canTest=Boolean(terminal&&transport)&&(automatic?(directStatus==="connected"||Boolean(browserPrinterLabel(terminal,"Bluetooth"))&&paper!=="A4"):systemDefault?(browserDefault||printers.some(p=>p.isDefault)):direct?Boolean(browserLabel)&&paper!=="A4":Boolean(desktop)&&selectedAvailable);
+ const canTest=Boolean(terminal&&transport)&&(automatic?(browserDefault||Boolean(desktop&&selectedPrinter)||Boolean(browserLabel||browserPrinterLabel(terminal,"Bluetooth"))&&paper!=="A4"):systemDefault?Boolean(browserDefault||desktop):direct?Boolean(browserLabel)&&paper!=="A4":Boolean(desktop&&selectedPrinter));
  async function pairConnector(){
    if(pairing||!connectorCode.trim())return;
    setPairing(true);setPrinterNotice(undefined);
    try{
      if(browserDefault){await pairStatusConnector(connectorCode);setConnectorCode("");return;}
      const rows=await pairPrinterConnector(connectorCode);
-     setConnectorCode("");setPrinters(rows);setPrinterScanned(true);
+     setConnectorCode("");setPrinters(rows);
      setPrinterNotice({message:t("Connector paired. Select the installed printer and save settings.","සම්බන්ධකය යුගල කර ඇත. මුද්‍රණ යන්ත්‍රය තෝරා සැකසුම් සුරකින්න."),error:false});
    }catch(error){setPrinterNotice({message:error instanceof Error?error.message:String(error),error:true});}
    finally{setPairing(false);}
  }
- async function runTest(connectionOnly=false){
+ async function runTest(){
    if(!canTest||testing)return;
    setTesting(true);setStage("connecting");setPrinterNotice(undefined);
    try{
      const settings={deviceName:systemDefault?"":selectedPrinter,paperSize:paper,copies:1,connection:transport,terminalId:terminal,...(webReceipt?checks:{}),baudRate:receiptBaudRate(get("baudRate","9600"))};
-     if(connectionOnly)await testReceiptPrinter(settings,language,false,setStage);
-     else await printDocument({content:sampleReceipt,documentTitle:"Receipt test - sample",paperSize:paper,receiptPrinter:settings,onStage:setStage});
+     await printDocument({content:sampleReceipt,documentTitle:"Receipt test - sample",paperSize:paper,receiptPrinter:settings,onStage:setStage});
      setPrinterNotice({message:browserDefault||automatic?t("Print request completed. Check the paper; Chrome cannot confirm printing or cancellation.","මුද්‍රණ ඉල්ලීම අවසන්. බිල්පත පරීක්ෂා කරන්න. Chrome මඟින් මුද්‍රණය තහවුරු කළ නොහැක."):t("Data sent. Check the paper before printing again.","පරීක්ෂණ මුද්‍රණය යවන ලදී. මුද්‍රිත බිල්පත පරීක්ෂා කරන්න."),error:false});}
    catch(error){setPrinterNotice({message:error instanceof Error?error.message:t("Test print failed","පරීක්ෂණ මුද්‍රණය අසාර්ථකයි"),error:true});}
    finally{setTesting(false);setStage(undefined);}
@@ -212,21 +190,21 @@ export default function HardwareSettings({language,token,terminalId,editorRef,on
  <label className="st-security-field">{t("Hardware category","උපාංග වර්ගය")}<PosDropdown compactMenu value={String(area)} aria-label={t("Hardware category","උපාංග වර්ගය")} disabled={detecting||testing} onChange={e=>{setArea(Number(e.target.value));setPrinterNotice(undefined);}}>{configs.map((c,i)=><option key={c.key} value={String(i)}>{t(c.en,c.si)}</option>)}</PosDropdown></label>
  </div>
  <div className="st-profile-fields st-security-fields">
- <div className="st-hardware-status"><Icon aria-hidden="true"/><div><strong>{t(cfg.en,cfg.si)}</strong><small role="status">{statusLabel}</small></div>{automatic?<div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button type="button" className="st-reset" disabled={!terminal||detecting||testing||(browserDefault?!webUsbPrinterSupported():!desktop&&!webSupported)} onClick={()=>void detectPrinters()}>{t("Identify USB","USB හඳුනාගන්න")}</button><button type="button" className="st-reset" disabled={!terminal||detecting||testing||!browserPrinterSupported("Bluetooth")} onClick={()=>void identifyBluetooth()}>{t("Identify Bluetooth","Bluetooth හඳුනාගන්න")}</button></div>:Boolean(transport)&&<button type="button" className="st-reset" disabled={!isReceipt||!terminal||(browserDefault?!webUsbPrinterSupported():!desktop&&!webSupported)||detecting||testing||pairing} onClick={()=>void detectPrinters()}>{detecting&&isReceipt?t("Detecting…","සොයමින්…"):t("Identify devices","උපාංග හඳුනාගන්න")}</button>}</div>
+ <div className="st-hardware-status"><Icon aria-hidden="true"/><div><strong>{t(cfg.en,cfg.si)}</strong></div>{automatic?<div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button type="button" className="st-reset" disabled={!terminal||detecting||testing||(browserDefault?!webUsbPrinterSupported():!desktop&&!webSupported)} onClick={()=>void detectPrinters()}>{t("Identify USB","USB හඳුනාගන්න")}</button><button type="button" className="st-reset" disabled={!terminal||detecting||testing||!browserPrinterSupported("Bluetooth")} onClick={()=>void identifyBluetooth()}>{t("Identify Bluetooth","Bluetooth හඳුනාගන්න")}</button></div>:Boolean(transport)&&<button type="button" className="st-reset" disabled={!isReceipt||!terminal||(browserDefault?!webUsbPrinterSupported():!desktop&&!webSupported)||detecting||testing||pairing} onClick={()=>void detectPrinters()}>{detecting&&isReceipt?t("Detecting…","සොයමින්…"):t("Identify devices","උපාංග හඳුනාගන්න")}</button>}</div>
  <div className="st-security-policy-grid">
  <section className="st-security-policy-group"><h4><SettingsOutlined/>{t("Device Configuration","උපාංග සැකසුම්")}</h4>
  {webReceipt?<div className="st-security-field"><span>{t("Connection type","සම්බන්ධතා වර්ගය")}</span><div style={{display:"flex",gap:24,flexWrap:"wrap"}}>
- <label className="st-security-check"><input type="checkbox" checked={usbEnabled} disabled={!terminal||detecting||testing||pairing} onChange={e=>toggleReceiptConnection("USB",e.target.checked)}/><span>USB</span>{usbEnabled&&<small role="status" style={{color:webStates.usb==="connected"?"#16803d":webStates.usb==="disconnected"?"#b42318":"inherit"}}>{connectionLabel(webStates.usb)}</small>}</label>
- <label className="st-security-check"><input type="checkbox" checked={bluetoothEnabled} disabled={!terminal||detecting||testing||pairing} onChange={e=>toggleReceiptConnection("Bluetooth",e.target.checked)}/><span>Bluetooth</span>{bluetoothEnabled&&<small role="status" style={{color:webStates.bluetooth==="connected"?"#16803d":webStates.bluetooth==="disconnected"?"#b42318":"inherit"}}>{connectionLabel(webStates.bluetooth)}</small>}</label>
+ <label className="st-security-check"><input type="checkbox" checked={usbEnabled} disabled={!terminal||detecting||testing||pairing} onChange={e=>toggleReceiptConnection("USB",e.target.checked)}/><span>USB</span></label>
+ <label className="st-security-check"><input type="checkbox" checked={bluetoothEnabled} disabled={!terminal||detecting||testing||pairing} onChange={e=>toggleReceiptConnection("Bluetooth",e.target.checked)}/><span>Bluetooth</span></label>
  </div>{usbEnabled&&<label className="st-security-field">{t("USB method","USB ක්‍රමය")}<PosDropdown compactMenu aria-label={t("USB method","USB ක්‍රමය")} value={receiptConnectionOption(usbMethod)} disabled={!terminal||detecting||testing||pairing} onChange={e=>changeReceiptConnection(e.target.value)}>{usbConnections.map(value=><option key={value} value={value}>{receiptConnectionLabel(value)}</option>)}</PosDropdown></label>}</div>:isReceipt&&<label className="st-security-field">{t("Connection type","සම්බන්ධතා වර්ගය")}<PosDropdown compactMenu aria-label={t("Connection type","සම්බන්ධතා වර්ගය")} disabled={!terminal||detecting||testing||pairing} value={receiptConnectionOption(transport)} onChange={e=>changeReceiptConnection(e.target.value)}><option value="" disabled>{t("Select connection","සම්බන්ධතාව තෝරන්න")}</option>{receiptConnections.map(value=><option key={value} value={value}>{receiptConnectionLabel(value)}</option>)}</PosDropdown></label>}
 
  {isReceipt&&!nativeDesktop&&((Boolean(transport)&&!direct&&!systemDefault&&!automatic&&!desktop)||transport==="USB (WebUSB)"||transport==="USB")&&<button type="button" className="st-reset" disabled={!terminal||detecting||testing||pairing} onClick={()=>changeReceiptConnection(systemDefaultPrinterConnection)}>{t("Use normal USB / Windows printer","සාමාන්‍ය USB / Windows මුද්‍රණ යන්ත්‍රය භාවිත කරන්න")}</button>}
  {!nativeDesktop&&isReceipt&&Boolean(transport)&&!direct&&<div style={{display:"flex",flexDirection:"column",gap:8}}>
    <label className="st-security-field">{t("Local device connector","උපාංග සම්බන්ධකය")}<input type="password" autoComplete="off" value={connectorCode} disabled={pairing||testing} placeholder={(browserDefault?statusConnectorConfigured():connectorConfigured())?t("Paired · enter new code to reconnect","යුගල කර ඇත"):t("Pairing code from connector","සම්බන්ධකයේ යුගල කේතය")} onChange={e=>setConnectorCode(e.target.value)}/></label>
-   <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="st-reset" type="button" disabled={pairing||testing||!connectorCode.trim()} onClick={()=>void pairConnector()}>{pairing?t("Pairing…","සම්බන්ධ වෙමින්…"):t("Pair connector","සම්බන්ධකය යුගල කරන්න")}</button>{(browserDefault?statusConnectorConfigured():connectorConfigured())&&<button className="st-reset" type="button" disabled={pairing||testing||detecting} onClick={()=>{if(browserDefault)unpairStatusConnector();else{unpairPrinterConnector();setPrinters([]);setPrinterScanned(false);}setConnectorCode("");}}>{t("Unpair","යුගල කිරීම ඉවත් කරන්න")}</button>}</div>
+   <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="st-reset" type="button" disabled={pairing||testing||!connectorCode.trim()} onClick={()=>void pairConnector()}>{pairing?t("Pairing…","සම්බන්ධ වෙමින්…"):t("Pair connector","සම්බන්ධකය යුගල කරන්න")}</button>{(browserDefault?statusConnectorConfigured():connectorConfigured())&&<button className="st-reset" type="button" disabled={pairing||testing||detecting} onClick={()=>{if(browserDefault)unpairStatusConnector();else{unpairPrinterConnector();setPrinters([]);}setConnectorCode("");}}>{t("Unpair","යුගල කිරීම ඉවත් කරන්න")}</button>}</div>
    {!browserDefault&&<small>{t("Start Priyasaman Device Connector on this PC, then enter its code once. Chrome may ask for local network access.","මෙම පරිගණකයේ උපාංග සම්බන්ධකය ආරම්භ කර කේතය එක් වරක් ඇතුළත් කරන්න.")}</small>}
  </div>}
- {cfg.fields.filter(f=>!isReceipt||f.key!=="connection").map(f=>systemDefault&&f.key==="device"?<label className="st-security-field" key={f.key}>{t("Printer","මුද්‍රණ යන්ත්‍රය")}<input readOnly value={browserDefault?t("Windows default printer","Windows පෙරනිමි මුද්‍රණ යන්ත්‍රය"):printers.find(p=>p.isDefault)?.displayName??t("Default printer not detected","පෙරනිමි මුද්‍රණ යන්ත්‍රය හමු නොවීය")} /></label>:browserDefault&&f.key==="copies"?<label className="st-security-field" key={f.key}>{t(f.en,f.si)}<input readOnly value={t("System print defaults","පද්ධතියේ පෙරනිමි මුද්‍රණ සැකසුම්")} /></label>:isReceipt&&f.key==="device"&&direct?<label className="st-security-field" key={f.key}>{t("Browser printer","බ්‍රවුසර මුද්‍රණ යන්ත්‍රය")}<input readOnly value={direct?(browserLabel??t("Identify device first","පළමුව උපාංගය හඳුනාගන්න")):t("Choose in print dialog","මුද්‍රණ කවුළුවෙන් තෝරන්න")} aria-label={t("Browser printer","බ්‍රවුසර මුද්‍රණ යන්ත්‍රය")}/></label>:<label className="st-security-field" key={f.key}>{isReceipt&&f.key==="device"?t("Installed printer","ස්ථාපිත මුද්‍රණ යන්ත්‍රය"):t(f.en,f.si)}<PosDropdown compactMenu aria-label={t(f.en,f.si)} disabled={!terminal||(testing||detecting)&&isReceipt||f.key==="device"&&(isReceipt?!desktop||detecting:f.options.length===1)} value={get(f.key,f.options[0])} onChange={e=>{set(f.key,e.target.value);setPrinterNotice(undefined);}}>{isReceipt&&f.key==="device"?[<option key="empty" value="">{t("Select printer","මුද්‍රණ යන්ත්‍රය තෝරන්න")}</option>,selectedPrinter&&!printers.some(p=>p.name===selectedPrinter)?<option key={selectedPrinter} value={selectedPrinter}>{selectedPrinter} · {t("Not detected","හඳුනාගෙන නැත")}</option>:null,...printers.map(p=><option key={p.name} value={p.name}>{p.displayName}{p.isDefault?" · "+t("Default","පෙරනිමි"):""}</option>)]:f.options.map(v=><option key={v} value={v}>{isReceipt&&f.key==="connection"&&v==="USB"?"USB (Serial / COM)":isReceipt&&f.key==="connection"&&isSystemDefaultPrinter(v)?t("System default printer","පද්ධතියේ පෙරනිමි මුද්‍රණ යන්ත්‍රය"):v||t("Select device","උපාංගය තෝරන්න")}</option>)}</PosDropdown></label>)}
+ {cfg.fields.filter(f=>!isReceipt||f.key!=="connection").map(f=>systemDefault&&f.key==="device"?<label className="st-security-field" key={f.key}>{t("Printer","මුද්‍රණ යන්ත්‍රය")}<input readOnly value={browserDefault?t("Windows default printer","Windows පෙරනිමි මුද්‍රණ යන්ත්‍රය"):printers.find(p=>p.isDefault)?.displayName??t("System default printer","පද්ධතියේ පෙරනිමි මුද්‍රණ යන්ත්‍රය")} /></label>:browserDefault&&f.key==="copies"?<label className="st-security-field" key={f.key}>{t(f.en,f.si)}<input readOnly value={t("System print defaults","පද්ධතියේ පෙරනිමි මුද්‍රණ සැකසුම්")} /></label>:isReceipt&&f.key==="device"&&direct?<label className="st-security-field" key={f.key}>{t("Browser printer","බ්‍රවුසර මුද්‍රණ යන්ත්‍රය")}<input readOnly value={direct?(browserLabel??t("Identify device first","පළමුව උපාංගය හඳුනාගන්න")):t("Choose in print dialog","මුද්‍රණ කවුළුවෙන් තෝරන්න")} aria-label={t("Browser printer","බ්‍රවුසර මුද්‍රණ යන්ත්‍රය")}/></label>:<label className="st-security-field" key={f.key}>{isReceipt&&f.key==="device"?t("Installed printer","ස්ථාපිත මුද්‍රණ යන්ත්‍රය"):t(f.en,f.si)}<PosDropdown compactMenu aria-label={t(f.en,f.si)} disabled={!terminal||(testing||detecting)&&isReceipt||f.key==="device"&&(isReceipt?!desktop||detecting:f.options.length===1)} value={get(f.key,f.options[0])} onChange={e=>{set(f.key,e.target.value);setPrinterNotice(undefined);}}>{isReceipt&&f.key==="device"?[<option key="empty" value="">{t("Select printer","මුද්‍රණ යන්ත්‍රය තෝරන්න")}</option>,selectedPrinter&&!printers.some(p=>p.name===selectedPrinter)?<option key={selectedPrinter} value={selectedPrinter}>{selectedPrinter}</option>:null,...printers.map(p=><option key={p.name} value={p.name}>{p.displayName}{p.isDefault?" · "+t("Default","පෙරනිමි"):""}</option>)]:f.options.map(v=><option key={v} value={v}>{isReceipt&&f.key==="connection"&&v==="USB"?"USB (Serial / COM)":isReceipt&&f.key==="connection"&&isSystemDefaultPrinter(v)?t("System default printer","පද්ධතියේ පෙරනිමි මුද්‍රණ යන්ත්‍රය"):v||t("Select device","උපාංගය තෝරන්න")}</option>)}</PosDropdown></label>)}
  {isReceipt&&direct&&transport==="USB"&&<label className="st-security-field">{t("Serial baud rate","සීරියල් දත්ත වේගය")}<PosDropdown compactMenu value={String(receiptBaudRate(get("baudRate","9600")))} disabled={!terminal||detecting||testing} onChange={e=>set("baudRate",e.target.value)}>{["9600","19200","38400","57600","115200"].map(v=><option key={v} value={v}>{v}</option>)}</PosDropdown></label>}
  {isReceipt&&Boolean(transport)&&!automatic&&<small style={{lineHeight:1.5,color:"var(--pos-text-muted,#526174)"}}>{browserDefault?t("Set the physical printer as the Windows default and set its paper size. For automatic printing without the Chrome dialog, enable Chrome silent printing (Chrome 144+). Test print is available without a connector. Chrome controls the destination and copies.","Windows පෙරනිමි මුද්‍රණ යන්ත්‍රය සහ කඩදාසි ප්‍රමාණය සකසන්න. කවුළුවකින් තොරව මුද්‍රණයට Chrome 144+ silent printing සක්‍රීය කරන්න. සම්බන්ධකයක් නොමැතිව පරීක්ෂණ මුද්‍රණය කළ හැක."):systemDefault?t("The operating system default printer is used automatically.","පද්ධතියේ පෙරනිමි මුද්‍රණ යන්ත්‍රය ස්වයංක්‍රීයව භාවිත වේ."):!desktop?(transport==="Bluetooth"?t("Pair in Windows, then identify the Bluetooth SPP printer. If absent, select its outgoing COM port. Save settings once. Test print is optional. BLE-only models need their specific protocol.","මුද්‍රණ යන්ත්‍රය Windows සමඟ සම්බන්ධ කර සීරියල් (SPP) පෝට් එක තෝරන්න. අනුකූල ESC/POS මුද්‍රණ යන්ත්‍ර සඳහාය. සැකසුම් සුරකින්න. පරීක්ෂණ මුද්‍රණය අත්‍යවශ්‍ය නොවේ."):transport==="USB"?t("Connect an ESC/POS printer with a USB serial/COM interface and select its port. For standard USB printers installed in Windows, select USB / System printer (Default).","USB සීරියල්/COM සහිත ESC/POS මුද්‍රණ යන්ත්‍රය සම්බන්ධ කර පෝට් එක තෝරන්න. සාමාන්‍ය USB මුද්‍රණයට USB / System printer (Default) තෝරන්න."):transport==="USB (WebUSB)"?t("Direct WebUSB requires a compatible ESC/POS printer with a printer-class USB interface. If Windows owns the device, use System default printer or USB (Windows driver).","WebUSB සඳහා අනුකූල ESC/POS මුද්‍රණ යන්ත්‍රයක් අවශ්‍යයි. Windows ධාවකය භාවිත කරන්නේ නම් USB / System printer (Default) තෝරන්න."):t("Start and pair the local connector to select installed printers and print directly.","ස්ථාපිත මුද්‍රණ යන්ත්‍ර තෝරා ගැනීමට දේශීය සම්බන්ධකය යුගල කරන්න.")):transport==="Bluetooth"?t("Pair the printer in your operating system and install its printer driver, then detect devices.","මෙහෙයුම් පද්ධතියෙන් Bluetooth සම්බන්ධ කර මුද්‍රණ ධාවකය ස්ථාපනය කර උපාංග සොයන්න."):transport==="USB"?t("Plug in the USB cable and install the printer driver, then detect devices.","USB කේබලය සම්බන්ධ කර මුද්‍රණ ධාවකය ස්ථාපනය කර උපාංග සොයන්න."):t("Select an installed printer. The operating system manages the connection.","ස්ථාපිත මුද්‍රණ යන්ත්‍රයක් තෝරන්න. සම්බන්ධතාව මෙහෙයුම් පද්ධතියෙන් පාලනය වේ.")}</small>}
  {cfg.key==="barcodePrinter"&&get("size","50 × 25 mm")==="Custom"&&<label className="st-security-field">{t("Custom label size (mm)","අභිරුචි ලේබල් ප්‍රමාණය (mm)")}<input value={get("customSize","")} onChange={e=>set("customSize",e.target.value)} placeholder="50 × 25"/></label>}
@@ -234,7 +212,6 @@ export default function HardwareSettings({language,token,terminalId,editorRef,on
  {isReceipt&&automatic&&<button type="button" className="st-reset" disabled={!terminal||detecting||testing||!browserPrinterSupported("Bluetooth")} onClick={()=>void identifyBluetooth(true)}>{t("Choose Bluetooth COM port","Bluetooth COM පෝට් එක තෝරන්න")}</button>}
  {isReceipt&&direct&&!automatic&&<div style={{display:"flex",flexWrap:"wrap",gap:8}}>
  {transport==="Bluetooth"&&<button className="st-reset" type="button" disabled={!terminal||!webSupported||detecting||testing} onClick={()=>void detectPrinters(true)}>{t("Choose outgoing COM port","COM පෝට් එක තෝරන්න")}</button>}
- <button className="st-reset" type="button" disabled={!canTest||detecting||testing} onClick={()=>void runTest(true)}>{t("Test connection (text)","සම්බන්ධතා පරීක්ෂාව")}</button>
  </div>}
  {isReceipt&&printerNotice&&<small role={printerNotice.error?"alert":"status"} style={{lineHeight:1.5,color:printerNotice.error?"#b42318":"var(--pos-primary,#075838)"}}>{printerNotice.message}</small>}</section>
  <section className="st-security-policy-group"><h4><TuneOutlined/>{t("Device Preferences","උපාංග මනාප")}</h4>{cfg.checks.map(check)}
@@ -244,5 +221,6 @@ export default function HardwareSettings({language,token,terminalId,editorRef,on
  <div className="st-hardware-receipt-preview"><small>{t("Receipt layout","රිසිට්පත් ආකෘතිය")} · {get("paper","80 mm")}</small><div className="st-hardware-paper">{sampleReceipt}</div></div></div></DialogContent><DialogActions><button type="button" className="st-reset" disabled={!canTest||detecting||testing} onClick={()=>void runTest()}>{testing?testingLabel:t("Test print","පරීක්ෂණ මුද්‍රණය")}</button><button type="button" className="st-reset" onClick={()=>setReceipt(false)}>{t("Done","හරි")}</button></DialogActions></Dialog>}
  </section>;
 }
+
 
 

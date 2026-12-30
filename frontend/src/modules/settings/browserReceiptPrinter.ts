@@ -1,5 +1,5 @@
 import { createBoundedDeviceEnumeration } from "./boundedDeviceEnumeration";
-import { chooseWebUsbPrinterPort, listWebUsbPrinterPorts, webUsbPrinterEvents, webUsbPrinterSupported, savedUsbMonitorIdentity } from "./browserUsbPrinter";
+import { chooseWebUsbPrinterPort, listWebUsbPrinterPorts, webUsbPrinterSupported, savedUsbMonitorIdentity } from "./browserUsbPrinter";
 // Chrome desktop Web Serial: paired Bluetooth Classic SPP and USB serial
 // printers that accept ESC/POS raster commands. Browser permission is user-controlled.
 export type BrowserPrinterTransport = "Bluetooth" | "USB" | "USB (WebUSB)";
@@ -17,7 +17,6 @@ export type PrinterStage = "connecting" | "sending" | "closing";
 type Selection = { port: PrinterPort; label: string };
 const selections = new Map<string, Selection>();
 const busy = new Set<PrinterPort>();
-const observed = new WeakSet<PrinterPort>();
 type Binding = { label: string; info: SerialInfo; manualCom: boolean; autoRestore?: boolean };
 const bindingKey = (id: string) => "priyasaman-receipt-printer-v1:" + id;
 function normalizedInfo(port: PrinterPort): SerialInfo {
@@ -30,18 +29,9 @@ function readBinding(id: string): Binding | undefined {
     return value && typeof value.label === "string" && value.info && typeof value.manualCom === "boolean" ? value : undefined;
   } catch { return undefined; }
 }
-function observe(port: PrinterPort) {
-  if (observed.has(port)) return;
-  observed.add(port);
-  // A Bluetooth port can disconnect when its serial session is closed.
-  const notify = () => window.dispatchEvent(new Event(browserPrinterChanged));
-  port.addEventListener("connect", notify);
-  port.addEventListener("disconnect", notify);
-}
 function serialAccess(): SerialAccess | undefined {
   return window.isSecureContext ? (navigator as Navigator & { serial?: SerialAccess }).serial : undefined;
 }
-export function browserPrinterEvents(): EventTarget[] { return [serialAccess(), webUsbPrinterEvents()].filter((item):item is EventTarget=>Boolean(item)); }
 const enumerateSerial=createBoundedDeviceEnumeration<PrinterPort[]>(3000,"Unable to enumerate authorized serial devices.");
 async function authorizedPorts(transport:BrowserPrinterTransport):Promise<PrinterPort[]> {
   if(transport==="USB (WebUSB)")return listWebUsbPrinterPorts();
@@ -91,25 +81,17 @@ function restoreFromPorts(id:string, ports:PrinterPort[]): Selection | undefined
     // Upgrade an old model-only binding after the printer acquires a stable serial.
     try{const storageKey=bindingKey(id);const value=JSON.stringify({...binding,info:normalizedInfo(selected.port),autoRestore:true});if(localStorage.getItem(storageKey)!==value)localStorage.setItem(storageKey,value);}catch{/* current session remains usable */}
   }
-  observe(selected.port);
-  if(!current||current.label!==selected.label)window.dispatchEvent(new Event(browserPrinterChanged));
+  if(!id.endsWith(":Bluetooth")&&(!current||current.label!==selected.label))window.dispatchEvent(new Event(browserPrinterChanged));
   return selected;
 }
-// Bluetooth status is passive only. An authorized SPP device can be ready to
-// accept an on-demand connection while Chrome reports it as disconnected.
-// Never open a serial port merely to update the indicator.
-function bluetoothStatus(port:PrinterPort):"detected"|"standby"{
-  return port.connected===true||(port.connected===undefined&&Boolean(port.writable))?"detected":"standby";
-}
-
 export async function detectBrowserPrinter(terminalId:string,transport:BrowserPrinterTransport):Promise<BrowserPrinterAvailability> {
+  if(transport==="Bluetooth")return "unknown";
   const id=key(terminalId,transport);
   if(!browserPrinterSupported(transport)||(!selections.has(id)&&!readBinding(id)&&!(transport==="USB (WebUSB)"&&savedUsbMonitorIdentity(terminalId))))return "unknown";
   try {
     const ports=await withPrinterDeadline(authorizedPorts(transport),3000,"Unable to detect authorized printer.");
     const selected=restoreFromPorts(id,ports);
     if(!selected||!ports.includes(selected.port))return "disconnected";
-    if(transport==="Bluetooth")return bluetoothStatus(selected.port);
     if(selected.port.connected===false)return "disconnected";
     // Permission and logical availability do not prove physical printing success.
     return "detected";
@@ -132,7 +114,7 @@ export const browserPrinterChanged = "pos:browser-printer-changed";
 const key = (terminalId: string, transport: BrowserPrinterTransport) => terminalId + ":" + transport;
 
 export function browserPrinterSupported(transport?:BrowserPrinterTransport) {
-  return transport==="USB (WebUSB)"?webUsbPrinterSupported():Boolean(serialAccess());
+  return transport==="USB (WebUSB)"?webUsbPrinterSupported():(window.isSecureContext&&"serial" in navigator);
 }
 export function isBrowserDirect(connection?: string): connection is BrowserPrinterTransport {
   return connection === "Bluetooth" || connection === "USB" || connection === "USB (WebUSB)";
@@ -142,11 +124,10 @@ export function browserPrinterLabel(terminalId: string, transport: BrowserPrinte
   return selections.get(id)?.label??readBinding(id)?.label;
 }
 export async function chooseBrowserPrinter(terminalId: string, transport: BrowserPrinterTransport, manualCom = false) {
-  const serial = (navigator as Navigator & { serial?: SerialAccess }).serial;
   if (!browserPrinterSupported(transport)) throw new Error("This direct printer connection requires supported Chrome over HTTPS.");
   // Must be invoked directly from a click. Paired SPP devices and USB serial
   // ports are shown by Chrome; the user must choose the actual receipt printer.
-  const port:PrinterPort = transport==="USB (WebUSB)"?await chooseWebUsbPrinterPort():await serial!.requestPort(transport === "Bluetooth" && !manualCom ? { filters: [{ bluetoothServiceClassId: SPP_UUID }] } : undefined);
+  const port:PrinterPort = transport==="USB (WebUSB)"?await chooseWebUsbPrinterPort():await serialAccess()!.requestPort(transport === "Bluetooth" && !manualCom ? { filters: [{ bluetoothServiceClassId: SPP_UUID }] } : undefined);
   if (busy.has(port)) throw new Error("This printer port is still closing. Wait a moment or restart Chrome before reconnecting.");
   const info = port.getInfo();
   if (transport === "USB" && info.bluetoothServiceClassId) throw new Error("Select a USB serial port, not a Bluetooth port.");
@@ -156,7 +137,6 @@ export async function chooseBrowserPrinter(terminalId: string, transport: Browse
     : transport === "Bluetooth" ? (info.bluetoothServiceClassId ? "Bluetooth SPP printer" : "Bluetooth COM port") : "USB serial printer";
   const id = key(terminalId, transport);
   selections.set(id, { port, label });
-  observe(port);
   // Remember whether the explicit selection is distinguishable within this
   // origin's granted ports; never request new permission during startup.
   const identity=normalizedInfo(port);
@@ -244,7 +224,7 @@ async function sendPackets(terminalId: string, transport: BrowserPrinterTranspor
   } catch(error) {
     // Retain the exact authorized port after a temporary driver failure; a
     // reconnect can reuse it, without going back to Settings or another chooser.
-    window.dispatchEvent(new Event(browserPrinterChanged));
+    if(transport!=="Bluetooth")window.dispatchEvent(new Event(browserPrinterChanged));
     // A pending open() cannot be cancelled by Web Serial. Don't wait for it in
     // the UI; clean up late completion and keep this port quarantined meanwhile.
     void (async()=>{
@@ -258,12 +238,12 @@ async function sendPackets(terminalId: string, transport: BrowserPrinterTranspor
         if(closing)await closing;
         else await port.close();
       } catch {/* the driver disconnected or rejected the request */}
-      finally {busy.delete(port);window.dispatchEvent(new Event(browserPrinterChanged));}
+      finally {busy.delete(port);if(transport!=="Bluetooth")window.dispatchEvent(new Event(browserPrinterChanged));}
     })();
     const detail=error instanceof Error?error.message:String(error);
     throw new Error((stage==="connecting"?"Cannot open printer: ":stage==="sending"?"Print transfer failed: ":"Print completion uncertain: ")+detail);
   } finally {
-    if(complete){busy.delete(port);window.dispatchEvent(new Event(browserPrinterChanged));}
+    if(complete){busy.delete(port);if(transport!=="Bluetooth")window.dispatchEvent(new Event(browserPrinterChanged));}
   }
 }
 export async function sendBrowserReceipt(terminalId: string, transport: BrowserPrinterTransport, canvas: HTMLCanvasElement, copies: number, baudRate: number, onStage?: (stage:PrinterStage)=>void) {
