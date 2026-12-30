@@ -3,6 +3,7 @@ import { receiptBaudRate, isSystemDefaultPrinter, isDualReceiptPrinter, resolveA
 import { restoreBrowserPrinter, isBrowserDirect, sendBrowserReceipt, thermalDots, withPrinterDeadline, type PrinterStage } from "../../../modules/settings/browserReceiptPrinter";
 import { getSystemPrinterBridge } from "../../../modules/settings/localPrinterConnector";
 import { createSystemPrintFrame } from "./systemPrintFrame";
+import { beginReceiptPrint, receiptTransport, ReceiptTransportError } from "../../../modules/settings/receiptPrintStatus";
 
 export type PrintPaperSize = "58mm" | "80mm" | "A4";
 export type PrintOrientation = "portrait" | "landscape";
@@ -44,13 +45,13 @@ async function waitForPrintAssets(doc:Document,images:HTMLImageElement[]){
 
 async function printDesktopReceipt(content: ReactNode, settings: ReceiptPrinterSettings, title: string) {
   const bridge = getSystemPrinterBridge();
-  if (!bridge) throw new Error("Start and pair the local device connector in Device Connection.");
+  if (!bridge) throw new ReceiptTransportError("Start and pair the local device connector in Device Connection.");
   if(isSystemDefaultPrinter(settings.connection)){
-    const defaultPrinter=(await bridge.list()).find(printer=>printer.isDefault);
-    if(!defaultPrinter)throw new Error("Set a physical receipt printer as the operating system default first.");
+    const defaultPrinter=(await receiptTransport(()=>bridge.list())).find(printer=>printer.isDefault);
+    if(!defaultPrinter)throw new ReceiptTransportError("Set a physical receipt printer as the operating system default first.");
     settings={...settings,deviceName:defaultPrinter.name};
   }
-  if (!settings.deviceName) throw new Error("Select an installed receipt printer in Device Connection first.");
+  if (!settings.deviceName) throw new ReceiptTransportError("Select an installed receipt printer in Device Connection first.");
   const { createRoot } = await import("react-dom/client");
   const { flushSync } = await import("react-dom");
   const host = document.createElement("div");
@@ -87,7 +88,7 @@ async function printDesktopReceipt(content: ReactNode, settings: ReceiptPrinterS
     const styles = Array.from(document.querySelectorAll<HTMLStyleElement>("style[data-emotion]"), style =>
       style.sheet ? Array.from(style.sheet.cssRules, rule => rule.cssText).join("\n") : style.textContent || ""
     ).join("\n");
-    await bridge.printReceipt({ ...settings, title, html: clone.innerHTML, styles });
+    await receiptTransport(()=>bridge.printReceipt({ ...settings, title, html: clone.innerHTML, styles }));
   } finally {
     root.unmount();
     host.remove();
@@ -98,7 +99,7 @@ async function printBrowserSerialReceipt(content: ReactNode, settings: ReceiptPr
   const terminalId = settings.terminalId;
   const transport = settings.connection;
   if (!terminalId || !isBrowserDirect(transport) || (transport!=="Bluetooth"&&!await restoreBrowserPrinter(terminalId, transport))) {
-    throw new Error("Receipt printer permission is unavailable. Reconnect it or configure Windows-driver printing in Device Connection.");
+    throw new ReceiptTransportError("Receipt printer permission is unavailable. Reconnect it or configure Windows-driver printing in Device Connection.");
   }
   const dots = thermalDots(settings.paperSize);
   const { createRoot } = await import("react-dom/client");
@@ -144,7 +145,7 @@ async function printBrowserSerialReceipt(content: ReactNode, settings: ReceiptPr
     finally{rendered.width=0;rendered.height=0;}
     // Free the cloned document and React receipt before the slower transport.
     disposeRender();
-    await sendBrowserReceipt(terminalId,transport,canvas,settings.copies,receiptBaudRate(settings.baudRate),onStage);
+    await receiptTransport(()=>sendBrowserReceipt(terminalId,transport,canvas,settings.copies,receiptBaudRate(settings.baudRate),onStage));
   } finally {
     try{disposeRender();}finally{if(raster){raster.width=0;raster.height=0;}}
   }
@@ -159,10 +160,15 @@ export async function printDocument({content, receiptPrinter, documentTitle="Pri
 }) {
   if(printBusy)throw new Error("Another print job is active. Wait before printing again.");
   printBusy=true;
+  const finishReceipt=receiptPrinter?beginReceiptPrint():undefined;
+  let transportFailed=false;
   let frame: ReturnType<typeof createSystemPrintFrame> | undefined;
   let printRoot: { unmount(): void } | undefined;
   try {
-      if(receiptPrinter&&isDualReceiptPrinter(receiptPrinter)&&!window.posPrinter)receiptPrinter=await resolveAutomaticReceiptPrinter({...receiptPrinter,paperSize:selectedPaperSize});
+      if(receiptPrinter&&isDualReceiptPrinter(receiptPrinter)&&!window.posPrinter){
+        const settings={...receiptPrinter,paperSize:selectedPaperSize};
+        receiptPrinter=await receiptTransport(()=>resolveAutomaticReceiptPrinter(settings));
+      }
       if(receiptPrinter&&!window.posPrinter&&receiptPrinter.usbEnabled===false&&receiptPrinter.bluetoothEnabled===false)throw new Error("Enable a receipt printer connection in Device Connection.");
       const browserDefault=receiptPrinter && isSystemDefaultPrinter(receiptPrinter.connection) && !window.posPrinter;
       // The explicit browser-default mode delegates to Chrome, not WebUSB or the local connector.
@@ -289,9 +295,16 @@ export async function printDocument({content, receiptPrinter, documentTitle="Pri
       onStage?.("sending");
       // Chrome determines the physical destination, copies and silent-print policy.
       // afterprint means the dialog closed, not that a page was physically printed.
-      await frame.print();
+      const printFrame=frame;
+      if(receiptPrinter)await receiptTransport(()=>printFrame.print());
+      else await printFrame.print();
+  } catch(error) {
+    transportFailed=error instanceof ReceiptTransportError;
+    throw error;
   } finally {
-    try { printRoot?.unmount(); } finally { frame?.dispose(); printBusy=false; }
+    try { printRoot?.unmount(); } finally {
+      try { frame?.dispose(); } finally { printBusy=false; finishReceipt?.(transportFailed); }
+    }
   }
 }
 

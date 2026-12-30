@@ -1,5 +1,6 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { getReceiptPrintState, subscribeReceiptPrintState, type ReceiptPrintState } from "../../modules/settings/receiptPrintStatus";
 import DesktopWindowControls from "./DesktopWindowControls";
 import type { MouseEvent } from "react";
 import { PersonOutlined, KeyOutlined, LockOutlined, LogoutOutlined, StorefrontOutlined, MonitorOutlined, ChevronRight, Inventory2Outlined, BackupOutlined, CheckCircleOutlined } from "@mui/icons-material";
@@ -125,6 +126,17 @@ const connectionColors: Record<ConnectionState, string> = {
   unknown: "#6b7280",
 };
 
+const receiptStatusLabels: Record<ReceiptPrintState, string> = {
+  "not-active": "Not active",
+  active: "Active",
+  disconnected: "Disconnected",
+};
+const receiptStatusColors: Record<ReceiptPrintState, string> = {
+  "not-active": connectionColors.unknown,
+  active: connectionColors.connected,
+  disconnected: connectionColors.disconnected,
+};
+
 function HeaderClock({ language }: { language: Language }) {
   const [currentTime, setCurrentTime] = useState(
     () => new Date()
@@ -172,6 +184,8 @@ function Header({ session, primary, branding, businessLogo, connections, languag
   useEffect(()=>{const update=()=>setOnline(navigator.onLine);window.addEventListener("online",update);window.addEventListener("offline",update);return()=>{window.removeEventListener("online",update);window.removeEventListener("offline",update);};},[]);
   const effectiveSync:SyncStatus | undefined = !online ? "offline" : syncStatus ?? (retailPreviewEnabled ? "synced" : undefined);
   const sync = effectiveSync ? syncStates[effectiveSync] : undefined;
+  const receiptPrintState=useSyncExternalStore(subscribeReceiptPrintState,getReceiptPrintState,getReceiptPrintState);
+  const receiptStatus=receiptStatusLabels[receiptPrintState];
   const connectionItems = [
     { key: "localDatabase", label: "Local Database", icon: <StorageOutlinedIcon sx={{ fontSize: 19 }} />, state: connections?.localDatabase ?? "unknown" },
     { key: "receiptPrinter", label: "Receipt Printer", icon: <PrintOutlinedIcon sx={{ fontSize: 19 }} />, state: connections?.receiptPrinter ?? "unknown" },
@@ -486,10 +500,10 @@ function Header({ session, primary, branding, businessLogo, connections, languag
             }}
           >
             {connectionItems.map((item) => (
-              <Tooltip key={item.key} arrow title={item.key==="receiptPrinter"?t(item.label):`${t(item.label)}: ${t(connectionLabels[item.state])}`}>
+              <Tooltip key={item.key} arrow title={`${t(item.label)}: ${t(item.key==="receiptPrinter"?receiptStatus:connectionLabels[item.state])}`}>
                 <Box
                   role="img"
-                  aria-label={item.key==="receiptPrinter"?t(item.label):`${t(item.label)}: ${t(connectionLabels[item.state])}`}
+                  aria-label={`${t(item.label)}: ${t(item.key==="receiptPrinter"?receiptStatus:connectionLabels[item.state])}`}
                   sx={{
                     position: "relative",
                     display: "flex",
@@ -504,7 +518,7 @@ function Header({ session, primary, branding, businessLogo, connections, languag
                 >
                   {item.icon}
                   <Typography component="span" sx={{display:"none", "@container pos-global-header (min-width: 1550px)": {display:"inline"}, fontSize:12, fontWeight:500, ml:.5, whiteSpace:"nowrap"}}>{t(item.label === "Local Database" ? "DB" : item.label === "Receipt Printer" ? "Printer" : item.label === "Barcode Scanner" ? "Scanner" : "Drawer")}</Typography>
-                  {item.key!=="receiptPrinter"&&<Box sx={{
+                  <Box sx={{
                     position: "absolute",
                     right:1,
                     "@container pos-global-header (min-width: 1550px)": {right:"auto",left:20},
@@ -512,9 +526,9 @@ function Header({ session, primary, branding, businessLogo, connections, languag
                     width: 8,
                     height: 8,
                     borderRadius: "50%",
-                    backgroundColor: connectionColors[item.state],
+                    backgroundColor: item.key==="receiptPrinter"?receiptStatusColors[receiptPrintState]:connectionColors[item.state],
                     border: "1.5px solid #fff",
-                  }} />}
+                  }} />
                 </Box>
               </Tooltip>
             ))}
@@ -763,6 +777,8 @@ const translations: Record<string, string> = {
   "Connected": "සම්බන්ධයි",
   "Disconnected": "සම්බන්ධ නැත",
   "Not checked": "පරීක්ෂා කර නැත",
+  "Not active": "අක්‍රියයි",
+  "Active": "ක්‍රියාත්මකයි",
   "DB": "දත්ත",
   "Printer": "මුද්‍රකය",
   "Scanner": "කියවනය",
