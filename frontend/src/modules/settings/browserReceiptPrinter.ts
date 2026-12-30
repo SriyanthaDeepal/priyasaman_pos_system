@@ -20,10 +20,10 @@ const selections = new Map<string, Selection>();
 const busy = new Set<PrinterPort>();
 type Binding = { label: string; info: SerialInfo; manualCom: boolean; autoRestore?: boolean };
 const bindingKey = (id: string) => "priyasaman-receipt-printer-v1:" + id;
-// Keep only the saved identity for an unambiguous USB COM choice while idle.
+// Keep only the saved identity for an unambiguous USB COM or Bluetooth choice while idle.
 // Retain an explicitly chosen handle when it cannot be restored safely.
-function releaseIdleUsbSerial(id:string,port:PrinterPort){
-  if(!id.endsWith(":USB")||busy.has(port)||port.writable||selections.get(id)?.port!==port)return;
+function releaseIdleSerialSelection(id:string,port:PrinterPort){
+  if((!id.endsWith(":USB")&&!id.endsWith(":Bluetooth"))||busy.has(port)||port.writable||selections.get(id)?.port!==port)return;
   if(readBinding(id)?.autoRestore===true)selections.delete(id);
 }
 function normalizedInfo(port: PrinterPort): SerialInfo {
@@ -155,7 +155,7 @@ export async function chooseBrowserPrinter(terminalId: string, transport: Browse
       :authorized.length===1&&authorized.includes(port);
   }catch{/* cannot safely infer uniqueness */}
   try { localStorage.setItem(bindingKey(id), JSON.stringify({ label, info: identity, manualCom, autoRestore } satisfies Binding)); } catch { /* current-tab selection still works */ }
-  releaseIdleUsbSerial(id,port);
+  releaseIdleSerialSelection(id,port);
   window.dispatchEvent(new Event(browserPrinterChanged));
   return label;
 }
@@ -264,12 +264,12 @@ async function sendPackets(terminalId: string, transport: BrowserPrinterTranspor
         if(closing)await closing;
         else await port.close();
       } catch {/* the driver disconnected or rejected the request */}
-      finally {busy.delete(port);releaseIdleUsbSerial(id,port);if(transport!=="Bluetooth")window.dispatchEvent(new Event(browserPrinterChanged));}
+      finally {busy.delete(port);releaseIdleSerialSelection(id,port);if(transport!=="Bluetooth")window.dispatchEvent(new Event(browserPrinterChanged));}
     })();
     const detail=error instanceof Error?error.message:String(error);
     throw new Error((stage==="connecting"?"Cannot open printer: ":stage==="sending"?"Print transfer failed: ":"Print completion uncertain: ")+detail);
   } finally {
-    if(complete){busy.delete(port);releaseIdleUsbSerial(id,port);if(transport!=="Bluetooth")window.dispatchEvent(new Event(browserPrinterChanged));}
+    if(complete){busy.delete(port);releaseIdleSerialSelection(id,port);if(transport!=="Bluetooth")window.dispatchEvent(new Event(browserPrinterChanged));}
   }
 }
 export async function sendBrowserReceipt(terminalId: string, transport: BrowserPrinterTransport, canvas: HTMLCanvasElement, copies: number, baudRate: number, onStage?: (stage:PrinterStage)=>void, openCashDrawer=false) {
