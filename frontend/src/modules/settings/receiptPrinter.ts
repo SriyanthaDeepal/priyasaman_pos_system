@@ -16,9 +16,39 @@ export const hardwareSettingsKey = previewKey("priyasaman-hardware-settings-v1")
 export const hardwareSettingsChanged = "pos:hardware-settings-changed";
 export const systemDefaultPrinterConnection = "System default printer";
 export const isSystemDefaultPrinter = (connection: unknown) => connection === systemDefaultPrinterConnection;
+export const automaticPrinterConnection = "USB + Bluetooth (Automatic)";
+export const isAutomaticPrinter = (connection: unknown) => connection === automaticPrinterConnection;
 export type ReceiptPrinterDetection = "connected" | "disconnected" | "unknown";
 export function normalizePrinterDetection(state: Awaited<ReturnType<typeof detectBrowserPrinter>>): ReceiptPrinterDetection {
   return state === "detected" ? "connected" : state === "disconnected" || state === "standby" ? "disconnected" : "unknown";
+}
+
+// Windows-driver USB printing is preferred. WebUSB permission is used only
+// for physical presence detection; the Bluetooth link is independently authorized.
+async function automaticUsbState(terminalId:string):Promise<ReceiptPrinterDetection>{
+  try{return await withPrinterDeadline(detectDefaultUsbMonitor(terminalId),8000,"USB status check timed out.");}
+  catch{return "unknown";}
+}
+export async function detectAutomaticPrinter(terminalId:string,baudRate:number,maintain=false,isActive:()=>boolean=()=>true):Promise<ReceiptPrinterDetection>{
+  const [usb,bluetooth]=await Promise.all([
+    automaticUsbState(terminalId),
+    maintain?monitorBluetoothPrinter(terminalId,baudRate,isActive):detectBrowserPrinter(terminalId,"Bluetooth")
+  ]);
+  if(usb==="connected"||bluetooth==="detected")return "connected";
+  return usb==="disconnected"||bluetooth==="disconnected"||bluetooth==="standby"?"disconnected":"unknown";
+}
+// Resolve the route exactly once BEFORE a receipt is sent. Never retry on a
+// different route after printing starts: the first printer may have printed.
+export async function resolveAutomaticReceiptPrinter(settings:ReceiptPrinterSettings):Promise<ReceiptPrinterSettings>{
+  if(!isAutomaticPrinter(settings.connection))return settings;
+  if(window.posPrinter)throw new Error("Select a desktop printer connection in Device Connection.");
+  if(!settings.terminalId)throw new Error("Select a POS terminal.");
+  const usb=await automaticUsbState(settings.terminalId);
+  if(usb==="connected")return {...settings,connection:systemDefaultPrinterConnection,deviceName:""};
+  const bluetooth=await detectBrowserPrinter(settings.terminalId,"Bluetooth");
+  if(settings.paperSize!=="A4"&&(bluetooth==="detected"||bluetooth==="standby"))
+    return {...settings,connection:"Bluetooth"};
+  throw new Error("Neither the USB receipt printer nor the saved Bluetooth printer is available. Connect the printer and try again.");
 }
 
 // Monitor only the saved terminal’s receipt printer. Bluetooth keeps its
@@ -40,7 +70,11 @@ export function watchReceiptPrinter(terminalId:string,onState:(state:ReceiptPrin
     running=true;
     try {
       const settings=readReceiptPrinter(terminalId);
-      if(settings.connection!=="Bluetooth"||window.posPrinter)releaseBluetoothPrinterMonitor(terminalId);
+      if((settings.connection!=="Bluetooth"&&!isAutomaticPrinter(settings.connection))||window.posPrinter)releaseBluetoothPrinterMonitor(terminalId);
+      if(isAutomaticPrinter(settings.connection)&&!window.posPrinter){
+        publish(await detectAutomaticPrinter(terminalId,settings.baudRate??9600,true,()=>!stopped&&isAutomaticPrinter(readReceiptPrinter(terminalId).connection)));
+        return;
+      }
       if(isSystemDefaultPrinter(settings.connection)){
         // Chrome cannot inspect the Windows print queue. A separately authorized USB device
         // can be observed without taking over its driver or sending print data.
@@ -104,7 +138,7 @@ export function watchReceiptPrinter(terminalId:string,onState:(state:ReceiptPrin
   const usbRecoveryTimer=window.setInterval(()=>{
     if(running||window.posPrinter)return;
     const connection=readReceiptPrinter(terminalId).connection;
-    if((isSystemDefaultPrinter(connection)&&(last!=="connected"||statusConnectorConfigured()))||(isBrowserDirect(connection)&&last!=="connected"))refresh();
+    if(isAutomaticPrinter(connection)||(isSystemDefaultPrinter(connection)&&(last!=="connected"||statusConnectorConfigured()))||(isBrowserDirect(connection)&&last!=="connected"))refresh();
   },1000);
   refresh();
   return ()=>{

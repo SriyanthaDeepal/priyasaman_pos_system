@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { receiptBaudRate, isSystemDefaultPrinter, type ReceiptPrinterSettings } from "../../../modules/settings/receiptPrinter";
+import { receiptBaudRate, isSystemDefaultPrinter, isAutomaticPrinter, resolveAutomaticReceiptPrinter, type ReceiptPrinterSettings } from "../../../modules/settings/receiptPrinter";
 import { restoreBrowserPrinter, isBrowserDirect, sendBrowserReceipt, thermalDots, withPrinterDeadline, type PrinterStage } from "../../../modules/settings/browserReceiptPrinter";
 import { getSystemPrinterBridge } from "../../../modules/settings/localPrinterConnector";
 import { createSystemPrintFrame } from "./systemPrintFrame";
@@ -149,6 +149,7 @@ export async function printDocument({content, receiptPrinter, documentTitle="Pri
   let frame: ReturnType<typeof createSystemPrintFrame> | undefined;
   let printRoot: { unmount(): void } | undefined;
   try {
+      if(receiptPrinter&&isAutomaticPrinter(receiptPrinter.connection))receiptPrinter=await resolveAutomaticReceiptPrinter({...receiptPrinter,paperSize:selectedPaperSize});
       const browserDefault=receiptPrinter && isSystemDefaultPrinter(receiptPrinter.connection) && !window.posPrinter;
       // The explicit browser-default mode delegates to Chrome, not WebUSB or the local connector.
       if (receiptPrinter && !browserDefault && (window.posPrinter || !isBrowserDirect(receiptPrinter.connection))) {
