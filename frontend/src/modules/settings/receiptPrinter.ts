@@ -1,5 +1,5 @@
 import { previewKey } from "../../retailPreview";
-import { browserPrinterChanged, browserPrinterEvents, detectBrowserPrinter, monitorBluetoothPrinter, releaseBluetoothPrinterMonitor, withPrinterDeadline, isBrowserDirect, sampleReceiptCanvas, sendBrowserReceipt, sendBrowserTextTest, type PrinterStage } from "./browserReceiptPrinter";
+import { browserPrinterChanged, browserPrinterEvents, detectBrowserPrinter, monitorBluetoothPrinter, bluetoothProbeIntervalMs, withPrinterDeadline, isBrowserDirect, sampleReceiptCanvas, sendBrowserReceipt, sendBrowserTextTest, type PrinterStage } from "./browserReceiptPrinter";
 import { detectDefaultUsbMonitor, defaultUsbMonitorChanged, defaultUsbMonitorStoragePrefix, webUsbPrinterEvents } from "./browserUsbPrinter";
 import { statusConnectorStorageKey } from "./localDeviceStatus";
 import { getSystemPrinterBridge, printerConnectorChanged, connectorStorageKey, type PrinterBridge } from "./localPrinterConnector";
@@ -107,7 +107,7 @@ function subscribePrinterRoute(settings:ReceiptPrinterSettings,kind:PrinterRoute
     let missedChecks=0;
     // Hardware events remain prompt. Poll only as a safety net for drivers
     // that fail to emit events; back off when devices stay unavailable.
-    const fallbackDelay=()=>state==="connected"?(kind==="usb"?30000:20000):Math.min(15000,3000*2**Math.min(missedChecks-1,3));
+    const fallbackDelay=()=>kind==="bluetooth"?bluetoothProbeIntervalMs:state==="connected"?30000:Math.min(15000,3000*2**Math.min(missedChecks-1,3));
     const clear=()=>{if(timer!==undefined)window.clearTimeout(timer);timer=undefined;};
     const publish=(value:ReceiptPrinterDetection)=>{
       if(disposed||state===value)return;
@@ -120,7 +120,7 @@ function subscribePrinterRoute(settings:ReceiptPrinterSettings,kind:PrinterRoute
       if(running){pending=true;return;}
       running=true;lastStarted=Date.now();
       const preferred=Array.from(listeners).find(listener=>listener.maintain)??listeners.values().next().value!;
-      const active=()=>!disposed&&Array.from(listeners).some(listener=>listener.maintain);
+      const active=()=>!disposed&&!document.hidden&&Array.from(listeners).some(listener=>listener.maintain);
       const work=kind==="usb"?usbRouteState(preferred.settings):
         (preferred.maintain?monitorBluetoothPrinter(terminal,preferred.settings.baudRate??9600,active):detectBrowserPrinter(terminal,"Bluetooth")).then(normalizePrinterDetection);
       void work.then(publish,()=>publish("unknown")).finally(()=>{
@@ -136,7 +136,7 @@ function subscribePrinterRoute(settings:ReceiptPrinterSettings,kind:PrinterRoute
     const refresh=()=>{
       if(disposed)return;
       if(document.hidden){clear();return;}
-      if(running){pending=true;return;}
+      if(running){if(kind==="usb")pending=true;return;}
       // Preserve the immediate first hardware event, collapse bursts.
       const elapsed=Date.now()-lastStarted;
       if(elapsed<250)schedule(250-elapsed);else scan();
@@ -159,7 +159,6 @@ function subscribePrinterRoute(settings:ReceiptPrinterSettings,kind:PrinterRoute
       if(first)scan();else if(subscriber.maintain)refresh();
       return ()=>{
         listeners.delete(subscriber);
-        if(kind==="bluetooth"&&subscriber.maintain&&!Array.from(listeners).some(listener=>listener.maintain))releaseBluetoothPrinterMonitor(terminal);
         if(listeners.size)return;
         disposed=true;clear();
         for(const event of changes)window.removeEventListener(event,refresh);
