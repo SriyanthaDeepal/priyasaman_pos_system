@@ -192,13 +192,14 @@ function BarcodeScanner({
     cameraReceived.current=false;cameraActivity.current=beginDeviceActivity("barcodeScanner");
     const attempt = ++attemptRef.current;
     const current = () => activeRef.current && attemptRef.current === attempt;
-    const fail = () => {
+    const fail = (message: string) => {
       if (!current()) return;
       cameraActivity.current?.("failed");cameraActivity.current=undefined;
       stopCamera();
       if (cameraFirst) setManualOpen(true);
+      setError(message);
     };
-    timeoutRef.current = setTimeout(fail, 15000);
+    timeoutRef.current = setTimeout(() => fail(language === "SI" ? "කැමරාව සූදානම් වීමට වැඩි කාලයක් ගත වේ. අවසර පරීක්ෂා කර නැවත උත්සාහ කරන්න." : "Camera startup timed out. Check camera permission and retry."), 15000);
 
     // Allow React to mount the video element.
     await new Promise<void>((resolve) => {
@@ -208,7 +209,7 @@ function BarcodeScanner({
     const video = videoRef.current;
 
     if (!current()) return;
-    if (!video) { fail(); return; }
+    if (!video) { fail(t("Unable to start camera scanner.")); return; }
 
     try {
       // Manual and hardware barcode input do not require the camera decoder.
@@ -273,16 +274,17 @@ function BarcodeScanner({
       if (timeoutRef.current !== null) clearTimeout(timeoutRef.current);
       timeoutRef.current = null;
       setCameraStarting(false);
-      stream.getVideoTracks().forEach(track => track.addEventListener("ended", fail, {once:true}));
-    } catch {
-      fail();
+      stream.getVideoTracks().forEach(track => track.addEventListener("ended", () => fail(language === "SI" ? "කැමරාව විසන්ධි වී ඇත." : "Camera disconnected."), {once:true}));
+    } catch (err) {
+      const denied = err instanceof DOMException && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError");
+      fail(denied ? (language === "SI" ? "කැමරාවට අවසර ලබා දෙන්න හෝ අංකය ඇතුළත් කරන්න." : "Camera permission denied. Allow access or enter the barcode manually.") : t("Unable to start camera scanner."));
     }
   };
 
   const autoStart = useEffectEvent(() => {
     if (cameraSupported && enableCamera && !disabled) void startCamera();
     else {
-      if(enableCamera&&!disabled)beginDeviceActivity("barcodeScanner")("failed");
+      setError(language === "SI" ? "කැමරාව භාවිත කළ නොහැක. බාර්කෝඩ් අංකය ඇතුළත් කරන්න." : "Camera unavailable. Enter the barcode manually.");
       setManualOpen(true);
     }
   });

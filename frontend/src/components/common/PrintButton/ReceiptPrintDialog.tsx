@@ -3,6 +3,7 @@ import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, Di
 import { Close, PrintOutlined, ReceiptLongOutlined } from "@mui/icons-material";
 import { printDocument } from "./printDocument";
 import type { ReceiptPrinterSettings } from "../../../modules/settings/receiptPrinter";
+import { beginReceiptPrint } from "../../../modules/settings/receiptPrintStatus";
 import { isBrowserDirect, reconnectBrowserPrinter } from "../../../modules/settings/browserReceiptPrinter";
 
 export default function ReceiptPrintDialog({ title, documentTitle, language, content, printContent = content, receiptPrinter, autoPrint = false, openDrawerOnFirstPrint = false, onClose, onPrintError, className }: {
@@ -45,6 +46,12 @@ export default function ReceiptPrintDialog({ title, documentTitle, language, con
   useEffect(()=>{
     if(!autoPrint||started.current)return;
     started.current=true; // React effect replays must never duplicate a receipt.
+    if(!receiptPrinter){
+      beginReceiptPrint()(true,false);
+      setPrinting(false);
+      onClose();
+      return;
+    }
     // The sale has already been recorded. A printer failure updates the
     // header indicator and releases this job; it must not open a recovery
     // modal, hold the FIFO queue, or retry an uncertain receipt automatically.

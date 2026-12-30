@@ -57,12 +57,33 @@ async function usbRouteState(settings:ReceiptPrinterSettings):Promise<ReceiptPri
 export async function resolveAutomaticReceiptPrinter(settings:ReceiptPrinterSettings):Promise<ReceiptPrinterSettings>{
   if(!isDualReceiptPrinter(settings)||window.posPrinter)return settings;
   if(!settings.terminalId)throw new Error("Select a POS terminal.");
-  const usb=await usbRouteState(settings);
   const usbConnection=receiptUsbConnection(settings.connection);
-  if(usb==="connected"&&(!isBrowserDirect(usbConnection)||settings.paperSize!=="A4"))return {...settings,connection:usbConnection};
+  // A Windows print queue without a printing bridge cannot be used silently.
+  // Do not mistake USB enumeration permission for access to a Windows printer.
+  const usbDirect=isBrowserDirect(usbConnection);
+  const canUseUsb=usbDirect?settings.paperSize!=="A4":Boolean(getSystemPrinterBridge());
+  const usb=canUseUsb?await usbRouteState(settings):"unknown";
+  if(usb==="connected")return {...settings,connection:usbConnection};
   if(settings.paperSize!=="A4"&&browserPrinterLabel(settings.terminalId,"Bluetooth"))
     return {...settings,connection:"Bluetooth"};
   throw new Error("Neither the USB receipt printer nor the saved Bluetooth printer is available. Connect the printer and try again.");
+}
+
+// Do not submit receipt jobs to known virtual queues that can open Save as
+// PDF/XPS/file dialogs even when the connector uses silent native printing.
+export function isVirtualReceiptPrinter(name: string): boolean {
+  return /pdf|xps|onenote|\bfax\b|print to file|document writer/i.test(name);
+}
+export async function resolveInstalledReceiptPrinter(settings:ReceiptPrinterSettings,bridge:PrinterBridge):Promise<ReceiptPrinterSettings>{
+  if(isSystemDefaultPrinter(settings.connection)){
+    const selected=(await bridge.list()).find(printer=>printer.isDefault);
+    if(!selected||isVirtualReceiptPrinter(selected.name+" "+selected.displayName))
+      throw new Error("Set the physical receipt printer as the Windows default printer.");
+    return {...settings,deviceName:selected.name};
+  }
+  if(!settings.deviceName||isVirtualReceiptPrinter(settings.deviceName))
+    throw new Error("Select a physical installed receipt printer in Device Connection.");
+  return settings;
 }
 
 export function receiptPaper(value: unknown): ReceiptPaper {
@@ -113,7 +134,7 @@ export async function testReceiptPrinter(settings: ReceiptPrinterSettings, langu
   }
   const bridge=getSystemPrinterBridge();
   if (!bridge)throw new Error("Start and pair the local device connector in Device Connection.");
-  if (!settings.deviceName) throw new Error("Select an installed printer first.");
+  settings=await resolveInstalledReceiptPrinter(settings,bridge);
   const si = language === "SI";
   const html = '<div style="text-align:center"><b style="font-size:15px">PRIYASAMAN POS</b><p>' +
     (si ? "මුද්‍රණ පරීක්ෂාව" : "RECEIPT PRINTER TEST") + '</p><p>' + settings.paperSize +

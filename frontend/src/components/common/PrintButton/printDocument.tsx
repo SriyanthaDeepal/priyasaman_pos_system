@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { receiptBaudRate, isSystemDefaultPrinter, isDualReceiptPrinter, resolveAutomaticReceiptPrinter, type ReceiptPrinterSettings } from "../../../modules/settings/receiptPrinter";
+import { receiptBaudRate, isDualReceiptPrinter, resolveAutomaticReceiptPrinter, resolveInstalledReceiptPrinter, type ReceiptPrinterSettings } from "../../../modules/settings/receiptPrinter";
 import { restoreBrowserPrinter, isBrowserDirect, sendBrowserReceipt, thermalDots, withPrinterDeadline, type PrinterStage } from "../../../modules/settings/browserReceiptPrinter";
 import { getSystemPrinterBridge } from "../../../modules/settings/localPrinterConnector";
 import { createSystemPrintFrame } from "./systemPrintFrame";
@@ -46,12 +46,7 @@ async function waitForPrintAssets(doc:Document,images:HTMLImageElement[]){
 async function printDesktopReceipt(content: ReactNode, settings: ReceiptPrinterSettings, title: string) {
   const bridge = getSystemPrinterBridge();
   if (!bridge) throw new ReceiptTransportError("Start and pair the local device connector in Device Connection.");
-  if(isSystemDefaultPrinter(settings.connection)){
-    const defaultPrinter=(await receiptTransport(()=>bridge.list())).find(printer=>printer.isDefault);
-    if(!defaultPrinter)throw new ReceiptTransportError("Set a physical receipt printer as the operating system default first.");
-    settings={...settings,deviceName:defaultPrinter.name};
-  }
-  if (!settings.deviceName) throw new ReceiptTransportError("Select an installed receipt printer in Device Connection first.");
+  settings=await receiptTransport(()=>resolveInstalledReceiptPrinter(settings,bridge));
   const { createRoot } = await import("react-dom/client");
   const { flushSync } = await import("react-dom");
   const host = document.createElement("div");
@@ -165,20 +160,22 @@ export async function printDocument({content, receiptPrinter, documentTitle="Pri
   let frame: ReturnType<typeof createSystemPrintFrame> | undefined;
   let printRoot: { unmount(): void } | undefined;
   try {
-      if(receiptPrinter&&isDualReceiptPrinter(receiptPrinter)&&!window.posPrinter){
-        const settings={...receiptPrinter,paperSize:selectedPaperSize};
-        receiptPrinter=await receiptTransport(()=>resolveAutomaticReceiptPrinter(settings));
-      }
-      if(receiptPrinter&&!window.posPrinter&&receiptPrinter.usbEnabled===false&&receiptPrinter.bluetoothEnabled===false)throw new Error("Enable a receipt printer connection in Device Connection.");
-      const browserDefault=receiptPrinter && isSystemDefaultPrinter(receiptPrinter.connection) && !window.posPrinter;
-      // The explicit browser-default mode delegates to Chrome, not WebUSB or the local connector.
-      if (receiptPrinter && !browserDefault && (window.posPrinter || !isBrowserDirect(receiptPrinter.connection))) {
-        await printDesktopReceipt(content, { ...receiptPrinter, paperSize: selectedPaperSize }, documentTitle);
+      // Receipt output must never invoke browser print preview. That API is
+      // reserved for explicit document/report printing without receipt settings.
+      if(receiptPrinter){
+        let settings={...receiptPrinter,paperSize:selectedPaperSize};
+        if(!window.posPrinter&&isDualReceiptPrinter(settings)){
+          const requested=settings;
+          settings=await receiptTransport(()=>resolveAutomaticReceiptPrinter(requested));
+        }
+        if(!window.posPrinter&&settings.usbEnabled===false&&settings.bluetoothEnabled===false)
+          throw new ReceiptTransportError("Enable a receipt printer connection in Device Connection.");
+        if(!window.posPrinter&&isBrowserDirect(settings.connection)){
+          await printBrowserSerialReceipt(content,settings,onStage,openCashDrawer);
+        }else{
+          await printDesktopReceipt(content,settings,documentTitle);
+        }
         return;
-      }
-      if (receiptPrinter && isBrowserDirect(receiptPrinter.connection)) {
-        await printBrowserSerialReceipt(content, { ...receiptPrinter, paperSize: selectedPaperSize },onStage,openCashDrawer);
-          return;
       }
       frame = createSystemPrintFrame();
 
@@ -295,9 +292,7 @@ export async function printDocument({content, receiptPrinter, documentTitle="Pri
       onStage?.("sending");
       // Chrome determines the physical destination, copies and silent-print policy.
       // afterprint means the dialog closed, not that a page was physically printed.
-      const printFrame=frame;
-      if(receiptPrinter)await receiptTransport(()=>printFrame.print());
-      else await printFrame.print();
+      await frame.print();
   } catch(error) {
     completed=false;
     transportFailed=error instanceof ReceiptTransportError;
