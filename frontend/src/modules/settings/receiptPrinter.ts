@@ -90,6 +90,16 @@ export function readReceiptAutoPrint(terminalId?: string): boolean {
   try { return JSON.parse(localStorage.getItem(hardwareSettingsKey)||"{}")[terminalId+":receipt:auto"] !== false; }
   catch { return true; }
 }
+// Only the explicit receipt-printer drawer preference authorizes a kick pulse.
+export function readReceiptDrawerEnabled(terminalId?: string): boolean {
+  if(!terminalId)return false;
+  try {
+    const values=JSON.parse(localStorage.getItem(hardwareSettingsKey)||"{}");
+    return values[terminalId+":receipt:drawer"]===true
+      && (values[terminalId+":drawer:connection"]??"Receipt printer")==="Receipt printer"
+      && values[terminalId+":drawer:cash"]!==false;
+  } catch { return false; }
+}
 export function receiptBaudRate(value: unknown): number {
   const rate = Number(value);
   return [9600,19200,38400,57600,115200].includes(rate) ? rate : 9600;

@@ -1,4 +1,5 @@
 
+import { beginDeviceActivity } from "../../../modules/settings/deviceActivity";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 
@@ -74,11 +75,14 @@ function BarcodeScanner({
 
   const busyRef = useRef(false);
   const activeRef = useRef(false);
+  const cameraActivity=useRef<ReturnType<typeof beginDeviceActivity> | undefined>(undefined);
+  const cameraReceived=useRef(false);
   const attemptRef = useRef(0);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const releaseCamera = () => {
     activeRef.current = false;
+    cameraActivity.current?.(cameraReceived.current?"success":"idle");cameraActivity.current=undefined;cameraReceived.current=false;
     attemptRef.current += 1;
     if (timeoutRef.current !== null) clearTimeout(timeoutRef.current);
     timeoutRef.current = null;
@@ -185,10 +189,12 @@ function BarcodeScanner({
     setCameraOpen(true);
     setCameraStarting(true);
     activeRef.current = true;
+    cameraReceived.current=false;cameraActivity.current=beginDeviceActivity("barcodeScanner");
     const attempt = ++attemptRef.current;
     const current = () => activeRef.current && attemptRef.current === attempt;
     const fail = (message: string) => {
       if (!current()) return;
+      cameraActivity.current?.("failed");cameraActivity.current=undefined;
       stopCamera();
       if (cameraFirst) setManualOpen(true);
       setError(message);
@@ -244,6 +250,7 @@ function BarcodeScanner({
               return;
             }
 
+            cameraReceived.current=true;
             const barcode = result.getText();
 
             void (async () => {
@@ -251,6 +258,7 @@ function BarcodeScanner({
                 await submitBarcode(barcode);
 
               if (success && current()) {
+                cameraActivity.current?.("success");cameraActivity.current=undefined;
                 stopCamera();
               }
             })();

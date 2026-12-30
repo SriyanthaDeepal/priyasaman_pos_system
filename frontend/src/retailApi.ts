@@ -1,3 +1,4 @@
+import { beginDeviceActivity } from "./modules/settings/deviceActivity";
 import { previewBankWrite, previewCashWrite, previewPurchaseWrite, previewResponse, retailPreviewEnabled } from "./retailPreview";
 
 export type RetailSession = { token: string; fullName: string; terminalId: string; expiresAt?: string };
@@ -134,18 +135,27 @@ export async function retailRequest<T>(path: string, token?: string, body?: unkn
     body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
     cache: 'no-store',
   });
-  let response = await request();
-  const prompt = registerPrompt;
-  if (response.status === 409 && prompt && prompt.token === token) {
-    const details = await response.clone().json().catch(() => null);
-    if (details?.code === "REGISTER_REQUIRED" && registerPrompt === prompt && await prompt.open()) response = await request();
-  }
-  if (!response.ok) {
-    const error = await response.json().catch(() => null) as { message?: string | string[]; code?: string; terminals?: LoginTerminal[] } | null;
-    throw new RetailRequestError(Array.isArray(error?.message) ? error.message.join(', ') :
-      error?.message || `Request failed (${response.status})`, response.status, error?.code, error?.terminals);
-  }
-  return response.status === 204 ? undefined as T : response.json() as Promise<T>;
+  const finish=beginDeviceActivity("localDatabase");
+  let outcome: "success" | "failed" | "idle" = "idle";
+  const send=async()=>{
+    try{return await request();}
+    catch(error){outcome="failed";throw error;}
+  };
+  try {
+    let response = await send();
+    const prompt = registerPrompt;
+    if (response.status === 409 && prompt && prompt.token === token) {
+      const details = await response.clone().json().catch(() => null);
+      if (details?.code === "REGISTER_REQUIRED" && registerPrompt === prompt && await prompt.open()) response = await send();
+    }
+    outcome = [502,503,504].includes(response.status) ? "failed" : "success";
+    if (!response.ok) {
+      const error = await response.json().catch(() => null) as { message?: string | string[]; code?: string; terminals?: LoginTerminal[] } | null;
+      throw new RetailRequestError(Array.isArray(error?.message) ? error.message.join(', ') :
+        error?.message || `Request failed (${response.status})`, response.status, error?.code, error?.terminals);
+    }
+    return response.status === 204 ? undefined as T : await response.json() as T;
+  } finally { finish(outcome); }
 }
 
 export function requestMessage(error: unknown) {
@@ -162,3 +172,4 @@ export async function retailPages<T extends { id: string }>(path: string, token:
   } while (after);
   return rows;
 }
+

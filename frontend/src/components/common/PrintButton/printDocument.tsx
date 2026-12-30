@@ -95,7 +95,7 @@ async function printDesktopReceipt(content: ReactNode, settings: ReceiptPrinterS
   }
 }
 
-async function printBrowserSerialReceipt(content: ReactNode, settings: ReceiptPrinterSettings, onStage?: (stage:PrinterStage)=>void) {
+async function printBrowserSerialReceipt(content: ReactNode, settings: ReceiptPrinterSettings, onStage?: (stage:PrinterStage)=>void, openCashDrawer=false) {
   const terminalId = settings.terminalId;
   const transport = settings.connection;
   if (!terminalId || !isBrowserDirect(transport) || (transport!=="Bluetooth"&&!await restoreBrowserPrinter(terminalId, transport))) {
@@ -145,7 +145,7 @@ async function printBrowserSerialReceipt(content: ReactNode, settings: ReceiptPr
     finally{rendered.width=0;rendered.height=0;}
     // Free the cloned document and React receipt before the slower transport.
     disposeRender();
-    await receiptTransport(()=>sendBrowserReceipt(terminalId,transport,canvas,settings.copies,receiptBaudRate(settings.baudRate),onStage));
+    await receiptTransport(()=>sendBrowserReceipt(terminalId,transport,canvas,settings.copies,receiptBaudRate(settings.baudRate),onStage,openCashDrawer));
   } finally {
     try{disposeRender();}finally{if(raster){raster.width=0;raster.height=0;}}
   }
@@ -154,14 +154,14 @@ async function printBrowserSerialReceipt(content: ReactNode, settings: ReceiptPr
 
 // Shared by manual print, receipt template tests and payment-completion printing.
 let printBusy=false;
-export async function printDocument({content, receiptPrinter, documentTitle="Priyasaman POS", paperSize: selectedPaperSize="A4", orientation="portrait", onStage}:{
+export async function printDocument({content, receiptPrinter, documentTitle="Priyasaman POS", paperSize: selectedPaperSize="A4", orientation="portrait", onStage, openCashDrawer=false}:{
   content:ReactNode; receiptPrinter?:ReceiptPrinterSettings; documentTitle?:string;
-  paperSize?:PrintPaperSize; orientation?:PrintOrientation; onStage?:(stage:PrinterStage)=>void;
+  paperSize?:PrintPaperSize; orientation?:PrintOrientation; onStage?:(stage:PrinterStage)=>void; openCashDrawer?:boolean;
 }) {
   if(printBusy)throw new Error("Another print job is active. Wait before printing again.");
   printBusy=true;
   const finishReceipt=receiptPrinter?beginReceiptPrint():undefined;
-  let transportFailed=false;
+  let transportFailed=false, completed=true;
   let frame: ReturnType<typeof createSystemPrintFrame> | undefined;
   let printRoot: { unmount(): void } | undefined;
   try {
@@ -177,7 +177,7 @@ export async function printDocument({content, receiptPrinter, documentTitle="Pri
         return;
       }
       if (receiptPrinter && isBrowserDirect(receiptPrinter.connection)) {
-        await printBrowserSerialReceipt(content, { ...receiptPrinter, paperSize: selectedPaperSize },onStage);
+        await printBrowserSerialReceipt(content, { ...receiptPrinter, paperSize: selectedPaperSize },onStage,openCashDrawer);
           return;
       }
       frame = createSystemPrintFrame();
@@ -299,11 +299,12 @@ export async function printDocument({content, receiptPrinter, documentTitle="Pri
       if(receiptPrinter)await receiptTransport(()=>printFrame.print());
       else await printFrame.print();
   } catch(error) {
+    completed=false;
     transportFailed=error instanceof ReceiptTransportError;
     throw error;
   } finally {
     try { printRoot?.unmount(); } finally {
-      try { frame?.dispose(); } finally { printBusy=false; finishReceipt?.(transportFailed); }
+      try { frame?.dispose(); } finally { printBusy=false; finishReceipt?.(transportFailed,completed); }
     }
   }
 }

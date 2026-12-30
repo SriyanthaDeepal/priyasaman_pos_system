@@ -1,6 +1,6 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { getReceiptPrintState, subscribeReceiptPrintState, type ReceiptPrintState } from "../../modules/settings/receiptPrintStatus";
+import { getDeviceActivity, subscribeDeviceActivity, type DeviceActivity } from "../../modules/settings/deviceActivity";
 import DesktopWindowControls from "./DesktopWindowControls";
 import type { MouseEvent } from "react";
 import { PersonOutlined, KeyOutlined, LockOutlined, LogoutOutlined, StorefrontOutlined, MonitorOutlined, ChevronRight, Inventory2Outlined, BackupOutlined, CheckCircleOutlined } from "@mui/icons-material";
@@ -115,26 +115,15 @@ const initialNotifications: NotificationItem[] = [
    HEADER COMPONENT
    ========================================== */
 
-const connectionLabels: Record<ConnectionState, string> = {
-  connected: "Connected",
-  disconnected: "Disconnected",
-  unknown: "Not checked",
-};
-const connectionColors: Record<ConnectionState, string> = {
-  connected: "#25844b",
-  disconnected: "#cf4545",
-  unknown: "#6b7280",
-};
-
-const receiptStatusLabels: Record<ReceiptPrintState, string> = {
+const deviceStatusLabels: Record<DeviceActivity, string> = {
   "not-active": "Not active",
   active: "Active",
   disconnected: "Disconnected",
 };
-const receiptStatusColors: Record<ReceiptPrintState, string> = {
-  "not-active": connectionColors.unknown,
-  active: connectionColors.connected,
-  disconnected: connectionColors.disconnected,
+const deviceStatusColors: Record<DeviceActivity, string> = {
+  "not-active": "#6b7280",
+  active: "#25844b",
+  disconnected: "#cf4545",
 };
 
 function HeaderClock({ language }: { language: Language }) {
@@ -178,19 +167,18 @@ function HeaderClock({ language }: { language: Language }) {
   );
 }
 
-function Header({ session, primary, branding, businessLogo, connections, language, onLanguageChange, onLogout, syncStatus, pageLabel }: HeaderProps) {
+function Header({ session, primary, branding, businessLogo, language, onLanguageChange, onLogout, syncStatus, pageLabel }: HeaderProps) {
   const t = (value: string) => language === "SI" ? (translations[value] ?? value) : value;
   const [online,setOnline]=useState(()=>navigator.onLine);
   useEffect(()=>{const update=()=>setOnline(navigator.onLine);window.addEventListener("online",update);window.addEventListener("offline",update);return()=>{window.removeEventListener("online",update);window.removeEventListener("offline",update);};},[]);
   const effectiveSync:SyncStatus | undefined = !online ? "offline" : syncStatus ?? (retailPreviewEnabled ? "synced" : undefined);
   const sync = effectiveSync ? syncStates[effectiveSync] : undefined;
-  const receiptPrintState=useSyncExternalStore(subscribeReceiptPrintState,getReceiptPrintState,getReceiptPrintState);
-  const receiptStatus=receiptStatusLabels[receiptPrintState];
+  const deviceActivity=useSyncExternalStore(subscribeDeviceActivity,getDeviceActivity,getDeviceActivity);
   const connectionItems = [
-    { key: "localDatabase", label: "Local Database", icon: <StorageOutlinedIcon sx={{ fontSize: 19 }} />, state: connections?.localDatabase ?? "unknown" },
-    { key: "receiptPrinter", label: "Receipt Printer", icon: <PrintOutlinedIcon sx={{ fontSize: 19 }} />, state: connections?.receiptPrinter ?? "unknown" },
-    { key: "barcodeScanner", label: "Barcode Scanner", icon: <QrCodeScannerOutlinedIcon sx={{ fontSize: 19 }} />, state: connections?.barcodeScanner ?? "unknown" },
-    { key: "cashDrawer", label: "Cash Drawer", icon: <PointOfSaleOutlinedIcon sx={{ fontSize: 19 }} />, state: connections?.cashDrawer ?? "unknown" },
+    { key: "localDatabase", label: "Data service", icon: <StorageOutlinedIcon sx={{ fontSize: 19 }} />, state: deviceActivity.localDatabase },
+    { key: "receiptPrinter", label: "Receipt Printer", icon: <PrintOutlinedIcon sx={{ fontSize: 19 }} />, state: deviceActivity.receiptPrinter },
+    { key: "barcodeScanner", label: "Barcode Scanner", icon: <QrCodeScannerOutlinedIcon sx={{ fontSize: 19 }} />, state: deviceActivity.barcodeScanner },
+    { key: "cashDrawer", label: "Cash Drawer", icon: <PointOfSaleOutlinedIcon sx={{ fontSize: 19 }} />, state: deviceActivity.cashDrawer },
   ] as const;
   const [accountView,setAccountView]=useState<AccountView|null>(null);
   const [account,setAccount]=useState<{token:string;identity:AccountIdentity;branch:string;terminal:string}>();
@@ -500,10 +488,10 @@ function Header({ session, primary, branding, businessLogo, connections, languag
             }}
           >
             {connectionItems.map((item) => (
-              <Tooltip key={item.key} arrow title={`${t(item.label)}: ${t(item.key==="receiptPrinter"?receiptStatus:connectionLabels[item.state])}`}>
+              <Tooltip key={item.key} arrow title={`${t(item.label)}: ${t(deviceStatusLabels[item.state])}`}>
                 <Box
                   role="img"
-                  aria-label={`${t(item.label)}: ${t(item.key==="receiptPrinter"?receiptStatus:connectionLabels[item.state])}`}
+                  aria-label={`${t(item.label)}: ${t(deviceStatusLabels[item.state])}`}
                   sx={{
                     position: "relative",
                     display: "flex",
@@ -517,16 +505,16 @@ function Header({ session, primary, branding, businessLogo, connections, languag
                   }}
                 >
                   {item.icon}
-                  <Typography component="span" sx={{display:"none", "@container pos-global-header (min-width: 1550px)": {display:"inline"}, fontSize:12, fontWeight:500, ml:.5, whiteSpace:"nowrap"}}>{t(item.label === "Local Database" ? "DB" : item.label === "Receipt Printer" ? "Printer" : item.label === "Barcode Scanner" ? "Scanner" : "Drawer")}</Typography>
+                  <Typography component="span" sx={{display:"none", "@container pos-global-header (min-width: 1550px)": {display:"inline"}, fontSize:12, fontWeight:500, ml:.5, whiteSpace:"nowrap"}}>{t(item.label === "Data service" ? "DB" : item.label === "Receipt Printer" ? "Printer" : item.label === "Barcode Scanner" ? "Scanner" : "Drawer")}</Typography>
                   <Box sx={{
                     position: "absolute",
                     right:1,
                     "@container pos-global-header (min-width: 1550px)": {right:"auto",left:20},
                     bottom: 3,
-                    width: 8,
-                    height: 8,
+                    width: 10,
+                    height: 10,
                     borderRadius: "50%",
-                    backgroundColor: item.key==="receiptPrinter"?receiptStatusColors[receiptPrintState]:connectionColors[item.state],
+                    backgroundColor: deviceStatusColors[item.state],
                     border: "1.5px solid #fff",
                   }} />
                 </Box>
@@ -771,6 +759,7 @@ const translations: Record<string, string> = {
   "Terminal unavailable": "පර්යන්තය ලබා ගත නොහැක",
   "Logout": "ඉවත් වන්න",
   "Local Database": "දේශීය දත්ත ගබඩාව",
+  "Data service": "දත්ත සේවාව",
   "Receipt Printer": "බිල්පත් මුද්‍රකය",
   "Barcode Scanner": "බාර්කෝඩ් කියවනය",
   "Cash Drawer": "මුදල් ලාච්චුව",

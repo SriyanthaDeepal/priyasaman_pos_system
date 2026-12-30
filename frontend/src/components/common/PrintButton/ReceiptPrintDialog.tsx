@@ -5,9 +5,9 @@ import { printDocument } from "./printDocument";
 import type { ReceiptPrinterSettings } from "../../../modules/settings/receiptPrinter";
 import { isBrowserDirect, reconnectBrowserPrinter } from "../../../modules/settings/browserReceiptPrinter";
 
-export default function ReceiptPrintDialog({ title, documentTitle, language, content, printContent = content, receiptPrinter, autoPrint = false, onClose, onPrintError, className }: {
+export default function ReceiptPrintDialog({ title, documentTitle, language, content, printContent = content, receiptPrinter, autoPrint = false, openDrawerOnFirstPrint = false, onClose, onPrintError, className }: {
   title: string; documentTitle: string; language: "EN" | "SI"; content: ReactNode; printContent?: ReactNode;
-  receiptPrinter?: ReceiptPrinterSettings; autoPrint?: boolean;
+  receiptPrinter?: ReceiptPrinterSettings; autoPrint?: boolean; openDrawerOnFirstPrint?: boolean;
   onClose: () => void; onPrintError?: (message: string) => void; className?: string;
 }) {
   const titleId = useId();
@@ -47,14 +47,14 @@ export default function ReceiptPrintDialog({ title, documentTitle, language, con
   useEffect(()=>{
     if(!autoPrint||started.current)return;
     started.current=true; // React effect replays must never duplicate a receipt.
-    void printDocument({content:printContent,receiptPrinter,documentTitle,paperSize:receiptPrinter?.paperSize??"80mm"}).then(()=>{
+    void printDocument({content:printContent,receiptPrinter,documentTitle,paperSize:receiptPrinter?.paperSize??"80mm",openCashDrawer:openDrawerOnFirstPrint}).then(()=>{
       if(mounted.current)onClose();
     }).catch(error=>{
       if(!mounted.current)return;
       const message=error instanceof Error?error.message:String(error);
       setPrintError(message);setShowRecovery(true);onPrintError?.(message);
     }).finally(()=>{if(mounted.current)setPrinting(false);});
-  },[autoPrint,printContent,receiptPrinter,documentTitle,onClose,onPrintError]);
+  },[autoPrint,printContent,receiptPrinter,documentTitle,openDrawerOnFirstPrint,onClose,onPrintError]);
   // Automatic checkout print is a background job, not a preview dialog.
   // Only a failed job opens the recovery UI; manually requested previews still open.
   if(autoPrint&&!showRecovery)return null;
@@ -85,3 +85,4 @@ export default function ReceiptPrintDialog({ title, documentTitle, language, con
     </DialogActions>
   </Dialog>;
 }
+

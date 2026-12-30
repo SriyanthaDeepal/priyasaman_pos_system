@@ -1,32 +1,10 @@
-// In-memory print lifecycle only. No device queries, timers or connection listeners.
-export type ReceiptPrintState = "not-active" | "active" | "disconnected";
-let state: ReceiptPrintState = "not-active";
-const subscribers = new Set<() => void>();
+import { beginDeviceActivity } from "./deviceActivity";
 
-export function getReceiptPrintState(): ReceiptPrintState {
-  return state;
-}
-
-export function subscribeReceiptPrintState(notify: () => void): () => void {
-  subscribers.add(notify);
-  return () => { subscribers.delete(notify); };
-}
-
-function publish(next: ReceiptPrintState) {
-  if (state === next) return;
-  state = next;
-  subscribers.forEach(notify => notify());
-}
-
-// printDocument serializes all jobs, so only the current receipt owns the status.
-export function beginReceiptPrint(): (transportFailed: boolean) => void {
-  publish("active");
-  let finished = false;
-  return transportFailed => {
-    if (finished) return;
-    finished = true;
-    publish(transportFailed ? "disconnected" : "not-active");
-  };
+// printDocument owns the real operation; the shared indicator holds green briefly
+// after completion, without keeping the port or any other device connection open.
+export function beginReceiptPrint(): (transportFailed: boolean, completed?: boolean) => void {
+  const finish = beginDeviceActivity("receiptPrinter");
+  return (transportFailed, completed = true) => finish(transportFailed ? "failed" : completed ? "success" : "idle");
 }
 
 // Distinguish a failed connection/submission from a local receipt rendering error.

@@ -1,3 +1,4 @@
+import { beginDeviceActivity } from "./deviceActivity";
 import { createBoundedDeviceEnumeration } from "./boundedDeviceEnumeration";
 import { chooseWebUsbPrinterPort, listWebUsbPrinterPorts, webUsbPrinterSupported, savedUsbMonitorIdentity } from "./browserUsbPrinter";
 // Chrome desktop Web Serial: paired Bluetooth Classic SPP and USB serial
@@ -188,7 +189,7 @@ export function withPrinterDeadline<T>(operation: Promise<T>, ms: number, messag
     operation.then(value=>{window.clearTimeout(timer);resolve(value);},error=>{window.clearTimeout(timer);reject(error);});
   });
 }
-async function sendPackets(terminalId: string, transport: BrowserPrinterTransport, packets: Uint8Array[], copies: number, baudRate: number, onStage?: (stage:PrinterStage)=>void) {
+async function sendPackets(terminalId: string, transport: BrowserPrinterTransport, packets: Uint8Array[], copies: number, baudRate: number, onStage?: (stage:PrinterStage)=>void, openCashDrawer=false) {
   const restored=await restoreBrowserPrinter(terminalId, transport);
   const selected=restored?selections.get(key(terminalId,transport)):undefined;
   if (!selected) throw new Error("The saved receipt printer is unavailable. Reconnect the printer or use system print.");
@@ -215,6 +216,19 @@ async function sendPackets(terminalId: string, transport: BrowserPrinterTranspor
       if(remaining<=0)throw new Error("Printer stopped responding while sending data. Check the paper before retrying.");
       await withPrinterDeadline(writer.write(packet),Math.min(8000,remaining),"Printer did not accept data within 8 seconds. Check paper before retrying.");
       await new Promise<void>(resolve=>window.setTimeout(resolve,20));
+    }
+    if(openCashDrawer){
+      const finishDrawer=beginDeviceActivity("cashDrawer");
+      try{
+        // ESC/POS ESC p, drawer kick connector pin 2. Only for a compatible
+        // drawer explicitly enabled in settings; one pulse, not one per copy.
+        await withPrinterDeadline(writer.write(Uint8Array.of(0x1b,0x70,0x00,50,100)),8000,"Cash drawer signal did not complete.");
+        finishDrawer("success");
+      }catch{
+        // The receipt has already been sent. Do not send another pulse or
+        // automatically retry the receipt just because the drawer command failed.
+        finishDrawer("failed");
+      }
     }
     writer.releaseLock();writer=undefined;
     stage="closing";onStage?.(stage);
@@ -246,11 +260,11 @@ async function sendPackets(terminalId: string, transport: BrowserPrinterTranspor
     if(complete){busy.delete(port);if(transport!=="Bluetooth")window.dispatchEvent(new Event(browserPrinterChanged));}
   }
 }
-export async function sendBrowserReceipt(terminalId: string, transport: BrowserPrinterTransport, canvas: HTMLCanvasElement, copies: number, baudRate: number, onStage?: (stage:PrinterStage)=>void) {
+export async function sendBrowserReceipt(terminalId: string, transport: BrowserPrinterTransport, canvas: HTMLCanvasElement, copies: number, baudRate: number, onStage?: (stage:PrinterStage)=>void, openCashDrawer=false) {
   const context=canvas.getContext("2d");
   if (!context) throw new Error("Unable to render receipt.");
   const packets=rasterCommands(context.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height);
-  await sendPackets(terminalId,transport,packets,copies,baudRate,onStage);
+  await sendPackets(terminalId,transport,packets,copies,baudRate,onStage,openCashDrawer);
 }
 export async function sendBrowserTextTest(terminalId: string, transport: BrowserPrinterTransport, paper: "58mm" | "80mm" | "A4", baudRate: number, onStage?: (stage:PrinterStage)=>void) {
   thermalDots(paper);

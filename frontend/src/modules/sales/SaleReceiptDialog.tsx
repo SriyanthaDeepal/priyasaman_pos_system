@@ -1,4 +1,4 @@
-import { readReceiptPrinter } from "../settings/receiptPrinter";
+import { readReceiptPrinter, readReceiptDrawerEnabled } from "../settings/receiptPrinter";
 import { documentBusiness } from "../settings/businessProfile";
 import ReceiptPrintDialog from "../../components/common/PrintButton/ReceiptPrintDialog";
 import ReceiptPreview from "../../components/common/ReceiptPreview/ReceiptPreview";
@@ -117,5 +117,7 @@ export default function SaleReceiptDialog({ sale, businessName, language, termin
   const receipt = <ReceiptPreview data={data} paperSize={printer.paperSize === "A4" ? "a4" : printer.paperSize} language={language} currencySymbol={si ? "රු." : "Rs."} />;
   return <ReceiptPrintDialog title={si ? "විකුණුම් බිල්පත" : "Sales receipt"}
     documentTitle={data.receiptNumber} language={language} content={receipt} receiptPrinter={printer} autoPrint={autoPrint}
+    openDrawerOnFirstPrint={autoPrint&&readReceiptDrawerEnabled(terminalId)&&lines.some(line=>line.method==="CASH"&&Number(line.amount)>0)}
     onClose={onClose} onPrintError={onPrintError} />;
 }
+
