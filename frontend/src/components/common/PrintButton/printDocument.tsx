@@ -93,7 +93,7 @@ async function printDesktopReceipt(content: ReactNode, settings: ReceiptPrinterS
 async function printBrowserSerialReceipt(content: ReactNode, settings: ReceiptPrinterSettings, onStage?: (stage:PrinterStage)=>void, openCashDrawer=false) {
   const terminalId = settings.terminalId;
   const transport = settings.connection;
-  if (!terminalId || !isBrowserDirect(transport) || (transport!=="Bluetooth"&&!await restoreBrowserPrinter(terminalId, transport))) {
+  if (!terminalId || !isBrowserDirect(transport) || (transport==="USB (WebUSB)"&&!await restoreBrowserPrinter(terminalId, transport))) {
     throw new ReceiptTransportError("Receipt printer permission is unavailable. Reconnect it or configure Windows-driver printing in Device Connection.");
   }
   const dots = thermalDots(settings.paperSize);
