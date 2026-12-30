@@ -198,6 +198,15 @@ export function withPrinterDeadline<T>(operation: Promise<T>, ms: number, messag
 }
 async function sendPackets(terminalId: string, transport: BrowserPrinterTransport, packets: Uint8Array[], copies: number, baudRate: number, onStage?: (stage:PrinterStage)=>void, openCashDrawer=false) {
   const id=key(terminalId,transport);
+  const binding=transport==="Bluetooth"?readBinding(id):undefined;
+  // A restorable Bluetooth selection is handled outside the POS page.
+  // Ambiguous explicit selections retain the old exact-handle path rather
+  // than risking a print to another authorized printer.
+  if(binding?.autoRestore===true){
+    const {sendIsolatedBluetoothReceipt}=await import("./bluetoothReceiptWorkerClient");
+    await sendIsolatedBluetoothReceipt({info:binding.info,packets,copies,baudRate,openCashDrawer},onStage);
+    return;
+  }
   // Dual-route selection has already enumerated USB at the start of this job.
   // Reuse a confirmed connected USB handle instead of enumerating Web Serial twice.
   const current=selections.get(id);
