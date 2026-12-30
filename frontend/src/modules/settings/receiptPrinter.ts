@@ -1,6 +1,6 @@
 import { previewKey } from "../../retailPreview";
-import { browserPrinterLabel, detectBrowserPrinter, withPrinterDeadline, isBrowserDirect, sampleReceiptCanvas, sendBrowserReceipt, sendBrowserTextTest, type PrinterStage } from "./browserReceiptPrinter";
-import { detectDefaultUsbMonitor } from "./browserUsbPrinter";
+import type { BrowserPrinterAvailability, PrinterStage } from "./browserReceiptPrinter";
+import { isBrowserDirect } from "./browserPrinterTransport";
 import { getSystemPrinterBridge, type PrinterBridge } from "./localPrinterConnector";
 
 export type ReceiptPaper = "58mm" | "80mm" | "A4";
@@ -32,7 +32,7 @@ export function isDualReceiptPrinter(settings:ReceiptPrinterSettings):boolean{
   return checks.usbEnabled&&checks.bluetoothEnabled;
 }
 export type ReceiptPrinterDetection = "connected" | "disconnected" | "unknown";
-export function normalizePrinterDetection(state: Awaited<ReturnType<typeof detectBrowserPrinter>>): ReceiptPrinterDetection {
+export function normalizePrinterDetection(state: BrowserPrinterAvailability): ReceiptPrinterDetection {
   return state === "detected" ? "connected" : state === "disconnected" || state === "standby" ? "disconnected" : "unknown";
 }
 
@@ -42,8 +42,10 @@ async function usbRouteState(settings:ReceiptPrinterSettings):Promise<ReceiptPri
   if(!settings.terminalId)return "unknown";
   const connection=receiptUsbConnection(settings.connection);
   try {
+    const { detectBrowserPrinter, withPrinterDeadline } = await import("./browserReceiptPrinter");
     if(isBrowserDirect(connection))return normalizePrinterDetection(await detectBrowserPrinter(settings.terminalId,connection));
     if(isSystemDefaultPrinter(connection)||isDualReceiptPrinter(settings)){
+      const { detectDefaultUsbMonitor } = await import("./browserUsbPrinter");
       const presence=await withPrinterDeadline(detectDefaultUsbMonitor(settings.terminalId),8000,"USB status check timed out.");
       if(presence!=="connected"||isSystemDefaultPrinter(connection))return presence;
     }
@@ -64,8 +66,10 @@ export async function resolveAutomaticReceiptPrinter(settings:ReceiptPrinterSett
   const canUseUsb=usbDirect?settings.paperSize!=="A4":Boolean(getSystemPrinterBridge());
   const usb=canUseUsb?await usbRouteState(settings):"unknown";
   if(usb==="connected")return {...settings,connection:usbConnection};
-  if(settings.paperSize!=="A4"&&browserPrinterLabel(settings.terminalId,"Bluetooth"))
-    return {...settings,connection:"Bluetooth"};
+  if(settings.paperSize!=="A4"){
+    const { browserPrinterLabel } = await import("./browserReceiptPrinter");
+    if(browserPrinterLabel(settings.terminalId,"Bluetooth"))return {...settings,connection:"Bluetooth"};
+  }
   throw new Error("Neither the USB receipt printer nor the saved Bluetooth printer is available. Connect the printer and try again.");
 }
 
@@ -128,6 +132,7 @@ export function receiptBaudRate(value: unknown): number {
 export async function testReceiptPrinter(settings: ReceiptPrinterSettings, language: "EN" | "SI", graphics = false, onStage?: (stage:PrinterStage)=>void) {
   if (!window.posPrinter && isBrowserDirect(settings.connection)) {
     if (!settings.terminalId) throw new Error("Select a POS terminal.");
+    const { sampleReceiptCanvas, sendBrowserReceipt, sendBrowserTextTest } = await import("./browserReceiptPrinter");
     if(graphics)await sendBrowserReceipt(settings.terminalId, settings.connection, sampleReceiptCanvas(settings.paperSize, language), 1, receiptBaudRate(settings.baudRate),onStage);
     else await sendBrowserTextTest(settings.terminalId,settings.connection,settings.paperSize,receiptBaudRate(settings.baudRate),onStage);
     return;

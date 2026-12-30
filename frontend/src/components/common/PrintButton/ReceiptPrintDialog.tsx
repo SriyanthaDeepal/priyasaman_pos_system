@@ -4,7 +4,7 @@ import { Close, PrintOutlined, ReceiptLongOutlined } from "@mui/icons-material";
 import { printDocument } from "./printDocument";
 import type { ReceiptPrinterSettings } from "../../../modules/settings/receiptPrinter";
 import { beginReceiptPrint } from "../../../modules/settings/receiptPrintStatus";
-import { isBrowserDirect, reconnectBrowserPrinter } from "../../../modules/settings/browserReceiptPrinter";
+import { isBrowserDirect } from "../../../modules/settings/browserPrinterTransport";
 
 export default function ReceiptPrintDialog({ title, documentTitle, language, content, printContent = content, receiptPrinter, autoPrint = false, openDrawerOnFirstPrint = false, onClose, onPrintError, className }: {
   title: string; documentTitle: string; language: "EN" | "SI"; content: ReactNode; printContent?: ReactNode;
@@ -22,6 +22,8 @@ export default function ReceiptPrintDialog({ title, documentTitle, language, con
     if(!receiptPrinter?.terminalId||!isBrowserDirect(receiptPrinter.connection)||reconnecting||printing)return;
     setReconnecting(true);
     try {
+      // The prior explicit print attempt has already loaded the transport module.
+      const { reconnectBrowserPrinter } = await import("../../../modules/settings/browserReceiptPrinter");
       await reconnectBrowserPrinter(receiptPrinter.terminalId,receiptPrinter.connection,manualCom||undefined);
       if(mounted.current)setPrintError("");
     } catch(error) {if(mounted.current)setPrintError(error instanceof Error?error.message:String(error));}

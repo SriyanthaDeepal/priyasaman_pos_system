@@ -38,8 +38,8 @@ import { readReceiptPrinter } from "../../modules/settings/receiptPrinter";
 import type { ExchangeSale } from "../../modules/sales/ReturnExchangePage";
 import { previewKey, previewSession, retailPreviewEnabled } from "../../retailPreview";
 
-// Load the page code only when it is first needed. Keep the shell, device
-// monitoring and receipt dispatch eager; these are needed across all pages.
+// Load pages only when needed. The shell keeps UI activity and receipt dispatch,
+// while native browser printer transports load only for configuration or a print job.
 const SettingsPage=lazy(()=>import("../../modules/settings/SettingsPage"));
 const InventoryPage=lazy(()=>import("../../modules/inventory/InventoryPage"));
 const POSPage=lazy(()=>import("../../modules/pos/POSPage"));

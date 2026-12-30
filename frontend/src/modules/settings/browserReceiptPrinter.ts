@@ -3,7 +3,8 @@ import { createBoundedDeviceEnumeration } from "./boundedDeviceEnumeration";
 import { chooseWebUsbPrinterPort, listWebUsbPrinterPorts, webUsbPrinterSupported, savedUsbMonitorIdentity } from "./browserUsbPrinter";
 // Chrome desktop Web Serial: paired Bluetooth Classic SPP and USB serial
 // printers that accept ESC/POS raster commands. Browser permission is user-controlled.
-export type BrowserPrinterTransport = "Bluetooth" | "USB" | "USB (WebUSB)";
+import type { BrowserPrinterTransport } from "./browserPrinterTransport";
+export { isBrowserDirect, type BrowserPrinterTransport } from "./browserPrinterTransport";
 type SerialInfo = { usbVendorId?: number; usbProductId?: number; bluetoothServiceClassId?: string; usbSerialNumber?: string };
 type PrinterPort = EventTarget & {
   readonly connected?: boolean;
@@ -122,9 +123,6 @@ const key = (terminalId: string, transport: BrowserPrinterTransport) => terminal
 
 export function browserPrinterSupported(transport?:BrowserPrinterTransport) {
   return transport==="USB (WebUSB)"?webUsbPrinterSupported():(window.isSecureContext&&"serial" in navigator);
-}
-export function isBrowserDirect(connection?: string): connection is BrowserPrinterTransport {
-  return connection === "Bluetooth" || connection === "USB" || connection === "USB (WebUSB)";
 }
 export function browserPrinterLabel(terminalId: string, transport: BrowserPrinterTransport) {
   const id=key(terminalId,transport);

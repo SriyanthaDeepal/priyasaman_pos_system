@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { receiptBaudRate, isDualReceiptPrinter, resolveAutomaticReceiptPrinter, resolveInstalledReceiptPrinter, type ReceiptPrinterSettings } from "../../../modules/settings/receiptPrinter";
-import { restoreBrowserPrinter, isBrowserDirect, sendBrowserReceipt, thermalDots, withPrinterDeadline, type PrinterStage } from "../../../modules/settings/browserReceiptPrinter";
+import type { PrinterStage } from "../../../modules/settings/browserReceiptPrinter";
+import { isBrowserDirect } from "../../../modules/settings/browserPrinterTransport";
 import { getSystemPrinterBridge } from "../../../modules/settings/localPrinterConnector";
 import { createSystemPrintFrame } from "./systemPrintFrame";
 import { beginReceiptPrint, receiptTransport, ReceiptTransportError } from "../../../modules/settings/receiptPrintStatus";
@@ -91,6 +92,7 @@ async function printDesktopReceipt(content: ReactNode, settings: ReceiptPrinterS
 }
 
 async function printBrowserSerialReceipt(content: ReactNode, settings: ReceiptPrinterSettings, onStage?: (stage:PrinterStage)=>void, openCashDrawer=false) {
+  const { restoreBrowserPrinter, sendBrowserReceipt, thermalDots, withPrinterDeadline } = await import("../../../modules/settings/browserReceiptPrinter");
   const terminalId = settings.terminalId;
   const transport = settings.connection;
   if (!terminalId || !isBrowserDirect(transport) || (transport==="USB (WebUSB)"&&!await restoreBrowserPrinter(terminalId, transport))) {
