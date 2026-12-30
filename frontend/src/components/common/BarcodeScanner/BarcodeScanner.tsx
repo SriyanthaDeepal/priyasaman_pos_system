@@ -24,15 +24,7 @@ import {
   QrCodeScannerOutlined,
 } from "@mui/icons-material";
 
-import {
-  BrowserMultiFormatReader,
-  type IScannerControls,
-} from "@zxing/browser";
-
-import {
-  BarcodeFormat,
-  DecodeHintType,
-} from "@zxing/library";
+import type { BrowserMultiFormatReader, IScannerControls } from "@zxing/browser";
 
 export interface BarcodeScannerProps {
   language?: "EN" | "SI";
@@ -49,15 +41,6 @@ export interface BarcodeScannerProps {
   cameraFirst?: boolean;
   onClose?: () => void;
 }
-
-const SUPPORTED_FORMATS = [
-  BarcodeFormat.CODE_128,
-  BarcodeFormat.EAN_13,
-  BarcodeFormat.EAN_8,
-  BarcodeFormat.UPC_A,
-  BarcodeFormat.UPC_E,
-  BarcodeFormat.QR_CODE,
-];
 
 function BarcodeScanner({
   onScan,
@@ -223,12 +206,16 @@ function BarcodeScanner({
     if (!video) { fail(t("Unable to start camera scanner.")); return; }
 
     try {
+      // Manual and hardware barcode input do not require the camera decoder.
+      const [{BrowserMultiFormatReader},{BarcodeFormat,DecodeHintType}]=await Promise.all([
+        import("@zxing/browser"),import("@zxing/library")
+      ]);
+      if(!current())return;
       const hints = new Map();
-
-      hints.set(
-        DecodeHintType.POSSIBLE_FORMATS,
-        SUPPORTED_FORMATS
-      );
+      hints.set(DecodeHintType.POSSIBLE_FORMATS,[
+        BarcodeFormat.CODE_128,BarcodeFormat.EAN_13,BarcodeFormat.EAN_8,
+        BarcodeFormat.UPC_A,BarcodeFormat.UPC_E,BarcodeFormat.QR_CODE
+      ]);
 
       hints.set(
         DecodeHintType.TRY_HARDER,
@@ -549,3 +536,4 @@ function BarcodeScanner({
 }
 
 export default BarcodeScanner;
+

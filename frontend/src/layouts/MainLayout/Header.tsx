@@ -134,11 +134,20 @@ function HeaderClock({ language }: { language: Language }) {
      ========================================== */
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
+    const compact = window.matchMedia("(max-width:520px)");
+    let timer:number|undefined;
+    const stop=()=>{if(timer!==undefined)window.clearInterval(timer);timer=undefined;};
+    const update=()=>{
+      stop();
+      // The clock is hidden at this breakpoint and while the browser tab is hidden.
+      if(document.hidden||compact.matches)return;
       setCurrentTime(new Date());
-    }, 1000);
-
-    return () => window.clearInterval(timer);
+      timer=window.setInterval(()=>setCurrentTime(new Date()),1000);
+    };
+    document.addEventListener("visibilitychange",update);
+    compact.addEventListener("change",update);
+    update();
+    return ()=>{stop();document.removeEventListener("visibilitychange",update);compact.removeEventListener("change",update);};
   }, []);
 
   const formattedDate = language === "SI" ? `${currentTime.getFullYear()} ${["ජනවාරි","පෙබරවාරි","මාර්තු","අප්‍රේල්","මැයි","ජූනි","ජූලි","අගෝස්තු","සැප්තැම්බර්","ඔක්තෝබර්","නොවැම්බර්","දෙසැම්බර්"][currentTime.getMonth()]} ${currentTime.getDate()}, ${["ඉරිදා","සඳුදා","අඟහරුවාදා","බදාදා","බ්‍රහස්පතින්දා","සිකුරාදා","සෙනසුරාදා"][currentTime.getDay()]}` : currentTime.toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
@@ -770,3 +779,4 @@ const translations: Record<string, string> = {
 };
 
 export default Header;
+

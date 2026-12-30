@@ -18,8 +18,8 @@ import type { SettingsEditor } from "./settingsEditor";
 import { businessTypes, iconForBusinessType } from "./posBranding";
 import type { POSBranding } from "./posBranding";
 
-export type POSTheme = { primary: string; accent: string; button: string | null; header: string | null };
-export const defaultPOSTheme: POSTheme = { primary: "#003f2d", accent: "#ff9200", button: null, header: null };
+import type { POSTheme } from "./posTheme";
+export { defaultPOSTheme, type POSTheme } from "./posTheme";
 export const themePresets = [
   { name: "Emerald", primary: "#003f2d", accent: "#ff9200" },
   { name: "Ocean", primary: "#164b8b", accent: "#f59e0b" },
@@ -433,3 +433,4 @@ export default function SettingsPage({ language="EN", theme, onSave, onPreview, 
     </footer>
   </div>;
 }
+

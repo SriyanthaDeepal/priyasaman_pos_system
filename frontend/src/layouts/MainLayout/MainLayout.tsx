@@ -3,14 +3,13 @@ import BarcodeScannerDialog from "../../components/common/BarcodeScanner/Barcode
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import {allProductBarcodes} from "../../modules/products/sellingUnits";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import SettingsPage, { defaultPOSTheme } from "../../modules/settings/SettingsPage";
-import type { POSTheme } from "../../modules/settings/SettingsPage";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { defaultPOSTheme, type POSTheme } from "../../modules/settings/posTheme";
 import "./theme.css";
+import "../../modules/pos/pos.css";
 import { defaultPOSBranding, iconForBusinessType } from "../../modules/settings/posBranding";
 import type { POSBranding } from "../../modules/settings/posBranding";
 import { loadBusinessProfile } from "../../modules/settings/businessProfile";
-import InventoryPage from "../../modules/inventory/InventoryPage";
 import type { StockEditorNavigation, InventoryProduct, InventoryView, StockOperation } from "../../modules/inventory/InventoryPage";
 import type { ReactNode } from "react";
 
@@ -29,23 +28,33 @@ import DesktopWindowControls from "./DesktopWindowControls";
 import LoginPage, { loginUsernameKey } from "../../modules/login/LoginPage";
 import FeedbackSnackbar from "../../components/common/FeedbackSnackbar";
 
-import POSPage from "../../modules/pos/POSPage";
-import ProductsPage, { type ProductEditorNavigation } from "../../modules/products/ProductsPage";
-import PurchasesPage from "../../modules/purchases/PurchasesPage";
-import SuppliersPage from "../../modules/suppliers/SuppliersPage";
-import CustomersPage from "../../modules/customers/CustomersPage";
-import CashExpensesPage from "../../modules/cash/CashExpensesPage";
+import type { ProductEditorNavigation } from "../../modules/products/ProductsPage";
 import OpenRegisterDialog from "../../modules/cash/OpenRegisterDialog";
-import ReportsPage from "../../modules/reports/ReportsPage";
-import SalesPage from "../../modules/sales/SalesPage";
 import SaleReceiptDialog from "../../modules/sales/SaleReceiptDialog";
 import ReceiptPrintDialog from "../../components/common/PrintButton/ReceiptPrintDialog";
 import ReceiptPreview from "../../components/common/ReceiptPreview/ReceiptPreview";
 import type { ReceiptData } from "../../components/common/ReceiptPreview/receipt-preview-models";
 import { readReceiptPrinter, watchReceiptPrinter, type ReceiptPrinterDetection } from "../../modules/settings/receiptPrinter";
-import ReturnExchangePage from "../../modules/sales/ReturnExchangePage";
 import type { ExchangeSale } from "../../modules/sales/ReturnExchangePage";
 import { previewKey, previewSession, retailPreviewEnabled } from "../../retailPreview";
+
+// Load the page code only when it is first needed. Keep the shell, device
+// monitoring and receipt dispatch eager; these are needed across all pages.
+const SettingsPage=lazy(()=>import("../../modules/settings/SettingsPage"));
+const InventoryPage=lazy(()=>import("../../modules/inventory/InventoryPage"));
+const POSPage=lazy(()=>import("../../modules/pos/POSPage"));
+const ProductsPage=lazy(()=>import("../../modules/products/ProductsPage"));
+const PurchasesPage=lazy(()=>import("../../modules/purchases/PurchasesPage"));
+const SuppliersPage=lazy(()=>import("../../modules/suppliers/SuppliersPage"));
+const CustomersPage=lazy(()=>import("../../modules/customers/CustomersPage"));
+const CashExpensesPage=lazy(()=>import("../../modules/cash/CashExpensesPage"));
+const ReportsPage=lazy(()=>import("../../modules/reports/ReportsPage"));
+const SalesPage=lazy(()=>import("../../modules/sales/SalesPage"));
+const ReturnExchangePage=lazy(()=>import("../../modules/sales/ReturnExchangePage"));
+
+function PageLoading({language}:{language:"EN"|"SI"}){
+  return <Box role="status" sx={{p:2,color:"text.secondary",textAlign:"center"}}>{language==="SI"?"පිටුව පූරණය වෙමින්…":"Loading page…"}</Box>;
+}
 
 type AutomaticReceiptJob = {
   id: string; terminalId?: string; language: "EN" | "SI"; businessName: string;
@@ -257,7 +266,7 @@ export default function MainLayout({
     return () => { current = false; };
   }, [token, needsCatalog, adminCatalog, activePage]);
 
-  const posProducts: Product[] = (catalog?.items ?? []).map(toCatalogProduct);
+  const posProducts = useMemo<Product[]>(() => (catalog?.items ?? []).map(toCatalogProduct), [catalog?.items]);
 
   async function signIn(element: HTMLFormElement, discover = false) {
     if (connecting) return;
@@ -771,15 +780,19 @@ export default function MainLayout({
           }}
         >
           {productError && needsCatalog && <Alert severity="error">{productError}</Alert>}
+          <Suspense fallback={activePage==="pos"?<PageLoading language={language}/>:null}>
           {posVisited && token && <POSPage language={language} onCheckoutChange={setCheckoutVisible} active={activePage==="pos"} billingRef={billingRef} catalogProducts={posProducts} thumbnailToken={token} catalog={catalog} terminalId={session?.terminalId} requestedHeldBillId={requestedHeldBillId} onRecallHandled={() => setRequestedHeldBillId(undefined)} onPreviewReceipt={data=>enqueueReceipt({kind:"sample",id:"sample:"+data.receiptNumber,data,terminalId:session?.terminalId,language,businessName:receiptBusinessName})} onSalePosted={(sale, showReceipt) => {
             setLastSaleId(sale.id);
             if (showReceipt) autoReceipt(sale);
             void retailRequest<Catalog>('/pos/catalog', token).then(setCatalog).catch(error => setFeedback(requestMessage(error)));
           }} />}
+          </Suspense>
+          <Suspense fallback={<PageLoading language={language}/>} >
           {(!adminCatalog || productData) && renderPage()}
+          </Suspense>
           <BarcodeScannerDialog open={globalScanner} language={language} title={language==="SI"?"භාණ්ඩ බාර්කෝඩ්":"Scan Product Barcode"} onClose={()=>setGlobalScanner(false)} onScan={code=>{setGlobalScanner(false);void lookupScannedProduct(code)}} label={language==="SI"?"බාර්කෝඩ්":"Barcode"} placeholder={language==="SI"?"බාර්කෝඩ් ඇතුළත් කරන්න":"Scan or enter barcode"} submitLabel={language==="SI"?"සොයන්න":"Find Product"}/>
           <ConfirmDialog open={!!unknownScan} title={language==="SI"?"භාණ්ඩය හමු නොවීය":"Product not found"} message={(language==="SI"?"මෙම බාර්කෝඩ් එකෙන් නව භාණ්ඩයක් එක් කරන්නද? ":"Register a new product with barcode ")+(unknownScan?.barcode??"")+"?"} confirmText={language==="SI"?"භාණ්ඩය එක් කරන්න":"Add Product"} cancelText={language==="SI"?"අවලංගු කරන්න":"Cancel"} confirmColor="warning" onCancel={()=>setUnknownScan(undefined)} onConfirm={()=>{if(unknownScan)setScanEditor(unknownScan);setUnknownScan(undefined)}}/>
-          {scanEditor&&<Dialog open fullScreen slotProps={{paper:{className:"pos-themed-root",sx:{background:"var(--pos-ui-workspace, #F9FBFC)",overflow:"hidden"}}}}><Box sx={{position:"relative",flex:1,minHeight:0,overflow:"hidden"}}><ProductsPage productEditorNavigationRef={scanProductNavigationRef} terminalId={session?.terminalId} language={language} key={scanEditor.barcode} products={scanEditor.data.products} setProducts={setInventoryProducts} initialScanProduct={scanEditor.product} initialBarcode={scanEditor.barcode} onExit={()=>setScanEditor(undefined)} onNotice={setFeedback} reference={scanEditor.data.options} thumbnailToken={token} persist={async(rows,original,grouped)=>{if(!token)throw new Error("Sign in again.");await saveProductRows(token,scanEditor.data,rows,original,grouped);const latest=await loadProducts(token);setProductData(latest);setInventoryProducts(latest.products);setCatalog(latest.catalog)}}/></Box></Dialog>}
+          {scanEditor&&<Dialog open fullScreen slotProps={{paper:{className:"pos-themed-root",sx:{background:"var(--pos-ui-workspace, #F9FBFC)",overflow:"hidden"}}}}><Box sx={{position:"relative",flex:1,minHeight:0,overflow:"hidden"}}><Suspense fallback={<PageLoading language={language}/>}><ProductsPage productEditorNavigationRef={scanProductNavigationRef} terminalId={session?.terminalId} language={language} key={scanEditor.barcode} products={scanEditor.data.products} setProducts={setInventoryProducts} initialScanProduct={scanEditor.product} initialBarcode={scanEditor.barcode} onExit={()=>setScanEditor(undefined)} onNotice={setFeedback} reference={scanEditor.data.options} thumbnailToken={token} persist={async(rows,original,grouped)=>{if(!token)throw new Error("Sign in again.");await saveProductRows(token,scanEditor.data,rows,original,grouped);const latest=await loadProducts(token);setProductData(latest);setInventoryProducts(latest.products);setCatalog(latest.catalog)}}/></Suspense></Box></Dialog>}
           {token && receipt && <SaleReceiptDialog key={receipt.id} sale={receipt} language={language} terminalId={session?.terminalId}
             businessName={receiptBusinessName}
             onClose={() => setReceipt(undefined)} />}
@@ -792,3 +805,4 @@ export default function MainLayout({
     </Box>
   );
 }
+
