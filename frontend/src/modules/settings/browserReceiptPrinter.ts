@@ -1,3 +1,4 @@
+import { createBoundedDeviceEnumeration } from "./boundedDeviceEnumeration";
 import { chooseWebUsbPrinterPort, listWebUsbPrinterPorts, webUsbPrinterEvents, webUsbPrinterSupported, savedUsbMonitorIdentity } from "./browserUsbPrinter";
 // Chrome desktop Web Serial: paired Bluetooth Classic SPP and USB serial
 // printers that accept ESC/POS raster commands. Browser permission is user-controlled.
@@ -41,9 +42,11 @@ function serialAccess(): SerialAccess | undefined {
   return window.isSecureContext ? (navigator as Navigator & { serial?: SerialAccess }).serial : undefined;
 }
 export function browserPrinterEvents(): EventTarget[] { return [serialAccess(), webUsbPrinterEvents()].filter((item):item is EventTarget=>Boolean(item)); }
+const enumerateSerial=createBoundedDeviceEnumeration<PrinterPort[]>(3000,"Unable to enumerate authorized serial devices.");
 async function authorizedPorts(transport:BrowserPrinterTransport):Promise<PrinterPort[]> {
   if(transport==="USB (WebUSB)")return listWebUsbPrinterPorts();
-  return serialAccess()?.getPorts()??[];
+  const serial=serialAccess();
+  return serial?enumerateSerial(serial,()=>serial.getPorts()):[];
 }
 export type BrowserPrinterAvailability = "detected" | "standby" | "disconnected" | "unknown";
 function sameInfo(a:SerialInfo,b:SerialInfo):boolean{

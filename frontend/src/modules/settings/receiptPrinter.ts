@@ -104,6 +104,10 @@ function subscribePrinterRoute(settings:ReceiptPrinterSettings,kind:PrinterRoute
     let state:ReceiptPrinterDetection="unknown",running=false,pending=false,disposed=false;
     let timer:number|undefined;
     let lastStarted=0;
+    let missedChecks=0;
+    // Hardware events remain prompt. Poll only as a safety net for drivers
+    // that fail to emit events; back off when devices stay unavailable.
+    const fallbackDelay=()=>state==="connected"?(kind==="usb"?30000:20000):Math.min(15000,3000*2**Math.min(missedChecks-1,3));
     const clear=()=>{if(timer!==undefined)window.clearTimeout(timer);timer=undefined;};
     const publish=(value:ReceiptPrinterDetection)=>{
       if(disposed||state===value)return;
@@ -125,7 +129,8 @@ function subscribePrinterRoute(settings:ReceiptPrinterSettings,kind:PrinterRoute
         // Coalesce notifications that occurred during a driver query. No tight
         // self-triggered scan loops from a re-created USB device object.
         const retry=pending;pending=false;
-        schedule(retry?Math.max(150,500-(Date.now()-lastStarted)):state==="connected"?5000:2000);
+        missedChecks=state==="connected"?0:Math.min(missedChecks+1,4);
+        schedule(retry?Math.max(150,750-(Date.now()-lastStarted)):fallbackDelay());
       });
     }
     const refresh=()=>{
@@ -137,10 +142,12 @@ function subscribePrinterRoute(settings:ReceiptPrinterSettings,kind:PrinterRoute
       if(elapsed<250)schedule(250-elapsed);else scan();
     };
     const storage=(event:StorageEvent)=>{if(relevantPrinterStorage(event))refresh();};
+    const focus=()=>{if(Date.now()-lastStarted>=2000)refresh();};
     const serialOnly=kind==="bluetooth"||receiptUsbConnection(settings.connection)==="USB";
     const usbEvents=webUsbPrinterEvents();
     const events=browserPrinterEvents().filter(source=>serialOnly?source!==usbEvents:source===usbEvents);
-    const changes=kind==="usb"?[browserPrinterChanged,defaultUsbMonitorChanged,printerConnectorChanged,"focus"]:[browserPrinterChanged,"focus"];
+    const changes=kind==="usb"?[browserPrinterChanged,defaultUsbMonitorChanged,printerConnectorChanged]:[browserPrinterChanged];
+    window.addEventListener("focus",focus);
     for(const event of changes)window.addEventListener(event,refresh);
     window.addEventListener("storage",storage);
     for(const source of events){source.addEventListener("connect",refresh);source.addEventListener("disconnect",refresh);}
@@ -156,6 +163,7 @@ function subscribePrinterRoute(settings:ReceiptPrinterSettings,kind:PrinterRoute
         if(listeners.size)return;
         disposed=true;clear();
         for(const event of changes)window.removeEventListener(event,refresh);
+        window.removeEventListener("focus",focus);
         window.removeEventListener("storage",storage);
         for(const source of events){source.removeEventListener("connect",refresh);source.removeEventListener("disconnect",refresh);}
         document.removeEventListener("visibilitychange",refresh);

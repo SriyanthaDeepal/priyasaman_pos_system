@@ -1,3 +1,4 @@
+import { createBoundedDeviceEnumeration } from "./boundedDeviceEnumeration";
 import { nativeUsbPresence, statusConnectorConfigured } from "./localDeviceStatus";
 // Optional direct WebUSB for ESC/POS devices exposing a printer-class bulk OUT
 // endpoint. Windows driver-bound printers should use the local driver connector.
@@ -65,9 +66,10 @@ function port(device:UsbDevice){
 function access(){return window.isSecureContext?(navigator as Navigator & {usb?:UsbAccess}).usb:undefined;}
 export function webUsbPrinterEvents():EventTarget|undefined{return access();}
 export function webUsbPrinterSupported(){return Boolean(access());}
+const enumerateUsb=createBoundedDeviceEnumeration<UsbDevice[]>(3000,"Unable to enumerate authorized USB devices.");
 export async function listWebUsbPrinterPorts(){
   const usb=access();if(!usb)return [];
-  return (await usb.getDevices()).filter(device=>Boolean(route(device))).map(port);
+  return (await enumerateUsb(usb,()=>usb.getDevices())).filter(device=>Boolean(route(device))).map(port);
 }
 export async function chooseWebUsbPrinterPort(){
   const usb=access();if(!usb)throw new Error("WebUSB requires supported Chrome over HTTPS.");
@@ -127,7 +129,7 @@ export async function detectDefaultUsbMonitor(terminalId:string):Promise<"connec
     const nativeConfigured=statusConnectorConfigured();
     let nativeState:"connected"|"disconnected"|"unknown"="unknown";
     let enumerationSucceeded=false;
-    const attached=usb?await usb.getDevices().then(devices=>{enumerationSucceeded=true;return devices;}).catch(()=>[]):[];
+    const attached=usb?await enumerateUsb(usb,()=>usb.getDevices()).then(devices=>{enumerationSucceeded=true;return devices;}).catch(()=>[]):[];
     if(!identity){
       // No prompt on startup: reuse the prior explicit selection, or the sole
       // previously authorized printer-class device. This only monitors USB presence;
